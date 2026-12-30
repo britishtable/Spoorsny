@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildSummary, type HikeSummary } from './summary';
 import {
-  clockTime, hikeDay, hikeSummaryHref, makeSummary, mapLines, profileLine, routePlan, summaryAfterHideEnds, summaryChips, summariseFinished
+  clockTime, hikeDay, hikeSummaryHref, makeSummary, mapLines, profileLine, routePlan, summaryAfterHideEnds, summaryChips, summariseFinished, withWalked
 } from './summary-view';
 import 'fake-indexeddb/auto';
 import { get } from 'svelte/store';
@@ -144,6 +144,18 @@ describe('summaryAfterHideEnds', () => {
     });
     // A published route's line gives nothing away.
     expect(summaryAfterHideEnds(hike({ hideEnds: true, routeId: 'r1' }), old, null)!.routeLine).toEqual(old.routeLine);
+  });
+
+  it('keeps the climb read from newer terrain than this device has, on the page and when the ends are hidden', () => {
+    const old = built(false);
+    const kept = { ...old, pace: 9, actual: { ...old.actual, ascentM: 1540, terrain: 2 } };
+    const here = { ...track, heightsFrom: 'map' as const, terrain: 1 };
+    expect(withWalked(kept, here)).toEqual(kept);
+    const next = summaryAfterHideEnds(hike({ hideEnds: true }), kept, here)!;
+    expect(next).toMatchObject({ actual: kept.actual, pace: 9, profile: old.profile });
+    expect(next.shape).toEqual(built(true).shape);
+    // With the same terrain here they are read afresh.
+    expect(withWalked(kept, { ...here, terrain: 2 }).actual).toEqual({ ...old.actual, terrain: 2 });
   });
 
   it('turned off without the track: left as it is', () => {

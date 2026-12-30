@@ -1,6 +1,7 @@
 import { base } from '$app/paths';
 import { archiveHash, openArchive } from '$lib/map/tiles';
 import { builtInHash } from '$lib/map/tile-manifest';
+import { isPublishedTerrain, terrainEdition } from '$lib/map/terrain-editions';
 import { tileArchiveUrl } from '$lib/map/style';
 import type { Region } from '$lib/map/region';
 import type { DemTile, TileReader } from './heights';
@@ -12,7 +13,7 @@ import type { DemTile, TileReader } from './heights';
 export function terrainReader(region: Region): TileReader {
   const key = tileArchiveUrl('terrain', base, region);
   const archive = openArchive(key);
-  const terrain = archiveHash(key, builtInHash('terrain', region.id));
+  const hash = archiveHash(key, builtInHash('terrain', region.id));
   const read = async (z: number, x: number, y: number): Promise<DemTile | null> => {
     const tile = await archive.getZxy(z, x, y);
     if (!tile?.data) return null;
@@ -27,5 +28,5 @@ export function terrainReader(region: Region): TileReader {
     image.close();
     return { size: canvas.width, data: ctx.getImageData(0, 0, canvas.width, canvas.height).data };
   };
-  return Object.assign(read, { terrain });
+  return Object.assign(read, { edition: terrainEdition(hash), published: isPublishedTerrain(hash, region.id) });
 }

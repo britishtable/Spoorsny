@@ -37,10 +37,17 @@ export interface SavedTrack extends ParsedTrack {
    */
   heightsFrom?: 'map';
   /**
-   * Which of the map's terrain they were read from (the archive's sha256); kept on this device. Absent
-   * where that is not known: terrain from before it was put right (rereadHeights).
+   * Which edition of the map's terrain they were read from (map/terrain-editions.ts); of the heights on this
+   * device. Absent where that is not known: terrain from before it was put right (rereadHeights).
    */
-  terrain?: string;
+  terrain?: number;
+  /**
+   * Which edition the figures (distanceM, ascentM, movingS) were measured on, 0 where that is not known; travels
+   * with them to the account and back, so figures from newer terrain are never replaced by older ones. Not
+   * always `terrain`: the account's figures may be put right before the heights here are. Absent for figures
+   * from no map, or from a build that did not say.
+   */
+  measuredOn?: number;
   /**
    * A phone's recording only: the map's height under each point, segment by segment (null where it
    * has none). Its profile and climb read these; the points keep the GPS heights as recorded.
@@ -331,8 +338,8 @@ export function wantsMapHeights(t: SavedTrack): boolean {
 
 /**
  * Gives a track that wantsMapHeights the map's, so it has a climb and a profile from the
- * terrain. Does nothing for any other, and nothing when the terrain cannot be read (no signal
- * and the region not downloaded): asking again later is harmless. One that has the map's gets
+ * terrain. Figures the account has from terrain as new or newer stay, and nothing is sent. Does nothing for
+ * any other, and nothing when the terrain cannot be read (no signal and the region not downloaded): asking again later is harmless. One that has the map's gets
  * them again where the map's have been put right since.
  */
 export async function giveHeights(id: string, read: TileReader): Promise<void> {
@@ -345,35 +352,40 @@ export async function giveHeights(id: string, read: TileReader): Promise<void> {
     // The recording keeps its own heights: the map's go beside them, for the profile and climb.
     const mapHeights = await mapHeightsFor(t, read);
     if (!mapHeights) return;
-    await edit(id, (c) =>
-      wantsMapHeights(c) && c.segments.length === t.segments.length
-        ? { ...c, mapHeights, ...measure({ segments: c.segments, mapHeights }), heightsFrom: 'map', terrain: read.terrain }
-        : undefined);
+    await give(id, t, read, (c) => ({ mapHeights, ...measure({ segments: c.segments, mapHeights }) }));
     return;
   }
   const filled = await withMapHeights(t, read);
   if (!filled) return;
   // Only onto the points the heights were read for; the file goes up again with them.
-  await edit(id, (c) =>
-    wantsMapHeights(c) && c.segments.length === t.segments.length
-      ? { ...c, segments: filled.segments, ...measure(filled), heightsFrom: 'map', terrain: read.terrain, uploaded: false }
-      : undefined);
+  await give(id, t, read, () => ({ segments: filled.segments, ...measure(filled), uploaded: false }));
 }
 
-/** Whether a track's heights are the map's, of other terrain than `terrain`: what is not known is old. */
-export const oldHeights = (t: SavedTrack, terrain: string | undefined): boolean =>
-  t.heightsFrom === 'map' && terrain !== undefined && t.terrain !== terrain;
+/** Writes heights read for `t` and what is measured from them; only the heights where the account's figures are as good. */
+async function give(id: string, t: SavedTrack, read: TileReader, made: (c: SavedTrack) => Partial<SavedTrack>): Promise<void> {
+  const fits = (c: SavedTrack) => wantsMapHeights(c) && c.segments.length === t.segments.length;
+  const from = { heightsFrom: 'map', terrain: read.edition } as const;
+  const heights = (c: SavedTrack) => { const { mapHeights, segments } = made(c); return mapHeights ? { mapHeights } : { segments: segments! }; };
+  const kept = await mutate(id, (c) =>
+    c && !c.deleted && fits(c) && c.measuredOn !== undefined && c.measuredOn >= (read.edition ?? 0) ? { ...c, ...heights(c), ...from } : undefined);
+  if (!kept) await edit(id, (c) => (fits(c) ? { ...c, ...made(c), ...from, measuredOn: read.edition ?? 0 } : undefined));
+}
+
+/** Whether a track's heights are the map's, of older terrain than `edition`: what is not known is old. */
+export const oldHeights = (t: SavedTrack, edition: number | undefined): boolean =>
+  t.heightsFrom === 'map' && edition !== undefined && (t.terrain ?? 0) < edition;
 
 /**
- * Reads a track's heights again from the terrain here and measures it again, where they came from other terrain;
- * once, as the track then says which. It is the same version of the track, put right: its `updatedAt` stays, so
- * on the account it takes the place of that version and never of a later change. Nothing changes where the
+ * Reads a track's heights again from the terrain here and measures it again, where they came from older terrain;
+ * once, as the track then says which. Its figures change, and are sent, only where they are from older terrain
+ * too and this is the terrain published: a phone with an older region keeps what it reads to itself. It is the
+ * same version of the track, put right: its `updatedAt` stays, so on the account it takes the place of that version and never of a later change. Nothing changes where the
  * terrain cannot be read. True when the track now waits to be sent.
  */
 export async function rereadHeights(id: string, read: TileReader): Promise<boolean> {
   await loadTracks();
   const t = get(list).find((x) => x.id === id);
-  if (!t || !oldHeights(t, read.terrain) || t.deleted || t.needsFile || !t.segments.length || trackLocked(t, get(viewer))) return false;
+  if (!t || !oldHeights(t, read.edition) || t.deleted || t.needsFile || !t.segments.length || trackLocked(t, get(viewer))) return false;
   let failed = false;
   const whole: TileReader = (z, x, y) => read(z, x, y).catch((e) => { failed = true; throw e; });
   const beside = t.mapHeights !== undefined;
@@ -383,12 +395,14 @@ export async function rereadHeights(id: string, read: TileReader): Promise<boole
   if (failed || (!mapHeights && !filled)) return false;
   let sends = false;
   await mutate(id, (c) => {
-    if (!c || c.deleted || !oldHeights(c, read.terrain) || c.segments.length !== t.segments.length) return undefined;
+    if (!c || c.deleted || !oldHeights(c, read.edition) || c.segments.length !== t.segments.length) return undefined;
     const points = mapHeights ? { segments: c.segments, mapHeights } : { segments: filled!.segments };
+    const own = { ...c, ...points, terrain: read.edition };
+    if (!read.published || (c.measuredOn ?? 0) >= read.edition!) return own;
     const figures = measure(points);
     const changed = !!filled || (['distanceM', 'ascentM', 'movingS'] as const).some((k) => Math.round(c[k] ?? -1) !== Math.round(figures[k] ?? -1));
     sends = changed && !c.syncError;
-    return { ...c, ...points, ...figures, terrain: read.terrain, pending: c.pending || sends, uploaded: filled ? false : c.uploaded };
+    return { ...own, ...figures, measuredOn: read.edition, pending: c.pending || sends, uploaded: filled ? false : c.uploaded };
   });
   return sends;
 }
@@ -469,11 +483,17 @@ function takenMs(t: SavedTrack): number {
   }, 0);
 }
 
+/**
+ * A track's distance and climb: read afresh from the points where they are here, as it may have been measured by
+ * an older build, unless the account has them from newer terrain than the heights here.
+ */
+export const figuresOf = (t: SavedTrack): Pick<SavedTrack, 'distanceM' | 'ascentM'> =>
+  t.segments.length && !(t.measuredOn && t.measuredOn > (t.terrain ?? 0)) ? walkedOf(t) : t;
+
 /** A track's figures, each said short: climb and time only where the file has them. */
 export function trackFacts(t: SavedTrack): { source: string; distance: string; climb: string | null; time: string | null } {
   const ms = takenMs(t);
-  // Read afresh from the points where they are here: a track may have been measured by an older build.
-  const { distanceM, ascentM } = t.segments.length ? walkedOf(t) : t;
+  const { distanceM, ascentM } = figuresOf(t);
   return {
     source: t.source === 'imported' ? 'Imported' : 'Recorded',
     distance: formatDistance(distanceM),

@@ -41,22 +41,22 @@
   let saved = $derived(hike && tracksRead ? trackOf(hike, $trackRecords) : null);
   // A phone's own heights wander: the map's, where it can be read. Only for this page: opening a hike changes
   // nothing kept, or an old copy of it here could undo what was changed on another phone.
-  let ground = $state.raw<{ of: SavedTrack['segments']; heights: (number | null)[][] } | null>(null);
+  let ground = $state.raw<{ of: SavedTrack['segments']; heights: (number | null)[][]; terrain: number | undefined } | null>(null);
   $effect(() => {
     const t = saved;
     if (!t || (!wantsMapHeights(t) && t.heightsFrom !== 'map') || ground?.of === t.segments) return;
     const region = trackRegion(t);
     if (!region) return;
     const read = terrainReader(region);
-    if (!wantsMapHeights(t) && !oldHeights(t, read.terrain)) return;
+    if (!wantsMapHeights(t) && !oldHeights(t, read.edition)) return;
     let gone = false;
     void mapHeightsFor(t, read).then(
-      (heights) => { if (heights && !gone) ground = { of: t.segments, heights }; },
+      (heights) => { if (heights && !gone) ground = { of: t.segments, heights, terrain: read.edition }; },
       () => {}
     );
     return () => { gone = true; };
   });
-  let track = $derived(saved && ground?.of === saved.segments ? { ...saved, mapHeights: ground.heights } : saved);
+  let track = $derived(saved && ground?.of === saved.segments ? { ...saved, mapHeights: ground.heights, heightsFrom: 'map' as const, terrain: ground.terrain } : saved);
   let kept = $derived(hike?.summary ?? null);
   // The figures are the whole recording's, read from it where it is here.
   let summary = $derived(kept && track ? withWalked(kept, track) : kept);

@@ -24,7 +24,15 @@ export interface HikeSummary {
   /** Null for a free walk. */
   planned: { distanceM: number; ascentM: number; naismithS: number } | null;
   /** distanceM and ascentM are null with no recording; movingS and stoppedS, which add up to elapsedS, with no times. */
-  actual: { distanceM: number | null; ascentM: number | null; elapsedS: number; movingS: number | null; stoppedS: number | null };
+  actual: {
+    distanceM: number | null; ascentM: number | null; elapsedS: number; movingS: number | null; stoppedS: number | null;
+    /**
+     * Which edition of the map's terrain these, the pace and the profile were read from (map/terrain-editions.ts), 0
+     * where that is not known; absent where not from the map. Kept in here so that an older app, which makes
+     * `actual` anew when it measures, drops it with the figures it was for.
+     */
+    terrain?: number;
+  };
   /** Time moving over Naismith's time for the distance and climb walked: 1.2 is 20% slower. */
   pace: number | null;
   /** `at` null when hidden. */
@@ -49,6 +57,8 @@ export interface SummaryTrack {
   segments: TrackPt[][];
   /** The map's height under each point, preferred to the points' own. */
   mapHeights?: (number | null)[][];
+  heightsFrom?: 'map';
+  terrain?: number;
 }
 
 const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
@@ -88,7 +98,8 @@ export function walkedFigures(track: SummaryTrack, elapsedS: number): Pick<HikeS
   const movingS = walk.movingS === null ? null : Math.min(elapsedS, Math.round(walk.movingS));
   const expected = naismithS(distanceM, ascentM ?? 0);
   return {
-    actual: { distanceM, ascentM, elapsedS, movingS, stoppedS: movingS === null ? null : elapsedS - movingS },
+    actual: { distanceM, ascentM, elapsedS, movingS, stoppedS: movingS === null ? null : elapsedS - movingS,
+      ...(track.heightsFrom === 'map' && { terrain: track.terrain ?? 0 }) },
     pace: expected > 0 ? Math.round(((movingS ?? elapsedS) / expected) * 100) / 100 : null,
     profile: profileOf(walk.stretches.map((s) => s.line))
   };

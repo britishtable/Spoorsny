@@ -11,18 +11,29 @@ interface TrackFileV1 {
   source: SavedTrack['source'];
   segments: ParsedTrack['segments'];
   marks: ParsedTrack['marks'];
+  /** Set when the heights in the points were read from the map, not recorded or in the file imported. */
+  heightsFrom?: 'map';
+  /** And from which edition of its terrain, where that is known. */
+  terrain?: number;
 }
 
 export async function encodeTrackFile(t: SavedTrack): Promise<Blob> {
   const body: TrackFileV1 = { v: 1, name: t.name, source: t.source, segments: t.segments, marks: t.marks };
+  if (t.heightsFrom === 'map' && !t.mapHeights) {
+    body.heightsFrom = 'map';
+    if (t.terrain !== undefined) body.terrain = t.terrain;
+  }
   const zipped = new Response(JSON.stringify(body)).body!.pipeThrough(new CompressionStream('gzip'));
   return new Response(zipped).blob();
 }
 
-export async function decodeTrackFile(b: Blob): Promise<Pick<ParsedTrack, 'segments' | 'marks'>> {
+export async function decodeTrackFile(b: Blob): Promise<Pick<SavedTrack, 'segments' | 'marks' | 'heightsFrom' | 'terrain'>> {
   const text = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text();
   const f = JSON.parse(text) as Partial<TrackFileV1>;
   if (f?.v !== 1) throw new Error(`Unknown track file version ${String(f?.v)}.`);
   if (!Array.isArray(f.segments) || !Array.isArray(f.marks)) throw new Error('A track file without its points.');
-  return { segments: f.segments, marks: f.marks };
+  return {
+    segments: f.segments, marks: f.marks,
+    ...(f.heightsFrom === 'map' && { heightsFrom: f.heightsFrom, ...(typeof f.terrain === 'number' && { terrain: f.terrain }) })
+  };
 }

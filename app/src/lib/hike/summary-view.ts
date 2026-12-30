@@ -109,7 +109,7 @@ export function trackOf(hike: Hike, tracks: SavedTrack[]): SavedTrack | null {
   return t.segments.reduce((n, s) => n + s.length, 0) >= 2 ? t : null;
 }
 
-type TrackTimes = Pick<SavedTrack, 'segments' | 'startedAt' | 'endedAt'> & { mapHeights?: SavedTrack['mapHeights'] };
+type TrackTimes = Pick<SavedTrack, 'segments' | 'startedAt' | 'endedAt'> & Partial<Pick<SavedTrack, 'mapHeights' | 'heightsFrom' | 'terrain'>>;
 
 /** When the hike started and finished, else when its track did. */
 function timesOf(hike: Hike, track: TrackTimes | null): { startedAt: number; finishedAt: number } {
@@ -171,11 +171,17 @@ export async function routePlan(hike: Hike): Promise<HikePlan | null> {
   }
 }
 
+/** Whether a summary's figures were read from newer terrain than this track's heights. */
+const newerTerrain = (s: HikeSummary, track: TrackTimes): boolean =>
+  (s.actual.terrain ?? 0) > (track.heightsFrom === 'map' ? (track.terrain ?? 0) : 0);
+
 /**
  * The summary with its figures and profile read afresh from the hike's own track, where that is here: they
  * may have been kept before the map's heights were read, or by a build that measured them wrongly.
+ * Figures from newer terrain than the track's heights here stay: another device put them right.
  */
 export function withWalked(s: HikeSummary, track: TrackTimes): HikeSummary {
+  if (newerTerrain(s, track)) return s;
   return { ...s, ...walkedFigures(track, s.actual.elapsedS) };
 }
 
@@ -183,7 +189,7 @@ export function withWalked(s: HikeSummary, track: TrackTimes): HikeSummary {
 export async function makeSummary(hike: Hike, track: TrackTimes): Promise<HikeSummary> {
   return buildSummary({
     plan: await routePlan(hike),
-    track: { segments: track.segments, mapHeights: track.mapHeights },
+    track,
     passes: [],
     ...timesOf(hike, track),
     hideEnds: hike.hideEnds
@@ -203,7 +209,7 @@ export async function summariseFinished(hikeId: string, done: { passed: Pass[]; 
     const track = trackOf(hike, get(trackRecords));
     await setSummary(hikeId, buildSummary({
       plan: done.plan ?? (await routePlan(hike)),
-      track: track && { segments: track.segments, mapHeights: track.mapHeights },
+      track,
       passes: done.passed,
       ...timesOf(hike, track),
       hideEnds: hike.hideEnds
@@ -229,7 +235,7 @@ export function summaryAfterHideEnds(hike: Hike, old: HikeSummary, track: TrackT
   const timed = old.passed.filter((p): p is typeof p & { at: number } => p.at !== null);
   const fresh = buildSummary({
     plan: null,
-    track: { segments: track.segments, mapHeights: track.mapHeights },
+    track,
     passes: timed.map((p, i) => ({ id: String(i), name: p.name, kind: p.kind, at: p.at, alongM: 0 })),
     ...timesOf(hike, track),
     hideEnds: hike.hideEnds
@@ -238,7 +244,10 @@ export function summaryAfterHideEnds(hike: Hike, old: HikeSummary, track: TrackT
   return {
     ...fresh,
     planned: old.planned,
-    actual: { ...fresh.actual, elapsedS: old.actual.elapsedS },
+    // The figures and profile are the whole walk's, ends hidden or not.
+    ...(newerTerrain(old, track)
+      ? { actual: old.actual, pace: old.pace, profile: old.profile }
+      : { actual: { ...fresh.actual, elapsedS: old.actual.elapsedS } }),
     routeLine,
     passed: old.passed.map((p) => (p.at === null ? p : { ...p, at: fresh.passed[k++].at }))
   };

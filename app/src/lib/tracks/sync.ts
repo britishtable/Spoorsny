@@ -43,7 +43,7 @@ function toWrite(t: SavedTrack): TrackWrite {
 	// A tombstone may be the server's first sight of the track (a create as a tombstone), so it
 	// still passes the server's checks: a name, source and time, and no figures to refuse.
 	if (t.deleted) {
-		return { ...base, startedAt: null, endedAt: null, distanceM: 0, ascentM: null, movingS: null, bbox: null, line: null };
+		return { ...base, startedAt: null, endedAt: null, distanceM: 0, ascentM: null, movingS: null, bbox: null, line: null, terrain: null };
 	}
 	const line = simplify(t.segments);
 	return {
@@ -54,7 +54,9 @@ function toWrite(t: SavedTrack): TrackWrite {
 		ascentM: t.ascentM,
 		movingS: t.movingS,
 		bbox: t.bbox.every(Number.isFinite) ? [...t.bbox] : null,
-		line: line.length ? line : null
+		line: line.length ? line : null,
+		// 0: from the map, and not known from which terrain. Null: not from the map.
+		terrain: t.measuredOn ?? (t.heightsFrom === 'map' ? 0 : null)
 	};
 }
 
@@ -74,8 +76,10 @@ function settled(t: SavedTrack): SavedTrack {
 function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): SavedTrack {
 	const keep = local && !local.deleted ? local : undefined;
 	// The points changed here and their file has not gone up yet: a newer record from elsewhere
-	// takes over the name and the clock, never the points or the figures measured from them.
-	if (keep && keep.pending && !keep.uploaded && keep.segments.length > 0) {
+	// takes over the name and the clock, never the points or the figures measured from them. Not so where all
+	// that changed is the map's heights, and the account's are from newer terrain.
+	const outdone = keep?.heightsFrom === 'map' && (s.terrain ?? 0) > (keep.measuredOn ?? 0);
+	if (keep && !outdone && keep.pending && !keep.uploaded && keep.segments.length > 0) {
 		const later = time(s.updatedAt) > time(keep.updatedAt);
 		return {
 			...keep,
@@ -84,6 +88,8 @@ function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): 
 			updatedAt: later ? new Date(s.updatedAt).toISOString() : keep.updatedAt
 		};
 	}
+	const measuredOn = s.terrain ?? undefined;
+	const sameFigures = keep && keep.distanceM === s.distanceM && keep.ascentM === s.ascentM && keep.movingS === s.movingS;
 	const segments = keep?.segments ?? [];
 	const bbox = s.bbox?.length === 4 ? (s.bbox as SavedTrack['bbox']) : (keep?.bbox ?? measure({ segments }).bbox);
 	return settled({
@@ -106,7 +112,12 @@ function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): 
 		owner: me,
 		pending: false,
 		uploaded: true,
-		needsFile: segments.length === 0
+		needsFile: segments.length === 0,
+		// What the figures were measured on comes with them, or is not known: never what was here before.
+		measuredOn,
+		figures: sameFigures ? keep.figures : undefined,
+		// An imported track's figures are from the map only where its points had no heights of their own.
+		...(measuredOn !== undefined && s.source === 'IMPORTED' && { heightsFrom: 'map' as const })
 	});
 }
 
@@ -230,7 +241,8 @@ export async function downloadTrackFile(client: Client, me: string, id: string):
 		const saved = await applyServerTrack(id, (c) => {
 			if (!empty(c)) return undefined;
 			const bbox = c.bbox.every(Number.isFinite) ? c.bbox : measure(file).bbox;
-			return { ...c, segments: file.segments, marks: file.marks, needsFile: false, bbox };
+			const from = file.heightsFrom ?? (c.source === 'imported' ? c.heightsFrom : undefined);
+			return { ...c, segments: file.segments, marks: file.marks, heightsFrom: from, terrain: file.terrain, mapHeights: undefined, needsFile: false, bbox };
 		});
 		return !!saved;
 	} catch (e) {

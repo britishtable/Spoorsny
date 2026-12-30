@@ -57,6 +57,10 @@ up to 3 km where the ground crosses 3,107.2 m. The build now ends with `check-te
 cell of every zoom with the DEM and stops the build at one over 1 m off. It also runs on its own:
 `python3 -I check-terrain.py <region> [archive.pmtiles]`.
 
+After a region's terrain is made again, add the first eight characters of its new sha256 to a new edition at
+the end of `app/src/lib/map/terrain-editions.json` (a unit test fails until it is there): phones use the order
+to put right hikes measured on older terrain, and never the other way round.
+
 ### Landmarks (`pois`)
 
 Planetiler builds every layer but `pois`, `parks` and `parks_label`. `build-trails.sh` then

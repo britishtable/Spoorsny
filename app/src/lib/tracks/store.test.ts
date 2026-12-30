@@ -175,11 +175,11 @@ describe('the saved tracks', () => {
     expect(mod.profileStretches(own).flat().map((p) => p[2])).toEqual([300, 220, 330, 500]);
   });
 
-  /** Terrain that is one height all over, of the archive named. */
-  const flatTerrain = (m: number, terrain?: string) => {
+  /** Terrain that is one height all over, of the edition named. */
+  const flatTerrain = (m: number, edition?: number) => {
     const v = (m + 10000) * 10;
     const read = vi.fn(async () => ({ size: 1, data: new Uint8ClampedArray([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255]) }));
-    return Object.assign(read, { terrain });
+    return Object.assign(read, { edition, published: edition === 2 });
   };
   const drawn: ParsedTrack = { name: 'Plan', segments: [Array.from({ length: 12 }, (_, i): [number, number, null, null] => [29 + i / 9000, -29.1, null, null])], marks: [] };
 
@@ -195,26 +195,26 @@ describe('the saved tracks', () => {
     expect(own.segments).toEqual(spoilt);
   });
 
-  it('reads the heights again, once, when the map here has other terrain than they were read from', async () => {
+  it('reads the heights again, once, when the map here has newer terrain than they were read from', async () => {
     for (const [parsed, source] of [[drawn, 'imported'], [{ ...drawn, segments: [drawn.segments[0].map((p, i): [number, number, number, number] => [p[0], p[1], 5, i * 10_000])] }, 'recorded']] as [ParsedTrack, 'imported' | 'recorded'][]) {
       const [t] = await mod.addTracks([parsed], source);
-      await mod.giveHeights(t.id, flatTerrain(100, 'old'));
+      await mod.giveHeights(t.id, flatTerrain(100, 1));
       await mod.applyServerTrack(t.id, (c) => c && { ...c, pending: false, uploaded: true });
       const now = () => get(mod.savedTracks).find((x) => x.id === t.id)!;
       const z = () => mod.profileStretches(now()).flat().map((p) => p[2]);
-      expect(now().terrain).toBe('old');
+      expect(now().terrain).toBe(1);
       const before = now().updatedAt;
 
       // The phone has the old region still, or one it cannot name: nothing to read.
-      for (const same of [flatTerrain(999, 'old'), flatTerrain(999)]) {
+      for (const same of [flatTerrain(999, 1), flatTerrain(999)]) {
         expect(await mod.rereadHeights(t.id, same)).toBe(false);
         expect(same).not.toHaveBeenCalled();
       }
-      const fresh = flatTerrain(160, 'new');
+      const fresh = flatTerrain(160, 2);
       await mod.rereadHeights(t.id, fresh);
       expect(z().every((v) => v === 160)).toBe(true);
       // The file goes up again only where the points themselves changed; the version is the same one.
-      expect(now()).toMatchObject({ terrain: 'new', updatedAt: before, uploaded: source === 'recorded', pending: source === 'imported' });
+      expect(now()).toMatchObject({ terrain: 2, updatedAt: before, uploaded: source === 'recorded', pending: source === 'imported' });
       const calls = fresh.mock.calls.length;
       await mod.rereadHeights(t.id, fresh);
       expect(fresh.mock.calls.length).toBe(calls);
@@ -225,17 +225,17 @@ describe('the saved tracks', () => {
     const [t] = await mod.addTracks([drawn], 'imported');
     await mod.giveHeights(t.id, flatTerrain(100));
     expect(get(mod.savedTracks)[0].terrain).toBeUndefined();
-    await mod.giveHeights(t.id, flatTerrain(160, 'new'));
-    expect(get(mod.savedTracks)[0]).toMatchObject({ terrain: 'new' });
+    await mod.giveHeights(t.id, flatTerrain(160, 2));
+    expect(get(mod.savedTracks)[0]).toMatchObject({ terrain: 2 });
     expect(get(mod.savedTracks)[0].segments[0][0][2]).toBe(160);
   });
 
   it('keeps the heights it has when the new terrain cannot be read, and tries again', async () => {
     const [t] = await mod.addTracks([drawn], 'imported');
-    await mod.giveHeights(t.id, flatTerrain(100, 'old'));
-    const down = Object.assign(vi.fn(async () => { throw new Error('no signal'); }), { terrain: 'new' });
+    await mod.giveHeights(t.id, flatTerrain(100, 1));
+    const down = Object.assign(vi.fn(async () => { throw new Error('no signal'); }), { edition: 2, published: true });
     expect(await mod.rereadHeights(t.id, down)).toBe(false);
-    expect(get(mod.savedTracks)[0]).toMatchObject({ terrain: 'old' });
+    expect(get(mod.savedTracks)[0]).toMatchObject({ terrain: 1 });
     expect(get(mod.savedTracks)[0].segments[0][0][2]).toBe(100);
   });
 

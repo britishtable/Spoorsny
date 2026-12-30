@@ -14,8 +14,10 @@ export interface DemTile {
 }
 /** Reads a terrain tile, or null where the map has none. */
 export type TileReader = ((z: number, x: number, y: number) => Promise<DemTile | null>) & {
-  /** Which terrain it reads (the archive's hash); absent for a phone's copy too old to say. */
-  readonly terrain?: string;
+  /** Which edition of the terrain it reads (map/terrain-editions.ts); absent for a phone's copy it cannot tell. */
+  readonly edition?: number;
+  /** Whether that is the one this build lists for the region: only then may what is read put the account's right. */
+  readonly published?: boolean;
 };
 
 /** The terrain archives' deepest zoom. */
