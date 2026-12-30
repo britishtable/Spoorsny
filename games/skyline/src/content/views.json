@@ -1,0 +1,203 @@
+{
+ "sample": true,
+ "regions": [
+  {
+   "id": "sample-island",
+   "label": "Sample Island (made up)"
+  }
+ ],
+ "views": [
+  {
+   "id": "sample-island-broken-comb-nailbrush",
+   "region": "sample-island",
+   "level": 1,
+   "from": "Broken Comb",
+   "peak": "Nailbrush",
+   "find": true
+  },
+  {
+   "id": "sample-island-mustard-hill-nailbrush",
+   "region": "sample-island",
+   "level": 1,
+   "from": "Mustard Hill",
+   "peak": "Nailbrush",
+   "find": true
+  },
+  {
+   "id": "sample-island-hatstand-peak-jam-jar-hill",
+   "region": "sample-island",
+   "level": 1,
+   "from": "Hatstand Peak",
+   "peak": "Jam Jar Hill",
+   "find": true
+  },
+  {
+   "id": "sample-island-porridge-dome-jam-jar-hill",
+   "region": "sample-island",
+   "level": 1,
+   "from": "Porridge Dome",
+   "peak": "Jam Jar Hill",
+   "find": true
+  },
+  {
+   "id": "sample-island-nutmeg-top-laundry-hill",
+   "region": "sample-island",
+   "level": 1,
+   "from": "Nutmeg Top",
+   "peak": "Laundry Hill",
+   "find": true
+  },
+  {
+   "id": "sample-island-umbrella-peak-corkscrew-hill",
+   "region": "sample-island",
+   "level": 1,
+   "from": "Umbrella Peak",
+   "peak": "Corkscrew Hill",
+   "find": true
+  },
+  {
+   "id": "sample-island-paperweight-tea-cosy",
+   "region": "sample-island",
+   "level": 1,
+   "from": "Paperweight",
+   "peak": "Tea Cosy",
+   "find": true
+  },
+  {
+   "id": "sample-island-cork-hill-breadknife",
+   "region": "sample-island",
+   "level": 1,
+   "from": "Cork Hill",
+   "peak": "Breadknife",
+   "find": true
+  },
+  {
+   "id": "sample-island-paperclip-peak-rolling-pin",
+   "region": "sample-island",
+   "level": 2,
+   "from": "Paperclip Peak",
+   "peak": "Rolling Pin",
+   "find": true
+  },
+  {
+   "id": "sample-island-teapot-peak-pancake-table",
+   "region": "sample-island",
+   "level": 2,
+   "from": "Teapot Peak",
+   "peak": "Pancake Table",
+   "find": true
+  },
+  {
+   "id": "sample-island-old-boot-sieve-hill",
+   "region": "sample-island",
+   "level": 2,
+   "from": "Old Boot",
+   "peak": "Sieve Hill",
+   "find": true
+  },
+  {
+   "id": "sample-island-the-thimble-gumboot-hill",
+   "region": "sample-island",
+   "level": 2,
+   "from": "The Thimble",
+   "peak": "Gumboot Hill",
+   "find": true
+  },
+  {
+   "id": "sample-island-soup-bowl-rim-teapot-peak",
+   "region": "sample-island",
+   "level": 2,
+   "from": "Soup Bowl Rim",
+   "peak": "Teapot Peak",
+   "find": true
+  },
+  {
+   "id": "sample-island-button-hill-broken-comb",
+   "region": "sample-island",
+   "level": 2,
+   "from": "Button Hill",
+   "peak": "Broken Comb",
+   "find": true
+  },
+  {
+   "id": "sample-island-marmalade-hill-old-boot",
+   "region": "sample-island",
+   "level": 2,
+   "from": "Marmalade Hill",
+   "peak": "Old Boot",
+   "find": true
+  },
+  {
+   "id": "sample-island-breadknife-cork-hill",
+   "region": "sample-island",
+   "level": 2,
+   "from": "Breadknife",
+   "peak": "Cork Hill",
+   "find": true
+  },
+  {
+   "id": "sample-island-pepper-pot-peak-clothes-peg",
+   "region": "sample-island",
+   "level": 3,
+   "from": "Pepper Pot Peak",
+   "peak": "Clothes Peg",
+   "find": true
+  },
+  {
+   "id": "sample-island-hairpin-top-biscuit-hill",
+   "region": "sample-island",
+   "level": 3,
+   "from": "Hairpin Top",
+   "peak": "Biscuit Hill",
+   "find": true
+  },
+  {
+   "id": "sample-island-teaspoon-peak-umbrella-peak",
+   "region": "sample-island",
+   "level": 3,
+   "from": "Teaspoon Peak",
+   "peak": "Umbrella Peak",
+   "find": true
+  },
+  {
+   "id": "sample-island-egg-timer-the-thimble",
+   "region": "sample-island",
+   "level": 3,
+   "from": "Egg Timer",
+   "peak": "The Thimble",
+   "find": true
+  },
+  {
+   "id": "sample-island-bookend-peak-paperclip-peak",
+   "region": "sample-island",
+   "level": 3,
+   "from": "Bookend Peak",
+   "peak": "Paperclip Peak",
+   "find": true
+  },
+  {
+   "id": "sample-island-candle-hill-nutmeg-top",
+   "region": "sample-island",
+   "level": 3,
+   "from": "Candle Hill",
+   "peak": "Nutmeg Top",
+   "find": true
+  },
+  {
+   "id": "sample-island-doorstop-porridge-dome",
+   "region": "sample-island",
+   "level": 3,
+   "from": "Doorstop",
+   "peak": "Porridge Dome",
+   "find": true
+  },
+  {
+   "id": "sample-island-clothes-peg-paperweight",
+   "region": "sample-island",
+   "level": 3,
+   "from": "Clothes Peg",
+   "peak": "Paperweight",
+   "find": true
+  }
+ ]
+}
