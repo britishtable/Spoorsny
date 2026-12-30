@@ -105,8 +105,11 @@ test.describe('Routes to follow', () => {
     await importGpx(page, GPX);
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     const question = page.getByRole('alertdialog', { name: 'Delete this route? It is removed from every device you use.' });
-    await question.getByRole('button', { name: 'Cancel' }).click();
+    // By the keyboard: the question has the focus, and Escape gives it back.
+    await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Escape');
     await expect(question).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeFocused();
     await expect(name(page)).toHaveValue('Platteklip test walk');
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await question.getByRole('button', { name: 'Delete', exact: true }).click();

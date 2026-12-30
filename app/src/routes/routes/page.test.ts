@@ -17,7 +17,7 @@ import { hikes, journalLoaded, logHike, viewer } from '$lib/journal/store';
 import { saDate } from '$lib/journal/sa-date';
 import { trackRequest } from '$lib/tracks/request';
 import { guidance } from '$lib/map/guidance';
-import { openedTrack } from '$lib/tracks/opened';
+import { importOpened, openedTrack } from '$lib/tracks/opened';
 import type { ParsedTrack } from '$lib/tracks/gpx';
 
 const climb: ParsedTrack = {
@@ -83,7 +83,7 @@ describe('Routes to follow', () => {
     await logHike({ routeId: null, date: '2026-12-01', notes: '', trackId: walked.id });
     render(Page);
     await waitFor(() => expect(rows()).toHaveLength(1));
-    expect(norm(rows()[0].textContent)).toBe('Hex day 2 1.1 km · 200 m');
+    expect(norm(rows()[0].textContent)).toBe('Hex day 2 1.1 km · 200 m · 1 h 00');
     expect(within(rows()[0]).getByRole('link').getAttribute('href')).toBe(`/routes?id=${mine.id}`);
     expect(rows()[0].querySelector('.shape:not(.none) path')).toBeTruthy();
     expect(primaries().map((b) => norm(b.textContent))).toEqual(['Import GPX']);
@@ -184,6 +184,15 @@ describe('Routes to follow', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('a good file opened after a bad one takes its message away', async () => {
+    render(Page);
+    await importOpened({ name: 'photo.jpg', text: 'JFIF' }, h.goto);
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe("This isn't a GPX file."));
+    await importOpened({ name: 'walk.gpx', text: GPX }, h.goto);
+    await waitFor(() => expect(nameOf()).toBe('From a watch'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   describe('a route', () => {
     async function open(t: ParsedTrack = climb) {
       const [saved] = await addTracks([t], 'imported');
@@ -195,7 +204,7 @@ describe('Routes to follow', () => {
 
     it('shows its figures and its height profile', async () => {
       await open();
-      expect(screen.getByText('1.1 km · 200 m')).toBeTruthy();
+      expect(screen.getByText('1.1 km · 200 m · 1 h 00')).toBeTruthy();
       expect(document.querySelector('.profile svg')).toBeTruthy();
       expect(screen.queryByText('No heights in this route')).toBeNull();
     });
@@ -262,6 +271,48 @@ describe('Routes to follow', () => {
       await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
       expect(await screen.findByText("Couldn't delete the route. Try again.")).toBeTruthy();
       expect(get(savedTracks).map((x) => x.id)).toEqual([t.id]);
+      boom.mockRestore();
+      // Tried again, it goes, and so does what was said of the first try.
+      await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(get(savedTracks)).toEqual([]));
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(await screen.findByText(/^No routes to follow yet/)).toBeTruthy();
+    });
+
+    it('is deleted once however often the button is pressed', async () => {
+      await open();
+      const store = await import('$lib/tracks/store');
+      let done = () => {};
+      const slow = vi.spyOn(store, 'deleteTrack').mockImplementation(() => new Promise((ok) => { done = ok; }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      const yes = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }) as HTMLButtonElement;
+      await fireEvent.click(yes);
+      expect(yes.disabled).toBe(true);
+      await fireEvent.click(yes);
+      expect(slow).toHaveBeenCalledOnce();
+      done();
+      await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/routes', { replaceState: true }));
+      slow.mockRestore();
+    });
+
+    it.each(['Cancel', 'Escape'])('the question takes the focus, and %s gives it back to Delete', async (how) => {
+      await open();
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      const cancel = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' });
+      await waitFor(() => expect(document.activeElement).toBe(cancel));
+      if (how === 'Escape') await fireEvent.keyDown(cancel, { key: 'Escape' });
+      else await fireEvent.click(cancel);
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete' })));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('that cannot be renamed says so, and has its saved name back', async () => {
+      await open();
+      const store = await import('$lib/tracks/store');
+      const boom = vi.spyOn(store, 'renameTrack').mockRejectedValue(new Error('disk full'));
+      await fireEvent.change(screen.getByLabelText('Route name'), { target: { value: 'Another name' } });
+      expect(await screen.findByText("Couldn't rename the route. Try again.")).toBeTruthy();
+      expect(nameOf()).toBe('Hex day 2');
       boom.mockRestore();
     });
 
@@ -401,6 +452,32 @@ describe('Routes to follow', () => {
         expect(nameOf()).toBe('Hex day 2');
         expect(h.goto).not.toHaveBeenCalled();
         boom.mockRestore();
+        // Given up, there is nothing more to say of it.
+        await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        expect(screen.queryByRole('alert')).toBeNull();
+      });
+
+      it('takes the focus to the day, and Cancel gives it back', async () => {
+        await open();
+        await fireEvent.click(screen.getByRole('button', { name: 'I walked this' }));
+        await waitFor(() => expect(document.activeElement).toBe(day()));
+        await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'I walked this' })));
+      });
+
+      it("stays as it is until the hike's page is there, with nothing to delete meanwhile", async () => {
+        await open();
+        let there = () => {};
+        h.goto.mockImplementation(() => new Promise<void>((ok) => { there = ok; }));
+        await fireEvent.click(screen.getByRole('button', { name: 'I walked this' }));
+        await save();
+        await waitFor(() => expect(h.goto).toHaveBeenCalledOnce());
+        expect(nameOf()).toBe('Hex day 2');
+        expect((screen.getByRole('button', { name: 'Saving…' }) as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByRole('button', { name: 'Delete' }) as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.queryByText(/^No routes to follow yet/)).toBeNull();
+        there();
+        await waitFor(() => expect(screen.queryByLabelText('Route name')).toBeNull());
       });
     });
   });

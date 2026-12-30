@@ -4,7 +4,7 @@
    * (Hikes). Each can be shown on the map, followed, renamed, exported and deleted, and once walked is made a
    * hike, which then has the line. The list and the open route are one page: the route is in the address (?id=).
    */
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { base } from '$app/paths';
   import { afterNavigate, goto } from '$app/navigation';
@@ -31,7 +31,7 @@
   import { openedTrack } from '$lib/tracks/opened';
   import { trackRequest } from '$lib/tracks/request';
   import {
-    addTracks, deleteTrack, figuresOf, giveHeights, loadTracks, renameTrack, trackGpx, trackLocked, walkedStretches, wantsMapHeights
+    addTracks, deleteTrack, figuresOf, giveHeights, loadTracks, renameTrack, trackGpx, trackLocked, walkedStretches, wantsMapHeights, type SavedTrack
   } from '$lib/tracks/store';
   import { terrainReader } from '$lib/tracks/terrain-reader';
 
@@ -48,6 +48,9 @@
   let busy = $state(false);
   /** Asking whether to delete the open route. */
   let asking = $state(false);
+  let deleting = $state(false);
+  let deleteButton = $state<HTMLButtonElement>();
+  let keepButton = $state<HTMLButtonElement>();
 
   afterNavigate(({ type }) => {
     const id = new URLSearchParams(location.search).get('id');
@@ -59,7 +62,9 @@
     if (type !== 'goto') problem = note = null;
   });
 
-  let open = $derived(ready ? ($ownRoutes.find((t) => t.id === openId) ?? null) : null);
+  /** The route just made a hike, held here until the hike's page is: it is no longer in the list. */
+  let leaving = $state.raw<SavedTrack | null>(null);
+  let open = $derived(leaving ?? (ready ? ($ownRoutes.find((t) => t.id === openId) ?? null) : null));
   let row = $derived(open ? routeRowOf(open) : null);
   let none = $derived($ownRoutes.length === 0);
   let fileInput = $state<HTMLInputElement | null>(null);
@@ -74,6 +79,8 @@
 
   // "I walked this": a hike with this line, on the day asked.
   let walking = $state(false);
+  let walkedButton = $state<HTMLButtonElement>();
+  let dayField = $state<HTMLInputElement>();
   let saving = $state(false);
   let today = $state('');
   let fDay = $state('');
@@ -90,7 +97,7 @@
     if (!open || open.startedAt === null || open.endedAt === null || saDate(open.startedAt) !== fDay) return null;
     return { startedAt: new Date(open.startedAt).toISOString(), finishedAt: new Date(open.endedAt).toISOString() };
   });
-  function openForm() {
+  async function openForm() {
     if (!open) return;
     today = saDate(Date.now());
     // The file's own day when it has times; never one ahead, as a wrong clock can give.
@@ -104,26 +111,34 @@
     problem = null;
     asking = false;
     walking = true;
+    await tick();
+    dayField?.focus();
+  }
+  async function closeForm() {
+    walking = false;
+    problem = null;
+    await tick();
+    walkedButton?.focus();
   }
   async function saveHike(e: SubmitEvent) {
     e.preventDefault();
     if (!open || saving) return;
     saving = true;
     problem = null;
-    let id: string;
+    leaving = open;
     try {
-      ({ id } = await logHike({
+      const hike = await logHike({
         routeId: null, trackId: open.id, date: fDay, title: fTitle.trim(), description: fDescription, notes: '', visibility: fWho, ...times,
         ...(fWho === 'PRIVATE' ? {} : { ...fEnds.patch, ...(fRouteFirst ? { routeFirst: true } : {}) })
-      }));
+      });
+      // In place of the route's address, which is no longer one: Back is to the list. Saved, whatever comes of going there.
+      await goto(hikeSummaryHref(base, hike.id), { replaceState: true }).catch(() => {});
     } catch {
       problem = "Couldn't save the hike. Try again.";
-      return;
     } finally {
       saving = false;
+      leaving = null;
     }
-    // In place of the route's address, which is no longer one: Back is to the list.
-    await goto(hikeSummaryHref(base, id), { replaceState: true });
   }
 
   // A route that came without heights (a planner's) gets them from the map's terrain, where the map covers
@@ -180,9 +195,9 @@
   async function turn(id: string, on: boolean): Promise<boolean> {
     if (turning.has(id)) return false;
     turning.add(id);
+    problem = null;
     try {
       await setOnMap(id, on);
-      problem = null;
       return true;
     } catch {
       problem = "Couldn't change the map. Try again.";
@@ -225,6 +240,7 @@
 
   async function exportGpx() {
     if (!open) return;
+    problem = null;
     const name = `${open.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'route'}.gpx`;
     const gpx = trackGpx(open);
     try {
@@ -239,13 +255,42 @@
     }
   }
 
-  async function remove() {
+  async function rename(field: HTMLTextAreaElement) {
     if (!open) return;
+    const was = open.name;
+    problem = null;
+    try {
+      await renameTrack(open.id, field.value.replace(/\s+/g, ' '));
+    } catch {
+      problem = "Couldn't rename the route. Try again.";
+      field.value = was;
+    }
+  }
+
+  async function ask() {
+    problem = null;
+    asking = true;
+    await tick();
+    keepButton?.focus();
+  }
+  async function cancel() {
+    if (deleting) return;
+    asking = false;
+    problem = null;
+    await tick();
+    deleteButton?.focus();
+  }
+  async function remove() {
+    if (!open || deleting || saving) return;
+    deleting = true;
+    problem = null;
     try {
       await deleteTrack(open.id);
     } catch {
       problem = "Couldn't delete the route. Try again.";
       return;
+    } finally {
+      deleting = false;
     }
     await goto(`${base}/routes`, { replaceState: true });
   }
@@ -259,12 +304,12 @@
     <!-- One line of text on as many lines as it needs: a long name is read whole. -->
     <textarea class="name" rows="1" aria-label="Route name" value={open.name} readonly={locked}
       onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-      onchange={(e) => void renameTrack(open!.id, e.currentTarget.value.replace(/\s+/g, ' ')).catch(() => {})}></textarea>
+      onchange={(e) => void rename(e.currentTarget)}></textarea>
     <p class="line">{row.says}</p>
     {#if walking}
       <form onsubmit={saveHike}>
         <label class="field"><span>Day</span>
-          <input class="ks-input" type="date" required min="1950-01-01" max={today} bind:value={fDay} /></label>
+          <input bind:this={dayField} class="ks-input" type="date" required min="1950-01-01" max={today} bind:value={fDay} /></label>
         <label class="field"><span>Title</span>
           <input class="ks-input" bind:value={fTitle} maxlength={HIKE_TITLE_MAX} /></label>
         <label class="field"><span>Description</span>
@@ -278,7 +323,7 @@
         </div>
         {#if fWho !== 'PRIVATE'}<HideEndsSwitch bind:checked={fEnds.hidden} hike={null} ends={endsOf(open)} /><RouteFirstSwitch bind:checked={fRouteFirst} />{/if}
         <div class="pair">
-          <button type="button" class="ks-btn ks-btn-quiet" onclick={() => (walking = false)}>Cancel</button>
+          <button type="button" class="ks-btn ks-btn-quiet" disabled={saving} onclick={() => void closeForm()}>Cancel</button>
           <button type="submit" class="ks-btn ks-btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save hike'}</button>
         </div>
       </form>
@@ -303,19 +348,19 @@
         <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(false)}>Follow</button>
         <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(true)}>Follow in reverse</button>
       </div>
-      {#if !locked && !walking}<button type="button" class="ks-btn ks-btn-wide" onclick={openForm}>I walked this</button>{/if}
+      {#if !locked && !walking}<button bind:this={walkedButton} type="button" class="ks-btn ks-btn-wide" onclick={() => void openForm()}>I walked this</button>{/if}
       <div class="pair">
         <button type="button" class="ks-btn ks-btn-quiet" aria-describedby="export-note" disabled={waiting} onclick={() => void exportGpx()}>Export GPX</button>
-        {#if !locked && !asking}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger" onclick={() => (asking = true)}>Delete</button>{/if}
+        {#if !locked && !asking}<button bind:this={deleteButton} type="button" class="ks-btn ks-btn-quiet ks-btn-danger" disabled={saving} onclick={() => void ask()}>Delete</button>{/if}
       </div>
       <!-- The file is the hiker's own, so it is whole: said where it is exported, since from there it may be sent on. -->
       <p class="hint" id="export-note">The GPX file has the whole route, where it starts and ends included{open.startedAt !== null ? ', and its times' : ''}.</p>
       {#if asking && !locked}
-        <div class="ks-ask-box" role="alertdialog" aria-labelledby="del-q">
+        <div class="ks-ask-box" role="alertdialog" tabindex="-1" aria-labelledby="del-q" onkeydown={(e) => { if (e.key === 'Escape') void cancel(); }}>
           <p id="del-q">Delete this route? It is removed from every device you use.</p>
           <div class="pair">
-            <button type="button" class="ks-btn" onclick={() => (asking = false)}>Cancel</button>
-            <button type="button" class="ks-btn ks-btn-danger sure" onclick={() => void remove()}>Delete</button>
+            <button bind:this={keepButton} type="button" class="ks-btn" onclick={() => void cancel()}>Cancel</button>
+            <button type="button" class="ks-btn ks-btn-danger sure" disabled={deleting || saving} onclick={() => void remove()}>Delete</button>
           </div>
         </div>
       {/if}

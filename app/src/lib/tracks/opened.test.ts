@@ -19,7 +19,8 @@ describe('a file opened from another app', () => {
     await importOpened({ name: 'walk.gpx', text: GPX }, go);
     const [t] = get(savedTracks);
     expect(t).toMatchObject({ name: 'From WhatsApp', source: 'imported' });
-    expect(get(openedTrack)).toBeNull();
+    // Nothing to say, which takes away what was said of a file before it.
+    expect(get(openedTrack)).toEqual({});
     expect(go).toHaveBeenCalledWith(`/routes?id=${t.id}`);
   });
 

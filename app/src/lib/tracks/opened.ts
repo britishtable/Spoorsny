@@ -6,7 +6,8 @@ import { addTracks } from './store';
 
 /**
  * What Routes to follow should say of a file opened from another app: how many routes it became, when
- * more than the one that is then opened, or why it was refused. The page takes it and clears it.
+ * more than the one that is then opened, or why it was refused. Empty, there is nothing to say, of this file
+ * or of one before it. The page takes it and clears it.
  */
 export const openedTrack = writable<{ note?: string; problem?: string } | null>(null);
 
@@ -25,7 +26,7 @@ export async function importOpened(file: OpenedFile, go: (path: string) => unkno
     if (file.text === undefined) throw new GpxError("Couldn't read that file. Try opening it again.");
     const saved = await addTracks(parseGpx(file.text, file.name), 'imported');
     if (saved.length === 1) to = routeHref(base, saved[0].id);
-    else openedTrack.set({ note: `Imported ${saved.length} routes.` });
+    openedTrack.set(saved.length === 1 ? {} : { note: `Imported ${saved.length} routes.` });
   } catch (e) {
     openedTrack.set({ problem: e instanceof GpxError ? e.message : "Couldn't import that file. Try again." });
   }

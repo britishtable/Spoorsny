@@ -131,7 +131,7 @@ export function rowOf(h: OwnHike, ctx: RowContext): Row {
 
 /** What a route to follow comes to: it has no day, and nobody but the hiker sees it. */
 export interface RouteRow {
-  /** "11.2 km · 640 m", and that it is still downloading. */
+  /** "11.2 km · 640 m · 3 h 50", the time for a file that has times, and that it is still downloading. */
   says: string;
   /** Its points are still to download. */
   waiting: boolean;
@@ -142,7 +142,7 @@ export function routeRowOf(t: SavedTrack): RouteRow {
   const { distanceM, ascentM } = figuresOf(t);
   const waiting = t.needsFile === true;
   return {
-    says: joined([formatDistance(distanceM), ascentM === null ? null : metres(ascentM), waiting ? 'Downloading…' : null]),
+    says: joined([formatDistance(distanceM), ascentM === null ? null : metres(ascentM), trackFacts(t).time, waiting ? 'Downloading…' : null]),
     waiting,
     shape: waiting ? null : shapeOf(t.segments)
   };
