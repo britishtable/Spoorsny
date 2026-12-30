@@ -68,6 +68,9 @@ export const hikeStripLeast = writable(0);
 /** Whether the Layers list is open: hiking mode's strip then keeps to its one line, above the list. */
 export const layersOpen = writable(false);
 
+/** Whether Layers is under the menu, at the map's top left: what else sits there goes below it. */
+export const layersLeft = writable(false);
+
 /** How tall hiking mode's bottom bar is, 0 without it: the map's buttons stand on it. */
 export const hikeBarHeight = writable(0);
 

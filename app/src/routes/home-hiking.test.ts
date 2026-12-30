@@ -192,6 +192,20 @@ describe('home page in hiking mode', () => {
     expect(h.setPeek).toHaveBeenLastCalledWith(false);
   });
 
+  it('has no way to Friends while a hike in the address is still being opened, nor in the whole map', async () => {
+    const opened = h.stored;
+    h.stored = null;
+    at('/?hike=h1');
+    const view = render(Page, { data: { entries, areas, areaPages: [] } });
+    expect(await screen.findByRole('button', { name: 'Layers' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /^Friends/ })).toBeNull();
+    h.session.set(opened);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Whole map' }));
+    expect(screen.getByRole('button', { name: 'Layers' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /^Friends/ })).toBeNull();
+    view.unmount();
+  });
+
   it('the Layers list open at 30 s holds the peek, and closing it leaves 30 s more to look', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     at('/?hike=h1');

@@ -193,12 +193,12 @@
   }
   .open[aria-expanded='true'] { background: var(--ks-ink); color: #fff; }
   .sheet {
-    position: absolute; right: var(--layers-list-right, 0px); top: calc(var(--ks-bar-h) + 8px + var(--list-down, 0px));
+    position: absolute; right: var(--layers-list-right, 0px); left: var(--layers-list-left, auto); top: calc(var(--ks-bar-h) + 8px + var(--list-down, 0px));
     /* Padding inside the width, so it is never wider than the screen less its margins. */
     box-sizing: border-box; width: min(22rem, calc(100vw - 20px));
     /* Down to 8 px off the screen's foot, from wherever the bar has put the button (--layers-down). On a hike it
        is between hiking mode's strip (--list-down) and its bar (--list-foot). */
-    max-height: min(65vh, 34rem, 100dvh - 24px - var(--ks-bar-h) - var(--layers-down, 0px) - var(--list-down, 0px) - var(--list-foot, 0px) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: min(65vh, 34rem, 100dvh - 24px - var(--ks-bar-h) - var(--layers-down, 0px) - var(--list-down, 0px) - var(--list-foot, 0px) - var(--above-map, 0px) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow-y: auto; overscroll-behavior: contain;
     background: var(--ks-surface); color: var(--ks-ink); border-radius: var(--ks-radius-card);
     padding: 0.3rem 0.9rem 0.9rem; box-shadow: var(--ks-shadow-pop);
