@@ -2,6 +2,10 @@
  "sample": false,
  "regions": [
   {
+   "id": "cape-town",
+   "label": "Cape Town"
+  },
+  {
    "id": "hex-river",
    "label": "Hex River"
   },
@@ -18,27 +22,27 @@
    "label": "Overberg"
   },
   {
-   "id": "garden-route",
-   "label": "Garden Route"
-  },
-  {
    "id": "little-karoo",
    "label": "Little Karoo"
   },
   {
+   "id": "drakensberg-north",
+   "label": "Northern Drakensberg"
+  },
+  {
+   "id": "drakensberg-south",
+   "label": "Southern Drakensberg"
+  },
+  {
    "id": "groot-winterhoek",
    "label": "Groot Winterhoek"
+  },
+  {
+   "id": "golden-gate",
+   "label": "Golden Gate"
   }
  ],
  "views": [
-  {
-   "id": "cederberg-rooiberg-langkop",
-   "region": "cederberg",
-   "level": 1,
-   "from": "Rooiberg",
-   "peak": "Langkop",
-   "find": true
-  },
   {
    "id": "cederberg-grootkop-tafelberg",
    "region": "cederberg",
@@ -48,36 +52,60 @@
    "find": false
   },
   {
-   "id": "cederberg-ramskop-rooiberg",
+   "id": "cederberg-spaansrietkop-langkop",
    "region": "cederberg",
    "level": 1,
-   "from": "Ramskop",
-   "peak": "Rooiberg",
-   "find": true
-  },
-  {
-   "id": "cederberg-ramskop-langkop",
-   "region": "cederberg",
-   "level": 1,
-   "from": "Ramskop",
+   "from": "Spaansrietkop",
    "peak": "Langkop",
-   "find": true
+   "find": false
   },
   {
-   "id": "overberg-elephant-rock-three-sisters",
+   "id": "cape-town-chapman-s-peak-view-point-constantiaberg",
+   "region": "cape-town",
+   "level": 1,
+   "from": "Chapman's Peak View Point",
+   "peak": "Constantiaberg",
+   "find": false
+  },
+  {
+   "id": "cederberg-klipbokkop-langkop",
+   "region": "cederberg",
+   "level": 1,
+   "from": "Klipbokkop",
+   "peak": "Langkop",
+   "find": false
+  },
+  {
+   "id": "cape-town-chapman-s-peak-view-point-noordhoek-peak",
+   "region": "cape-town",
+   "level": 1,
+   "from": "Chapman's Peak View Point",
+   "peak": "Noordhoek Peak",
+   "find": false
+  },
+  {
+   "id": "overberg-jean-s-hill-three-sisters",
    "region": "overberg",
    "level": 1,
-   "from": "Elephant Rock",
+   "from": "Jean's Hill",
    "peak": "Three Sisters",
    "find": false
   },
   {
-   "id": "cape-winelands-car-park-helderberg-reserve-west-peak",
+   "id": "cape-winelands-driekop-haelkop",
    "region": "cape-winelands",
    "level": 1,
-   "from": "Car Park @ Helderberg Reserve",
-   "peak": "West Peak",
+   "from": "Driekop",
+   "peak": "Haelkop",
    "find": true
+  },
+  {
+   "id": "cape-winelands-hottentots-holland-nature-reserve-dwarsberg",
+   "region": "cape-winelands",
+   "level": 1,
+   "from": "Hottentots-Holland Nature Reserve",
+   "peak": "Dwarsberg",
+   "find": false
   },
   {
    "id": "cederberg-wolfkop-sneeuberg",
@@ -88,20 +116,12 @@
    "find": true
   },
   {
-   "id": "cape-winelands-bobbejaankrans-platberg",
-   "region": "cape-winelands",
+   "id": "drakensberg-south-day-parking-area-emerald-dome",
+   "region": "drakensberg-south",
    "level": 1,
-   "from": "Bobbejaankrans",
-   "peak": "Platberg",
+   "from": "Day Parking Area",
+   "peak": "Emerald Dome",
    "find": false
-  },
-  {
-   "id": "cape-winelands-jonkershoek-second-ridge-peak",
-   "region": "cape-winelands",
-   "level": 1,
-   "from": "Jonkershoek",
-   "peak": "Second Ridge Peak",
-   "find": true
   },
   {
    "id": "cape-winelands-wilgenhof-parking-victoria-peak",
@@ -112,60 +132,76 @@
    "find": true
   },
   {
-   "id": "hex-river-ceres-peak-sentinel-peak",
+   "id": "drakensberg-south-redhill-giant-s-castle",
+   "region": "drakensberg-south",
+   "level": 1,
+   "from": "Redhill",
+   "peak": "Giant's Castle",
+   "find": true
+  },
+  {
+   "id": "hex-river-skurwebergpiek-sentinel-peak",
    "region": "hex-river",
    "level": 1,
-   "from": "Ceres Peak",
+   "from": "Skurwebergpiek",
    "peak": "Sentinel Peak",
    "find": true
   },
   {
-   "id": "cape-winelands-papegaaiberg-victoria-peak",
+   "id": "cape-winelands-car-park-helderberg-reserve-central-peaks",
    "region": "cape-winelands",
    "level": 1,
-   "from": "Papegaaiberg",
-   "peak": "Victoria Peak",
+   "from": "Car Park @ Helderberg Reserve",
+   "peak": "Central Peaks",
    "find": true
   },
   {
-   "id": "overberg-roman-rock-lemoenkop",
-   "region": "overberg",
+   "id": "drakensberg-south-sheba-s-breasts-redi",
+   "region": "drakensberg-south",
    "level": 1,
-   "from": "Roman Rock",
-   "peak": "Lemoenkop",
+   "from": "Sheba's Breasts",
+   "peak": "Redi",
    "find": true
   },
   {
-   "id": "overberg-hardlopers-lemoenkop",
-   "region": "overberg",
+   "id": "drakensberg-north-arthur-s-seat-cleft-peak",
+   "region": "drakensberg-north",
    "level": 1,
-   "from": "Hardlopers",
-   "peak": "Lemoenkop",
+   "from": "Arthur's Seat",
+   "peak": "Cleft Peak",
+   "find": true
+  },
+  {
+   "id": "drakensberg-south-three-bushmen-viewpoint-thamathu",
+   "region": "drakensberg-south",
+   "level": 1,
+   "from": "Three Bushmen viewpoint",
+   "peak": "Thamathu",
+   "find": true
+  },
+  {
+   "id": "drakensberg-south-kepising-thamathu",
+   "region": "drakensberg-south",
+   "level": 1,
+   "from": "Kepising",
+   "peak": "Thamathu",
+   "find": true
+  },
+  {
+   "id": "cape-winelands-dikkop-april-peak",
+   "region": "cape-winelands",
+   "level": 1,
+   "from": "Dikkop",
+   "peak": "April Peak",
    "find": false
   },
   {
-   "id": "cederberg-langkop-middelberg-noord",
-   "region": "cederberg",
-   "level": 1,
-   "from": "Langkop",
-   "peak": "Middelberg-Noord",
-   "find": true
-  },
-  {
-   "id": "hex-river-grasberg-matroosberg",
+   "id": "hex-river-katkop-matroosberg",
    "region": "hex-river",
    "level": 1,
-   "from": "Grasberg",
+   "from": "Katkop",
    "peak": "Matroosberg",
    "find": true
-  },
-  {
-   "id": "groot-winterhoek-groot-winterhoek-groen",
-   "region": "groot-winterhoek",
-   "level": 1,
-   "from": "Groot Winterhoek",
-   "peak": "Groen",
-   "find": false
   },
   {
    "id": "cape-winelands-wilgenhof-parking-square-tower-peak",
@@ -173,22 +209,6 @@
    "level": 1,
    "from": "Wilgenhof parking",
    "peak": "Square Tower Peak",
-   "find": true
-  },
-  {
-   "id": "cape-winelands-geelbekskop-krom-river-peak",
-   "region": "cape-winelands",
-   "level": 1,
-   "from": "Geelbekskop",
-   "peak": "Krom River Peak",
-   "find": true
-  },
-  {
-   "id": "hex-river-slab-peak-buffelshoekpiek",
-   "region": "hex-river",
-   "level": 1,
-   "from": "Slab Peak",
-   "peak": "Buffelshoekpiek",
    "find": true
   },
   {
@@ -200,35 +220,35 @@
    "find": true
   },
   {
-   "id": "overberg-karwessa-mosselberg",
-   "region": "overberg",
+   "id": "hex-river-slab-peak-buffelshoekpiek",
+   "region": "hex-river",
    "level": 1,
-   "from": "Karwessa",
-   "peak": "Mosselberg",
-   "find": false
-  },
-  {
-   "id": "garden-route-piekniek-peak-cradock-peak",
-   "region": "garden-route",
-   "level": 1,
-   "from": "Piekniek Peak",
-   "peak": "Cradock Peak",
-   "find": false
-  },
-  {
-   "id": "overberg-kammabaai-mosselberg",
-   "region": "overberg",
-   "level": 1,
-   "from": "Kammabaai",
-   "peak": "Mosselberg",
+   "from": "Slab Peak",
+   "peak": "Buffelshoekpiek",
    "find": true
   },
   {
-   "id": "cape-winelands-matoppie-suikerboskop",
+   "id": "cape-winelands-middelberg-suikerboskop",
    "region": "cape-winelands",
    "level": 1,
-   "from": "Matoppie",
+   "from": "Middelberg",
    "peak": "Suikerboskop",
+   "find": true
+  },
+  {
+   "id": "overberg-sophie-s-klip-maanskynkop",
+   "region": "overberg",
+   "level": 1,
+   "from": "Sophie's Klip",
+   "peak": "Maanskynkop",
+   "find": true
+  },
+  {
+   "id": "cederberg-die-toring-klein-toring",
+   "region": "cederberg",
+   "level": 1,
+   "from": "Die Toring",
+   "peak": "Klein Toring",
    "find": true
   },
   {
@@ -240,68 +260,92 @@
    "find": false
   },
   {
-   "id": "hex-river-crown-peak-milner-ridge-peak-1st",
+   "id": "hex-river-die-koppe-keeromsberg",
    "region": "hex-river",
    "level": 1,
-   "from": "Crown Peak",
-   "peak": "Milner Ridge Peak (1st)",
-   "find": true
+   "from": "Die Koppe",
+   "peak": "Keeromsberg",
+   "find": false
   },
   {
-   "id": "hex-river-christie-prins-hiking-trail-parking-milner-peak",
+   "id": "hex-river-dewetsberg-fonteintjiesberg",
    "region": "hex-river",
-   "level": 2,
-   "from": "Christie Prins Hiking Trail Parking",
-   "peak": "Milner Peak",
+   "level": 1,
+   "from": "Dewetsberg",
+   "peak": "Fonteintjiesberg",
    "find": true
   },
   {
-   "id": "hex-river-bertsberg-mostertshoek-twins-south-peak",
+   "id": "hex-river-camel-mount-superior",
    "region": "hex-river",
-   "level": 2,
-   "from": "Bertsberg",
-   "peak": "Mostertshoek Twins (South peak)",
+   "level": 1,
+   "from": "Camel",
+   "peak": "Mount Superior",
    "find": true
   },
   {
-   "id": "cederberg-rooiberg-gatdeurkop",
-   "region": "cederberg",
-   "level": 2,
-   "from": "Rooiberg",
-   "peak": "Gatdeurkop",
+   "id": "hex-river-baboon-peak-mount-brodie",
+   "region": "hex-river",
+   "level": 1,
+   "from": "Baboon Peak",
+   "peak": "Mount Brodie",
    "find": true
   },
   {
-   "id": "cape-winelands-observation-point-olifantshoekpiek",
+   "id": "drakensberg-north-the-dome-the-pudding",
+   "region": "drakensberg-north",
+   "level": 1,
+   "from": "The Dome",
+   "peak": "The Pudding",
+   "find": true
+  },
+  {
+   "id": "cape-winelands-pisgah-triplet-1",
    "region": "cape-winelands",
-   "level": 2,
-   "from": "Observation Point",
-   "peak": "Olifantshoekpiek",
-   "find": true
-  },
-  {
-   "id": "cape-winelands-pisgah-triplet-2",
-   "region": "cape-winelands",
-   "level": 2,
+   "level": 1,
    "from": "Pisgah",
-   "peak": "Triplet 2",
+   "peak": "Triplet 1",
+   "find": true
+  },
+  {
+   "id": "cederberg-rooiberg-steemrugkop",
+   "region": "cederberg",
+   "level": 1,
+   "from": "Rooiberg",
+   "peak": "Steemrugkop",
+   "find": false
+  },
+  {
+   "id": "drakensberg-north-old-man-starboard",
+   "region": "drakensberg-north",
+   "level": 1,
+   "from": "Old Man",
+   "peak": "Starboard",
    "find": true
   },
   {
    "id": "cape-winelands-rondekop-dutoitspiek",
    "region": "cape-winelands",
-   "level": 2,
+   "level": 1,
    "from": "Rondekop",
    "peak": "Dutoitspiek",
    "find": true
   },
   {
-   "id": "cape-winelands-sterrekykerskop-triplet-1",
-   "region": "cape-winelands",
-   "level": 2,
-   "from": "Sterrekykerskop",
-   "peak": "Triplet 1",
+   "id": "hex-river-swaarmonkop-mostertshoek-twins-south-peak",
+   "region": "hex-river",
+   "level": 1,
+   "from": "Swaarmonkop",
+   "peak": "Mostertshoek Twins (South peak)",
    "find": true
+  },
+  {
+   "id": "groot-winterhoek-groot-winterhoek-calendar-peak",
+   "region": "groot-winterhoek",
+   "level": 1,
+   "from": "Groot Winterhoek",
+   "peak": "Calendar Peak",
+   "find": false
   },
   {
    "id": "groot-winterhoek-groot-winterhoek-eureka-peak",
@@ -312,19 +356,11 @@
    "find": true
   },
   {
-   "id": "hex-river-skurwebergpiek-milner-ridge-peak-2nd",
-   "region": "hex-river",
+   "id": "drakensberg-north-cold-hill-plowman-s-kop",
+   "region": "drakensberg-north",
    "level": 2,
-   "from": "Skurwebergpiek",
-   "peak": "Milner Ridge Peak (2nd)",
-   "find": true
-  },
-  {
-   "id": "cederberg-steemrugkop-middelberg-wes",
-   "region": "cederberg",
-   "level": 2,
-   "from": "Steemrugkop",
-   "peak": "Middelberg-Wes",
+   "from": "Cold Hill",
+   "peak": "Plowman's Kop",
    "find": true
   },
   {
@@ -336,6 +372,14 @@
    "find": true
   },
   {
+   "id": "cape-winelands-obiekwaberg-new-year-peak",
+   "region": "cape-winelands",
+   "level": 2,
+   "from": "Obiekwaberg",
+   "peak": "New Year Peak",
+   "find": true
+  },
+  {
    "id": "hex-river-ceres-peak-waaihoekpiek",
    "region": "hex-river",
    "level": 2,
@@ -344,99 +388,171 @@
    "find": true
   },
   {
+   "id": "drakensberg-south-ndlovini-the-hub",
+   "region": "drakensberg-south",
+   "level": 2,
+   "from": "Ndlovini",
+   "peak": "The Hub",
+   "find": true
+  },
+  {
+   "id": "overberg-tongensgang-hoy-s-koppie",
+   "region": "overberg",
+   "level": 2,
+   "from": "Tongensgang",
+   "peak": "Hoy's Koppie",
+   "find": true
+  },
+  {
+   "id": "groot-winterhoek-luisekop-klein-winterhoekpiek",
+   "region": "groot-winterhoek",
+   "level": 2,
+   "from": "Luisekop",
+   "peak": "Klein-Winterhoekpiek",
+   "find": true
+  },
+  {
+   "id": "cederberg-sugarloaf-peak-apollo-peak",
+   "region": "cederberg",
+   "level": 2,
+   "from": "Sugarloaf Peak",
+   "peak": "Apollo Peak",
+   "find": true
+  },
+  {
    "id": "groot-winterhoek-platberg-bellevue-peak-north",
    "region": "groot-winterhoek",
    "level": 2,
    "from": "Platberg",
    "peak": "Bellevue Peak North",
-   "find": false
-  },
-  {
-   "id": "garden-route-losberg-bruyns-berg",
-   "region": "garden-route",
-   "level": 2,
-   "from": "Losberg",
-   "peak": "Bruyns Berg",
-   "find": false
-  },
-  {
-   "id": "hex-river-olifantsberg-keeromsberg",
-   "region": "hex-river",
-   "level": 2,
-   "from": "Olifantsberg",
-   "peak": "Keeromsberg",
-   "find": false
-  },
-  {
-   "id": "hex-river-die-koppe-tierberg",
-   "region": "hex-river",
-   "level": 2,
-   "from": "Die Koppe",
-   "peak": "Tierberg",
    "find": true
   },
   {
-   "id": "cape-winelands-spook-hill-langklippiek",
+   "id": "cape-winelands-papegaaiberg-bulkop",
    "region": "cape-winelands",
    "level": 2,
-   "from": "Spook Hill",
-   "peak": "Langklippiek",
+   "from": "Papegaaiberg",
+   "peak": "Bulkop",
    "find": true
   },
   {
-   "id": "overberg-badshoogte-babilonstoring",
-   "region": "overberg",
+   "id": "drakensberg-north-little-berg-intunja-gatberg",
+   "region": "drakensberg-north",
    "level": 2,
-   "from": "Badshoogte",
-   "peak": "Babilonstoring",
-   "find": false
-  },
-  {
-   "id": "little-karoo-skuinsplekkop-oliewenberg",
-   "region": "little-karoo",
-   "level": 2,
-   "from": "Skuinsplekkop",
-   "peak": "Oliewenberg",
+   "from": "Little Berg",
+   "peak": "Intunja (Gatberg)",
    "find": true
   },
   {
-   "id": "overberg-suurkop-aasvoe-lkop",
-   "region": "overberg",
+   "id": "drakensberg-south-the-gable-the-tent-kepising",
+   "region": "drakensberg-south",
    "level": 2,
-   "from": "Suurkop",
-   "peak": "Aasvoëlkop",
+   "from": "The Gable",
+   "peak": "The Tent (Kepising)",
+   "find": true
+  },
+  {
+   "id": "groot-winterhoek-platberg-bellevue-peak-south",
+   "region": "groot-winterhoek",
+   "level": 2,
+   "from": "Platberg",
+   "peak": "Bellevue Peak South",
+   "find": true
+  },
+  {
+   "id": "cape-town-sunbird-centre-bokkop",
+   "region": "cape-town",
+   "level": 2,
+   "from": "Sunbird Centre",
+   "peak": "Bokkop",
    "find": false
   },
   {
-   "id": "cederberg-spaansrietkop-cedar-peak",
+   "id": "drakensberg-south-mvuleni-little-bamboo-mt",
+   "region": "drakensberg-south",
+   "level": 2,
+   "from": "Mvuleni",
+   "peak": "Little Bamboo Mt.",
+   "find": true
+  },
+  {
+   "id": "hex-river-tierkop-mostertshoek-twins",
+   "region": "hex-river",
+   "level": 2,
+   "from": "Tierkop",
+   "peak": "Mostertshoek Twins",
+   "find": true
+  },
+  {
+   "id": "cederberg-skurweberg-graskop",
    "region": "cederberg",
    "level": 2,
-   "from": "Spaansrietkop",
-   "peak": "Cedar Peak",
+   "from": "Skurweberg",
+   "peak": "Graskop",
    "find": true
   },
   {
-   "id": "overberg-rowweklip-mt-cyclopia",
-   "region": "overberg",
+   "id": "drakensberg-south-emerald-dome-hodgson-s-peak-south",
+   "region": "drakensberg-south",
    "level": 2,
-   "from": "Rowweklip",
-   "peak": "Mt. Cyclopia",
+   "from": "Emerald Dome",
+   "peak": "Hodgson's Peak South",
    "find": true
   },
   {
-   "id": "overberg-hoys-koppie-parking-de-mond-se-kop",
-   "region": "overberg",
+   "id": "drakensberg-north-eastman-s-peak-didima-dome",
+   "region": "drakensberg-north",
    "level": 2,
-   "from": "Hoys Koppie Parking",
-   "peak": "De Mond se Kop",
+   "from": "Eastman's Peak",
+   "peak": "Didima Dome",
    "find": true
   },
   {
-   "id": "overberg-die-gang-de-mond-se-kop",
-   "region": "overberg",
+   "id": "little-karoo-teeberg-oliewenberg",
+   "region": "little-karoo",
    "level": 2,
-   "from": "Die Gang",
-   "peak": "De Mond se Kop",
+   "from": "Teeberg",
+   "peak": "Oliewenberg",
+   "find": false
+  },
+  {
+   "id": "cederberg-warmhoekkop-middelberg-noord",
+   "region": "cederberg",
+   "level": 2,
+   "from": "Warmhoekkop",
+   "peak": "Middelberg-Noord",
+   "find": true
+  },
+  {
+   "id": "drakensberg-north-bugger-s-gully-cockade",
+   "region": "drakensberg-north",
+   "level": 2,
+   "from": "Bugger's Gully",
+   "peak": "Cockade",
+   "find": true
+  },
+  {
+   "id": "groot-winterhoek-voorberg-groot-winterhoekpiek",
+   "region": "groot-winterhoek",
+   "level": 2,
+   "from": "Voorberg",
+   "peak": "Groot-Winterhoekpiek",
+   "find": false
+  },
+  {
+   "id": "groot-winterhoek-oukloofberg-kleinpoortberg",
+   "region": "groot-winterhoek",
+   "level": 2,
+   "from": "Oukloofberg",
+   "peak": "Kleinpoortberg",
+   "find": true
+  },
+  {
+   "id": "little-karoo-aalwynkoppe-skuinsplekkop",
+   "region": "little-karoo",
+   "level": 2,
+   "from": "Aalwynkoppe",
+   "peak": "Skuinsplekkop",
    "find": true
   },
   {
@@ -448,19 +564,83 @@
    "find": true
   },
   {
-   "id": "groot-winterhoek-oukloofberg-roodezandsberg",
-   "region": "groot-winterhoek",
+   "id": "cape-winelands-uct-zuurberg-access-parking-the-cossacks",
+   "region": "cape-winelands",
    "level": 2,
-   "from": "Oukloofberg",
-   "peak": "Roodezandsberg",
+   "from": "UCT Zuurberg access parking",
+   "peak": "The Cossacks",
    "find": true
   },
   {
-   "id": "cederberg-klipbokkop-chisel-peak",
+   "id": "drakensberg-north-arendsig-inner-horn",
+   "region": "drakensberg-north",
+   "level": 2,
+   "from": "Arendsig",
+   "peak": "Inner Horn",
+   "find": false
+  },
+  {
+   "id": "drakensberg-north-intunja-gatberg-eastman-s-peak",
+   "region": "drakensberg-north",
+   "level": 2,
+   "from": "Intunja (Gatberg)",
+   "peak": "Eastman's Peak",
+   "find": true
+  },
+  {
+   "id": "cederberg-steemrugkop-middelberg-wes",
    "region": "cederberg",
    "level": 2,
-   "from": "Klipbokkop",
-   "peak": "Chisel Peak",
+   "from": "Steemrugkop",
+   "peak": "Middelberg-Wes",
+   "find": true
+  },
+  {
+   "id": "cederberg-olifantskop-vensterberg-south",
+   "region": "cederberg",
+   "level": 2,
+   "from": "Olifantskop",
+   "peak": "Vensterberg South",
+   "find": true
+  },
+  {
+   "id": "drakensberg-south-the-policeman-the-island",
+   "region": "drakensberg-south",
+   "level": 2,
+   "from": "The Policeman",
+   "peak": "The Island",
+   "find": true
+  },
+  {
+   "id": "overberg-hoy-s-koppie-mt-cyclopia",
+   "region": "overberg",
+   "level": 2,
+   "from": "Hoy's Koppie",
+   "peak": "Mt. Cyclopia",
+   "find": true
+  },
+  {
+   "id": "drakensberg-south-sicocosebhaca-ngaqamadolo-ntshupe",
+   "region": "drakensberg-south",
+   "level": 2,
+   "from": "Sicocosebhaca",
+   "peak": "Ngaqamadolo (Ntshupe)",
+   "find": true
+  },
+  {
+   "id": "groot-winterhoek-grasberg-drostersberg",
+   "region": "groot-winterhoek",
+   "level": 2,
+   "from": "Grasberg",
+   "peak": "Drostersberg",
+   "find": true
+  },
+  {
+   "id": "overberg-hoys-koppie-parking-mt-cyclopia",
+   "region": "overberg",
+   "level": 2,
+   "from": "Hoys Koppie Parking",
+   "peak": "Mt. Cyclopia",
    "find": true
   },
   {
@@ -472,22 +652,6 @@
    "find": true
   },
   {
-   "id": "groot-winterhoek-grasberg-drostersberg",
-   "region": "groot-winterhoek",
-   "level": 3,
-   "from": "Grasberg",
-   "peak": "Drostersberg",
-   "find": true
-  },
-  {
-   "id": "overberg-hoy-s-koppie-mt-cyclopia",
-   "region": "overberg",
-   "level": 3,
-   "from": "Hoy's Koppie",
-   "peak": "Mt. Cyclopia",
-   "find": true
-  },
-  {
    "id": "groot-winterhoek-kleinpoortberg-medina-peak",
    "region": "groot-winterhoek",
    "level": 3,
@@ -496,11 +660,27 @@
    "find": true
   },
   {
-   "id": "little-karoo-aalwynkoppe-tierberg",
-   "region": "little-karoo",
+   "id": "overberg-mickey-de-mond-se-kop",
+   "region": "overberg",
    "level": 3,
-   "from": "Aalwynkoppe",
-   "peak": "Tierberg",
+   "from": "Mickey",
+   "peak": "De Mond se Kop",
+   "find": false
+  },
+  {
+   "id": "overberg-tamatiebank-babilonstoring",
+   "region": "overberg",
+   "level": 3,
+   "from": "Tamatiebank",
+   "peak": "Babilonstoring",
+   "find": true
+  },
+  {
+   "id": "overberg-preekstoel-babilonstoring",
+   "region": "overberg",
+   "level": 3,
+   "from": "Preekstoel",
+   "peak": "Babilonstoring",
    "find": true
   },
   {
@@ -509,55 +689,103 @@
    "level": 3,
    "from": "Aalwynkop",
    "peak": "Tierberg",
-   "find": true
-  },
-  {
-   "id": "cederberg-warmhoekkop-koupoort-minor-peak",
-   "region": "cederberg",
-   "level": 3,
-   "from": "Warmhoekkop",
-   "peak": "Koupoort Minor Peak",
-   "find": true
-  },
-  {
-   "id": "overberg-dreunkrans-olifantsberg",
-   "region": "overberg",
-   "level": 3,
-   "from": "Dreunkrans",
-   "peak": "Olifantsberg",
-   "find": true
-  },
-  {
-   "id": "overberg-preekstoel-olifantsberg",
-   "region": "overberg",
-   "level": 3,
-   "from": "Preekstoel",
-   "peak": "Olifantsberg",
-   "find": true
-  },
-  {
-   "id": "little-karoo-ladismith-hill-steenslang-peak",
-   "region": "little-karoo",
-   "level": 3,
-   "from": "Ladismith Hill",
-   "peak": "Steenslang peak",
    "find": false
   },
   {
-   "id": "little-karoo-voetpadsberg-gousberg",
-   "region": "little-karoo",
+   "id": "cape-winelands-matoppie-twins-north-peak",
+   "region": "cape-winelands",
    "level": 3,
-   "from": "Voetpadsberg",
-   "peak": "Gousberg",
+   "from": "Matoppie",
+   "peak": "Twins north peak",
+   "find": true
+  },
+  {
+   "id": "hex-river-bertsberg-eselberg",
+   "region": "hex-river",
+   "level": 3,
+   "from": "Bertsberg",
+   "peak": "Eselberg",
+   "find": true
+  },
+  {
+   "id": "hex-river-lategansberg-sybasberg",
+   "region": "hex-river",
+   "level": 3,
+   "from": "Lategansberg",
+   "peak": "Sybasberg",
+   "find": true
+  },
+  {
+   "id": "overberg-klein-eiland-mt-pustulata",
+   "region": "overberg",
+   "level": 3,
+   "from": "Klein Eiland",
+   "peak": "Mt Pustulata",
    "find": false
   },
   {
-   "id": "cederberg-geelhoutkop-duiwelskop",
-   "region": "cederberg",
+   "id": "little-karoo-ketoorskop-langfonteinsberg",
+   "region": "little-karoo",
    "level": 3,
-   "from": "Geelhoutkop",
-   "peak": "Duiwelskop",
+   "from": "Ketoorskop",
+   "peak": "Langfonteinsberg",
    "find": true
+  },
+  {
+   "id": "overberg-sabonka-mt-pustulata",
+   "region": "overberg",
+   "level": 3,
+   "from": "Sabonka",
+   "peak": "Mt Pustulata",
+   "find": false
+  },
+  {
+   "id": "hex-river-christie-prins-hiking-trail-parking-groothoekpiek",
+   "region": "hex-river",
+   "level": 3,
+   "from": "Christie Prins Hiking Trail Parking",
+   "peak": "Groothoekpiek",
+   "find": true
+  },
+  {
+   "id": "golden-gate-drakensberg-view-point-ribbokkop",
+   "region": "golden-gate",
+   "level": 3,
+   "from": "Drakensberg View Point",
+   "peak": "Ribbokkop",
+   "find": true
+  },
+  {
+   "id": "drakensberg-south-the-island-rhino-peak",
+   "region": "drakensberg-south",
+   "level": 3,
+   "from": "The Island",
+   "peak": "Rhino Peak",
+   "find": true
+  },
+  {
+   "id": "drakensberg-north-posonde-monk-s-cowl",
+   "region": "drakensberg-north",
+   "level": 3,
+   "from": "Posonde",
+   "peak": "Monk's Cowl",
+   "find": true
+  },
+  {
+   "id": "hex-river-olifantsberg-tierberg",
+   "region": "hex-river",
+   "level": 3,
+   "from": "Olifantsberg",
+   "peak": "Tierberg",
+   "find": false
+  },
+  {
+   "id": "little-karoo-andriesberg-kariegasberg",
+   "region": "little-karoo",
+   "level": 3,
+   "from": "Andriesberg",
+   "peak": "Kariegasberg",
+   "find": false
   },
   {
    "id": "little-karoo-wildeperdeberg-seweweekspoortpiek",
@@ -568,20 +796,20 @@
    "find": true
   },
   {
-   "id": "hex-river-tierkop-sybasberg",
-   "region": "hex-river",
+   "id": "groot-winterhoek-grasberg-calendar-peak",
+   "region": "groot-winterhoek",
    "level": 3,
-   "from": "Tierkop",
-   "peak": "Sybasberg",
+   "from": "Grasberg",
+   "peak": "Calendar Peak",
    "find": true
   },
   {
-   "id": "hex-river-spitskop-groothoekpiek",
-   "region": "hex-river",
+   "id": "drakensberg-north-plowman-s-kop-mount-oompie",
+   "region": "drakensberg-north",
    "level": 3,
-   "from": "Spitskop",
-   "peak": "Groothoekpiek",
-   "find": false
+   "from": "Plowman's Kop",
+   "peak": "Mount Oompie",
+   "find": true
   },
   {
    "id": "little-karoo-snelskraal-peak-wood",
@@ -589,14 +817,30 @@
    "level": 3,
    "from": "Snelskraal",
    "peak": "Peak Wood",
-   "find": false
+   "find": true
   },
   {
-   "id": "groot-winterhoek-grasberg-groot-winterhoekpiek",
-   "region": "groot-winterhoek",
+   "id": "little-karoo-voetpadsberg-gousberg",
+   "region": "little-karoo",
    "level": 3,
-   "from": "Grasberg",
-   "peak": "Groot-Winterhoekpiek",
+   "from": "Voetpadsberg",
+   "peak": "Gousberg",
+   "find": true
+  },
+  {
+   "id": "drakensberg-north-mushroom-rock-little-saddle-peak-north",
+   "region": "drakensberg-north",
+   "level": 3,
+   "from": "Mushroom rock",
+   "peak": "Little Saddle Peak (North)",
+   "find": true
+  },
+  {
+   "id": "drakensberg-north-orange-peel-gap-windsor-castle",
+   "region": "drakensberg-north",
+   "level": 3,
+   "from": "Orange Peel Gap",
+   "peak": "Windsor Castle",
    "find": true
   },
   {
@@ -608,11 +852,43 @@
    "find": true
   },
   {
-   "id": "hex-river-swaarmonkop-boesmansberg",
-   "region": "hex-river",
+   "id": "cederberg-geelhoutkop-donkerkloofkop",
+   "region": "cederberg",
    "level": 3,
-   "from": "Swaarmonkop",
-   "peak": "Boesmansberg",
+   "from": "Geelhoutkop",
+   "peak": "Donkerkloofkop",
+   "find": true
+  },
+  {
+   "id": "cederberg-die-toring-crevasse-peak",
+   "region": "cederberg",
+   "level": 3,
+   "from": "Die Toring",
+   "peak": "Crevasse Peak",
+   "find": true
+  },
+  {
+   "id": "drakensberg-south-senotlolong-mzimude",
+   "region": "drakensberg-south",
+   "level": 3,
+   "from": "Senotlolong",
+   "peak": "Mzimude",
+   "find": true
+  },
+  {
+   "id": "drakensberg-north-pimple-hill-champagne-castle",
+   "region": "drakensberg-north",
+   "level": 3,
+   "from": "Pimple Hill",
+   "peak": "Champagne Castle",
+   "find": true
+  },
+  {
+   "id": "groot-winterhoek-oukloofberg-sneeugatpiek",
+   "region": "groot-winterhoek",
+   "level": 3,
+   "from": "Oukloofberg",
+   "peak": "Sneeugatpiek",
    "find": true
   },
   {
@@ -624,43 +900,27 @@
    "find": true
   },
   {
-   "id": "groot-winterhoek-oukloofberg-swartgatpiek",
+   "id": "groot-winterhoek-luisekop-eureka-peak",
    "region": "groot-winterhoek",
    "level": 3,
-   "from": "Oukloofberg",
-   "peak": "Swartgatpiek",
+   "from": "Luisekop",
+   "peak": "Eureka Peak",
    "find": true
   },
   {
-   "id": "cederberg-die-toring-shadow-peak",
-   "region": "cederberg",
+   "id": "drakensberg-south-little-bamboo-mt-thaba-phinong-bitso-lebe",
+   "region": "drakensberg-south",
    "level": 3,
-   "from": "Die Toring",
-   "peak": "Shadow Peak",
+   "from": "Little Bamboo Mt.",
+   "peak": "Thaba Phinong (Bitso-Lebe)",
    "find": true
   },
   {
-   "id": "cederberg-klein-toring-vanzylsklip",
+   "id": "cederberg-klein-toring-shadow-peak",
    "region": "cederberg",
    "level": 3,
    "from": "Klein Toring",
-   "peak": "Vanzylsklip",
-   "find": true
-  },
-  {
-   "id": "hex-river-kwaggasberg-brandwagpiek",
-   "region": "hex-river",
-   "level": 3,
-   "from": "Kwaggasberg",
-   "peak": "Brandwagpiek",
-   "find": true
-  },
-  {
-   "id": "little-karoo-ketoorskop-kangoberg",
-   "region": "little-karoo",
-   "level": 3,
-   "from": "Ketoorskop",
-   "peak": "Kangoberg",
+   "peak": "Shadow Peak",
    "find": true
   },
   {
@@ -670,6 +930,14 @@
    "from": "Toorkop",
    "peak": "Steenslang peak",
    "find": false
+  },
+  {
+   "id": "little-karoo-ketoorskop-kangoberg",
+   "region": "little-karoo",
+   "level": 3,
+   "from": "Ketoorskop",
+   "peak": "Kangoberg",
+   "find": true
   }
  ]
 }

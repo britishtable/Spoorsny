@@ -47,7 +47,9 @@ npm run build        # what the site's deploy runs
 
 `games/` holds Contour Golf, live at https://spoorsny.app/games/contourgolf/. A second game, Which route is this?, is a
 package of its own in `games/whichroute/` (its own `npm` scripts and README), live at
-https://spoorsny.app/games/whichroute/. `games/README.md` has the rules,
+https://spoorsny.app/games/whichroute/. A third, Skyline, is a package in `games/skyline/` (naming peaks from a
+drawn horizon; its views are generated from the terrain archives and committed), published at
+https://spoorsny.app/games/skyline/. `games/README.md` has the rules,
 the design choices and how the holes are made: read it before changing the game.
 
 - Games are web only and separate from the app. They share the map archives with `app/` and nothing else:

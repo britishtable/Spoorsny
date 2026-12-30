@@ -115,6 +115,21 @@ jobs:
           curl --retry 10 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://localhost:5199/games/whichroute/
           GAME_URL=http://localhost:5199/games/whichroute/ SMOKE_QUICK=1 node tools/smoke.mjs
           cp -r dist ../../app/build/games/whichroute
+      # Skyline (games/skyline/): the third game, published at /games/skyline/. It needs no maps or
+      # fonts: its views are committed. `ready` refuses made-up sample views, and the last step plays
+      # a round of the built page in a browser.
+      - name: Skyline
+        working-directory: games/skyline
+        run: |
+          npm ci
+          npm run ready
+          npm test
+          npm run check
+          npm run build
+          npx vite preview --port 5191 --strictPort &
+          curl --retry 10 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://localhost:5191/
+          GAME_URL=http://localhost:5191/ SMOKE_QUICK=1 node tools/smoke.mjs
+          cp -r dist ../../app/build/games/skyline
       # Before moving this to v4: v4 leaves out dot-folders unless given include-hidden-files: true,
       # which would silently drop .well-known/assetlinks.json, and invite links would stop opening the Android app.
       - uses: actions/upload-pages-artifact@v3
