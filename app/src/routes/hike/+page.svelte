@@ -1,16 +1,15 @@
 <script lang="ts">
   /**
-   * What a hike came to: the figures, the track on a small map over the line planned, the profile,
-   * and the places passed. Read from the journal on this device, so it opens offline. A hike
-   * finished before summaries, with its track here, can be given one.
+   * What a hike came to: the figures, its line on a small map over the line planned, the profile,
+   * and the places passed; and what the hiker can do with it (HikeActions). Read from the journal on this
+   * device, so it opens offline. A hike finished before summaries, with its line here, can be given one.
    */
-  import { onMount, tick, untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { deletedWords, isOwn, sharedHikeHref, standingOf } from '$lib/friends/own-hikes';
   import HikePhotos from '$lib/components/HikePhotos.svelte';
   import SharedLine from '$lib/components/SharedLine.svelte';
-  import DeleteHike from '$lib/components/DeleteHike.svelte';
-  import HikeSharing from '$lib/components/HikeSharing.svelte';
   import CardBody from '$lib/components/CardBody.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import RouteProfile from '$lib/components/RouteProfile.svelte';
@@ -18,6 +17,7 @@
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
   import { canReview, isLocked, journalLoaded, localDate, ownTitle, setSummary, viewer, visibleHikes } from '$lib/journal/store';
+  import { ownHikes } from '$lib/library/store';
   import { loadTracks, trackRecords, oldHeights, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
   import { mapHeightsFor } from '$lib/tracks/heights';
   import { trackRegion } from '$lib/tracks/layer';
@@ -25,6 +25,7 @@
   import {
     clockTime, hikeDay, makeSummary, mapLines, profileLine, routeTitle, summaryChips, trackOf, withWalked
   } from '$lib/hike/summary-view';
+  import HikeActions from './HikeActions.svelte';
 
   // The hike named in the address (?id=), read in the browser: the page is prerendered as one shell.
   let id = $state<string | null>(null);
@@ -44,7 +45,9 @@
   });
 
   let hike = $derived(id ? ($visibleHikes.find((h) => h.id === id) ?? null) : null);
-  let saved = $derived(hike && tracksRead ? trackOf(hike, $trackRecords) : null);
+  // The line it owns, as the lists have it: of two hikes on one line, only one does.
+  let line = $derived(hike && tracksRead ? ($ownHikes.find((o) => o.hike.id === hike.id)?.line ?? null) : null);
+  let saved = $derived(hike && line ? trackOf({ ...hike, trackId: line.id }, [line]) : null);
   // A phone's own heights wander: the map's, where it can be read. Only for this page: opening a hike changes
   // nothing kept, or an old copy of it here could undo what was changed on another phone.
   let ground = $state.raw<{ of: SavedTrack['segments']; heights: (number | null)[][]; terrain: number | undefined } | null>(null);
@@ -157,19 +160,13 @@
   let sharable = $derived(!!hike && isOwn(hike, $session?.id ?? null) && $verified !== false && standingOf(hike) !== 'going');
   let standing = $derived(hike ? standingOf(hike) : null);
   let mineAlone = $derived(standing === 'private' || standing === 'unconfirmed');
-  /** Choosing who sees it, here. */
-  let choosing = $state(false);
-  let chooser = $state<HTMLButtonElement>();
-  async function closeChoosing(): Promise<void> {
-    choosing = false;
-    await tick();
-    chooser?.focus();
-  }
   /** The hike deleted from this page. */
   let deletedId = $state<string | null>(null);
-
-  // Where its day, notes and description are changed: its route's page.
-  let editHref = $derived(hike && hike.routeId !== null && !isLocked(hike, $viewer) ? `${base}/route/${hike.routeId}` : null);
+  function deleted(): void {
+    deletedId = id;
+    // In place of this page, which Back would find empty. Deleted, whatever comes of going there: the page says so.
+    void goto(`${base}/hikes`, { replaceState: true }).catch(() => {});
+  }
 
   function back(): void {
     if (history.length > 1) history.back();
@@ -187,7 +184,7 @@
     {:else if deletedId === id}
       <h1>Hike deleted</h1>
       <p role="status">{deletedWords($session !== null)}</p>
-      <p><a href="{base}/">Go to the map</a></p>
+      <p><a href="{base}/hikes">Hikes</a></p>
     {:else}
       <h1>Hike</h1>
       <p>This hike isn't on this device.</p>
@@ -206,6 +203,17 @@
       {#if summary.profile && summary.profile.length > 1}
         <div class="profile"><RouteProfile coords={profileLine(summary.profile)} climbM={track ? summary.actual.ascentM : null} /></div>
       {/if}
+    {:else if track}
+      <p>No summary yet. One can be made from the hike's line.</p>
+      <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={making} onclick={() => void make()}>
+        {making ? 'Making…' : 'Make a summary'}
+      </button>
+      {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+    {:else if tracksRead && !line?.needsFile}
+      <p>This hike has no summary.</p>
+    {/if}
+    {#if tracksRead}{#key hike.id}<HikeActions {hike} {line} name={heading} ondeleted={deleted} />{/key}{/if}
+    {#if summary}
       {#if summary.passed.length}
         <h2 class="ks-group-title">Landmarks passed</h2>
         <ul class="ks-group passed">
@@ -219,24 +227,12 @@
       </button>
       {#if hides && cut !== null}<p class="note" role="status">{pictureNote(cut)}</p>{/if}
       {#if shareProblem}<p class="error" role="alert">{shareProblem}</p>{/if}
-    {:else if track}
-      <p>No summary yet. One can be made from the hike's track.</p>
-      <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={making} onclick={() => void make()}>
-        {making ? 'Making…' : 'Make a summary'}
-      </button>
-      {#if problem}<p class="error" role="alert">{problem}</p>{/if}
-    {:else if tracksRead}
-      <p>This hike has no summary.</p>
     {/if}
     {#if sharable}
       <section class="friends" aria-labelledby="friends-title">
         <h2 class="ks-group-title" id="friends-title">With your friends</h2>
         {#if mineAlone}<p>{standing === 'private' ? 'Only you can see this hike.' : 'Only you can see this hike until you share it.'}</p>
         {:else}<SharedLine {hike} />{/if}
-        {#if choosing}<HikeSharing {hike} onclose={() => void closeChoosing()} />
-        {:else}
-          <button bind:this={chooser} type="button" class="ks-btn ks-btn-wide" onclick={() => (choosing = true)}>{mineAlone ? 'Share this hike' : 'Change who sees it'}</button>
-        {/if}
         {#if standing === 'shared'}
           <a class="ks-btn ks-btn-wide see" href={sharedHikeHref(base, hike.id)}>See it as your friends do</a>
         {/if}
@@ -245,9 +241,6 @@
     {#if canReview(hike, localDate())}
       {#key hike.id}<HikePhotos {hike} {track} editable={!isLocked(hike, $viewer)} openId={photoId} />{/key}
     {/if}
-    {#if editHref}<p><a class="edit" href={editHref}>Edit this hike</a></p>{/if}
-    <!-- One still going is discarded, not deleted: from the banner, which ends its recording too. -->
-    {#if standing !== 'going'}{#key hike.id}<div class="delete"><DeleteHike {hike} ondeleted={() => (deletedId = id)} /></div>{/key}{/if}
   {/if}
 </div>
 
@@ -260,8 +253,6 @@
   .passed li { display: flex; justify-content: space-between; gap: 1rem; }
   .ptime { font-variant-numeric: tabular-nums; color: var(--ks-page-muted); }
   .share { margin-top: 0.75rem; }
-  .edit { display: inline-block; padding: 0.6rem 0; color: var(--ks-accent-text); font-weight: 600; text-underline-offset: 2px; }
   .see { margin-top: 0.6rem; }
-  .delete { margin-top: 1rem; }
   .error { margin: 0.6rem 0 0; color: var(--ks-error); }
 </style>

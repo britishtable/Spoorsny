@@ -28,6 +28,8 @@ vi.mock('maplibre-gl', () => {
   class AttributionControl {}
   return { Map, Marker, AttributionControl, addProtocol: () => {}, removeProtocol: () => {}, setWorkerUrl: () => {} };
 });
+const nav = vi.hoisted(() => ({ goto: vi.fn(async () => {}) }));
+vi.mock('$app/navigation', () => nav);
 vi.mock('$lib/hike/share-image', () => ({ renderShareCard: vi.fn(), shareHike: vi.fn() }));
 const terrain = vi.hoisted(() => ({ read: async (): Promise<{ size: number; data: Uint8ClampedArray } | null> => null }));
 vi.mock('$lib/tracks/terrain-reader', () => ({ terrainReader: () => () => terrain.read() }));
@@ -538,14 +540,15 @@ describe('With your friends', () => {
     expect(lead()).toBeNull();
   });
 
-  it('is deleted from its own page, which then says so', async () => {
+  it('is deleted from its own page, which says so until Hikes is up', async () => {
     signIn();
     const hk = await onAccount();
     open(hk.id);
-    await fireEvent.click(await screen.findByRole('button', { name: 'Delete this hike' }));
+    await fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByRole('heading', { name: 'Hike deleted' })).toBeTruthy();
     expect(screen.getByText('It leaves your account, and anyone you shared it with, as soon as you have signal.')).toBeTruthy();
+    expect(nav.goto).toHaveBeenCalledWith('/hikes', { replaceState: true });
     expect(get(hikes).get(hk.id)).toMatchObject({ deleted: true, pending: true });
   });
 
@@ -567,16 +570,6 @@ describe('With your friends', () => {
     first.unmount();
     open((await onAccount({ startedAt: null, finishedAt: null, shareConfirmed: true })).id);
     expect(await screen.findByRole('link', { name: 'See it as your friends do' })).toBeTruthy();
-  });
-
-  it('leads to where it is edited, its route; a hike on none has no such place', async () => {
-    const edit = () => screen.queryByRole('link', { name: 'Edit this hike' })?.getAttribute('href');
-    const routed = open((await hikeWith({ routeId: 'r1' }, summary())).id);
-    await waitFor(() => expect(edit()).toBe('/route/r1'));
-    routed.unmount();
-    open((await hikeWith({}, summary())).id);
-    await screen.findByRole('button', { name: 'Share' });
-    expect(edit()).toBeUndefined();
   });
 
   it.each([['not finished', { finishedAt: null }], ['another account’s', { owner: 'u2' }]])(

@@ -1,6 +1,7 @@
 <script lang="ts">
   /** Choosing who one of the reader's own hikes is shared with. Saved on the device, and sent when there is signal. */
   import { onMount, untrack } from 'svelte';
+  import { session } from '$lib/account/session';
   import { isToCome, whoSees } from '$lib/friends/own-hikes';
   import { byHand, LockedHikeError, SHARE_WITH, visibilityOf } from '$lib/journal/store';
   import type { Hike, Visibility } from '$lib/data/types';
@@ -53,7 +54,7 @@
   {#if choice === 'PRIVATE'}
     {#if now !== 'PRIVATE'}<p>Nobody else will see this hike or what was said on it. That is kept, and shows again if you share the hike again.</p>{/if}
   {:else}
-    <p>{whoSees(choice, { byHand: byHand(hike), from: isToCome(hike) ? hike.date : null })}{' '}Your notes stay private.</p>
+    <p>{whoSees(choice, { byHand: byHand(hike), from: isToCome(hike) ? hike.date : null, signedOut: !$session })}{' '}Your notes stay private.</p>
     {#if hike.trackId !== null}<HideEndsSwitch bind:checked={ends.hidden} {hike} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
   {/if}
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}

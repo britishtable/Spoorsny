@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
+import { drawn, keepLines as keep } from './helpers';
 
 // A short walk on Table Mountain's front face, with heights, and a waypoint.
 const GPX = `<?xml version="1.0"?>
@@ -25,34 +26,6 @@ async function importGpx(page: Page, gpx: string): Promise<void> {
 
 const rows = (page: Page) => page.getByTestId('route-row');
 const name = (page: Page) => page.getByLabel('Route name');
-
-/** Puts lines and hikes on the device as the app keeps them, and reads the page again. */
-async function keep(page: Page, tracks: Record<string, unknown>[], hikes: Record<string, unknown>[] = []): Promise<void> {
-  await page.evaluate(async ({ tracks, hikes }) => {
-    const done = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    const put = async (db: string, store: string, all: unknown[]) => {
-      const d = await done(indexedDB.open(db));
-      for (const x of all) await done(d.transaction(store, 'readwrite').objectStore(store).put(x));
-      d.close();
-    };
-    const kept = { deleted: false, owner: null, pending: false, updatedAt: '2026-12-01T12:00:00.000Z' };
-    await put('spoorsny-tracks', 'tracks', tracks.map((t) => ({
-      ...kept, source: 'imported', marks: [], segments: [[[18.41, -33.954, 380, null], [18.402, -33.96, 900, null]]], addedAt: 1, distanceM: 990,
-      ascentM: 520, startedAt: null, endedAt: null, bbox: [18.402, -33.96, 18.41, -33.954], visible: false, movingS: null, uploaded: false, ...t
-    })));
-    await put('kaapspoor', 'hikes', hikes.map((h) => ({
-      ...kept, routeId: null, description: '', hideEnds: false, date: '2026-12-01', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
-      startedAt: null, finishedAt: null, ...h
-    })));
-  }, { tracks, hikes });
-  await page.reload();
-}
-
-/** How many pieces of saved lines the map draws. */
-const drawn = (page: Page) => page.evaluate(() => {
-  const map = (document.querySelector('[data-testid="map"]') as unknown as { __maplibreMap?: import('maplibre-gl').Map } | null)?.__maplibreMap;
-  return map?.getLayer('my-tracks-line') ? map.queryRenderedFeatures({ layers: ['my-tracks-line'] }).length : 0;
-});
 
 test.describe('Routes to follow', () => {
   test('an imported GPX is a route to follow, drawn on the map, and is not in Hikes', { tag: '@core' }, async ({ page }) => {

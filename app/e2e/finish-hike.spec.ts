@@ -136,7 +136,7 @@ test('a finished hike is deleted from the list of your hikes, and from the accou
   net.on = false;
   await page.getByRole('link', { name: /Sunday loop/ }).click();
   await page.getByRole('button', { name: 'Delete this hike' }).click();
-  const ask = page.getByRole('group', { name: 'Delete this hike?' });
+  const ask = page.getByRole('alertdialog', { name: 'Delete this hike?', exact: true });
   await expect(ask).toContainText("Its photos, your notes and review, and what friends said on it go too. You can't undo this.");
   await ask.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByRole('heading', { name: 'Hike deleted' })).toBeVisible();

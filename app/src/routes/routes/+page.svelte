@@ -8,7 +8,6 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { base } from '$app/paths';
   import { afterNavigate, goto } from '$app/navigation';
-  import { NATIVE } from '$lib/native/flag';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import HideEndsSwitch from '$lib/components/HideEndsSwitch.svelte';
   import LineRow from '$lib/components/LineRow.svelte';
@@ -22,16 +21,15 @@
   import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { saDate } from '$lib/journal/sa-date';
   import { HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, journalLoaded, logHike, SHARE_WITH, viewer } from '$lib/journal/store';
+  import { exportLine, followLine, showLine } from '$lib/library/line-actions';
   import { routeRowOf } from '$lib/library/list';
   import { routeHref } from '$lib/library/pages';
   import { ownRoutes, setOnMap, unreadRecordings } from '$lib/library/store';
-  import { guidance } from '$lib/map/guidance';
   import { GpxError, parseGpx } from '$lib/tracks/gpx';
   import { trackOnMap, trackRegion } from '$lib/tracks/layer';
   import { openedTrack } from '$lib/tracks/opened';
-  import { trackRequest } from '$lib/tracks/request';
   import {
-    addTracks, deleteTrack, figuresOf, giveHeights, loadTracks, renameTrack, trackGpx, trackLocked, walkedStretches, wantsMapHeights, type SavedTrack
+    addTracks, deleteTrack, figuresOf, giveHeights, loadTracks, renameTrack, trackLocked, walkedStretches, wantsMapHeights, type SavedTrack
   } from '$lib/tracks/store';
   import { terrainReader } from '$lib/tracks/terrain-reader';
 
@@ -191,65 +189,27 @@
   }
 
   /** The routes being put on the map or taken off. */
-  const turning = new SvelteSet<string>();
-  async function turn(id: string, on: boolean): Promise<boolean> {
-    if (turning.has(id)) return false;
-    turning.add(id);
+  const busyOnMap = new SvelteSet<string>();
+  async function turning(id: string, run: () => Promise<void>): Promise<void> {
+    if (busyOnMap.has(id)) return;
+    busyOnMap.add(id);
     problem = null;
     try {
-      await setOnMap(id, on);
-      return true;
+      await run();
     } catch {
       problem = "Couldn't change the map. Try again.";
-      return false;
     } finally {
-      turning.delete(id);
+      busyOnMap.delete(id);
     }
   }
 
-  async function showOnMap() {
-    if (!open) return;
-    const { id } = open;
-    if (!(await turn(id, true))) return;
-    trackRequest.set({ id });
-    await goto(`${base}/`);
-  }
+  const showOnMap = (t: SavedTrack) => turning(t.id, () => showLine(t.id));
+  const follow = (t: SavedTrack, reverse: boolean) => turning(t.id, () => followLine(t, t.name, reverse));
 
-  /** Guidance along the route, on the map where there is one for it. */
-  async function follow(reverse: boolean) {
-    if (!open) return;
-    const { id, name } = open;
-    if (mapped) {
-      if (!(await turn(id, true))) return;
-      trackRequest.set({ id });
-    }
-    guidance.set({ kind: 'track', id, label: name, reverse });
-    await goto(`${base}/`);
-  }
-
-  // The phone's share sheet, loaded in the app only. Kept out of any try block: the bundler
-  // leaves code inside one alone, and the website's bundle would then carry the phone's code.
-  async function shareOnPhone(name: string, gpx: string, title: string): Promise<boolean> {
-    if (NATIVE) {
-      const { shareFile } = await import('$lib/native/export');
-      await shareFile(name, gpx, title);
-      return true;
-    }
-    return false;
-  }
-
-  async function exportGpx() {
-    if (!open) return;
+  async function exportGpx(t: SavedTrack) {
     problem = null;
-    const name = `${open.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'route'}.gpx`;
-    const gpx = trackGpx(open);
     try {
-      if (await shareOnPhone(name, gpx, open.name)) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
-      a.download = name;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      await exportLine(t, t.name, 'route');
     } catch {
       problem = "Couldn't export the route. Try again.";
     }
@@ -343,14 +303,14 @@
       <p class="note">This route is outside the country Spoorsny maps, so the map can't show it. It is kept here, and can still be followed and exported.</p>
     {/if}
     <div class="actions">
-      {#if mapped}<button type="button" class="ks-btn ks-btn-wide" class:ks-btn-primary={!walking} disabled={waiting} onclick={() => void showOnMap()}>Show on map</button>{/if}
+      {#if mapped}<button type="button" class="ks-btn ks-btn-wide" class:ks-btn-primary={!walking} disabled={waiting} onclick={() => void showOnMap(open)}>Show on map</button>{/if}
       <div class="pair">
-        <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(false)}>Follow</button>
-        <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(true)}>Follow in reverse</button>
+        <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(open, false)}>Follow</button>
+        <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(open, true)}>Follow in reverse</button>
       </div>
       {#if !locked && !walking}<button bind:this={walkedButton} type="button" class="ks-btn ks-btn-wide" onclick={() => void openForm()}>I walked this</button>{/if}
       <div class="pair">
-        <button type="button" class="ks-btn ks-btn-quiet" aria-describedby="export-note" disabled={waiting} onclick={() => void exportGpx()}>Export GPX</button>
+        <button type="button" class="ks-btn ks-btn-quiet" aria-describedby="export-note" disabled={waiting} onclick={() => void exportGpx(open)}>Export GPX</button>
         {#if !locked && !asking}<button bind:this={deleteButton} type="button" class="ks-btn ks-btn-quiet ks-btn-danger" disabled={saving} onclick={() => void ask()}>Delete</button>{/if}
       </div>
       <!-- The file is the hiker's own, so it is whole: said where it is exported, since from there it may be sent on. -->
@@ -388,7 +348,7 @@
         {#each $ownRoutes as t (t.id)}
           {@const r = routeRowOf(t)}
           <LineRow testid="route-row" href={routeHref(base, t.id)} title={t.name} says={[r.says]} shape={r.shape}
-            line={{ onMap: t.visible, waiting: r.waiting }} busy={turning.has(t.id)} onshow={(on) => void turn(t.id, on)} />
+            line={{ onMap: t.visible, waiting: r.waiting }} busy={busyOnMap.has(t.id)} onshow={(on) => void turning(t.id, () => setOnMap(t.id, on))} />
         {/each}
       </ul>
     {/if}

@@ -1,0 +1,399 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { get } from 'svelte/store';
+import 'fake-indexeddb/auto';
+
+const h = vi.hoisted(() => ({ native: false, goto: vi.fn(async () => {}), shareFile: vi.fn(async (..._: unknown[]) => {}) }));
+vi.mock('$lib/native/flag', () => ({ get NATIVE() { return h.native; } }));
+vi.mock('$lib/native/export', () => ({ shareFile: h.shareFile }));
+vi.mock('$app/navigation', () => ({ goto: h.goto }));
+vi.mock('$lib/components/LocatorMap.svelte', async () => ({ default: (await import('$lib/components/EstimateNote.svelte')).default }));
+vi.mock('$lib/tracks/terrain-reader', () => ({ terrainReader: () => async () => null }));
+
+import Page from './+page.svelte';
+import { buildSummary } from '$lib/hike/summary';
+import { saDate } from '$lib/journal/sa-date';
+import { applyServerHike, hikes, journalLoaded, logHike, setSummary, viewer } from '$lib/journal/store';
+import { ownRoutes } from '$lib/library/store';
+import { guidance } from '$lib/map/guidance';
+import type { ParsedTrack } from '$lib/tracks/gpx';
+import { trackRequest } from '$lib/tracks/request';
+import { addTracks, applyServerTrack, loadTracks, savedTracks, trackRecords } from '$lib/tracks/store';
+
+const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+const T0 = Date.UTC(2026, 11, 21, 6);
+// About 5.6 km north in an hour; the first and last 300 m are its ends.
+const walk: ParsedTrack = {
+  name: 'Kloof walk', marks: [],
+  segments: [Array.from({ length: 41 }, (_, i): [number, number, number, number] => [18.4, -33.95 + i * 0.00125, 100 + i * 5, T0 + i * 90_000])]
+};
+const first: [number, number] = [18.4, -33.95];
+
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+const press = (name: string) => fireEvent.click(button(name));
+const has = (name: string) => screen.queryByRole('button', { name }) !== null;
+const hikeNow = (id: string) => get(hikes).get(id)!;
+const lineNow = (id: string) => get(savedTracks).find((t) => t.id === id);
+
+/** The page of a hike with `line`, once it is up. */
+async function open(over: Partial<Parameters<typeof logHike>[0]> = {}, line: ParsedTrack | null = walk) {
+  const t = line ? (await addTracks([line], 'recorded'))[0] : null;
+  const hk = await logHike({
+    routeId: null, date: '2026-12-21', notes: '', title: 'Up the kloof', trackId: t?.id ?? null, visibility: 'FRIENDS',
+    startedAt: new Date(T0).toISOString(), finishedAt: new Date(T0 + 3_600_000).toISOString(), ...over
+  });
+  const page = await show(hk.id);
+  return { hk, t: t!, page };
+}
+async function show(id: string) {
+  history.replaceState(null, '', `/hike?id=${id}`);
+  const page = render(Page);
+  await waitFor(() => expect(has('Edit') || has('Show on map') || screen.queryByText(/isn't on this device/) !== null).toBe(true));
+  return page;
+}
+
+beforeEach(async () => {
+  h.native = false;
+  h.goto.mockClear();
+  h.shareFile.mockClear();
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([{ id: 'r1', title: 'Skeleton Gorge' }]))));
+  trackRequest.set(null);
+  guidance.set(null);
+  await loadTracks();
+  viewer.set(null);
+  journalLoaded.set(true);
+  hikes.set(new Map());
+  for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
+});
+
+describe("a hike's line, from its page", () => {
+  it('goes on the map, turned on if it was off, and the map is asked to show it', async () => {
+    const { t } = await open();
+    await applyServerTrack(t.id, (c) => c && { ...c, visible: false });
+    await press('Show on map');
+    await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/'));
+    expect(get(trackRequest)).toEqual({ id: t.id });
+    expect(lineNow(t.id)!.visible).toBe(true);
+  });
+
+  it.each([['Follow again', false], ['Follow again in reverse', true]])("%s guides along it under the hike's name, with it on the map", async (name, reverse) => {
+    const { t } = await open();
+    await applyServerTrack(t.id, (c) => c && { ...c, visible: false });
+    await press(name);
+    await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/'));
+    expect(get(guidance)).toEqual({ kind: 'track', id: t.id, label: 'Up the kloof', reverse });
+    expect(get(trackRequest)).toEqual({ id: t.id });
+    expect(lineNow(t.id)!.visible).toBe(true);
+  });
+
+  it('that cannot be put on the map says so, and is not followed; the next try takes the message away', async () => {
+    const { t } = await open();
+    const store = await import('$lib/tracks/store');
+    await applyServerTrack(t.id, (c) => c && { ...c, visible: false });
+    const boom = vi.spyOn(store, 'setTrackVisible').mockRejectedValue(new Error('disk full'));
+    await press('Follow again');
+    expect(await screen.findByText("Couldn't change the map. Try again.")).toBeTruthy();
+    expect(get(guidance)).toBeNull();
+    expect(h.goto).not.toHaveBeenCalled();
+    boom.mockRestore();
+    await press('Follow again');
+    await waitFor(() => expect(h.goto).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('is exported in the app under the name of the hike', async () => {
+    h.native = true;
+    await open();
+    await press('Export GPX');
+    await waitFor(() => expect(h.shareFile).toHaveBeenCalledOnce());
+    const [file, gpx, title] = h.shareFile.mock.calls[0];
+    expect([file, title]).toEqual(['Up the kloof.gpx', 'Up the kloof']);
+    expect(gpx).toContain('<name>Up the kloof</name>');
+    expect(gpx).toContain('<trkpt lat="-33.95" lon="18.4">');
+  });
+
+  it.each([
+    [true, walk, ', and its times, even though your hike hides the ends.'],
+    [false, walk, ', and its times.'],
+    [false, { ...walk, segments: [[[18.4, -33.95, null, null], [18.4, -33.94, null, null]]] } as ParsedTrack, '.']
+  ])('says what the exported file has; ends hidden: %s', async (hideEnds, line, rest) => {
+    await open({ hideEnds }, line);
+    const by = button('Export GPX').getAttribute('aria-describedby')!;
+    expect(norm(document.getElementById(by)!.textContent)).toBe(`The GPX file has the whole line, where it starts and ends included${rest}`);
+  });
+
+  it('still downloading: says so, and nothing that needs its points can be pressed', async () => {
+    const { t } = await open();
+    await applyServerTrack(t.id, (c) => c && { ...c, segments: [], needsFile: true });
+    expect(await screen.findByText('Downloading…')).toBeTruthy();
+    for (const name of ['Show on map', 'Follow again', 'Follow again in reverse', 'Export GPX']) expect(button(name).disabled).toBe(true);
+    expect(has('Make a summary')).toBe(false);
+    expect(screen.queryByText('This hike has no summary.')).toBeNull();
+  });
+
+  it('outside the country: no map to show it on, but it can be followed', async () => {
+    const { t } = await open({}, { name: 'Brandberg', segments: [[[14.5, -21.1, null, null], [14.6, -19.0, null, null]]], marks: [] });
+    expect(screen.getByText("This hike is outside the country Spoorsny maps, so the map can't show it. It can still be followed and exported.")).toBeTruthy();
+    expect(has('Show on map')).toBe(false);
+    await press('Follow again');
+    await waitFor(() => expect(get(guidance)).toMatchObject({ id: t.id }));
+    expect(get(trackRequest)).toBeNull();
+  });
+
+  it('of two hikes on it is the one the lists give it to: the other has no line here either', async () => {
+    const { t, hk, page } = await open();
+    const later = await logHike({ routeId: null, date: '2026-12-25', notes: '', title: 'Again', trackId: t.id, visibility: 'FRIENDS' });
+    expect(has('Show on map')).toBe(true);
+    page.unmount();
+    const other = await show(later.id);
+    expect(has('Edit')).toBe(true);
+    expect(has('Show on map')).toBe(false);
+    expect(has('Export GPX')).toBe(false);
+    other.unmount();
+    await show(hk.id);
+    expect(has('Show on map')).toBe(true);
+  });
+
+  it('a hike logged by hand has none of it', async () => {
+    await open({ startedAt: null, finishedAt: null }, null);
+    for (const name of ['Show on map', 'Follow again', 'Export GPX']) expect(has(name)).toBe(false);
+    for (const name of ['Edit', 'Change who sees it', 'Delete']) expect(has(name)).toBe(true);
+  });
+
+  it('with too few points to summarise offers no summary to make', async () => {
+    await open({}, { name: 'Blip', marks: [], segments: [[[18.4, -33.95, 100, T0]]] });
+    expect(has('Make a summary')).toBe(false);
+  });
+
+  it('nothing on the page says track', async () => {
+    const { page } = await open();
+    for (const name of ['Change who sees it', 'Delete']) await press(name);
+    expect(page.container.textContent).not.toMatch(/track/i);
+  });
+});
+
+describe('whose hike it is', () => {
+  it("an account's hike, signed out: shown, followed and exported, but not changed", async () => {
+    const { hk, t } = await open();
+    await applyServerTrack(t.id, (c) => c && { ...c, owner: 'u1', uploaded: true, pending: false });
+    hikes.set(new Map([[hk.id, { ...hikeNow(hk.id), owner: 'u1' }]]));
+    expect(await screen.findByText('Sign in to change hikes saved to your account.')).toBeTruthy();
+    for (const name of ['Edit', 'Change who sees it', 'Delete']) expect(has(name)).toBe(false);
+    for (const name of ['Show on map', 'Follow again', 'Export GPX']) expect(has(name)).toBe(true);
+  });
+
+  it("another account's hike has none of the actions", async () => {
+    const { hk, page } = await open();
+    page.unmount();
+    hikes.set(new Map([[hk.id, { ...hikeNow(hk.id), owner: 'u2' }]]));
+    viewer.set('u1');
+    await show(hk.id);
+    expect(screen.getByText("This hike isn't on this device.")).toBeTruthy();
+    for (const name of ['Show on map', 'Follow again', 'Edit', 'Export GPX', 'Delete']) expect(has(name)).toBe(false);
+  });
+});
+
+describe('Edit', () => {
+  const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
+  const type = (name: string, value: string) => fireEvent.input(field(name), { target: { value } });
+
+  it('changes the title, the words and the day, and nothing else', async () => {
+    const { hk } = await open({ hideEnds: true });
+    const before = hikeNow(hk.id);
+    await press('Edit');
+    await waitFor(() => expect(document.activeElement).toBe(field('Title')));
+    expect([field('Title').value, field('Description').value, field('Day').value]).toEqual(['Up the kloof', '', '2026-12-21']);
+    expect([field('Title').maxLength, field('Description').maxLength, field('Day').max]).toEqual([120, 5000, saDate(Date.now())]);
+    await type('Title', ' Over the nek ');
+    await type('Description', 'Hot day.');
+    await type('Day', '2026-12-20');
+    await press('Save hike');
+    await waitFor(() => expect(screen.queryByLabelText('Title')).toBeNull());
+    const { updatedAt: _, ...rest } = before;
+    expect(hikeNow(hk.id)).toMatchObject({ ...rest, title: 'Over the nek', description: 'Hot day.', date: '2026-12-20', pending: true });
+    expect(norm(screen.getByRole('heading', { level: 1 }).textContent)).toBe('Over the nek');
+    await waitFor(() => expect(document.activeElement).toBe(button('Edit')));
+  });
+
+  it('saves only what was changed: what another phone changed meanwhile stays', async () => {
+    const { hk } = await open();
+    await press('Edit');
+    await applyServerHike({ ...hikeNow(hk.id), title: 'Renamed elsewhere', pending: false });
+    await type('Description', 'Hot day.');
+    await press('Save hike');
+    await waitFor(() => expect(hikeNow(hk.id)).toMatchObject({ title: 'Renamed elsewhere', description: 'Hot day.' }));
+    await waitFor(() => expect(has('Edit')).toBe(true));
+    const kept = hikeNow(hk.id);
+    await press('Edit');
+    await press('Save hike');
+    await waitFor(() => expect(has('Edit')).toBe(true));
+    expect(hikeNow(hk.id)).toBe(kept);
+  });
+
+  it('Cancel changes nothing, and a hike that cannot be saved says so with the words kept', async () => {
+    const { hk } = await open();
+    await press('Edit');
+    await type('Title', 'Else');
+    await press('Cancel');
+    expect(hikeNow(hk.id).title).toBe('Up the kloof');
+    await press('Edit');
+    await type('Title', 'Else');
+    const journal = await import('$lib/journal/store');
+    const boom = vi.spyOn(journal, 'updateHike').mockRejectedValue(new Error('disk full'));
+    await press('Save hike');
+    expect(await screen.findByText("Couldn't save the hike. Try again.")).toBeTruthy();
+    expect(field('Title').value).toBe('Else');
+    boom.mockRestore();
+  });
+
+  it("on a written route says who reads the title, and leads to the route for the notes and review", async () => {
+    await open({ routeId: 'r1', title: '' });
+    await press('Edit');
+    expect(screen.getByText("Friends see this title. Your own pages go by the route's name.")).toBeTruthy();
+    expect(screen.getByRole('link', { name: "the route's page" }).getAttribute('href')).toBe('/route/r1');
+  });
+
+  it('a hike with neither route nor line keeps a title: the account takes none without', async () => {
+    const { hk } = await open({}, null);
+    await press('Edit');
+    await type('Title', '  ');
+    await press('Save hike');
+    expect(hikeNow(hk.id).title).toBe('Up the kloof');
+    expect(field('Title').checkValidity()).toBe(false);
+  });
+
+  it('a hike of no known day can stay so', async () => {
+    const { hk } = await open({ date: null, startedAt: null, finishedAt: null }, null);
+    await press('Edit');
+    await type('Title', 'Long ago');
+    await press('Save hike');
+    await waitFor(() => expect(hikeNow(hk.id)).toMatchObject({ title: 'Long ago', date: null }));
+  });
+});
+
+describe('Change who sees it', () => {
+  const hide = () => screen.queryByLabelText<HTMLInputElement>('Hide where it starts and ends');
+  const lead = () => screen.queryByRole<HTMLInputElement>('switch', { name: 'Show the route first' });
+  const choose = () => press('Change who sees it');
+  const save = async () => { await press('Save'); await waitFor(() => expect(screen.queryByRole('radiogroup')).toBeNull()); };
+
+  it('signed out, is chosen for when there is an account, and gives the focus back', async () => {
+    const { hk } = await open();
+    await choose();
+    expect(screen.getByText(/^Once you're signed in, your friends can see this hike/)).toBeTruthy();
+    await fireEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
+    await save();
+    expect(hikeNow(hk.id).visibility).toBe('PUBLIC');
+    await waitFor(() => expect(document.activeElement).toBe(button('Change who sees it')));
+  });
+
+  it('says so when the other hikes hide the place this one shows', async () => {
+    const [u] = await addTracks([{ ...walk, name: 'Hidden' }], 'recorded');
+    await logHike({ routeId: null, date: '2026-12-18', notes: '', title: 'Hidden', trackId: u.id, visibility: 'FRIENDS', hideEnds: true });
+    await open();
+    await choose();
+    expect(screen.getByText(/Your other hikes hide this place\. This one will show it\./)).toBeTruthy();
+    await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
+    expect(hide()).toBeNull();
+    expect(screen.queryByText(/^Others see exactly/)).toBeNull();
+  });
+
+  it('the route first: only a change is saved, and it can be taken back', async () => {
+    const { hk } = await open();
+    await choose();
+    await fireEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
+    await save();
+    // Untouched, it says nothing of it: another phone may have turned it on.
+    expect(hikeNow(hk.id)).not.toHaveProperty('routeFirst');
+    await choose();
+    await fireEvent.click(lead()!);
+    await save();
+    expect(hikeNow(hk.id).routeFirst).toBe(true);
+    await choose();
+    await fireEvent.click(lead()!);
+    await save();
+    expect(hikeNow(hk.id).routeFirst).toBe(false);
+  });
+
+  describe('hiding the ends', () => {
+    const passed = [{ name: 'Gate', kind: 'gate', at: T0 + 90_000 }, { name: 'Breakfast Rock', kind: 'peak', at: T0 + 20 * 90_000 }];
+    async function summarised(hideEnds: boolean) {
+      const { hk, t } = await open({ hideEnds });
+      await setSummary(hk.id, buildSummary({
+        plan: null, track: { segments: walk.segments }, hideEnds, startedAt: T0, finishedAt: T0 + 3_600_000,
+        passes: passed.map((p, i) => ({ ...p, id: String(i), alongM: i ? 2780 : 139 }))
+      }));
+      return { hk, t };
+    }
+    const summaryOf = (id: string) => hikeNow(id).summary!;
+    const times = (id: string) => summaryOf(id).passed.map((p) => p.at);
+    async function toggle() { await choose(); await fireEvent.click(hide()!); }
+
+    it('takes them out of its summary, and the time of a place near one', async () => {
+      const { hk } = await summarised(false);
+      expect(summaryOf(hk.id).shape.flat()).toContainEqual(first);
+      await toggle();
+      await save();
+      expect(hikeNow(hk.id).hideEnds).toBe(true);
+      expect(summaryOf(hk.id).shape.flat()).not.toContainEqual(first);
+      expect(times(hk.id)).toEqual([null, passed[1].at]);
+    });
+
+    it('and showing them again puts the line back, but not a time once hidden', async () => {
+      const { hk } = await summarised(true);
+      expect(times(hk.id)).toEqual([null, passed[1].at]);
+      await toggle();
+      await save();
+      expect(summaryOf(hk.id).shape.flat()).toContainEqual(first);
+      expect(times(hk.id)).toEqual([null, passed[1].at]);
+    });
+
+    it('does not hide the hike when its summary cannot be saved', async () => {
+      const { hk } = await summarised(false);
+      const journal = await import('$lib/journal/store');
+      const boom = vi.spyOn(journal, 'setSummary').mockRejectedValue(new Error('disk full'));
+      await toggle();
+      await press('Save');
+      expect(await screen.findByText("Couldn't save that on this device. Try again.")).toBeTruthy();
+      expect(hikeNow(hk.id).hideEnds).toBe(false);
+      boom.mockRestore();
+    });
+
+    it('with the line not on this device yet, clears the line and every time', async () => {
+      const { hk, t } = await summarised(false);
+      await applyServerTrack(t.id, (c) => c && { ...c, segments: [], needsFile: true });
+      await toggle();
+      await save();
+      expect(summaryOf(hk.id)).toMatchObject({ shape: [], profile: null, routeLine: null });
+      expect(times(hk.id)).toEqual([null, null]);
+    });
+  });
+});
+
+describe('Delete', () => {
+  it('deletes the hike and its line, and goes to Hikes in place of this page', async () => {
+    const { hk, t } = await open();
+    await press('Delete');
+    await fireEvent.click(within(screen.getByRole('alertdialog', { name: 'Delete this hike? Its line is deleted too.' })).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/hikes', { replaceState: true }));
+    expect(hikeNow(hk.id).deleted).toBe(true);
+    expect(lineNow(t.id)).toBeUndefined();
+    expect(get(ownRoutes)).toEqual([]);
+    expect(screen.queryByText("This hike isn't on this device.")).toBeNull();
+  });
+});
+
+it('?photo=<id> opens the viewer on that photo', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:x');
+  URL.revokeObjectURL = vi.fn();
+  const photos = await import('$lib/photos/store');
+  const { hk, page } = await open();
+  page.unmount();
+  const jpeg = new Blob([new Uint8Array([1])], { type: 'image/jpeg' });
+  const ready = { full: jpeg, thumb: jpeg, width: 4, height: 3, place: null };
+  await photos.addPhoto(hk.id, { ...ready, takenAt: '2026-12-21T06:00:00.000Z' }, null);
+  const second = await photos.addPhoto(hk.id, { ...ready, takenAt: '2026-12-21T07:00:00.000Z' }, null);
+  await show(`${hk.id}&photo=${second.id}`);
+  expect(await screen.findByRole('dialog')).toBeTruthy();
+  expect(screen.getByText('Photo 2 of 2')).toBeTruthy();
+});

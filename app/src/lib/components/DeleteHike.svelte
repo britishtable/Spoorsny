@@ -1,10 +1,25 @@
 <script lang="ts">
-  /** Deletes one of the reader's own hikes, once they have said so. Works offline: the account hears of it later. */
-  import { tick } from 'svelte';
-  import { deleteHike, isLocked, viewer } from '$lib/journal/store';
+  /** Deletes one of the reader's own hikes and its line, once they have said so. Works offline: the account hears of it later. */
+  import { onMount, tick } from 'svelte';
+  import { isLocked, viewer } from '$lib/journal/store';
+  import { deleteHikeAndLine, OnlyLineDeletedError } from '$lib/library/remove';
+  import { ownHikes } from '$lib/library/store';
+  import { loadTracks, trackLocked } from '$lib/tracks/store';
   import type { Hike } from '$lib/data/types';
 
-  let { hike, small = false, ondeleted }: { hike: Hike; /** Among a row's other buttons. */ small?: boolean; ondeleted?: () => void } = $props();
+  let { hike, small = false, quiet = !small, ondeleted }: {
+    hike: Hike;
+    /** Among other buttons: only "Delete". */
+    small?: boolean;
+    quiet?: boolean;
+    ondeleted?: () => void;
+  } = $props();
+
+  // Not read, whether it has a line is not known: deleting reads them again, and deletes nothing if it cannot.
+  onMount(() => void loadTracks().catch(() => {}));
+  let line = $derived($ownHikes.find((o) => o.hike.id === hike.id)?.line ?? null);
+  // Saved to an account not signed in to: anyone may hold the phone.
+  let locked = $derived(isLocked(hike, $viewer) || (line !== null && trackLocked(line, $viewer)));
 
   let asking = $state(false);
   let busy = $state(false);
@@ -19,6 +34,7 @@
     keep?.focus();
   }
   async function cancel(): Promise<void> {
+    if (busy) return;
     asking = false;
     await tick();
     opener?.focus();
@@ -28,22 +44,23 @@
     busy = true;
     problem = '';
     try {
-      await deleteHike(hike.id);
+      await deleteHikeAndLine(hike);
       ondeleted?.();
-    } catch {
-      problem = "Couldn't delete that on this device. Try again.";
+    } catch (e) {
+      problem = e instanceof OnlyLineDeletedError ? `${e.message} Press Delete again.` : "Couldn't delete that on this device. Try again.";
     } finally {
       busy = false;
     }
   }
 </script>
 
-{#if isLocked(hike, $viewer)}
-  <!-- Saved to an account not signed in to: anyone may hold the phone. -->
+{#if locked}
+  <!-- Nothing to offer. -->
 {:else if asking}
-  <div class="ask" role="group" aria-labelledby="dh-ask-{hike.id}">
-    <p id="dh-ask-{hike.id}"><strong>Delete this hike?</strong></p>
-    <p>Its photos, your notes and review, and what friends said on it go too. You can't undo this.{#if hike.trackId !== null}{' '}Its track stays in My tracks.{/if}</p>
+  <div class="ks-ask-box ask" role="alertdialog" tabindex="-1" aria-labelledby="dh-ask-{hike.id}" aria-describedby="dh-more-{hike.id}"
+    onkeydown={(e) => { if (e.key === 'Escape') void cancel(); }}>
+    <p id="dh-ask-{hike.id}"><strong>Delete this hike?{#if line}{' '}Its line is deleted too.{/if}</strong></p>
+    <p id="dh-more-{hike.id}">Its photos, your notes and review, and what friends said on it go too. You can't undo this.</p>
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     <div class="pair">
       <button bind:this={keep} type="button" class="ks-btn ks-btn-small" onclick={() => void cancel()}>Keep</button>
@@ -51,7 +68,7 @@
     </div>
   </div>
 {:else}
-  <button bind:this={opener} type="button" class="ks-btn ks-btn-small ks-btn-danger" class:ks-btn-quiet={!small} onclick={() => void ask()}>{small ? 'Delete' : 'Delete this hike'}</button>
+  <button bind:this={opener} type="button" class="ks-btn ks-btn-small ks-btn-danger" class:ks-btn-quiet={quiet} onclick={() => void ask()}>{small ? 'Delete' : 'Delete this hike'}</button>
 {/if}
 
 <style>
