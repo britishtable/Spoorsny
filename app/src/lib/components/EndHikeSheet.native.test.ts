@@ -186,7 +186,7 @@ describe('a recording kept whose own hike could not be saved', () => {
     expect(await screen.findByText(LATER)).toBeTruthy();
     expect(get(hikes).get(id)!.finishedAt).not.toBeNull();
     expect(onfinished).not.toHaveBeenCalled();
-    await fireEvent.click(screen.getByRole('button', { name: 'See the hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onfinished).toHaveBeenCalledTimes(1);
     expect(onfinished.mock.calls[0][0]).toBe(id);
     full.mockRestore();
@@ -200,7 +200,7 @@ describe('a recording kept whose own hike could not be saved', () => {
     expect((await screen.findByRole('alert')).textContent).toBe("Couldn't end the hike. It's still going: try again.");
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     expect(await screen.findByText(LATER)).toBeTruthy();
-    await fireEvent.click(screen.getByRole('button', { name: 'See the hike' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onfinished).toHaveBeenCalledTimes(1);
     full.mockRestore();
     finish.mockRestore();

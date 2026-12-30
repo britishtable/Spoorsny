@@ -155,7 +155,7 @@ test.describe('Routes to follow', () => {
     expect(await name(page).evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight])).toEqual([0, 0]);
     await name(page).fill('Up Kasteelspoort');
     await name(page).press('Enter');
-    // Named so once it is written: left before then, the new name is lost.
+    // Named so once it is written: a full load of a page before then, as below, would lose the new name.
     await expect(page).toHaveTitle(/^Up Kasteelspoort/);
     await page.goto('routes');
     await expect(rows(page)).toHaveText(/Up Kasteelspoort/);
@@ -166,6 +166,20 @@ test.describe('Routes to follow', () => {
     await keep(page, [{ id: 'broken', name: 'Broken', source: 'recorded', segments: [] }]);
     await expect(page.getByText('1 recording could not be read.')).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
+  });
+
+  test('a recording left when its hike was deleted can be found here, and deleted', { tag: '@core' }, async ({ page }) => {
+    await openEmpty(page);
+    const [startedAt, endedAt] = [Date.parse('2026-12-01T06:00:00Z'), Date.parse('2026-12-01T08:00:00Z')];
+    await keep(page, [{ id: 'left', name: 'Left behind', source: 'recorded', startedAt, endedAt }], [{ id: 'left', title: '', trackId: 'left', date: null, deleted: true }]);
+    await expect(rows(page)).toHaveText(/Left behind/);
+    await rows(page).getByRole('link').click();
+    await expect(page.getByRole('button', { name: 'I walked this' })).toBeVisible();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
+    await page.goto('hikes');
+    await expect(page.getByText(/^No hikes yet\./)).toBeVisible();
   });
 
   test('exporting a route says the file has all of it, and hands over the whole file', { tag: '@core' }, async ({ page }) => {

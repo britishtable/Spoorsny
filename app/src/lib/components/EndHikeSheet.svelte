@@ -180,7 +180,7 @@
     <div class="step">
       <h2 id="eh-title" tabindex="-1" bind:this={title}>This hike has ended</h2>
       <p>{HIKE_LATER}</p>
-      <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" onclick={goOn}>See the hike</button>
+      <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" onclick={goOn}>Continue</button>
     </div>
   {:else if step === 'kept'}
     <div class="step">

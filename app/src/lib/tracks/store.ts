@@ -542,12 +542,6 @@ export function trackFacts(t: SavedTrack): { source: string; distance: string; c
   };
 }
 
-/** "Imported · 14.2 km · 1,120 m up · 5 h 10": what a track is, in one line. */
-export function trackLine(t: SavedTrack): string {
-  const f = trackFacts(t);
-  return [f.source, f.distance, f.climb, f.time].filter(Boolean).join(' · ');
-}
-
 /** Closes the database and forgets what was read, as an app restart would. */
 export async function resetTracksForTests(): Promise<void> {
   const p = dbp;
