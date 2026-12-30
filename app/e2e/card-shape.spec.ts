@@ -193,7 +193,7 @@ test('every Cape Town place card: a summary of at most three lines', async ({ pa
 
 test('a route no source gives a time for says a time as an estimate, and one with a time of its own, or a line in pieces, does not @core', async ({ page }) => {
   await page.goto('route/osm-14150751', { waitUntil: 'networkidle' });
-  const estimate = page.getByText(/^About [\d½]+(–[\d½]+)? (h|min) \(estimate\)$/);
+  const estimate = page.getByText(/^About (\d+ min|\d+ h( \d\d)?) \(estimate\)$/);
   await expect(estimate).toHaveCount(1);
   await expect(estimate).toHaveAttribute('title', /^Estimated for the line as drawn.*No source gives a time/);
   await page.goto('route/table-mountain--newlands-east--skeleton-gorge', { waitUntil: 'networkidle' });

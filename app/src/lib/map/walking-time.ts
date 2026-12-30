@@ -50,9 +50,6 @@ export function typicalS(ground: Ground, rough: number | null, pace = 1): number
   return ((ground.distanceM / 1000) * MIN_PER_KM + vertical * MIN_PER_100_M_UP * slower) * 60 * pace;
 }
 
-/** The middle half of the published times fall between these times typicalS. */
-export const SPREAD: readonly [number, number] = [0.9, 1.3];
-
 /** What a hiker on the way is told to allow, over typicalS. */
 const ALLOW = 1.2;
 /** What a hiker who must be down by dark is given, over typicalS. */

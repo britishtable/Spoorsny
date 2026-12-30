@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cautiousS, SPREAD, typicalS } from '../../src/lib/map/walking-time';
+import { cautiousS, typicalS } from '../../src/lib/map/walking-time';
 import { days, STATED, type StatedTime } from './calibrate';
 import { quantile } from './score';
 
@@ -31,10 +31,10 @@ describe('the typical time against the times published for South African routes'
       expect(middle(of)).toBeLessThan(1.15);
     }
   });
-  it('is said as the range the middle half of whole days fall in', () => {
+  it('is within about a third of the stated time for half of whole days', () => {
     const over = ratios(day, typicalS).map((r) => 1 / r);
-    expect(Math.abs(quantile(over, 0.25) - SPREAD[0])).toBeLessThan(0.03);
-    expect(Math.abs(quantile(over, 0.75) - SPREAD[1])).toBeLessThan(0.03);
+    expect(quantile(over, 0.25)).toBeGreaterThan(0.85);
+    expect(quantile(over, 0.75)).toBeLessThan(1.33);
   });
   it('and the cautious time is enough for nine whole days in ten', () => {
     expect(ratios(day, cautiousS).filter((r) => r < 1).length / day.length).toBeLessThan(0.1);

@@ -129,7 +129,7 @@ describe('RoutePreview', () => {
     const { container } = render(RoutePreview, { routeId: 'a' });
     (await requestFor('a')).ok(content('a', 'Blind Gully', { time: null, publishedTime: false, hasLine: true, lineStats: { distanceM: 5000, ascentM: 600, descentM: 0 } }));
     await waitFor(() => expect(container.querySelector('ul.chips')).toBeTruthy());
-    expect(container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ')).toContain('Time About 3–4½ h (estimate)');
+    expect(container.querySelector('ul.chips')!.textContent!.replace(/\s+/g, ' ')).toContain('Time About 3 h 30 (estimate)');
   });
 
   it('says the figures as chips, the grade with stars rather than asterisks', async () => {

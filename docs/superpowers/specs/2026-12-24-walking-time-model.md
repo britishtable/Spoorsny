@@ -3,6 +3,30 @@
 Date: 2026-12-24. Approved by the owner 2026-12-24 ("start the turn back by stopgap and
 walking-time model"). On the branch `walking-time`, not pushed.
 
+## Changed 2026-12-30
+
+The route page and card now show the fair time, not the lengthened one, as one figure: "About 6 h (estimate)".
+
+- **Typical** (`typicalS`): 17.5 minutes a km + 9.6 per 100 m of (climb + half the way down) × 1.25 for each grade.
+- **To allow** (`walkS`), for the time left on the way and a hiker's own pace: typical × 1.2.
+- **To be safe** (`cautiousS`), for turning back before dark: typical × 1.5, an ungraded route as grade 3. Both are
+  what they were before, to within 0.2%, and never shorter.
+
+Predicted over stated time for 67 whole days (whole walks, and a guide's way up with its way down), from 118 times:
+the 114 below, held-out routes included, and four found since (`app/scripts/walking-time/more-times.json`).
+
+| | Middle | 10th to 90th percentile |
+|---|---|---|
+| Naismith | 0.50 | 0.38 to 0.71 |
+| Naismith with Langmuir | 0.54 | 0.40 to 0.76 |
+| Tobler | 0.63 | 0.39 to 1.03 |
+| **Typical** | **1.00** | 0.71 to 1.25 |
+| To allow (shown until now) | 1.20 | 0.85 to 1.50 |
+| To be safe | 1.53 | 1.07 to 1.87 |
+
+`app/scripts/walking-time/calibrate.ts` prints this and the worst misses; `calibrate.test.ts` holds the model to it.
+The rest of this page is as written on 2026-12-24.
+
 ## In short
 
 The app timed walks by Naismith's rule, which comes out at about half the time South African guides

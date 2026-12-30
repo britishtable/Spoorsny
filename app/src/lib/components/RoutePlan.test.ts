@@ -26,7 +26,7 @@ describe('RoutePlan', () => {
   it('makes it longer on rougher ground', () => {
     const hours = (rough: number) => {
       const { container, unmount } = render(RoutePlan, { plan: resolvePlan(SEGMENTS), onchange: vi.fn(), estimate: true, rough });
-      const [, h] = /–(\d+)½? h/.exec(container.querySelector('.estimate')!.textContent!)!;
+      const [, h] = /About (\d+) h/.exec(container.querySelector('.estimate')!.textContent!)!;
       unmount();
       return Number(h);
     };
