@@ -130,16 +130,15 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
     expect(get(rec.trackState)).toMatchObject({ recording: true, points: [] });
   });
 
-  it('kept when only its hike could not be saved, does not run on or stop the start', async () => {
+  it('kept when only its hike could not be saved, says so, and does not run on or stop the start', async () => {
     await ownTrack();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { HikeNotSavedError } = await import('$lib/tracks/save-recording');
     const full = vi.spyOn(journal, 'adoptHike').mockRejectedValue(new Error('disk full'));
-    await mod.saveUnsavedTrack();
+    await expect(mod.saveUnsavedTrack()).rejects.toBeInstanceOf(HikeNotSavedError);
     expect(get(tracks.savedTracks)).toHaveLength(1);
     expect(get(rec.trackState)).toMatchObject({ recording: false, points: [] });
     await begin();
     full.mockRestore();
-    warn.mockRestore();
   });
 
   it('running and not saved, runs on', async () => {

@@ -24,6 +24,7 @@ vi.mock('../tracks/layer', () => ({ trackRegion: () => null }));
 vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
 
 import EndHikeSheet from './EndHikeSheet.svelte';
+import * as journal from '../journal/store';
 import { hikes, replaceAll, startHike } from '../journal/store';
 import { claimRecording } from '../hike/recording';
 import { TrackNotReadError } from '../track/recorder';
@@ -171,6 +172,38 @@ describe('ending a hike that is saved with no line', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await screen.findByRole('alert');
     expect(said()).toBeNull();
+  });
+});
+
+describe('a recording kept whose own hike could not be saved', () => {
+  const LATER = "What you recorded is kept, but its hike couldn't be saved yet. It will show in Hikes later, for only you to see.";
+  beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+
+  it('is told once the hike has ended, before its page opens', async () => {
+    const full = vi.spyOn(journal, 'adoptHike').mockRejectedValue(new Error('full'));
+    const { id, onfinished } = await open(2, { own: true, at: new Date().toISOString() });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect(await screen.findByText(LATER)).toBeTruthy();
+    expect(get(hikes).get(id)!.finishedAt).not.toBeNull();
+    expect(onfinished).not.toHaveBeenCalled();
+    await fireEvent.click(screen.getByRole('button', { name: 'See the hike' }));
+    expect(onfinished).toHaveBeenCalledTimes(1);
+    expect(onfinished.mock.calls[0][0]).toBe(id);
+    full.mockRestore();
+  });
+
+  it('is told after a second try too, when the first could not end the hike either', async () => {
+    const full = vi.spyOn(journal, 'updateHike').mockRejectedValue(new Error('full'));
+    const finish = vi.spyOn(journal, 'finishHike').mockRejectedValueOnce(new Error('full'));
+    const { onfinished } = await open(2, { own: true });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect((await screen.findByRole('alert')).textContent).toBe("Couldn't end the hike. It's still going: try again.");
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect(await screen.findByText(LATER)).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'See the hike' }));
+    expect(onfinished).toHaveBeenCalledTimes(1);
+    full.mockRestore();
+    finish.mockRestore();
   });
 });
 

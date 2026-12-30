@@ -277,7 +277,7 @@ describe('settings', () => {
     render(Page);
     const sw = screen.getByRole('switch', { name: 'Send crash reports' }) as HTMLInputElement;
     expect(sw.checked).toBe(true);
-    expect(screen.getByText('Sends what went wrong, with no position, line or account details.')).toBeTruthy();
+    expect(screen.getByText('Sends what went wrong, with no position, hike or route line, or account details.')).toBeTruthy();
     await fireEvent.click(sw);
     expect(get(errorReports)).toBe(false);
     expect(localStorage.getItem('ks-error-reports')).toBe('0');

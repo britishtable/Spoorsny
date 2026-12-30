@@ -86,7 +86,7 @@
     return relFmt.format(Math.round(hours / 24), 'day');
   }
   const hikesN = (n: number) => `${n} ${n === 1 ? 'hike' : 'hikes'}`;
-  const linesN = (n: number) => `${n} ${n === 1 ? 'line' : 'lines'}`;
+  const linesN = (n: number) => `${n} ${n === 1 ? 'hike or route line' : 'hike or route lines'}`;
   let statusLine = $derived.by(() => {
     const { pendingCount, errorCount, trackPendingCount, trackErrorCount } = $syncState;
     const parts: string[] = [];

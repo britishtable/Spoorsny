@@ -192,11 +192,11 @@ describe('fileRecording', () => {
     }
   });
 
-  it('does not throw when the track was filed but its hike was not saved', async () => {
+  it('does not throw when the track was filed but its hike was not saved, and says so', async () => {
     claimRecording('a');
     const warn = vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
     f.saveRecording.mockRejectedValueOnce(new HikeNotSavedError('t1', new Error('no')));
-    await expect(fileRecording('a', { routeId: null, visibility: 'PUBLIC' })).resolves.toBeUndefined();
+    await expect(fileRecording('a', { routeId: null, visibility: 'PUBLIC' })).resolves.toBe(true);
     expect(f.startTrack).not.toHaveBeenCalled();
     warn.mockRestore();
   });

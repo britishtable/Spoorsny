@@ -266,6 +266,7 @@ public class TrackRecorderService extends Service {
         log = new TrackLog(dir(this));
         store = TrackStore.shared(dir(this));
         client = LocationServices.getFusedLocationProviderClient(this);
+        makeChannel();
     }
 
     @Override
@@ -564,7 +565,6 @@ public class TrackRecorderService extends Service {
             try {
                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                 if (nm == null) return;
-                makeChannel(nm);
                 nm.notify(PAUSED_ID, new NotificationCompat.Builder(this, CHANNEL)
                         .setSmallIcon(R.drawable.ic_stat_track)
                         .setContentTitle(PausedNotice.title(alerts))
@@ -644,8 +644,10 @@ public class TrackRecorderService extends Service {
         return battery == null ? -1 : battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
     }
 
-    private void makeChannel(NotificationManager nm) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || nm.getNotificationChannel(CHANNEL) != null) return;
+    /** Also where the phone has it already: its name and description then follow the app's, and what the hiker set for it stays. */
+    private void makeChannel() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || nm == null) return;
         NotificationChannel channel = new NotificationChannel(CHANNEL, "Recording", NotificationManager.IMPORTANCE_LOW);
         channel.setDescription("Shown while Spoorsny records your hike");
         nm.createNotificationChannel(channel);
@@ -658,8 +660,6 @@ public class TrackRecorderService extends Service {
     }
 
     private Notification notification() {
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (nm != null) makeChannel(nm);
         PendingIntent stop = PendingIntent.getService(this, 1,
                 new Intent(this, TrackRecorderService.class).setAction(ACTION_STOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

@@ -1,7 +1,8 @@
 <script lang="ts">
   /** Asked before a hike that records starts, or before one under way begins to record, when the hiker's own recording is still on the recorder. */
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { clearUnsavedTrack, saveUnsavedTrack, unsavedTrack } from '$lib/hike/unsaved-track';
+  import { HikeNotSavedError } from '$lib/tracks/save-recording';
   import { closeOnBack } from '$lib/native/back';
   import { tapAgain } from '$lib/tap-again.svelte';
 
@@ -16,6 +17,8 @@
   let busy = $state<'save' | 'clear' | null>(null);
   const clearing = tapAgain();
   let problem = $state('');
+  /** Its recording was kept and its hike was not: said before going on. */
+  let kept = $state('');
   // As it was asked about, once an answer empties the recorder.
   let track = $state({ figures: '', running: false });
   $effect.pre(() => { if ($unsavedTrack && !busy) track = $unsavedTrack; });
@@ -42,7 +45,10 @@
       onready();
     } catch (e) {
       console.warn('track: unsaved', e);
-      problem = `Couldn't ${what} it, so ${underWay ? 'recording' : 'the hike'} hasn't started. Try again.`;
+      if (e instanceof HikeNotSavedError) {
+        kept = e.message;
+        void tick().then(() => title?.focus());
+      } else problem = `Couldn't ${what} it, so ${underWay ? 'recording' : 'the hike'} hasn't started. Try again.`;
     } finally {
       busy = null;
     }
@@ -50,12 +56,18 @@
 </script>
 
 <dialog bind:this={dialog} class="unsaved" aria-labelledby="ut-title" oncancel={(e) => { e.preventDefault(); cancel(); }}>
-  <h2 id="ut-title" tabindex="-1" bind:this={title}>{track.running ? "You're already recording" : 'You have an unsaved recording'}</h2>
-  <p>{track.figures}{track.running ? ' so far. Stop it and save it as a hike, or clear it?' : '. Save it as a hike, or clear it?'}</p>
-  <p class="about">The hike then records a line of its own.</p>
-  {#if problem}<p class="error" role="alert">{problem}</p>{/if}
-  <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy !== null} onclick={() => void answer('save')}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
-  <button type="button" class="ks-btn ks-btn-danger ks-btn-wide" disabled={busy !== null} aria-disabled={clearing.quiet} onclick={() => void answer('clear')}>{clearing.asking ? 'Tap again to clear' : 'Clear'}</button>
+  {#if kept}
+    <h2 id="ut-title" tabindex="-1" bind:this={title}>Your recording is kept</h2>
+    <p role="alert">{kept}</p>
+    <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" onclick={onready}>{underWay ? 'Start recording' : 'Start the hike'}</button>
+  {:else}
+    <h2 id="ut-title" tabindex="-1" bind:this={title}>{track.running ? "You're already recording" : 'You have an unsaved recording'}</h2>
+    <p>{track.figures}{track.running ? ' so far. Stop it and save it as a hike, or clear it?' : '. Save it as a hike, or clear it?'}</p>
+    <p class="about">The hike then records a line of its own.</p>
+    {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+    <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy !== null} onclick={() => void answer('save')}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
+    <button type="button" class="ks-btn ks-btn-danger ks-btn-wide" disabled={busy !== null} aria-disabled={clearing.quiet} onclick={() => void answer('clear')}>{clearing.asking ? 'Tap again to clear' : 'Clear'}</button>
+  {/if}
   <button type="button" class="ks-btn ks-btn-quiet ks-btn-wide" disabled={busy !== null} onclick={cancel}>Cancel</button>
 </dialog>
 

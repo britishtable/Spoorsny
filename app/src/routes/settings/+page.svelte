@@ -339,8 +339,8 @@
       <p class="ks-row-about">A file of your hikes, routes to follow, route notes and comments, to keep or to move to another phone.</p>
       <button class="ks-btn ks-btn-small" onclick={exportData} disabled={exporting}>Export my data</button>
       {#if leftOut > 0}<p class="ks-muted" role="status">{leftOut === 1
-        ? "1 line wasn't on this device and couldn't be downloaded, so it's not in this file."
-        : `${leftOut} lines weren't on this device and couldn't be downloaded, so they're not in this file.`}</p>{/if}
+        ? "1 hike or route line wasn't on this device and couldn't be downloaded, so it's not in this file."
+        : `${leftOut} hike or route lines weren't on this device and couldn't be downloaded, so they're not in this file.`}</p>{/if}
       {#if wordsLeftOut}<p class="ks-muted" role="status">Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.</p>{/if}
       {#if premiumLeftOut}<p class="ks-muted" role="status">What we keep about your Premium couldn't be downloaded, so it's not in this file. Try again with signal.</p>{/if}
       {#if exportError}<p class="error" role="alert">Couldn't export your data. Try again.</p>{/if}
@@ -407,7 +407,7 @@
         <span>Send crash reports</span>
         <input type="checkbox" role="switch" class="ks-switch" bind:checked={$errorReports} />
       </label>
-      <p class="ks-row-about">Sends what went wrong, with no position, line or account details.</p>
+      <p class="ks-row-about">Sends what went wrong, with no position, hike or route line, or account details.</p>
     </section>
   </div>
   {#if NATIVE || ($session && $photoBytes !== null)}

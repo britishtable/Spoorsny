@@ -352,9 +352,14 @@ export class HikeFinishedError extends Error {
   }
 }
 
-const finishing = new Map<string, Promise<{ passed: Pass[]; plan: HikePlan | null }>>();
+/** What a finished hike leaves. `hikeLater`: its recording was kept, but not on this hike, and is still to become one. */
+export interface Finished { passed: Pass[]; plan: HikePlan | null; hikeLater?: true }
 
-async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[]; plan: HikePlan | null }> {
+const finishing = new Map<string, Promise<Finished>>();
+/** The ids of hikes left like that, until a try to finish one succeeds and says so. */
+const hikeLater = new Set<string>();
+
+async function finish(hikeId: string, answer: Finish): Promise<Finished> {
   // Just after a reload the journal may not have been read from the phone yet.
   if (!get(hikes).has(hikeId)) await hydrate();
   const hike = get(hikes).get(hikeId);
@@ -392,8 +397,9 @@ async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[];
   // The recording this hike started is filed as its track, which also finishes it; a failed
   // filing keeps the points and the hike running, to be tried again.
   try {
-    await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null, visibility: answer.visibility, routeFirst: answer.routeFirst,
+    const later = await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null, visibility: answer.visibility, routeFirst: answer.routeFirst,
       hideEnds: answer.hideEnds ?? hike!.hideEnds, showEndsChosen: answer.showEndsChosen } : null);
+    if (later) hikeLater.add(hikeId);
   } catch (e) {
     throw open ? e : new HikeFinishedError('recording', e);
   }
@@ -404,7 +410,7 @@ async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[];
   const passed = session?.hikeId === hikeId ? session.notices.passed : [];
   const plan = session?.hikeId === hikeId ? session.plan : null;
   await leaveHike(hikeId);
-  return { passed, plan };
+  return { passed, plan, ...(hikeLater.delete(hikeId) ? { hikeLater: true as const } : {}) };
 }
 
 /** Ends hiking mode for a hike that is over, and stops the recording it started. What was recorded stays on the recorder. */
@@ -418,7 +424,7 @@ export async function leaveHike(hikeId: string): Promise<void> {
  * on the phone) and the recording it switched on, shared as the hiker answered. Never starts live position.
  * Throws HikeFinishedError when the hike is finished but not all of it saved; anything else leaves it going.
  */
-export function finishAnyHike(hikeId: string, answer: Finish): Promise<{ passed: Pass[]; plan: HikePlan | null }> {
+export function finishAnyHike(hikeId: string, answer: Finish): Promise<Finished> {
   let going = finishing.get(hikeId);
   if (!going) {
     going = finish(hikeId, answer).finally(() => finishing.delete(hikeId));

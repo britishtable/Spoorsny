@@ -170,10 +170,10 @@ describe('account page', () => {
 		await replaceAll({ hikes: [pending('h1')], routeNotes: [] });
 		render(Page);
 		await signInOnPage();
-		expect(screen.getByRole('status').textContent).toBe('1 hike waiting to sync. 2 lines waiting to sync');
+		expect(screen.getByRole('status').textContent).toBe('1 hike waiting to sync. 2 hike or route lines waiting to sync');
 		await replaceAll({ hikes: [], routeNotes: [] });
 		await deleteTrack(saved[1].id);
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 line waiting to sync'));
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 hike or route line waiting to sync'));
 		await deleteTrack(saved[0].id);
 		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All synced'));
 	});

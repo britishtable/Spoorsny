@@ -121,12 +121,13 @@ export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Pr
  * recording with no line in it is left for releaseRecording to stop.
  *
  * Throws when the track could not be filed: the points stay, and the recorder runs on (or stays paused),
- * as the hike does. A track filed whose hike could not be saved is not thrown: finishing the hike tries again.
+ * as the hike does. A track filed whose hike could not be saved is not thrown, as finishing the hike goes on: it is
+ * answered with true, for the hiker to be told.
  */
-export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility; routeFirst?: boolean; hideEnds?: boolean; showEndsChosen?: true } | null): Promise<void> {
-  if (recordingOwner() !== hikeId) return;
+export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility; routeFirst?: boolean; hideEnds?: boolean; showEndsChosen?: true } | null): Promise<boolean> {
+  if (recordingOwner() !== hikeId) return false;
   await flushTrack();
-  if (!hasLine(get(trackState).points)) return;
+  if (!hasLine(get(trackState).points)) return false;
   const wasRecording = get(trackState).recording;
   // Paused, its last point is where it was paused: the hike went on to now.
   const endedAt = wasRecording ? undefined : Date.now();
@@ -143,10 +144,11 @@ export async function fileRecording(hikeId: string, open: { routeId: string | nu
       activeHikeId: hikeId,
       endedAt
     } : { name: '', routeId: null });
+    return false;
   } catch (e) {
     if (e instanceof HikeNotSavedError) {
       console.warn('hike: recording filed, hike not saved', e);
-      return;
+      return true;
     }
     // Not filed: the hike is still running, so is its recording.
     if (wasRecording) await startTrack().catch((err) => console.warn('hike: recording', err));

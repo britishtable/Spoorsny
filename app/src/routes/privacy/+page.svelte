@@ -52,7 +52,7 @@
       it happened, the kind of screen you were on (such as /route/[id], never the full address), your
       browser or phone model and its system version, the app version if it came from the app, and a
       short trail of what was done just before, such as screens opened and buttons tapped.</li>
-    <li>From those reports we strip out positions, lines, notes, email addresses, names, account
+    <li>From those reports we strip out positions, hike and route lines, notes, email addresses, names, account
       details and IP addresses before sending, and a report that can't be made safe is not sent.</li>
     <li><strong>A crash or freeze of the Android app itself</strong> is sent directly by Sentry's
       Android software, without that stripping. It carries what failed; details of the phone such as
@@ -94,9 +94,9 @@
       version of the app, stays yours alone until you choose again. Your notes are always private.
       The description is the part other people read. Your notes on a hike and your notes on a route
       are never shown to anyone.</li>
-    <li><strong>Your routes to follow and the lines of your hikes.</strong> When you're signed in, they
-      are kept with your account, so a new phone gets them back. Only you can see your routes to
-      follow. A hike's line is shown to the people you share that hike with, with at least 300
+    <li><strong>Your routes to follow, the lines of your hikes and any saved recording still to become
+      a hike.</strong> When you're signed in, they are kept with your account, so a new phone gets them
+      back. Only you can see your routes to follow and such a recording. A hike's line is shown to the people you share that hike with, with at least 300
       metres around where it starts and ends left off, if you turn that on. The files are stored with
       Cloudflare and deleted when you delete them or your account.</li>
     <li><strong>Your photos.</strong> When you add a photo to a hike, the app makes a smaller copy of it
@@ -143,7 +143,7 @@
     <li><strong>Your friends</strong> can see your display name, and the hikes you've ended and
       shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your
       description, your review, your photos and where on the line each was taken, and the line itself.
-      A hike you logged by hand is marked so. With no line it has no distance, climb or time of
+      A hike you logged by hand is marked so. With no line it has no distance, climb, time or line of
       its own: if it was on one of our routes, they see the route's line instead.
       When "Hide where it starts and ends" is on for a hike (it is off unless you turn it on), at least 300
       metres around where the line starts and ends is left off the line they see. The hidden area is

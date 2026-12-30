@@ -38,19 +38,14 @@ export async function emptyRecorder(): Promise<void> {
   if (get(trackState).points.length) await clearTrack();
 }
 
-/** Stops it if it is running and saves it as a hike only the hiker sees. Not filed, it is left as it was. */
+/** Stops it if it is running and saves it as a hike only the hiker sees. Not filed, it is left as it was. Throws HikeNotSavedError when only its hike could not be saved: the recorder is empty then, and a hike can start. */
 export async function saveUnsavedTrack(): Promise<void> {
   const { recording } = get(trackState);
   if (recording) await stopTrack();
   try {
     await saveRecording({ name: '', routeId: null });
   } catch (e) {
-    if (e instanceof HikeNotSavedError) {
-      // Filed, and off the recorder: it is given its hike later (library/adopt.ts), and this one can start.
-      console.warn('track: filed, hike not saved', e);
-      return;
-    }
-    if (recording) await startTrack().catch((err) => console.warn('track: recording', err));
+    if (recording && !(e instanceof HikeNotSavedError)) await startTrack().catch((err) => console.warn('track: recording', err));
     throw e;
   }
 }

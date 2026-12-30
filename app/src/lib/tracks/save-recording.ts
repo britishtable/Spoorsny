@@ -22,10 +22,13 @@ async function mapHeights(track: store.SavedTrack): Promise<void> {
   } catch { /* no terrain to read now: the hike's page asks again */ }
 }
 
+/** What the hiker is told then, wherever they saved it. */
+export const HIKE_LATER = "What you recorded is kept, but its hike couldn't be saved yet. It will show in Hikes later, for only you to see.";
+
 /** The track was filed but its hike could not be saved: adoption (library/adopt.ts) gives it one later, that only the hiker sees. */
 export class HikeNotSavedError extends Error {
   constructor(readonly trackId: string, cause: unknown) {
-    super("What you recorded is kept, but its hike couldn't be saved yet. It will show in Hikes later, for only you to see.", { cause });
+    super(HIKE_LATER, { cause });
     this.name = 'HikeNotSavedError';
   }
 }
