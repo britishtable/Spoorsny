@@ -21,10 +21,10 @@ import { planFor, type HikePlan } from './plan';
 import { inferShape } from './shape';
 import { buildSummary, walkedFigures, type HikeSummary } from './summary';
 
-/** The time moving against a typical hiker's: Naismith's rule, 5 km an hour and an hour more for each 600 m up. */
+/** The time moving against a steady walking pace, Naismith's rule: 5 km an hour and an hour more for each 600 m up. */
 function paceWords(pace: number): string {
   const off = Math.round(Math.abs(pace - 1) * 20) * 5;
-  return off === 0 ? 'About as fast as a typical hiker' : `${pace < 1 ? 'Faster' : 'Slower'} than a typical hiker by about ${off}%`;
+  return off === 0 ? 'About a steady walking pace' : `${pace < 1 ? 'Faster' : 'Slower'} than a steady walking pace by about ${off}%`;
 }
 
 /** Distance, climb, time and pace, as chips. A figure there is nothing to say of is left out. */

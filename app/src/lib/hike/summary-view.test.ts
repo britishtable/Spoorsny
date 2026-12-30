@@ -47,13 +47,13 @@ const summary = (over: Partial<HikeSummary> = {}): HikeSummary => ({
 });
 
 describe('summary figures', () => {
-  it('as chips: distance and climb of the plan, the whole time, then moving and stopped, pace against a typical hiker', () => {
+  it('as chips: distance and climb of the plan, the whole time, then moving and stopped, pace against a steady walking pace', () => {
     expect(summaryChips(summary()).map((c) => `${c.label} ${c.value}`)).toEqual([
       'Distance 5.2 km of 5.6 km planned',
       'Climb 320 m of 350 m planned',
       'Time 2 h',
       'Moving 1 h 40 · 20 min stopped',
-      'Pace Slower than a typical hiker by about 10%'
+      'Pace Slower than a steady walking pace by about 10%'
     ]);
   });
 
@@ -68,13 +68,13 @@ describe('summary figures', () => {
 
   it('a free walk says only what was walked, and no stop when there was none', () => {
     const s = summary({ planned: null, actual: { distanceM: 5200, ascentM: null, elapsedS: 3600, movingS: 3600, stoppedS: 0 } });
-    expect(summaryChips(s).map((c) => `${c.label} ${c.value}`)).toEqual(['Distance 5.2 km', 'Time 1 h', 'Pace Slower than a typical hiker by about 10%']);
+    expect(summaryChips(s).map((c) => `${c.label} ${c.value}`)).toEqual(['Distance 5.2 km', 'Time 1 h', 'Pace Slower than a steady walking pace by about 10%']);
   });
 
   it('a quick hiker reads as quick', () => {
     const pace = (p: number) => summaryChips(summary({ pace: p })).find((c) => c.label === 'Pace')!.value;
-    expect(pace(0.7)).toBe('Faster than a typical hiker by about 30%');
-    expect(pace(1.02)).toBe('About as fast as a typical hiker');
+    expect(pace(0.7)).toBe('Faster than a steady walking pace by about 30%');
+    expect(pace(1.02)).toBe('About a steady walking pace');
   });
 
   it('moving and stopped add up to the time as they are read', () => {

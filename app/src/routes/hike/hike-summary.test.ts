@@ -121,7 +121,7 @@ describe('The hike summary page', () => {
     expect(Math.abs(climb - w.truth.ascentM)).toBeLessThan(100);
     expect(chips().Time).toBe('3 h 04');
     expect(chips().Moving).toMatch(/^2 h 3\d · 2\d min stopped$/);
-    expect(chips().Pace).toBe('Faster than a typical hiker by about 20%');
+    expect(chips().Pace).toBe('Faster than a steady walking pace by about 20%');
     // The profile is the whole walk's too, and says the same climb.
     expect(norm(container.querySelector('figcaption')!.textContent)).toBe(`8.3 km · ≈ ${climb} m of climb`);
   });
@@ -165,7 +165,7 @@ describe('The hike summary page', () => {
       'Climb 320 m of 350 m planned',
       'Time 2 h',
       'Moving 1 h 40 · 20 min stopped',
-      'Pace Slower than a typical hiker by about 10%'
+      'Pace Slower than a steady walking pace by about 10%'
     ]);
   });
 
