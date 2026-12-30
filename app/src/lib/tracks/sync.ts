@@ -55,7 +55,7 @@ function toWrite(t: SavedTrack): TrackWrite {
 		movingS: t.movingS,
 		bbox: t.bbox.every(Number.isFinite) ? [...t.bbox] : null,
 		line: line.length ? line : null,
-		// 0: from the map, and not known from which terrain. Null: not from the map.
+		// 0: from the map, and not known which.
 		terrain: t.measuredOn ?? (t.heightsFrom === 'map' ? 0 : null)
 	};
 }
@@ -77,7 +77,7 @@ function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): 
 	const keep = local && !local.deleted ? local : undefined;
 	// The points changed here and their file has not gone up yet: a newer record from elsewhere
 	// takes over the name and the clock, never the points or the figures measured from them. Not so where all
-	// that changed is the map's heights, and the account's are from newer terrain.
+	// that changed is the map's heights, and the account's figures are better.
 	const outdone = keep?.heightsFrom === 'map' && (s.terrain ?? 0) > (keep.measuredOn ?? 0);
 	if (keep && !outdone && keep.pending && !keep.uploaded && keep.segments.length > 0) {
 		const later = time(s.updatedAt) > time(keep.updatedAt);
@@ -89,7 +89,6 @@ function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): 
 		};
 	}
 	const measuredOn = s.terrain ?? undefined;
-	const sameFigures = keep && keep.distanceM === s.distanceM && keep.ascentM === s.ascentM && keep.movingS === s.movingS;
 	const segments = keep?.segments ?? [];
 	const bbox = s.bbox?.length === 4 ? (s.bbox as SavedTrack['bbox']) : (keep?.bbox ?? measure({ segments }).bbox);
 	return settled({
@@ -115,7 +114,6 @@ function fromServer(s: ServerTrack, me: string, local: SavedTrack | undefined): 
 		needsFile: segments.length === 0,
 		// What the figures were measured on comes with them, or is not known: never what was here before.
 		measuredOn,
-		figures: sameFigures ? keep.figures : undefined,
 		// An imported track's figures are from the map only where its points had no heights of their own.
 		...(measuredOn !== undefined && s.source === 'IMPORTED' && { heightsFrom: 'map' as const })
 	});

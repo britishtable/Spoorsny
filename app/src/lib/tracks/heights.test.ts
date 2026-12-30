@@ -29,7 +29,8 @@ describe('heights read from the map', () => {
 
   it('has no height where the map has no terrain, or the tile cannot be read', async () => {
     expect(await heightsFor([[18.4, -33.95]], async () => null)).toEqual([null]);
-    expect(await heightsFor([[18.4, -33.95]], async () => { throw new Error('no signal'); })).toEqual([null]);
+    // Not read is not the same as not there.
+    await expect(heightsFor([[18.4, -33.95]], async () => { throw new Error('no signal'); })).rejects.toThrow('no signal');
   });
 
   it('gives a track without heights the map’s, keeping its times and its segments', async () => {

@@ -5,9 +5,9 @@ import { haversineM } from '$lib/map/snap';
 import { now, viewer } from '$lib/journal/store';
 import { trackSegments, type TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
-import { FIGURES, walkedTrack, type Walked } from './walked';
+import { figuresMark, walkedTrack, type Walked } from './walked';
 
-export { FIGURES };
+export { figuresMark };
 import { mapHeightsFor, soundHeights, withMapHeights, type TileReader } from './heights';
 
 /**
@@ -42,10 +42,10 @@ export interface SavedTrack extends ParsedTrack {
    */
   terrain?: number;
   /**
-   * Which edition the figures (distanceM, ascentM, movingS) were measured on, 0 where that is not known; travels
-   * with them to the account and back, so figures from newer terrain are never replaced by older ones. Not
-   * always `terrain`: the account's figures may be put right before the heights here are. Absent for figures
-   * from no map, or from a build that did not say.
+   * What the figures (distanceM, ascentM, movingS) were measured on and how (figuresMark); travels with them to
+   * the account and back, so better ones are never replaced by worse. Not always that of the heights here: the
+   * account's figures may be put right before those are. Absent for figures from no map, or from a build that
+   * did not say.
    */
   measuredOn?: number;
   /**
@@ -56,8 +56,6 @@ export interface SavedTrack extends ParsedTrack {
   mapHeights?: (number | null)[][];
   /** Seconds spent walking (walked.ts). Null when the track has no times. */
   movingS: number | null;
-  /** Which way of measuring the figures are from; kept on this device. Absent on one from before there were two. */
-  figures?: number;
   /** The last local change (or the server's, once synced); last write wins. ISO. */
   updatedAt: string;
   /** A tombstone: its points are gone, and it waits for the server to confirm. */
@@ -206,7 +204,7 @@ const whole = (n: number | null) => (n === null ? null : Math.round(n));
 
 export function measure(
   t: Pick<ParsedTrack, 'segments'> & { mapHeights?: (number | null)[][] }
-): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'startedAt' | 'endedAt' | 'bbox' | 'movingS' | 'figures'> {
+): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'startedAt' | 'endedAt' | 'bbox' | 'movingS'> {
   const { distanceM, ascentM, movingS } = walkedTrack(t.segments, t.mapHeights);
   let startedAt: number | null = null;
   let endedAt: number | null = null;
@@ -224,7 +222,7 @@ export function measure(
     }
   }
   return {
-    distanceM, ascentM: whole(ascentM), startedAt, endedAt, bbox, movingS: whole(movingS), figures: FIGURES
+    distanceM, ascentM: whole(ascentM), startedAt, endedAt, bbox, movingS: whole(movingS)
   };
 }
 
@@ -339,8 +337,9 @@ export function wantsMapHeights(t: SavedTrack): boolean {
 /**
  * Gives a track that wantsMapHeights the map's, so it has a climb and a profile from the
  * terrain. Figures the account has from terrain as new or newer stay, and nothing is sent. Does nothing for
- * any other, and nothing when the terrain cannot be read (no signal and the region not downloaded): asking again later is harmless. One that has the map's gets
- * them again where the map's have been put right since.
+ * any other, and nothing when the terrain can be read only in part or not at all (no signal and the
+ * region not downloaded): asking again later is harmless. One that has the map's gets them again where
+ * the map's have been put right since.
  */
 export async function giveHeights(id: string, read: TileReader): Promise<void> {
   if (await rereadHeights(id, read)) notify();
@@ -350,12 +349,12 @@ export async function giveHeights(id: string, read: TileReader): Promise<void> {
   if (trackLocked(upgraded(t), get(viewer))) throw new LockedTrackError();
   if (t.ascentM !== null && t.source === 'recorded') {
     // The recording keeps its own heights: the map's go beside them, for the profile and climb.
-    const mapHeights = await mapHeightsFor(t, read);
+    const mapHeights = await mapHeightsFor(t, read).catch(() => null);
     if (!mapHeights) return;
     await give(id, t, read, (c) => ({ mapHeights, ...measure({ segments: c.segments, mapHeights }) }));
     return;
   }
-  const filled = await withMapHeights(t, read);
+  const filled = await withMapHeights(t, read).catch(() => null);
   if (!filled) return;
   // Only onto the points the heights were read for; the file goes up again with them.
   await give(id, t, read, () => ({ segments: filled.segments, ...measure(filled), uploaded: false }));
@@ -365,10 +364,11 @@ export async function giveHeights(id: string, read: TileReader): Promise<void> {
 async function give(id: string, t: SavedTrack, read: TileReader, made: (c: SavedTrack) => Partial<SavedTrack>): Promise<void> {
   const fits = (c: SavedTrack) => wantsMapHeights(c) && c.segments.length === t.segments.length;
   const from = { heightsFrom: 'map', terrain: read.edition } as const;
+  const measuredOn = figuresMark(from);
   const heights = (c: SavedTrack) => { const { mapHeights, segments } = made(c); return mapHeights ? { mapHeights } : { segments: segments! }; };
   const kept = await mutate(id, (c) =>
-    c && !c.deleted && fits(c) && c.measuredOn !== undefined && c.measuredOn >= (read.edition ?? 0) ? { ...c, ...heights(c), ...from } : undefined);
-  if (!kept) await edit(id, (c) => (fits(c) ? { ...c, ...made(c), ...from, measuredOn: read.edition ?? 0 } : undefined));
+    c && !c.deleted && fits(c) && c.measuredOn !== undefined && c.measuredOn >= measuredOn ? { ...c, ...heights(c), ...from } : undefined);
+  if (!kept) await edit(id, (c) => (fits(c) ? { ...c, ...made(c), ...from, measuredOn } : undefined));
 }
 
 /** Whether a track's heights are the map's, of older terrain than `edition`: what is not known is old. */
@@ -386,23 +386,22 @@ export async function rereadHeights(id: string, read: TileReader): Promise<boole
   await loadTracks();
   const t = get(list).find((x) => x.id === id);
   if (!t || !oldHeights(t, read.edition) || t.deleted || t.needsFile || !t.segments.length || trackLocked(t, get(viewer))) return false;
-  let failed = false;
-  const whole: TileReader = (z, x, y) => read(z, x, y).catch((e) => { failed = true; throw e; });
   const beside = t.mapHeights !== undefined;
   const bare = { ...t, segments: t.segments.map((s) => s.map((p): TrackPt => [p[0], p[1], null, p[3]])) };
-  const mapHeights = beside ? await mapHeightsFor(t, whole) : null;
-  const filled = beside ? null : await withMapHeights(bare, whole);
-  if (failed || (!mapHeights && !filled)) return false;
+  const mapHeights = beside ? await mapHeightsFor(t, read).catch(() => null) : null;
+  const filled = beside ? null : await withMapHeights(bare, read).catch(() => null);
+  if (!mapHeights && !filled) return false;
   let sends = false;
   await mutate(id, (c) => {
     if (!c || c.deleted || !oldHeights(c, read.edition) || c.segments.length !== t.segments.length) return undefined;
     const points = mapHeights ? { segments: c.segments, mapHeights } : { segments: filled!.segments };
     const own = { ...c, ...points, terrain: read.edition };
-    if (!read.published || (c.measuredOn ?? 0) >= read.edition!) return own;
+    const measuredOn = figuresMark(own);
+    if (!read.published || (c.measuredOn ?? 0) >= measuredOn) return own;
     const figures = measure(points);
     const changed = !!filled || (['distanceM', 'ascentM', 'movingS'] as const).some((k) => Math.round(c[k] ?? -1) !== Math.round(figures[k] ?? -1));
     sends = changed && !c.syncError;
-    return { ...own, ...figures, measuredOn: read.edition, pending: c.pending || sends, uploaded: filled ? false : c.uploaded };
+    return { ...own, ...figures, measuredOn, pending: c.pending || sends, uploaded: filled ? false : c.uploaded };
   });
   return sends;
 }
@@ -485,10 +484,10 @@ function takenMs(t: SavedTrack): number {
 
 /**
  * A track's distance and climb: read afresh from the points where they are here, as it may have been measured by
- * an older build, unless the account has them from newer terrain than the heights here.
+ * an older build, unless the account has them measured as well or better: every device then says the same.
  */
 export const figuresOf = (t: SavedTrack): Pick<SavedTrack, 'distanceM' | 'ascentM'> =>
-  t.segments.length && !(t.measuredOn && t.measuredOn > (t.terrain ?? 0)) ? walkedOf(t) : t;
+  t.segments.length && (t.measuredOn ?? 0) < figuresMark(t) ? walkedOf(t) : t;
 
 /** A track's figures, each said short: climb and time only where the file has them. */
 export function trackFacts(t: SavedTrack): { source: string; distance: string; climb: string | null; time: string | null } {

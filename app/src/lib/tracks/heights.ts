@@ -129,7 +129,7 @@ export function soundHeights(points: readonly (readonly [number, number, ...unkn
   return out;
 }
 
-/** The height at each [lon, lat] along a line, to the metre and sound; null where no terrain could be read. */
+/** The height at each [lon, lat] along a line, to the metre and sound; null where the map has none. Fails when any of it cannot be read. */
 export async function heightsFor(points: [number, number][], read: TileReader): Promise<(number | null)[]> {
   const n = 2 ** DEM_ZOOM;
   const tiles = new Map<string, Promise<DemTile | null>>();
@@ -141,7 +141,7 @@ export async function heightsFor(points: [number, number][], read: TileReader): 
     const tx = Math.floor(fx);
     const ty = Math.floor(fy);
     const key = `${tx}/${ty}`;
-    if (!tiles.has(key)) tiles.set(key, read(DEM_ZOOM, tx, ty).catch(() => null));
+    if (!tiles.has(key)) tiles.set(key, read(DEM_ZOOM, tx, ty));
     const tile = await tiles.get(key)!;
     if (!tile) {
       out.push(null);
@@ -171,7 +171,7 @@ export async function heightsFor(points: [number, number][], read: TileReader): 
 
 /**
  * The map's height under every point, segment by segment (null where it has none), or null when
- * the map has none for the track at all. For a phone's recording, whose GPS heights wander by tens
+ * the map has none for the track at all. Fails when some of it cannot be read: part of a climb is none. For a phone's recording, whose GPS heights wander by tens
  * of metres: its profile and climb read these, its own heights stay as recorded.
  */
 export async function mapHeightsFor(t: ParsedTrack, read: TileReader): Promise<(number | null)[][] | null> {
@@ -182,7 +182,7 @@ export async function mapHeightsFor(t: ParsedTrack, read: TileReader): Promise<(
 
 /**
  * The track with the map's heights, or null when it is to be left as it is: it has heights of
- * its own (even some), or the map has none for it.
+ * its own (even some), or the map has none for it. Fails when some of it cannot be read.
  */
 export async function withMapHeights(t: ParsedTrack, read: TileReader): Promise<ParsedTrack | null> {
   if (t.segments.some((s) => s.some((p) => p[2] !== null))) return null;

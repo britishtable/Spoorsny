@@ -59,7 +59,9 @@ cell of every zoom with the DEM and stops the build at one over 1 m off. It also
 
 After a region's terrain is made again, add the first eight characters of its new sha256 to a new edition at
 the end of `app/src/lib/map/terrain-editions.json` (a unit test fails until it is there): phones use the order
-to put right hikes measured on older terrain, and never the other way round.
+to put right hikes measured on older terrain, and never the other way round. One case is left: a phone with an
+older region that has not yet heard of a correction can send a track's first heights over it, and the climb is
+then wrong until a device on the newest terrain syncs.
 
 ### Landmarks (`pois`)
 

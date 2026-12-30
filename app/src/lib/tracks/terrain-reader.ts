@@ -23,7 +23,7 @@ export function terrainReader(region: Region): TileReader {
     canvas.width = image.width;
     canvas.height = image.height;
     const ctx = canvas.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' });
-    if (!ctx) return null;
+    if (!ctx) throw new Error('No canvas to read the terrain on.');
     ctx.drawImage(image, 0, 0);
     image.close();
     return { size: canvas.width, data: ctx.getImageData(0, 0, canvas.width, canvas.height).data };

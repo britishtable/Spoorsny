@@ -537,11 +537,11 @@ describe('figures an older build measured', () => {
 		const w = { ...whole, segments: thin(whole.segments), ground: thin(whole.ground) };
 		const [t] = await tracks.addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
 		await tracks.applyServerTrack(t.id, (c) => c && {
-			...c, mapHeights: w.ground, heightsFrom: 'map', terrain: 1, distanceM: 6305, ascentM: 19452, movingS: 4030, figures: undefined, ...over
+			...c, mapHeights: w.ground, heightsFrom: 'map', terrain: 1, distanceM: 6305, ascentM: 19452, movingS: 4030, ...over
 		});
 		const hike = await logHike({ routeId: null, title: 'Walk', date: '2026-12-21', notes: '', trackId: t.id });
 		const right = await makeSummary(hike, record(t.id)!);
-		const wrong = { ...right, pace: 0.07, actual: { ...right.actual, distanceM: 6305, ascentM: 19452 } };
+		const wrong = { ...right, pace: 0.07, actual: { ...right.actual, distanceM: 6305, ascentM: 19452, terrain: undefined } };
 		hikes.update((m) => new Map(m).set(hike.id, { ...hike, summary: wrong }));
 		return { w, track: record(t.id)!, hike, right };
 	}
@@ -575,8 +575,8 @@ describe('figures an older build measured', () => {
 		hikes.update((m) => new Map(m).set(hike.id, { ...hike, summary: { ...right, actual: { ...actual, distanceM: right.actual.distanceM! + 0.4 } } }));
 		await syncNow();
 		expect(server.hikePuts).toHaveLength(1);
-		expect(record(track.id)!.figures).toBe(tracks.FIGURES);
-		expect(await getMeta(`hikeFigures:${tracks.FIGURES}:user-a`)).toEqual([`${hike.id} 1`]);
+		expect(record(track.id)!.measuredOn).toBe(103);
+		expect(get(hikes).get(hike.id)!.summary!.actual.terrain).toBe(103);
 	});
 
 	it("never undo what another phone changed", async () => {
@@ -588,8 +588,7 @@ describe('figures an older build measured', () => {
 		const theirs = { ...row.body, title: 'Theirs', hideEnds: true, updatedAt: later };
 		server.store('user-a', track.id, { ...server.trackPuts[0], name: 'Theirs', updatedAt: later }, 9);
 		server.hikeRows.set(hike.id, { ...row, body: theirs, revision: 50 });
-		await setMeta(`hikeFigures:${tracks.FIGURES}:user-a`, []);
-		await tracks.applyServerTrack(track.id, (c) => c && { ...c, distanceM: 6305, figures: undefined });
+		await tracks.applyServerTrack(track.id, (c) => c && { ...c, distanceM: 6305 });
 		await syncNow();
 		expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ title: 'Theirs', hideEnds: true, updatedAt: later });
 		expect(get(hikes).get(hike.id)).toMatchObject({ title: 'Theirs', hideEnds: true, updatedAt: later });
@@ -618,11 +617,11 @@ describe('figures an older build measured', () => {
 			map.edition = 2;
 			map.read = flat(700);
 			await syncNow();
-			expect(record(track.id)).toMatchObject({ ascentM: 0, terrain: 2, measuredOn: 2, pending: false, updatedAt: track.updatedAt });
+			expect(record(track.id)).toMatchObject({ ascentM: 0, terrain: 2, measuredOn: 203, pending: false, updatedAt: track.updatedAt });
 			expect(server.rows.get(track.id)!.track).toMatchObject({ ascentM: 0, updatedAt: track.updatedAt });
 			expect(get(hikes).get(hike.id)).toMatchObject({ pending: false, updatedAt: hike.updatedAt, summary: { actual: { ascentM: 0 } } });
-			expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ summary: { actual: { ascentM: 0, terrain: 2 } } });
-			expect(server.rows.get(track.id)!.track.terrain).toBe(2);
+			expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ summary: { actual: { ascentM: 0, terrain: 203 } } });
+			expect(server.rows.get(track.id)!.track.terrain).toBe(203);
 			const sent = [server.trackPuts.length, server.hikePuts.length];
 			map.read = async () => { throw new Error('read twice'); };
 			await syncNow();
@@ -647,40 +646,38 @@ describe('figures an older build measured', () => {
 		/** The account as a device on the corrected map (edition 2) left it: the same versions, with a climb of 700 m. */
 		async function corrected(over: Partial<tracks.SavedTrack> = {}) {
 			map.published = false;
-			const made = await oldHike({ figures: tracks.FIGURES, ...over });
+			const made = await oldHike(over);
 			await syncNow();
 			const { track, hike } = made;
-			server.store('user-a', track.id, { ...server.trackPuts.at(-1)!, ascentM: 700, terrain: 2 } as TrackWrite, 9);
+			server.store('user-a', track.id, { ...server.trackPuts.at(-1)!, ascentM: 700, terrain: 203 } as TrackWrite, 9);
 			const row = server.hikeRows.get(hike.id)!;
 			const summary = row.body.summary as unknown as typeof made.right;
-			const right = { ...summary, actual: { ...summary.actual, ascentM: 700, terrain: 2 } };
+			const right = { ...summary, actual: { ...summary.actual, ascentM: 700, terrain: 203 } };
 			server.hikeRows.set(hike.id, { ...row, body: { ...row.body, summary: right as never }, revision: 50 });
 			server.trackPuts.length = server.hikePuts.length = 0;
 			return made;
 		}
 		const theirs = (track: { id: string }, hike: { id: string }) => {
-			expect(server.rows.get(track.id)!.track).toMatchObject({ ascentM: 700, terrain: 2 });
-			expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ summary: { actual: { ascentM: 700, terrain: 2 } } });
+			expect(server.rows.get(track.id)!.track).toMatchObject({ ascentM: 700, terrain: 203 });
+			expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ summary: { actual: { ascentM: 700, terrain: 203 } } });
 		};
 
 		it.each([['older', 1], ['unknown', undefined]])('a phone on %s terrain sends no figures of its own', async (_, edition) => {
 			const { track, hike } = await corrected();
 			map.edition = edition;
 			map.read = flat(300);
-			await tracks.applyServerTrack(track.id, (c) => c && { ...c, figures: undefined, terrain: undefined });
-			await setMeta(`hikeFigures:${tracks.FIGURES}:user-a`, []);
+			await tracks.applyServerTrack(track.id, (c) => c && { ...c, terrain: undefined });
 			await syncNow();
-			await tracks.applyServerTrack(track.id, (c) => c && { ...c, figures: undefined });
 			await tracks.giveHeights(track.id, Object.assign(map.read, { edition, published: false }));
 			await syncNow();
 			expect([server.trackPuts.length, server.hikePuts.length]).toEqual([0, 0]);
 			theirs(track, hike);
-			expect(record(track.id)).toMatchObject({ ascentM: 700, measuredOn: 2 });
+			expect(record(track.id)).toMatchObject({ ascentM: 700, measuredOn: 203 });
 			expect(get(hikes).get(hike.id)!.summary!.actual.ascentM).toBe(700);
 			// A change made here goes up with the figures the account has, and says which map they are of.
 			await tracks.renameTrack(track.id, 'Mine');
 			await syncNow();
-			expect(server.rows.get(track.id)!.track).toMatchObject({ name: 'Mine', ascentM: 700, terrain: 2 });
+			expect(server.rows.get(track.id)!.track).toMatchObject({ name: 'Mine', ascentM: 700, terrain: 203 });
 		});
 
 		it("a phone on older terrain that has yet to give a recording the map's heights keeps the account's figures", async () => {
@@ -691,7 +688,7 @@ describe('figures an older build measured', () => {
 			await syncNow();
 			theirs(track, hike);
 			await tracks.giveHeights(track.id, Object.assign(flat(300), { edition: 1, published: false }));
-			expect(record(track.id)).toMatchObject({ heightsFrom: 'map', terrain: 1, ascentM: 700, measuredOn: 2, pending: false });
+			expect(record(track.id)).toMatchObject({ heightsFrom: 'map', terrain: 1, ascentM: 700, measuredOn: 203, pending: false });
 			await syncNow();
 			theirs(track, hike);
 		});
@@ -701,7 +698,7 @@ describe('figures an older build measured', () => {
 			map.edition = 2;
 			map.read = flat(700);
 			await syncNow();
-			expect(server.rows.get(track.id)!.track).toMatchObject({ ascentM: 0, terrain: 2 });
+			expect(server.rows.get(track.id)!.track).toMatchObject({ ascentM: 0, terrain: 203 });
 			// Another phone, not yet updated, renames both.
 			const later = '2026-12-22T09:00:00.000Z';
 			const { terrain: _t, ...put } = { terrain: null, ...server.trackPuts.at(-1)! };
@@ -711,8 +708,8 @@ describe('figures an older build measured', () => {
 			const summary = { ...(row.body.summary as object), actual: { ...actual, ascentM: 2287 } };
 			server.hikeRows.set(hike.id, { ...row, body: { ...row.body, title: 'Theirs', updatedAt: later, summary: summary as never }, revision: 50 });
 			await syncNow();
-			expect(server.rows.get(track.id)!.track).toMatchObject({ name: 'Theirs', ascentM: 0, terrain: 2, updatedAt: later });
-			expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ title: 'Theirs', updatedAt: later, summary: { actual: { ascentM: 0, terrain: 2 } } });
+			expect(server.rows.get(track.id)!.track).toMatchObject({ name: 'Theirs', ascentM: 0, terrain: 203, updatedAt: later });
+			expect(server.hikeRows.get(hike.id)!.body).toMatchObject({ title: 'Theirs', updatedAt: later, summary: { actual: { ascentM: 0, terrain: 203 } } });
 			const sent = [server.trackPuts.length, server.hikePuts.length];
 			await syncNow();
 			await syncNow();
@@ -726,7 +723,7 @@ describe('figures an older build measured', () => {
 			// Waiting with its file unsent, from before: storage is down for this sync.
 			await tracks.applyServerTrack(track.id, (c) => c && { ...c, pending: true, uploaded: false, nextTryAt: Date.now() + 60_000 });
 			await syncNow();
-			expect(record(track.id)).toMatchObject({ ascentM: 700, measuredOn: 2, updatedAt: later, pending: false });
+			expect(record(track.id)).toMatchObject({ ascentM: 700, measuredOn: 203, updatedAt: later, pending: false });
 			theirs(track, hike);
 		});
 
@@ -762,6 +759,83 @@ describe('figures an older build measured', () => {
 				theirs(track, hike);
 			});
 
+		/** Two phones on one account, taking turns: each keeps its own copy of the track, the hike and how far it has read. */
+		function twoPhones(track: { id: string }, hike: { id: string }) {
+			const keys = ['trackCursor:user-a', 'syncCursor:user-a'];
+			const take = async () => ({ t: record(track.id)!, h: get(hikes).get(hike.id)!, meta: await Promise.all(keys.map((k) => getMeta<unknown>(k))) });
+			return {
+				take,
+				put: async (d: Awaited<ReturnType<typeof take>>) => {
+					await tracks.applyServerTrack(track.id, () => structuredClone(d.t));
+					await replaceAll({ hikes: [structuredClone(d.h)], routeNotes: [] });
+					for (const [i, k] of keys.entries()) await setMeta(k, d.meta[i] ?? 0);
+				}
+			};
+		}
+		/** Eight rounds of the two syncing in turn; how many tracks and hikes were sent, and the climbs the account had. */
+		async function rounds(track: { id: string }, hike: { id: string }, a: (t: tracks.SavedTrack) => tracks.SavedTrack, b: (t: tracks.SavedTrack) => tracks.SavedTrack) {
+			const { take, put } = twoPhones(track, hike);
+			const now = await take();
+			const phones = [{ ...now, t: a(now.t) }, { ...now, t: b(now.t) }];
+			server.trackPuts.length = server.hikePuts.length = 0;
+			const climbs: (number | null)[] = [];
+			for (let round = 0; round < 8; round++) {
+				await put(phones[round % 2]);
+				await syncNow();
+				phones[round % 2] = await take();
+				climbs.push(server.rows.get(track.id)!.track.ascentM);
+			}
+			return { tracks: server.trackPuts.length, hikes: server.hikePuts.length, climbs };
+		}
+		const steps = (t: tracks.SavedTrack, up: number) => t.segments.map((s) => s.map((_, i) => 700 + (up * i) / s.length));
+
+		it('two phones on the same map never take turns to overwrite each other, though one lost signal while it read', async () => {
+			const { track, hike } = await oldHike({ heightsFrom: undefined, mapHeights: undefined, terrain: undefined });
+			await syncNow();
+			map.edition = 2;
+			let tiles = 0;
+			const losing = async () => { if (tiles++ > 0) throw new Error('no signal'); return flat(700)(); };
+			await tracks.giveHeights(track.id, Object.assign(losing, { edition: 2, published: true }));
+			expect(tiles).toBeGreaterThan(1);
+			// Half a read is none: nothing kept, nothing to send, and the next try reads it all.
+			expect(record(track.id)).toMatchObject({ pending: false, ascentM: track.ascentM });
+			expect(record(track.id)!.heightsFrom).toBeUndefined();
+			map.read = flat(700);
+			const full = (t: tracks.SavedTrack): tracks.SavedTrack => ({ ...t, heightsFrom: 'map', terrain: 2, mapHeights: steps(t, 400) });
+			const sent = await rounds(track, hike, (t) => t, full);
+			expect(sent.tracks).toBeLessThanOrEqual(1);
+			expect(sent.hikes).toBeLessThanOrEqual(1);
+		});
+
+		it('the account keeps the first figures of a map, whatever another phone on that map makes of its own heights', async () => {
+			const { track, hike } = await oldHike();
+			map.edition = 2;
+			map.read = flat(700);
+			const own = (up: number) => (t: tracks.SavedTrack): tracks.SavedTrack => ({ ...t, heightsFrom: 'map', terrain: 2, mapHeights: steps(t, up) });
+			map.published = false;
+			await syncNow();
+			map.published = true;
+			const sent = await rounds(track, hike, own(300), own(0));
+			expect([sent.tracks, sent.hikes]).toEqual([1, 1]);
+			expect(new Set(sent.climbs).size).toBe(1);
+			expect(tracks.trackFacts(record(track.id)!).climb).toBe(`${sent.climbs[0]} m up`);
+		});
+
+		it.each([['a newer', 1, 0], ['an older', -1, 1]])('figures measured in %s way than this app\'s are left alone, or put right once', async (_, by, puts) => {
+			const { track, hike } = await corrected();
+			const row = server.rows.get(track.id)!.track;
+			const mark = tracks.figuresMark({ heightsFrom: 'map', terrain: 2 }) + by;
+			server.store('user-a', track.id, { ...row, terrain: mark }, 9);
+			const h = server.hikeRows.get(hike.id)!;
+			const s = h.body.summary as unknown as { actual: object };
+			server.hikeRows.set(hike.id, { ...h, revision: 60, body: { ...h.body, summary: { ...s, actual: { ...s.actual, terrain: mark } } as never } });
+			map.edition = 2;
+			map.published = true;
+			map.read = flat(700);
+			for (let i = 0; i < 3; i++) await syncNow();
+			expect([server.trackPuts.length, server.hikePuts.length]).toEqual([puts, puts]);
+		});
+
 		it("the file says its heights are the map's, and which map's, to the next device", async () => {
 			await signInAs('a');
 			const [t] = await tracks.addTracks([{ ...climb, segments: climb.segments.map((s) => s.map((p): typeof p => [p[0], p[1], null, p[3]])) }], 'imported');
@@ -771,7 +845,7 @@ describe('figures an older build measured', () => {
 			await tracks.applyServerTrack(t.id, () => null);
 			await setMeta('trackCursor:user-a', 0);
 			await syncNow();
-			expect(record(t.id)).toMatchObject({ heightsFrom: 'map', terrain: 2, measuredOn: 2, pending: false });
+			expect(record(t.id)).toMatchObject({ heightsFrom: 'map', terrain: 2, measuredOn: 203, pending: false });
 			expect(record(t.id)!.segments[0][0][2]).toBe(700);
 		});
 	});

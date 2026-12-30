@@ -15,7 +15,7 @@ import { formatDistance, type Point3 } from '../map/profile';
 import { regionAt } from '../map/region';
 import { loadRouteLines } from '../map/route-lines-data';
 import { formatDuration } from '../map/trip-progress';
-import { loadTracks, trackRecords, type SavedTrack } from '../tracks/store';
+import { figuresMark, loadTracks, trackRecords, type SavedTrack } from '../tracks/store';
 import type { Pass } from './ahead';
 import { planFor, type HikePlan } from './plan';
 import { inferShape } from './shape';
@@ -171,17 +171,16 @@ export async function routePlan(hike: Hike): Promise<HikePlan | null> {
   }
 }
 
-/** Whether a summary's figures were read from newer terrain than this track's heights. */
-const newerTerrain = (s: HikeSummary, track: TrackTimes): boolean =>
-  (s.actual.terrain ?? 0) > (track.heightsFrom === 'map' ? (track.terrain ?? 0) : 0);
+/** Whether a summary's figures are as good as any this app would make of the track, or better. */
+export const asGood = (s: HikeSummary, track: TrackTimes): boolean => (s.actual.terrain ?? 0) >= figuresMark(track);
 
 /**
  * The summary with its figures and profile read afresh from the hike's own track, where that is here: they
  * may have been kept before the map's heights were read, or by a build that measured them wrongly.
- * Figures from newer terrain than the track's heights here stay: another device put them right.
+ * Those measured as well or better stay: every device then says the same.
  */
 export function withWalked(s: HikeSummary, track: TrackTimes): HikeSummary {
-  if (newerTerrain(s, track)) return s;
+  if (asGood(s, track)) return s;
   return { ...s, ...walkedFigures(track, s.actual.elapsedS) };
 }
 
@@ -245,7 +244,7 @@ export function summaryAfterHideEnds(hike: Hike, old: HikeSummary, track: TrackT
     ...fresh,
     planned: old.planned,
     // The figures and profile are the whole walk's, ends hidden or not.
-    ...(newerTerrain(old, track)
+    ...(asGood(old, track)
       ? { actual: old.actual, pace: old.pace, profile: old.profile }
       : { actual: { ...fresh.actual, elapsedS: old.actual.elapsedS } }),
     routeLine,

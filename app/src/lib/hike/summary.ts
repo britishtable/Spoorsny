@@ -15,7 +15,7 @@ import { naismithS } from '../map/trip-progress';
 import type { TrackPt } from '../tracks/gpx';
 import { HIDDEN_END_M, inHiddenEnd, trimEnds } from '../tracks/hide-ends';
 import { simplify } from '../tracks/simplify';
-import { walkedTrack } from '../tracks/walked';
+import { figuresMark, walkedTrack } from '../tracks/walked';
 import type { Pass } from './ahead';
 import type { HikePlan } from './plan';
 
@@ -27,8 +27,8 @@ export interface HikeSummary {
   actual: {
     distanceM: number | null; ascentM: number | null; elapsedS: number; movingS: number | null; stoppedS: number | null;
     /**
-     * Which edition of the map's terrain these, the pace and the profile were read from (map/terrain-editions.ts), 0
-     * where that is not known; absent where not from the map. Kept in here so that an older app, which makes
+     * What these, the pace and the profile were measured on and how (figuresMark in tracks/walked.ts); absent on
+     * those from before it was said. Kept in here so that an older app, which makes
      * `actual` anew when it measures, drops it with the figures it was for.
      */
     terrain?: number;
@@ -99,7 +99,7 @@ export function walkedFigures(track: SummaryTrack, elapsedS: number): Pick<HikeS
   const expected = naismithS(distanceM, ascentM ?? 0);
   return {
     actual: { distanceM, ascentM, elapsedS, movingS, stoppedS: movingS === null ? null : elapsedS - movingS,
-      ...(track.heightsFrom === 'map' && { terrain: track.terrain ?? 0 }) },
+      terrain: figuresMark(track) },
     pace: expected > 0 ? Math.round(((movingS ?? elapsedS) / expected) * 100) / 100 : null,
     profile: profileOf(walk.stretches.map((s) => s.line))
   };

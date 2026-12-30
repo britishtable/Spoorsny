@@ -12,6 +12,14 @@ import { soundHeights } from './heights';
 /** Goes up when the way tracks are measured changes: a track kept with figures of an older one is measured again (sync/figures.ts). */
 export const FIGURES = 3;
 
+/**
+ * What figures were measured on and how, as one number that travels with them: the edition of the map's terrain
+ * first (map/terrain-editions.ts; one not known counts as the first, and none as 0), then FIGURES. A greater one
+ * is better, whichever app made it, and only a greater one ever replaces another: two devices never take turns.
+ */
+export const figuresMark = (t: { heightsFrom?: 'map'; terrain?: number }): number =>
+  (t.heightsFrom === 'map' ? (t.terrain ?? 1) : 0) * 100 + FIGURES;
+
 /** Slower than this along the path walked, for STOP_MIN_S or more, is a stop. m/s. */
 export const STOP_SPEED_MS = 0.2;
 export const STOP_MIN_S = 120;
