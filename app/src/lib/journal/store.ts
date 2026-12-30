@@ -7,6 +7,7 @@ import type { HikeSummary } from '../hike/summary';
 import type { Adoption } from '../library/rule';
 import { getAllHikes, getAllRouteNotes, putHike, putRouteNotes, replaceAllData } from './db';
 import { currentRouteId } from '../data/former-ids';
+import { saDate } from './sa-date';
 
 export const hikes = writable<Map<string, Hike>>(new Map());
 export const routeNotes = writable<Map<string, RouteNotes>>(new Map());
@@ -132,10 +133,13 @@ export const visibleHikes: Readable<Hike[]> = derived([hikes, viewer], ([$h, $v]
 /** A hike started and not yet finished. */
 const inProgress = (h: Hike) => h.startedAt !== null && h.finishedAt === null;
 
-/** The hikes walked: not one still in progress, nor one logged for a day still to come. */
+/**
+ * The hikes walked: not one still in progress, nor one logged for a day still to come in South Africa, whose day
+ * a hike is dated by. One with a finish time was walked, whatever its date.
+ */
 export const walkedHikes: Readable<Hike[]> = derived(visibleHikes, ($v) => {
-  const today = localDate();
-  return $v.filter((h) => !inProgress(h) && (h.date === null || h.date <= today));
+  const today = saDate(Date.now());
+  return $v.filter((h) => h.finishedAt !== null || (!inProgress(h) && (h.date === null || h.date <= today)));
 });
 
 // A hike saved on a retired route id counts for the route that took its place (former-ids.ts).

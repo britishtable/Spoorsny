@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import {
   hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer, routeNotes,
   logHike, updateHike, deleteHike, startHike, finishHike, setRouteNotes,
-  setReview, canReview, newHikeVisibility, visibilityOf, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate,
+  setReview, canReview, newHikeVisibility, visibilityOf, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate, walkedHikes,
   isForgotten, FORGOTTEN_AFTER_MS, setSummary
 } from './store';
 import { getAllHikes } from './db';
@@ -401,5 +401,38 @@ describe('setSummary', () => {
     await applyServerHike(hike('h1', { summary }));
     await deleteHike('h1');
     expect(get(hikes).get('h1')).not.toHaveProperty('summary');
+  });
+});
+
+describe('the hikes walked, on a clock behind South Africa', () => {
+  const TZ = process.env.TZ;
+  beforeEach(() => {
+    process.env.TZ = 'UTC';
+    // Half past midnight on the 22nd in South Africa; still the 21st on this clock.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-21T22:30:00Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    if (TZ === undefined) delete process.env.TZ;
+    else process.env.TZ = TZ;
+  });
+  const walked = async (over: Partial<Hike>) => {
+    await applyServerHike({
+      id: 'h', routeId: null, title: 'Walk', description: '', hideEnds: false, trackId: null, date: null, notes: '', visibility: 'PRIVATE',
+      notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null, updatedAt: '2026-12-21T22:00:00.000Z', deleted: false, owner: null, pending: false, ...over
+    });
+    return get(walkedHikes).some((h) => h.id === 'h');
+  };
+
+  it('are by the day in South Africa: one logged for today there is walked, one for the day after is not', async () => {
+    expect(localDate()).toBe('2026-12-21');
+    expect(await walked({ date: '2026-12-22' })).toBe(true);
+    expect(await walked({ date: '2026-12-23' })).toBe(false);
+  });
+
+  it('have one with a finish time in them whatever its date, and none still going', async () => {
+    const startedAt = '2026-12-21T20:00:00.000Z';
+    expect(await walked({ date: '2026-12-23', startedAt, finishedAt: '2026-12-21T22:00:00.000Z' })).toBe(true);
+    expect(await walked({ date: '2026-12-21', startedAt })).toBe(false);
   });
 });
