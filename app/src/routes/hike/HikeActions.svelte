@@ -4,6 +4,7 @@
    * hike edited, shared and deleted. Signed out, one saved to an account is used but not changed.
    */
   import { tick } from 'svelte';
+  import { verified } from '$lib/account/session';
   import DeleteHike from '$lib/components/DeleteHike.svelte';
   import HikeSharing from '$lib/components/HikeSharing.svelte';
   import type { Hike } from '$lib/data/types';
@@ -78,8 +79,8 @@
   <div class="quiet">
     {#if !locked && form === null}
       <button bind:this={editButton} type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => open('edit')}>Edit</button>
-      <!-- Under way, nobody else is shown it: ending it asks who will be. -->
-      {#if standing !== 'going'}
+      <!-- Under way, nobody else is shown it: ending it asks who will be. An account shares once its address is confirmed. -->
+      {#if standing !== 'going' && $verified !== false}
         <button bind:this={shareButton} type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => open('share')}>{standing === 'private' || standing === 'unconfirmed' ? 'Share this hike' : 'Change who sees it'}</button>
       {/if}
     {/if}

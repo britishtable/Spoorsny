@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 
@@ -11,6 +11,7 @@ vi.mock('$lib/components/LocatorMap.svelte', async () => ({ default: (await impo
 vi.mock('$lib/tracks/terrain-reader', () => ({ terrainReader: () => async () => null }));
 
 import Page from './+page.svelte';
+import { configureSession, signIn, verified as isVerified } from '$lib/account/session';
 import { buildSummary } from '$lib/hike/summary';
 import { saDate } from '$lib/journal/sa-date';
 import { applyServerHike, hikes, journalLoaded, logHike, setSummary, viewer } from '$lib/journal/store';
@@ -387,6 +388,27 @@ describe('Change who sees it', () => {
       expect(summaryOf(hk.id)).toMatchObject({ shape: [], profile: null, routeLine: null });
       expect(times(hk.id)).toEqual([null, null]);
     });
+  });
+});
+
+describe('an account whose address is not confirmed', () => {
+  afterEach(() => configureSession());
+
+  it.each([[false, false], [true, true]])('is offered to share a hike: confirmed %s, offered %s', async (verified, offered) => {
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+    const f = (async (input: RequestInfo | URL) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : String(input));
+      if (pathname === '/api/v1/auth/login') return json({ accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r' });
+      if (pathname === '/api/v1/me') return json({ id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER', verified });
+      return new Response('{}', { status: 404 });
+    }) as typeof fetch;
+    configureSession({ storage: { load: () => null, save: () => {}, clear: () => {} }, baseUrl: 'http://srv', fetch: f });
+    await signIn('t@example.com', 'a-long-password');
+    viewer.set('u1');
+    await waitFor(() => expect(get(isVerified)).toBe(verified));
+    await open();
+    expect(has('Edit')).toBe(true);
+    expect(has('Change who sees it')).toBe(offered);
   });
 });
 

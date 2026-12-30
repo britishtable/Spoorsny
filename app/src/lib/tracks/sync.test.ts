@@ -2,12 +2,16 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { components } from '$lib/api/schema';
-import { configureSession, signIn, signOut, type StoredSession, type TokenStorage } from '$lib/account/session';
-import { hikes, logHike, replaceAll, setClockForTests } from '$lib/journal/store';
+import { api, configureSession, signIn, signOut, type StoredSession, type TokenStorage } from '$lib/account/session';
+import { hikes, journalLoaded, logHike, replaceAll, setClockForTests } from '$lib/journal/store';
+import { adoptRecordings } from '$lib/library/adopt';
+import { deleteHikeAndLine } from '$lib/library/remove';
+import { ownRoutes } from '$lib/library/store';
 import { resetDbForTests, setMeta } from '$lib/journal/db';
 import { hydrateOutbox } from '$lib/reports/outbox';
 import { requeueRefused, syncNow, syncState } from '$lib/sync/sync';
 import * as tracks from './store';
+import { pullTracks } from './sync';
 import { decodeTrackFile, encodeTrackFile } from './file';
 import type { ParsedTrack } from './gpx';
 import { syntheticWalk } from '../hike/fixtures/synthetic-walk';
@@ -479,6 +483,47 @@ describe('tracks sync', () => {
 		expect(record(t.id)).toBeUndefined();
 		expect(server.rows.get(t.id)!.track.deleted).toBe(true);
 		expect(server.objects.size).toBe(0);
+	});
+
+	describe('a hike deleted before its line has come down', () => {
+		/** The account's hike is here and its line is not; then the hike is deleted, and the line arrives, made at `updatedAt`. */
+		async function deletedFirst(source: 'RECORDED' | 'IMPORTED', updatedAt: string) {
+			journalLoaded.set(true);
+			const [hikeId, id] = [crypto.randomUUID(), crypto.randomUUID()];
+			server.hikeRows.set(hikeId, { owner: 'user-a', revision: 1, body: {
+				routeId: null, title: 'Kloof', description: '', hideEnds: false, trackId: id, date: '2026-12-01', notes: '', visibility: 'PRIVATE',
+				notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null, updatedAt: '2026-12-01T10:00:00Z', deleted: false
+			} as unknown as HikeWrite });
+			await signInAs('a');
+			await syncNow();
+			expect(get(hikes).get(hikeId)).toMatchObject({ trackId: id, deleted: false });
+			expect(record(id)).toBeUndefined();
+			await deleteHikeAndLine(get(hikes).get(hikeId)!);
+			server.store('user-a', id, { name: 'Kloof', source, addedAt: '2026-12-01T10:00:00Z', startedAt: '2026-12-01T08:00:00Z',
+				endedAt: '2026-12-01T10:00:00Z', distanceM: 900, updatedAt, deleted: false }, 1);
+			await pullTracks(api()!, 'user-a');
+			return id;
+		}
+
+		it.each([
+			['RECORDED', '2026-12-01T10:00:00Z'], ['IMPORTED', '2026-12-01T10:00:00Z'],
+			// The phone it was made on has its clock ahead of this one's.
+			['RECORDED', '2027-01-01T10:00:00Z']
+		] as const)('takes the line with it: %s, made %s, it is no hike and no route, and the account is told', async (source, updatedAt) => {
+			const id = await deletedFirst(source, updatedAt);
+			await adoptRecordings(Date.now());
+			expect(await adoptRecordings(Date.now() + 11 * 60_000)).toEqual({ adopted: 0 });
+			expect([...get(hikes).values()].filter((h) => !h.deleted)).toEqual([]);
+			expect(get(ownRoutes)).toEqual([]);
+			expect(get(tracks.savedTracks)).toEqual([]);
+			expect(record(id)).toMatchObject({ deleted: true, pending: true, owner: 'user-a' });
+
+			await syncNow();
+			expect(server.trackPuts).toMatchObject([{ deleted: true, distanceM: 0, line: null }]);
+			expect(server.rows.get(id)!.track.deleted).toBe(true);
+			expect(record(id)).toBeUndefined();
+			expect(get(syncState).status).toBe('idle');
+		});
 	});
 
 	it('a refused track keeps its points, shows why, and is tried again on the next sign-in', async () => {

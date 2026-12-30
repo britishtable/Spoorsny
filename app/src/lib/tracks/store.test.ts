@@ -361,6 +361,29 @@ describe('the saved tracks and the account', () => {
     expect(get(mod.savedTracks)).toEqual([]);
   });
 
+  it('a read that failed is not kept: the next one reads the device again', async () => {
+    const [t] = await mod.addTracks([climb], 'imported');
+    await mod.resetTracksForTests();
+    const device = globalThis.indexedDB;
+    globalThis.indexedDB = { open: () => { throw new Error('disk'); } } as unknown as IDBFactory;
+    await expect(mod.loadTracks()).rejects.toThrow('disk');
+    expect(get(mod.tracksLoaded)).toBe(false);
+    globalThis.indexedDB = device;
+    await mod.loadTracks();
+    expect(get(mod.tracksLoaded)).toBe(true);
+    expect(get(mod.trackRecords).map((x) => x.id)).toEqual([t.id]);
+  });
+
+  it('deletes a track not seen here yet for the account it is on, and one that is here as ever', async () => {
+    await mod.deleteTrack('unseen');
+    expect(get(mod.trackRecords)).toEqual([]);
+    await mod.deleteTrack('unseen', 'u1');
+    expect(get(mod.trackRecords)).toMatchObject([{ id: 'unseen', owner: 'u1', deleted: true, pending: true, segments: [], marks: [] }]);
+    const [t] = await mod.addTracks([climb], 'imported');
+    await mod.deleteTrack(t.id, 'u1');
+    expect(get(mod.trackRecords).map((x) => x.id)).toEqual(['unseen']);
+  });
+
   it('upgrades the tracks saved before accounts without losing one, all waiting for a first sync', async () => {
     const old = { ...climb, id: 'old-1', source: 'recorded', addedAt: Date.parse('2026-12-01T08:00:00Z'), seq: 0,
       distanceM: 333.6, ascentM: 110, startedAt: 1_000, endedAt: 260_000, bbox: [19.3, -33.411, 19.31, -33.4], visible: false };

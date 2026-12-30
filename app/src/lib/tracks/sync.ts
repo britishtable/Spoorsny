@@ -268,6 +268,8 @@ export async function pullTracks(client: Client, me: string): Promise<void> {
 				if (local && local.owner !== null && local.owner !== me) return undefined;
 				if (local && local.pending && time(s.updatedAt) < time(local.updatedAt)) return undefined;
 				if (s.deleted) return local ? null : undefined;
+				// Deleted here, and the account not told yet: a delete is final there, whichever is the later.
+				if (local?.deleted) return undefined;
 				return fromServer(s, me, local);
 			});
 		}

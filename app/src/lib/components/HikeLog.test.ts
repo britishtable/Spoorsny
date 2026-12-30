@@ -33,6 +33,8 @@ import {
 } from '../journal/store';
 import { resetRouteLinesForTests } from '../map/route-lines-data';
 import type { Hike } from '../data/types';
+import { trackOf } from '../library/fixtures';
+import { applyServerTrack, trackRecords } from '../tracks/store';
 import { livePosition, setSource, startLive, stopLive } from '../position/live';
 import { webSource } from '../position/source';
 
@@ -289,6 +291,19 @@ describe('HikeLog', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(get(visibleHikes)).toHaveLength(0));
     await screen.findByText("You haven't logged this route yet.");
+  });
+
+  it("delete takes the hike's line with it, and says so", async () => {
+    await applyServerTrack('t1', () => trackOf({ id: 't1' }));
+    await logHike({ routeId: 'r1', date: '2026-07-21', notes: '', trackId: 't1' });
+    render(HikeLog, { routeId: 'r1' });
+    const opener = screen.getByRole<HTMLButtonElement>('button', { name: 'Delete' });
+    await waitFor(() => expect(opener.disabled).toBe(false));
+    await fireEvent.click(opener);
+    const box = screen.getByRole('alertdialog', { name: 'Delete this hike? Its line is deleted too.' });
+    await fireEvent.click(within(box).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(get(visibleHikes)).toHaveLength(0));
+    expect(get(trackRecords)).toEqual([]);
   });
 
   it('shows the sync error and no pending copy', async () => {

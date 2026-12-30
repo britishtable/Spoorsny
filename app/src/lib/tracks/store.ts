@@ -196,10 +196,19 @@ const order = (a: SavedTrack & { seq?: number }, b: SavedTrack & { seq?: number 
 let loading: Promise<void> | null = null;
 /** Reads the saved tracks from the device. Safe to call from every page that shows them. */
 export function loadTracks(): Promise<void> {
-  return (loading ??= (async () => {
+  if (loading) return loading;
+  const reading = (async () => {
     list.set((await (await db()).getAll('tracks')).map(upgraded).sort(order));
     loadedFlag.set(true);
-  })());
+  })();
+  loading = reading;
+  // A failure is not kept: the next to ask opens and reads the device again.
+  reading.catch(() => {
+    if (loading !== reading) return;
+    loading = null;
+    dbp = null;
+  });
+  return reading;
 }
 
 const whole = (n: number | null) => (n === null ? null : Math.round(n));
@@ -438,9 +447,18 @@ export const setTrackVisible = (id: string, visible: boolean): Promise<void> => 
 
 /**
  * A track that never reached an account goes at once. One that did becomes a tombstone, its
- * points dropped, until the server confirms; only then is the record removed.
+ * points dropped, until the server confirms; only then is the record removed. `unseenOf` is the
+ * account of a track that may not have come down yet: with no record of it here a tombstone is
+ * written in its place, which the server takes and which keeps the track out when it arrives.
  */
-export async function deleteTrack(id: string): Promise<void> {
+export async function deleteTrack(id: string, unseenOf: string | null = null): Promise<void> {
+  if (unseenOf !== null) {
+    const written = await mutate(id, (t) => t ? undefined : {
+      id, name: '', source: 'recorded', addedAt: Date.now(), segments: [], marks: [], ...measure({ segments: [] }),
+      visible: false, updatedAt: now(), deleted: true, owner: unseenOf, pending: true, uploaded: false
+    });
+    if (written) return notify();
+  }
   await edit(id, (t) =>
     t.owner === null && !t.uploaded
       ? null

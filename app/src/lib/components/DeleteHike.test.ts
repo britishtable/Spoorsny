@@ -10,7 +10,7 @@ import { ownHikes, ownRoutes } from '../library/store';
 import * as tracks from '../tracks/store';
 
 const { hikes, logHike, replaceAll, viewer } = journal;
-const { applyServerTrack, loadTracks, savedTracks, trackRecords } = tracks;
+const { applyServerTrack, loadTracks, resetTracksForTests, savedTracks, trackRecords } = tracks;
 
 beforeEach(async () => {
   viewer.set(null);
@@ -96,6 +96,84 @@ describe('DeleteHike', () => {
     await waitFor(() => expect(ondeleted).toHaveBeenCalled());
     expect(live()).toEqual(['older', 't1']);
     expect(get(ownHikes).map((o) => [o.hike.id, o.line?.id])).toEqual([['older', 't1']]);
+  });
+
+  it.each([
+    ['owns it', false],
+    ['owns it, and has a hidden one beside it', true]
+  ])('of two hikes on one line, deleting the one that %s leaves the line to the other', async (_, hidden) => {
+    const ondeleted = await open([
+      hikeOf({ id: 'older', trackId: 't1', date: '2026-12-01' }), hikeOf({ id: 'newer', trackId: 't1', date: '2026-12-05', visibility: 'FRIENDS' }),
+      ...(hidden ? [hikeOf({ id: 't1', trackId: 't1' })] : [])
+    ], [trackOf({ id: 't1' })]);
+    expect(get(ownHikes).map((o) => [o.hike.id, o.line?.id])).toEqual([['newer', undefined], ['older', 't1']]);
+    await ask();
+    dialog(ALONE);
+    await yes();
+    await waitFor(() => expect(ondeleted).toHaveBeenCalled());
+    expect(live()).toEqual(['newer']);
+    expect(get(ownHikes).map((o) => [o.hike.id, o.line?.id])).toEqual([['newer', 't1']]);
+  });
+
+  it('a line that has not come down from the account goes too, and the question says so', async () => {
+    viewer.set('u1');
+    const ondeleted = await open([hikeOf({ id: 'h1', trackId: 't1', owner: 'u1' })], []);
+    await ask();
+    dialog(WITH_LINE);
+    await yes();
+    await waitFor(() => expect(ondeleted).toHaveBeenCalled());
+    expect(get(trackRecords)).toMatchObject([{ id: 't1', deleted: true, pending: true, owner: 'u1' }]);
+  });
+
+  it.each([
+    ['another hike has it too', [hikeOf({ id: 'h2', trackId: 't1', owner: 'u1' })], []],
+    ['it is deleted already', [], [trackOf({ id: 't1', owner: 'u1', deleted: true, pending: false, segments: [] })]]
+  ])('a line that is not here is left alone when %s', async (_, others, lines) => {
+    viewer.set('u1');
+    const ondeleted = await open([hikeOf({ id: 'h1', trackId: 't1', owner: 'u1' }), ...others], lines);
+    await ask();
+    dialog(ALONE);
+    await yes();
+    await waitFor(() => expect(ondeleted).toHaveBeenCalled());
+    expect(get(trackRecords)).toEqual(lines);
+  });
+
+  it('cannot be asked before the lines are read, so the question never leaves the line out', async () => {
+    const hike = hikeOf({ id: 'h1', trackId: 't1' });
+    await replaceAll({ hikes: [hike], routeNotes: [] });
+    await applyServerTrack('t1', () => trackOf({ id: 't1' }));
+    await resetTracksForTests();
+    render(DeleteHike, { hike });
+    const opener = screen.getByRole<HTMLButtonElement>('button', { name: 'Delete this hike' });
+    expect(opener.disabled).toBe(true);
+    await waitFor(() => expect(opener.disabled).toBe(false));
+    await ask();
+    dialog(WITH_LINE);
+  });
+
+  it('with the lines unreadable it can still be asked, and Delete works once they can be read', async () => {
+    const hike = hikeOf({ id: 'h1', trackId: 't1' });
+    await replaceAll({ hikes: [hike], routeNotes: [] });
+    await applyServerTrack('t1', () => trackOf({ id: 't1' }));
+    await resetTracksForTests();
+    const device = indexedDB.open.bind(indexedDB);
+    const broken = vi.spyOn(indexedDB, 'open').mockImplementation((name, version) => {
+      if (name === 'spoorsny-tracks') throw new Error('disk');
+      return device(name, version);
+    });
+    const ondeleted = vi.fn();
+    render(DeleteHike, { hike, ondeleted });
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Delete this hike' }).disabled).toBe(false));
+    await ask();
+    await screen.findByRole('alertdialog');
+    await yes();
+    expect((await screen.findByRole('alert')).textContent).toBe("Couldn't delete that on this device. Try again.");
+    expect(live()).toEqual(['h1']);
+    broken.mockRestore();
+    await yes();
+    await waitFor(() => expect(ondeleted).toHaveBeenCalledOnce());
+    expect(live()).toEqual([]);
+    expect(get(savedTracks)).toEqual([]);
   });
 
   it('deletes nothing when the line cannot be deleted, and says so', async () => {

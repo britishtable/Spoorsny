@@ -1,10 +1,11 @@
 <script lang="ts">
   /** Deletes one of the reader's own hikes and its line, once they have said so. Works offline: the account hears of it later. */
   import { onMount, tick } from 'svelte';
+  import { get } from 'svelte/store';
   import { isLocked, viewer } from '$lib/journal/store';
-  import { deleteHikeAndLine, OnlyLineDeletedError } from '$lib/library/remove';
+  import { deleteHikeAndLine, lineToGo, OnlyLineDeletedError } from '$lib/library/remove';
   import { ownHikes } from '$lib/library/store';
-  import { loadTracks, trackLocked } from '$lib/tracks/store';
+  import { loadTracks, trackLocked, tracksLoaded } from '$lib/tracks/store';
   import type { Hike } from '$lib/data/types';
 
   let { hike, small = false, quiet = !small, ondeleted }: {
@@ -15,11 +16,15 @@
     ondeleted?: () => void;
   } = $props();
 
-  // Not read, whether it has a line is not known: deleting reads them again, and deletes nothing if it cannot.
-  onMount(() => void loadTracks().catch(() => {}));
+  // Until they are read, whether it has a line is not known, and it cannot be asked. Where they cannot be read
+  // it can: deleting reads them again, and deletes nothing if it still cannot.
+  let read = $state(get(tracksLoaded));
+  onMount(() => void loadTracks().catch(() => {}).finally(() => (read = true)));
   let line = $derived($ownHikes.find((o) => o.hike.id === hike.id)?.line ?? null);
   // Saved to an account not signed in to: anyone may hold the phone.
   let locked = $derived(isLocked(hike, $viewer) || (line !== null && trackLocked(line, $viewer)));
+
+  let lineGoes = $derived($lineToGo(hike) !== null);
 
   let asking = $state(false);
   let busy = $state(false);
@@ -59,7 +64,7 @@
 {:else if asking}
   <div class="ks-ask-box ask" role="alertdialog" tabindex="-1" aria-labelledby="dh-ask-{hike.id}" aria-describedby="dh-more-{hike.id}"
     onkeydown={(e) => { if (e.key === 'Escape') void cancel(); }}>
-    <p id="dh-ask-{hike.id}"><strong>Delete this hike?{#if line}{' '}Its line is deleted too.{/if}</strong></p>
+    <p id="dh-ask-{hike.id}"><strong>Delete this hike?{#if lineGoes}{' '}Its line is deleted too.{/if}</strong></p>
     <p id="dh-more-{hike.id}">Its photos, your notes and review, and what friends said on it go too. You can't undo this.</p>
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     <div class="pair">
@@ -68,7 +73,7 @@
     </div>
   </div>
 {:else}
-  <button bind:this={opener} type="button" class="ks-btn ks-btn-small ks-btn-danger" class:ks-btn-quiet={quiet} onclick={() => void ask()}>{small ? 'Delete' : 'Delete this hike'}</button>
+  <button bind:this={opener} type="button" class="ks-btn ks-btn-small ks-btn-danger" class:ks-btn-quiet={quiet} disabled={!read} onclick={() => void ask()}>{small ? 'Delete' : 'Delete this hike'}</button>
 {/if}
 
 <style>
