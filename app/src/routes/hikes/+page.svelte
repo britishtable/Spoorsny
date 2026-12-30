@@ -13,10 +13,11 @@
   import { loadRouteTitles, routeRegions, routeTitles } from '$lib/friends/route-titles';
   import { journalLoaded } from '$lib/journal/store';
   import { filter, group, regions, rowOf, totals, years, type Filters, type GroupBy, type Row, type SortBy } from '$lib/library/list';
-  import { hideAll, ownHikes, setOnMap, showOnMap } from '$lib/library/store';
+  import { hideAll, setOnMap, showOnMap, walkedOwnHikes } from '$lib/library/store';
   import { REGIONS } from '$lib/map/region';
   import { NATIVE } from '$lib/native/flag';
   import { loadPhotos, photoCounts } from '$lib/photos/store';
+  import { trackRequest } from '$lib/tracks/request';
   import { loadTracks, savedTracks } from '$lib/tracks/store';
   import type { Snapshot } from './$types';
   import HikeRow from './HikeRow.svelte';
@@ -74,7 +75,7 @@
 
   let ready = $derived($journalLoaded && read);
   let searching = $derived(asked.text.trim() !== '');
-  let rows = $derived($ownHikes.map((h) => rowOf(h, {
+  let rows = $derived($walkedOwnHikes.map((h) => rowOf(h, {
     routeTitle: $routeTitles, routeRegion: $routeRegions, regionLabel, photos: (id) => $photoCounts.get(id) ?? 0
   })));
   let found = $derived(filter(rows, asked));
@@ -119,7 +120,7 @@
     return done;
   }
 
-  let lines = $derived(new Map($ownHikes.map((h) => [h.hike.id, h.line?.id])));
+  let lines = $derived(new Map($walkedOwnHikes.map((h) => [h.hike.id, h.line?.id])));
   async function turn(row: Row, on: boolean): Promise<void> {
     const line = lines.get(row.id);
     if (!line || turning.has(row.id)) return;
@@ -130,7 +131,9 @@
   let showable = $derived(found.filter((r) => r.hasLine && !r.waiting));
   async function showThese(): Promise<void> {
     const these = showable.flatMap((r) => lines.get(r.id) ?? []);
-    if (await change(() => showOnMap(these))) await goto(`${base}/`);
+    if (!(await change(() => showOnMap(these)))) return;
+    trackRequest.set({ ids: these });
+    await goto(`${base}/`);
   }
 </script>
 

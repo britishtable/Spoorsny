@@ -30,7 +30,7 @@
   import UnsavedTrack from './UnsavedTrack.svelte';
   import { hikeSession } from '$lib/hike/session.svelte';
   import { activeHike } from '$lib/journal/store';
-  import { ownHikes, ownRoutes } from '$lib/library/store';
+  import { ownRoutes, walkedOwnHikes } from '$lib/library/store';
   import { beenIds, loadVisits } from '$lib/visits/store';
   import type { Landmark } from '$lib/map/landmarks';
   import { NATIVE } from '$lib/native/flag';
@@ -328,7 +328,7 @@
           {/if}
           <div class="record" role="group" aria-labelledby="record-h">
             <p class="record-h" id="record-h">Your record</p>
-            {@render counted('Hikes', `${base}/hikes`, $ownHikes.length)}
+            {@render counted('Hikes', `${base}/hikes`, $walkedOwnHikes.length)}
             {@render counted("Places you've been", `${base}/been`, $beenIds.size)}
           </div>
           <div class="record" role="group" aria-labelledby="planning-h">

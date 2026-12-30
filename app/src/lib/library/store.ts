@@ -1,5 +1,5 @@
 import { derived, type Readable } from 'svelte/store';
-import { hikes, visibleHikes } from '$lib/journal/store';
+import { hikes, visibleHikes, walkedHikes } from '$lib/journal/store';
 import { loadTracks, savedTracks, setTrackVisible, type SavedTrack } from '$lib/tracks/store';
 import { library, type OwnHike } from './rule';
 
@@ -41,6 +41,11 @@ own.subscribe((o) => { current = o; });
 
 /** The viewer's live hikes, each with the line it owns, newest first. */
 export const ownHikes: Readable<OwnHike[]> = derived(own, ($o) => $o.hikes);
+/** Of those, the walks done, as the Hikes list and its count have them: not one under way, nor one planned for a day ahead. */
+export const walkedOwnHikes: Readable<OwnHike[]> = derived([ownHikes, walkedHikes], ([$own, $walked]) => {
+  const walked = new Set($walked.map((h) => h.id));
+  return $own.filter(({ hike }) => walked.has(hike.id));
+});
 /** Imported tracks no hike owns. */
 export const ownRoutes: Readable<SavedTrack[]> = derived(own, ($o) => $o.routes);
 /** How many recordings cannot be read as a walk, and so are in neither list. */

@@ -62,6 +62,8 @@ interface Walk {
   routeId?: string;
   visibility?: 'PRIVATE' | 'FRIENDS' | 'PUBLIC';
   photos?: number;
+  /** Started and not ended. */
+  underWay?: boolean;
 }
 
 const TABLE_MOUNTAIN: [number, number] = [18.404, -33.957];
@@ -109,7 +111,7 @@ async function withWalks(page: Page, walks: Walk[]): Promise<void> {
       const iso = (ms: number) => (w.at ? new Date(ms).toISOString() : null);
       return {
         ...kept, id: w.id, routeId: w.routeId ?? null, title: w.title, description: '', hideEnds: false, trackId: w.at ? `line-${w.id}` : null,
-        date: w.date, notes: '', visibility: w.visibility ?? 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: iso(start), finishedAt: iso(end),
+        date: w.date, notes: '', visibility: w.visibility ?? 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: iso(start), finishedAt: w.underWay ? null : iso(end),
         updatedAt: `${w.date}T18:00:00.000Z`
       };
     }));
@@ -137,7 +139,10 @@ async function linesOnMap(page: Page): Promise<string[]> {
 }
 
 test('the menu lists Hikes with its count and Routes to follow under Planning, and no "My tracks" or "Your hikes"', { tag: '@core' }, async ({ page }) => {
-  await withWalks(page, WALKS);
+  // One under way and one planned are not walks done: neither counted here nor in the list.
+  await withWalks(page, [...WALKS,
+    { id: 'now', title: 'On it now', date: '2026-12-22', at: TABLE_MOUNTAIN, underWay: true }, { id: 'ahead', title: 'Next year', date: '2999-01-01' }]);
+  await expect(page.getByText(/^3 hikes · /)).toBeVisible();
   await page.goto('');
   await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -209,6 +214,25 @@ test('search narrows the list, and Show these on the map turns on only what is l
   await page.getByRole('button', { name: 'Hide all' }).click();
   await expect(eye(page, 'Platteklip Gorge')).toHaveAttribute('aria-pressed', 'false');
   await expect(page).toHaveURL(/\/hikes$/);
+});
+
+test('Show these on the map frames all of them, in two regions or in one that is not up', { tag: '@core' }, async ({ page }) => {
+  await withWalks(page, WALKS);
+  /** Whether a walk's line is in the map's view, whole. */
+  const inView = (walk: Walk) => page.evaluate(([lon, lat]) => {
+    const map = (document.querySelector('[data-testid="map"]') as unknown as { __maplibreMap?: import('maplibre-gl').Map }).__maplibreMap;
+    const seen = map?.getBounds();
+    return !!seen && seen.contains([lon - 0.012, lat - 0.0138]) && seen.contains([lon + 0.012, lat]);
+  }, walk.at!);
+  await page.getByRole('button', { name: 'Show these on the map' }).click();
+  await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+  await expect.poll(async () => [await inView(WALKS[0]), await inView(WALKS[1]), await inView(WALKS[2])], { timeout: 15_000 }).toEqual([true, true, true]);
+
+  // Only the Cederberg's: its own region's map, close in.
+  await page.goto('hikes?q=arch');
+  await page.getByRole('button', { name: 'Show these on the map' }).click();
+  await expect(page.getByRole('button', { name: 'Region: Cederberg' })).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => [await inView(WALKS[2]), await inView(WALKS[0])], { timeout: 15_000 }).toEqual([true, false]);
 });
 
 test("the eye puts a hike's line on the map and takes it off", { tag: '@core' }, async ({ page }) => {

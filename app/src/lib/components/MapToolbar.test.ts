@@ -476,7 +476,7 @@ describe("the counts at the end of the menu's rows", () => {
   it('are what this phone holds, read with their row, and nothing is asked of the network', async () => {
     await replaceAll({ hikes: [
       hike('a'), hike('b'), hike('by-hand', { startedAt: null, finishedAt: null }),
-      // In the list too, though not walked yet.
+      // Not walked yet.
       hike('under-way', { finishedAt: null }), hike('to-come', { startedAt: null, finishedAt: null, date: '2999-01-01' }),
       // Gone, or somebody else's.
       hike('gone', { deleted: true }), hike('theirs', { owner: 'u2' })
@@ -491,7 +491,7 @@ describe("the counts at the end of the menu's rows", () => {
     expect(get(visitRecords)).toEqual([]);
     render(MapToolbar);
     await fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    expect(row('Hikes, 5').querySelector('.hint')?.textContent).toBe('5');
+    expect(row('Hikes, 3').querySelector('.hint')?.textContent).toBe('3');
     await vi.waitFor(() => expect(row("Places you've been, 2").querySelector('.hint')?.textContent).toBe('2'));
     expect(screen.getByRole('group', { name: 'Your record' }).querySelectorAll('.hint')).toHaveLength(2);
     expect(fetched).not.toHaveBeenCalled();

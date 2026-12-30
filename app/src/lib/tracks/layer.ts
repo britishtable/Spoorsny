@@ -55,6 +55,20 @@ export function trackOnMap(t: Pick<SavedTrack, 'bbox'>): boolean {
   return inBackdrop((w + e) / 2, (s + n) / 2);
 }
 
+/**
+ * What the map is to show for some tracks: the box round all of them that it can show, and the region to
+ * have up for it, null when they are not all in one. Null when it can show none.
+ */
+export function framing(tracks: Pick<SavedTrack, 'bbox'>[]): { bbox: SavedTrack['bbox']; region: Region | null } | null {
+  const shown = tracks.filter((t) => trackRegion(t) !== null || trackOnMap(t));
+  if (shown.length === 0) return null;
+  const [first, ...others] = shown.map(trackRegion);
+  const [w, s, e, n] = [0, 1, 2, 3].map((i) => shown.map((t) => t.bbox[i]));
+  const least = (of: number[]) => of.reduce((a, b) => Math.min(a, b));
+  const most = (of: number[]) => of.reduce((a, b) => Math.max(a, b));
+  return { bbox: [least(w), least(s), most(e), most(n)], region: others.every((r) => r?.id === first?.id) ? first : null };
+}
+
 export function myTrackLayers(): LayerSpecification[] {
   // Told apart by what they carry, not by geometry type: once tiled, a track of one segment
   // reports itself as a LineString and a filter on MultiLineString draws nothing (seen in the

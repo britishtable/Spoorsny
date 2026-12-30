@@ -2,6 +2,7 @@ import { writable } from 'svelte/store';
 
 /**
  * A saved track the map has been asked to show (My tracks' "Show on map"). MapView frames it,
- * switching region when the track lies in one, then clears the request.
+ * switching region when the track lies in one, then clears the request. With `ids`, several at once (the
+ * Hikes list's "Show these on the map"): framed together, with no card.
  */
-export const trackRequest = writable<{ id: string } | null>(null);
+export const trackRequest = writable<{ id: string } | { ids: string[] } | null>(null);

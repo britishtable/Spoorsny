@@ -38,7 +38,7 @@
   import { EXPLORE_SOURCE, exploreFeatures, exploreLayer, quietLandmarks } from '$lib/map/explore-layer';
   import { placeRequest, placeFate } from '$lib/map/place-request';
   import { savedTracks, loadTracks } from '$lib/tracks/store';
-  import { MY_TRACKS_SOURCE, myTrackLayers, trackOnMap, trackRegion, tracksGeoJson } from '$lib/tracks/layer';
+  import { MY_TRACKS_SOURCE, myTrackLayers, framing, tracksGeoJson } from '$lib/tracks/layer';
   import { PHOTO_PINS_SOURCE, photoPinLayers, photoPinsGeoJson } from '$lib/photos/layer';
   import { loadPhotos, photoRecords } from '$lib/photos/store';
   import { goto } from '$app/navigation';
@@ -516,21 +516,25 @@
 
   // "Show on map" in My tracks: frame the track, in its own region's map. A track in another
   // region switches to it first, and this runs again once that map is up. A track in no
-  // region is framed on the country map, no closer than the backdrop still reads.
+  // region is framed on the country map, no closer than the backdrop still reads. Several are framed
+  // together, on the country map too when they are not all in one region.
   $effect(() => {
     const req = $trackRequest;
-    const t = req ? $savedTracks.find((x) => x.id === req.id) : null;
-    if (!req || !t || !map || !loaded) return;
-    const region = trackRegion(t);
+    if (!req || !map || !loaded) return;
+    const ids = 'ids' in req ? req.ids : [req.id];
+    const asked = $savedTracks.filter((x) => ids.includes(x.id));
+    if (asked.length === 0) return;
+    const frame = framing(asked);
     untrack(() => {
-      if (!region && !trackOnMap(t)) { trackRequest.set(null); return; }
+      if (!frame) { trackRequest.set(null); return; }
+      const { region, bbox } = frame;
       if (region && region.id !== $currentRegion.id) { currentRegion.set(region); return; }
       if (region && region.id !== shownRegion.id) return;
       trackRequest.set(null);
       // Showing the track is the whole action: the next GPS fix must not take the map back.
       locate.letGo();
-      map!.fitBounds([[t.bbox[0], t.bbox[1]], [t.bbox[2], t.bbox[3]]], { padding: 64, maxZoom: region ? 15 : 12, animate: false });
-      cards.openTrackCard(t);
+      map!.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 64, maxZoom: region ? 15 : 12, animate: false });
+      if ('id' in req) cards.openTrackCard(asked[0]);
     });
   });
 

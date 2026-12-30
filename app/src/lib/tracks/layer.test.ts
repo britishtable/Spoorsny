@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MY_TRACK_LAYERS, TRACK_COLOUR, trackOnMap, trackRegion, tracksGeoJson } from './layer';
+import { framing, MY_TRACK_LAYERS, TRACK_COLOUR, trackOnMap, trackRegion, tracksGeoJson } from './layer';
 import type { SavedTrack } from './store';
 import { LAYER_GROUPS, GROUP_INFO, DEFAULT_VISIBILITY } from '$lib/map/layer-groups';
 import { GUIDE_COLOUR } from '$lib/map/guidance';
@@ -60,5 +60,25 @@ describe('saved tracks on the map', () => {
     expect(LAYER_GROUPS.myTracks).toEqual([...MY_TRACK_LAYERS]);
     expect(GROUP_INFO.myTracks).toMatchObject({ label: 'My tracks', section: 'Lines', swatch: `line:${TRACK_COLOUR}` });
     expect(DEFAULT_VISIBILITY.myTracks).toBe(true);
+  });
+});
+
+describe('framing several tracks', () => {
+  const town = track({ bbox: [18.40, -33.98, 18.42, -33.95] });
+  const hex = track({ bbox: [19.30, -33.52, 19.43, -33.48] });
+  const abroad = track({ bbox: [2.3, 48.8, 2.4, 48.9] });
+
+  it('is the box round them all, in the region they share', () => {
+    const f = framing([town, track({ bbox: [18.38, -33.96, 18.41, -33.94] })]);
+    expect(f?.bbox).toEqual([18.38, -33.98, 18.42, -33.94]);
+    expect(f?.region?.id).toBe('cape-town');
+  });
+  it('is in no one region when they are in two', () => {
+    expect(framing([town, hex])).toEqual({ bbox: [18.40, -33.98, 19.43, -33.48], region: null });
+  });
+  it('leaves out one the map cannot show, and is nothing with none it can', () => {
+    expect(framing([abroad, town])?.bbox).toEqual(town.bbox);
+    expect(framing([abroad])).toBeNull();
+    expect(framing([])).toBeNull();
   });
 });

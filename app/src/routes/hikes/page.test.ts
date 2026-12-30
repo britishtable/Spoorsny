@@ -26,6 +26,7 @@ vi.mock('$lib/library/store', async (original) => {
 import Page from './+page.svelte';
 import { hikeOf, trackOf } from '$lib/library/fixtures';
 import { journalLoaded, replaceAll, viewer } from '$lib/journal/store';
+import { trackRequest } from '$lib/tracks/request';
 import { applyServerTrack, trackRecords } from '$lib/tracks/store';
 
 /** What the end of the list tells its watcher. */
@@ -56,6 +57,7 @@ beforeEach(async () => {
   viewer.set(null);
   native.NATIVE = false;
   nav.goto.mockClear();
+  trackRequest.set(null);
   map.calls = [];
   map.release = [];
   near = [];
@@ -76,9 +78,9 @@ describe('Hikes', () => {
   });
 
   it('gives a hike with no line a plain mark and no eye, and keeps the list when a date is none', async () => {
-    await open([hikeOf({ id: 'by-hand', title: 'By hand', date: '2026-13-45' })]);
+    await open([hikeOf({ id: 'by-hand', title: 'By hand', date: '2025-13-45' })]);
     expect(rows()).toHaveLength(1);
-    expect(rows()[0].textContent).toContain('2026-13-45');
+    expect(rows()[0].textContent).toContain('2025-13-45');
     expect(rows()[0].querySelector('.shape.none')).toBeTruthy();
     expect(eye('By hand')).toBeNull();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Show these on the map' }).disabled).toBe(true);
@@ -106,11 +108,13 @@ describe('Hikes', () => {
     expect(nav.goto).not.toHaveBeenCalled();
     map.release[0](new Error('full'));
     expect((await screen.findByRole('alert')).textContent).toBe("Couldn't change the map. Try again.");
+    expect(get(trackRequest)).toBeNull();
     expect(nav.goto).not.toHaveBeenCalled();
     await fireEvent.click(show);
     await vi.waitFor(() => expect(map.calls).toHaveLength(2));
     map.release[1]();
     await vi.waitFor(() => expect(nav.goto).toHaveBeenCalledWith('/'));
+    expect(get(trackRequest)).toEqual({ ids: ['t2'] });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

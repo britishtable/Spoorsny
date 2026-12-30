@@ -82,6 +82,18 @@ describe('the hikes and routes the pages read', () => {
     expect(app.routeIds()).toEqual(['gpx']);
   });
 
+  it('are walked once finished, or logged for a day that has come: not under way, nor planned for a day ahead', async () => {
+    await app.seedTrack({ id: 't1' });
+    await app.seedHike({ id: 'done', date: '2026-01-02', startedAt: '2026-01-02T06:00:00Z', finishedAt: '2026-01-02T09:00:00Z', trackId: 't1' });
+    await app.seedHike({ id: 'by-hand', date: '2026-01-01' });
+    await app.seedHike({ id: 'under-way', date: '2026-01-03', startedAt: '2026-01-03T06:00:00Z' });
+    await app.seedHike({ id: 'ahead', date: '2999-01-01' });
+    expect(get(app.walkedOwnHikes).map(({ hike, line }) => [hike.id, line?.id ?? null])).toEqual([['done', 't1'], ['by-hand', null]]);
+    expect(app.hikeIds()).toHaveLength(4);
+    await app.seedHike({ id: 'under-way', date: '2026-01-03', startedAt: '2026-01-03T06:00:00Z', finishedAt: '2026-01-03T09:00:00Z' });
+    expect(get(app.walkedOwnHikes).map(({ hike }) => hike.id)).toEqual(['under-way', 'done', 'by-hand']);
+  });
+
   it('count the recordings that cannot be read as a walk', async () => {
     await app.seedTrack({ id: 'no-times', startedAt: null, endedAt: null });
     await app.seedTrack({ id: 'whole' });
