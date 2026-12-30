@@ -21,11 +21,11 @@
   <p>You can use everything except syncing, friends, reviews and reports without an account. What you
     log, write or record then stays on your device:</p>
   <ul>
-    <li>Your hike log, route notes, imported and recorded tracks and settings are kept on your
+    <li>Your recordings, hikes, routes to follow, route notes and settings are kept on your
       device only. On Android they are left out of the phone's cloud backup.</li>
     <li>If you open a friend's invite link before signing in, your browser or phone keeps the link
       for up to an hour, so it can finish once you've signed in. It isn't sent to us until then.</li>
-    <li>Your position is used on the device to show where you are and to record a track. It is not
+    <li>Your position is used on the device to show where you are and to record a hike. It is not
       sent to us.</li>
     <li>There are no adverts and no tracking. The website counts visits with Cloudflare Web Analytics,
       which uses no cookies and does not follow you between sites or visits; the Android app does not.</li>
@@ -52,7 +52,7 @@
       it happened, the kind of screen you were on (such as /route/[id], never the full address), your
       browser or phone model and its system version, the app version if it came from the app, and a
       short trail of what was done just before, such as screens opened and buttons tapped.</li>
-    <li>From those reports we strip out positions, tracks, notes, email addresses, names, account
+    <li>From those reports we strip out positions, lines, notes, email addresses, names, account
       details and IP addresses before sending, and a report that can't be made safe is not sent.</li>
     <li><strong>A crash or freeze of the Android app itself</strong> is sent directly by Sentry's
       Android software, without that stripping. It carries what failed; details of the phone such as
@@ -94,9 +94,9 @@
       version of the app, stays yours alone until you choose again. Your notes are always private.
       The description is the part other people read. Your notes on a hike and your notes on a route
       are never shown to anyone.</li>
-    <li><strong>Your tracks.</strong> When you're signed in, the tracks in My tracks and the tracks of
-      your hikes are kept with your account, so a new phone gets them back. Only you can see a track in
-      My tracks. A hike's line is shown to the people you share that hike with, with at least 300
+    <li><strong>Your routes to follow and the lines of your hikes.</strong> When you're signed in, they
+      are kept with your account, so a new phone gets them back. Only you can see your routes to
+      follow. A hike's line is shown to the people you share that hike with, with at least 300
       metres around where it starts and ends left off, if you turn that on. The files are stored with
       Cloudflare and deleted when you delete them or your account.</li>
     <li><strong>Your photos.</strong> When you add a photo to a hike, the app makes a smaller copy of it
@@ -104,17 +104,17 @@
       and only that copy is uploaded. The original stays where it was. The photo is pinned on your
       hike's line where you were when you took it, worked out on your device from the time (or, failing
       that, the place) it was taken. With the photo we keep the time it was taken, its description, its pin
-      and its size. Photos are kept where your tracks are kept, and deleted when you delete them, their hike
+      and its size. Photos are kept where your lines are kept, and deleted when you delete them, their hike
       or your account; copies on your phone or in your browser stay there until you delete them there. A
       photo is shown to the people who can see its hike.</li>
-    <li><strong>A picture of the map of each hike with a track,</strong> showing only the line that the
-      people you share the hike with can see; it is kept where your tracks are kept, replaced when you
+    <li><strong>A picture of the map of each hike with a line,</strong> showing only the line that the
+      people you share the hike with can see; it is kept where your lines are kept, replaced when you
       change what they can see, and deleted with the hike or your account.</li>
     <li><strong>Your profile picture,</strong> if you add one. The app makes a small square copy on your
       phone or in your browser, without the location and camera details the original carries, and only
-      that copy is uploaded. It is kept where your tracks are kept, and deleted when you change it,
+      that copy is uploaded. It is kept where your lines are kept, and deleted when you change it,
       remove it or delete your account.</li>
-    <li><strong>The places you've been.</strong> When you end a hike with a track, we tick the
+    <li><strong>The places you've been.</strong> When you end a hike with a line, we tick the
       described places its line passes within about 50 metres (100 for peaks and viewpoints). You can
       also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks
       are kept with your account. For now only you can see them and the photos you add to them: a friend
@@ -143,16 +143,16 @@
     <li><strong>Your friends</strong> can see your display name, and the hikes you've ended and
       shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your
       description, your review, your photos and where on the line each was taken, and the line itself.
-      A hike you logged by hand is marked so. With no track it has no distance, climb, time or line of
+      A hike you logged by hand is marked so. With no line it has no distance, climb or time of
       its own: if it was on one of our routes, they see the route's line instead.
       When "Hide where it starts and ends" is on for a hike (it is off unless you turn it on), at least 300
-      metres around where the track starts and ends is left off the line they see. The hidden area is
+      metres around where the line starts and ends is left off the line they see. The hidden area is
       not centred on the spot, and it stays the same for every hike you start or end there, so that
       where the line stops doesn't show exactly where you were. A photo taken inside it is shown
       without its place, and the distance and climb they see are for the part of the line that
       is shown. The time they see is the whole hike's, from start to finish. While it is off for a hike, the people you share that hike with see exactly where
       it starts and ends. We keep each hidden area with your account, and the spot it was made for,
-      which nobody else is shown. We forget the spot when you delete the last track that uses it, and
+      which nobody else is shown. We forget the spot when you delete the last line that uses it, and
       the area when you delete your account. They never see your notes, a hike you haven't ended,
       one logged for a day still to come, where you are
       now, the times you set out and got back, or a hike set to Just me.</li>
@@ -290,7 +290,7 @@
     <li>{UPDATED}: "Hide where it starts and ends" is now off for a new hike unless you turn it on. Hikes you already have
       stay as they are. Friends see the whole time a hike took, whether or not its ends are hidden.</li>
     <li>28 December 2026: The website now counts visits, without cookies.</li>
-    <li>28 December 2026: We now keep a picture of the map of each hike with a track.</li>
+    <li>28 December 2026: We now keep a picture of the map of each hike with a line.</li>
     <li>26 December 2026: A hike you log by hand is shown to the people you share it with, like any other.
       Those logged by hand before this stay yours alone until you choose who sees them.
       This page now says what is kept, and who handles it, if you subscribe to Premium in the

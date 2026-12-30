@@ -110,20 +110,20 @@ describe('StartHikeSheet', () => {
       const started = mode === 'on' ? h.begin : onstart;
       if (mode === 'on') await fireEvent.click(hikingMode());
       await fireEvent.click(start());
-      await screen.findByRole('dialog', { name: 'You have an unsaved track' });
+      await screen.findByRole('dialog', { name: 'You have an unsaved recording' });
       expect(started).not.toHaveBeenCalled();
       await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(started).toHaveBeenCalledTimes(1));
-      expect(screen.queryByRole('dialog', { name: 'You have an unsaved track' })).toBeNull();
+      expect(screen.queryByRole('dialog', { name: 'You have an unsaved recording' })).toBeNull();
     });
   }
   it('Cancel at the question goes back to the sheet, with nothing started', async () => {
     h.unsaved = true;
     const { onstart, onclose } = show();
     await fireEvent.click(start());
-    const ask = await screen.findByRole('dialog', { name: 'You have an unsaved track' });
+    const ask = await screen.findByRole('dialog', { name: 'You have an unsaved recording' });
     await fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('dialog', { name: 'You have an unsaved track' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'You have an unsaved recording' })).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Start hike' })).toBeTruthy();
     expect(onstart).not.toHaveBeenCalled();
     expect(onclose).not.toHaveBeenCalled();

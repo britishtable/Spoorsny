@@ -56,7 +56,7 @@ export function parseGpx(source: string, fileName: string): ParsedTrack[] {
     throw new GpxError("This isn't a GPX file.");
   }
 
-  const fileBase = fileName.replace(/\.gpx$/i, '').trim() || 'Imported track';
+  const fileBase = fileName.replace(/\.gpx$/i, '').trim() || 'Imported route';
   const found: { name: string | null; segments: TrackPt[][] }[] = [];
   for (const trk of children(root, 'trk')) {
     found.push({ name: text(trk, 'name'), segments: children(trk, 'trkseg').map((s) => points(children(s, 'trkpt'))) });

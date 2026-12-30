@@ -767,6 +767,13 @@
     (map.getSource('track') as GeoJSONSource | undefined)?.setData(trackLine(pts));
   });
 
+  /** Saves what was recorded as a hike, and opens that hike's page. */
+  async function saveRecorded(choice: Parameters<typeof saveFromMap>[0]): Promise<void> {
+    const { hikeId } = await saveFromMap(choice);
+    // Saved, whether or not its page opens.
+    await goto(hikeSummaryHref(base, hikeId)).catch((e) => console.warn('hike: page', e));
+  }
+
   const guide = guideOn(host, data);
   const cards = cardsOn(host, {
     data, guide, openDays,
@@ -872,7 +879,7 @@
         onexport={() => void rec.exportTrack().catch((e) => console.warn('track export failed', e))}
         onclear={() => void clearTrack()}
         defaultVisibility={$defaultHikeVisibility}
-        onsave={saveFromMap} />
+        onsave={saveRecorded} />
     {/if}
     <LocateButton
       on={$livePosition.on}

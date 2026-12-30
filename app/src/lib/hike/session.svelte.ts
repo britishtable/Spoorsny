@@ -385,7 +385,7 @@ async function finish(hikeId: string, answer: Finish): Promise<{ passed: Pass[];
     }
   }
   if (open && answer.at !== undefined) {
-    // It ended before now: its recording, which ran on past that, is filed as a track alone.
+    // It ended before now: its recording, which ran on past that, is saved as a hike of its own, for the hiker alone to see.
     await finishHike(hikeId, answer);
     open = false;
   }

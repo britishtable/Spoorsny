@@ -37,7 +37,7 @@
           {#if health.batteryUnrestricted}
             <p><span class="tick" aria-hidden="true">✓</span> Battery use is unrestricted.</p>
           {:else}
-            <p><strong>Set battery use to Unrestricted.</strong> Otherwise your phone may pause Spoorsny with the screen off and leave gaps in the track.</p>
+            <p><strong>Set battery use to Unrestricted.</strong> Otherwise your phone may pause Spoorsny with the screen off and leave gaps in the line.</p>
             <p class="how">In the page that opens: Battery, then Unrestricted.</p>
             <button type="button" onclick={onbattery}>Open battery settings</button>
           {/if}
@@ -56,7 +56,7 @@
       {#if first.powerSave}
         <li class:done={!health.powerSave}>
           {#if health.powerSave}
-            <p><strong>Power saving is on. It can pause location with the screen off.</strong> Turn it off in the phone's quick settings for a complete track.</p>
+            <p><strong>Power saving is on. It can pause location with the screen off.</strong> Turn it off in the phone's quick settings for a complete line.</p>
           {:else}
             <p><span class="tick" aria-hidden="true">✓</span> Power saving is off.</p>
           {/if}

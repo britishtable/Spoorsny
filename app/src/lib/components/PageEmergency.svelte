@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The Emergency sheet on the pages off the map (a route, My tracks, settings): the map has its
+   * The Emergency sheet on the pages off the map (a route, Hikes, settings): the map has its
    * own. Opened from the pages' bar or the hike banner, it turns on the position itself and reads
    * the ways out and shelters of the region the hiker is in.
    */

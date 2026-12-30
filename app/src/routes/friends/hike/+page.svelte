@@ -294,12 +294,12 @@
         {/key}
         {#if hike.loggedByHand}<p class="caption">{map.routeOnly
           ? `The route's line. ${hike.mine ? 'You' : firstName} logged this hike by hand.` : `${hike.mine ? 'You' : firstName} added this line from a file.`}</p>
-        {:else if map.routeOnly}<p class="caption">The route's line, not {hike.mine ? 'your' : `${firstName}'s`} own track.</p>{/if}
+        {:else if map.routeOnly}<p class="caption">The route's line, not {hike.mine ? 'your' : `${firstName}'s`} own line.</p>{/if}
       </div>
     {/if}
 
     {#if chips.length}<CardBody card={{ title: heading, chips }} short />{/if}
-    {#if hike.endsHidden}<p class="ends">Where the track starts and ends is left off, and the figures are for the part shown.</p>{/if}
+    {#if hike.endsHidden}<p class="ends">Where the line starts and ends is left off, and the figures are for the part shown.</p>{/if}
 
     {#if inCompany}{#key blocks}<WellDone target={{ type: 'HIKE', id: hike.id }} canReact={!hike.mine} />{/key}{/if}
 

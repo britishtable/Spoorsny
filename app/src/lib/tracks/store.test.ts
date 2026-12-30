@@ -348,7 +348,7 @@ describe('the saved tracks and the account', () => {
     expect(get(mod.savedTracks).map((x) => x.id)).toEqual([t.id]);
     expect(mod.trackLocked(get(mod.savedTracks)[0], null)).toBe(true);
     await expect(mod.renameTrack(t.id, 'Mine now')).rejects.toThrow(mod.LockedTrackError);
-    await expect(mod.deleteTrack(t.id)).rejects.toThrow('Sign in to change tracks saved to your account.');
+    await expect(mod.deleteTrack(t.id)).rejects.toThrow('Sign in to change hikes and routes saved to your account.');
     // Showing it on the map is this phone’s choice, not a change to the track.
     await mod.setTrackVisible(t.id, false);
     expect(get(mod.savedTracks)[0]).toMatchObject({ name: 'Climb', visible: false, deleted: false, pending: false });

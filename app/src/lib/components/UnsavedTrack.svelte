@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Asked before a hike that records starts, or before one under way begins to record, when the hiker's own track is still on the recorder. */
+  /** Asked before a hike that records starts, or before one under way begins to record, when the hiker's own recording is still on the recorder. */
   import { onMount } from 'svelte';
   import { clearUnsavedTrack, saveUnsavedTrack, unsavedTrack } from '$lib/hike/unsaved-track';
   import { closeOnBack } from '$lib/native/back';
@@ -42,7 +42,7 @@
       onready();
     } catch (e) {
       console.warn('track: unsaved', e);
-      problem = `Couldn't ${what} the track, so ${underWay ? 'recording' : 'the hike'} hasn't started. Try again.`;
+      problem = `Couldn't ${what} it, so ${underWay ? 'recording' : 'the hike'} hasn't started. Try again.`;
     } finally {
       busy = null;
     }
@@ -50,8 +50,8 @@
 </script>
 
 <dialog bind:this={dialog} class="unsaved" aria-labelledby="ut-title" oncancel={(e) => { e.preventDefault(); cancel(); }}>
-  <h2 id="ut-title" tabindex="-1" bind:this={title}>{track.running ? "You're already recording a track" : 'You have an unsaved track'}</h2>
-  <p>{track.figures}{track.running ? ' so far. Stop it and save it to My tracks, or clear it?' : '. Save it to My tracks, or clear it?'}</p>
+  <h2 id="ut-title" tabindex="-1" bind:this={title}>{track.running ? "You're already recording" : 'You have an unsaved recording'}</h2>
+  <p>{track.figures}{track.running ? ' so far. Stop it and save it as a hike, or clear it?' : '. Save it as a hike, or clear it?'}</p>
   <p class="about">The hike then records a line of its own.</p>
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy !== null} onclick={() => void answer('save')}>{busy === 'save' ? 'Saving…' : 'Save'}</button>

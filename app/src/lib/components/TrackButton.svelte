@@ -37,7 +37,7 @@
     onstop: () => void;
     onexport: () => void;
     onclear: () => void;
-    /** Files the stopped track in My tracks, as a hike too if asked, and empties the recorder. */
+    /** Saves the stopped recording as a hike, and empties the recorder. */
     onsave?: (choice: SaveChoice) => Promise<unknown>;
     /** Who a new hike is shared with unless the hiker says otherwise. */
     defaultVisibility?: Visibility;
@@ -48,10 +48,9 @@
   /** Something to save: one point, or some each alone between two pauses, make no line. */
   let line = $derived(hasLine(points));
 
-  // Saving: a name first, filled in with the day, then the track goes to My tracks.
+  // Saving: a name first, filled in with the day, and who sees it; then it is a hike.
   let naming = $state(false);
   let name = $state('');
-  let asHike = $state(true);
   let visibility = $state<Visibility>('FRIENDS');
   // Saved as the line of the hike under way, it starts as that hike has it. A track begun before that hike, or with
   // the hiker signed out of its account, is a hike of its own (tracks/save-recording.ts).
@@ -76,7 +75,6 @@
   }
   function startSave() {
     name = defaultTrackName(points);
-    asHike = true;
     visibility = defaultVisibility;
     ends.reset();
     // To say whether the other hikes hide this place.
@@ -91,7 +89,7 @@
     saving = true;
     saveFailed = false;
     try {
-      await onsave({ name, asHike, visibility, ...(asHike && visibility !== 'PRIVATE' ? { hideEnds: ends.hidden, ...ends.patch } : {}) });
+      await onsave({ name, visibility, ...(visibility !== 'PRIVATE' ? { hideEnds: ends.hidden, ...ends.patch } : {}) });
       naming = false;
     } catch (err) {
       if (err instanceof HikeNotSavedError) {
@@ -116,26 +114,23 @@
     <!-- Nothing but the button. -->
   {:else if naming && line && !recording}
     <form class="save ks-control" onsubmit={save}>
-      {#if older}<p class="shown">This track started before your hike, so it is saved on its own.</p>{/if}
-      <input aria-label="Track name" bind:value={name} maxlength="80" />
-      <label class="check"><input type="checkbox" bind:checked={asHike} /> Save as a hike</label>
-      {#if asHike}
-        <label class="field">
-          <span>Share with</span>
-          <select bind:value={visibility}>
-            {#each Object.entries(SHARE_WITH) as [v, label] (v)}<option value={v}>{label}</option>{/each}
-          </select>
-        </label>
-        <p class="shown">Your default is {SHARE_WITH[defaultVisibility]}.</p>
-        {#if visibility !== 'PRIVATE'}
-          <label class="check"><input type="checkbox" aria-describedby="track-ends-note" bind:checked={ends.hidden} /> Hide where it starts and ends</label>
-          <p class="shown" id="track-ends-note">{endsWords(ends.hidden, $othersHideNow(place, current?.id ?? null))}</p>
-        {/if}
+      {#if older}<p class="shown">This recording started before your hike, so it is saved as a hike of its own.</p>{/if}
+      <input aria-label="Hike name" bind:value={name} maxlength="80" />
+      <label class="field">
+        <span>Share with</span>
+        <select bind:value={visibility}>
+          {#each Object.entries(SHARE_WITH) as [v, label] (v)}<option value={v}>{label}</option>{/each}
+        </select>
+      </label>
+      <p class="shown">Your default is {SHARE_WITH[defaultVisibility]}.</p>
+      {#if visibility !== 'PRIVATE'}
+        <label class="check"><input type="checkbox" aria-describedby="track-ends-note" bind:checked={ends.hidden} /> Hide where it starts and ends</label>
+        <p class="shown" id="track-ends-note">{endsWords(ends.hidden, $othersHideNow(place, current?.id ?? null))}</p>
       {/if}
-      {#if saveFailed}<p class="problem" role="alert">Couldn't save the track. Try again.</p>{/if}
+      {#if saveFailed}<p class="problem" role="alert">Couldn't save the hike. Try again.</p>{/if}
       <div class="row">
         <button type="button" class="small" onclick={() => (naming = false)}>Cancel</button>
-        <button type="submit" class="small go" disabled={saving}>{saving ? 'Saving…' : 'Save track'}</button>
+        <button type="submit" class="small go" disabled={saving}>{saving ? 'Saving…' : 'Save hike'}</button>
       </div>
     </form>
   {:else if points.length && !recording}
@@ -144,11 +139,11 @@
       {#if onsave && line}<button type="button" class="small ks-control" onclick={startSave}>Save</button>{/if}
       {#if line}<button type="button" class="small ks-control" aria-describedby="track-export-note" onclick={onexport}>Export GPX</button>{/if}
       <button type="button" class="small ks-control" class:danger={clearing.asking} aria-disabled={clearing.quiet} onclick={clear}>
-        {clearing.asking ? 'Tap again to clear' : 'Clear track'}
+        {clearing.asking ? 'Tap again to clear' : 'Clear'}
       </button>
     </div>
     <!-- The file is the hiker's own, so it is whole: said where it is exported, since from there it may be sent on. -->
-    {#if line}<p class="export-note ks-control" class:unseen={!noteShown} id="track-export-note">The GPX file has the whole track, where it starts and ends included, and its times.</p>{/if}
+    {#if line}<p class="export-note ks-control" class:unseen={!noteShown} id="track-export-note">The GPX file has the whole line, where it starts and ends included, and its times.</p>{/if}
   {/if}
   {#if recording}
     <button type="button" class="rec on ks-control" aria-label="Pause recording ({summary})" onclick={onstop}>
@@ -161,7 +156,7 @@
       <span class="says"><strong>Paused</strong><span>{summary}</span></span>
     </button>
   {:else}
-    <button type="button" class="rec ks-control" aria-label="Record track" title="Record track" onclick={start}>
+    <button type="button" class="rec ks-control" aria-label="Record a hike" title="Record a hike" onclick={start}>
       <span class="dot" aria-hidden="true"></span>
     </button>
   {/if}

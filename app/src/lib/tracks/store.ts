@@ -11,7 +11,7 @@ export { figuresMark };
 import { mapHeightsFor, soundHeights, withMapHeights, type TileReader } from './heights';
 
 /**
- * My tracks: the tracks kept on this device, imported from GPX files or saved from a
+ * The lines kept on this device, of hikes and of routes to follow: imported from GPX files or saved from a
  * recording. One kind of thing whichever way it came: shown on the map, followed, exported,
  * deleted. Signed in, they back up to the account (tracks/sync.ts): the record with its figures
  * and a simplified line, and the full points as a file.
@@ -145,7 +145,7 @@ export const savedTracks: Readable<SavedTrack[]> = derived([list, viewer], ([$l,
 /** Changing or deleting a track saved to an account other than the viewer's (signed out: any account). */
 export class LockedTrackError extends Error {
   constructor() {
-    super('Sign in to change tracks saved to your account.');
+    super('Sign in to change hikes and routes saved to your account.');
     this.name = 'LockedTrackError';
   }
 }

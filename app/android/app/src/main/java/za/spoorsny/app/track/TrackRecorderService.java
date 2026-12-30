@@ -244,7 +244,7 @@ public class TrackRecorderService extends Service {
             boolean on = availability.isLocationAvailable();
             log.event("availability", on ? "on" : "off");
             // Cleared by the page when the next point arrives.
-            if (!on) problem("The phone has no GPS fix just now. The track carries on when it gets one.", false);
+            if (!on) problem("The phone has no GPS fix just now. Recording carries on when it gets one.", false);
         }
     };
 
@@ -378,7 +378,7 @@ public class TrackRecorderService extends Service {
             return true;
         } catch (SecurityException e) {
             log.event("refused", "location permission: " + e.getMessage());
-            problem("Location is off for Spoorsny, so the track can't record. Allow it in the phone's settings.", true);
+            problem("Location is off for Spoorsny, so it can't record. Allow it in the phone's settings.", true);
             end();
             return false;
         }
@@ -405,7 +405,7 @@ public class TrackRecorderService extends Service {
                 kept++;
             } catch (IOException e) {
                 log.event("write-failed", String.valueOf(e.getMessage()));
-                problem("The track couldn't be saved: the phone's storage refused it.", false);
+                problem("The recording couldn't be saved: the phone's storage refused it.", false);
             }
         }
         log.event("batch", "size=" + fixes.size() + " oldestAgeMs=" + oldestAge + " newestAgeMs=" + newestAge + " kept=" + kept);
@@ -646,8 +646,8 @@ public class TrackRecorderService extends Service {
 
     private void makeChannel(NotificationManager nm) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || nm.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel channel = new NotificationChannel(CHANNEL, "Track recording", NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("Shown while Spoorsny records your track");
+        NotificationChannel channel = new NotificationChannel(CHANNEL, "Recording", NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription("Shown while Spoorsny records your hike");
         nm.createNotificationChannel(channel);
     }
 
@@ -666,7 +666,7 @@ public class TrackRecorderService extends Service {
         int points = store.count();
         return new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_track)
-                .setContentTitle("Recording your track")
+                .setContentTitle("Recording your hike")
                 .setContentText(points == 1 ? "1 point saved" : points + " points saved")
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

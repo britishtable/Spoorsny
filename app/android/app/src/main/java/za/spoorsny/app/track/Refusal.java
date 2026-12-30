@@ -14,7 +14,7 @@ final class Refusal {
     /** @param byApp the app asked for the start, not Android restarting the service after it killed the process */
     static Refusal of(boolean byApp) {
         return byApp
-                ? new Refusal("The track couldn't start recording. Try again.", true)
+                ? new Refusal("Recording couldn't start. Try again.", true)
                 : new Refusal("Recording was interrupted by the phone. It carries on now the app is open again.", false);
     }
 }

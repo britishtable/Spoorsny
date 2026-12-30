@@ -109,6 +109,6 @@ public class OpenedFilePlugin extends Plugin {
             // Some providers answer no questions about their files.
         }
         String last = uri.getLastPathSegment();
-        return last == null ? "Imported track.gpx" : last;
+        return last == null ? "Imported route.gpx" : last;
     }
 }

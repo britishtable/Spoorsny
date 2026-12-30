@@ -5,7 +5,7 @@ import type { Chip } from './info-card';
 import { bikeState } from './style';
 
 const HIGHWAY: Record<string, string> = {
-  path: 'Footpath', footway: 'Footpath', steps: 'Steps', bridleway: 'Bridleway', track: 'Track (jeep or farm track)'
+  path: 'Footpath', footway: 'Footpath', steps: 'Steps', bridleway: 'Bridleway', track: 'Jeep or farm track'
 };
 const SAC: Record<string, string> = {
   hiking: 'hiking (SAC T1)',
@@ -44,8 +44,7 @@ export function featureInfo(sourceLayer: string, p: Record<string, unknown>): { 
       state === 'bike' ? 'Bike trail'
       : state === 'shared' && p.highway !== 'track' ? 'Shared path (walkers and bikes)'
       : HIGHWAY[String(p.highway)] ?? 'Path';
-    summary = kind;
-    title = kind === 'Track (jeep or farm track)' ? 'Track' : kind;
+    title = summary = kind;
     const bikes = bikesOn(p);
     if (bikes) chips.push({ label: 'Bikes', value: bikes });
     if (p.sac_scale) chips.push({ label: 'Difficulty', value: SAC[String(p.sac_scale)] ?? String(p.sac_scale).replace(/_/g, ' ') });

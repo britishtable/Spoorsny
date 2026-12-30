@@ -157,7 +157,7 @@ describe('the Android recorder as the track source', () => {
 	it('says so in plain words when location is refused, and reports the recording as off', async () => {
 		plugin.startError = { code: 'NOT_AUTHORIZED', message: 'x' };
 		await start();
-		expect(errors).toEqual(["Location is off for Spoorsny, so the track can't record. Allow it in the phone's settings."]);
+		expect(errors).toEqual(["Location is off for Spoorsny, so it can't record. Allow it in the phone's settings."]);
 		expect(stopped).toBe(1);
 	});
 

@@ -13,7 +13,7 @@ const base = { problem: null, onstart: vi.fn(), onstop: vi.fn(), onexport: vi.fn
 describe('TrackButton', () => {
   it('offers to record when off', () => {
     render(TrackButton, { ...base, recording: false, points: [] });
-    expect(screen.getByRole('button', { name: 'Record track' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Record a hike' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Export GPX' })).toBeNull();
   });
 
@@ -45,8 +45,8 @@ describe('TrackButton', () => {
     render(TrackButton, { ...base, onstart, onsave: vi.fn(), recording: false, points: [pt(-33.48, 0), pt(-33.48018, 25 * 60_000)] });
     const resume = screen.getByRole('button', { name: 'Resume recording (20 m · 25 min)' });
     expect(resume.textContent).toMatch(/^\s*Paused\s*20 m · 25 min\s*$/);
-    for (const name of ['Save', 'Export GPX', 'Clear track']) expect(screen.getByRole('button', { name })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Record track' })).toBeNull();
+    for (const name of ['Save', 'Export GPX', 'Clear']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Record a hike' })).toBeNull();
     await fireEvent.click(resume);
     expect(onstart).toHaveBeenCalledTimes(1);
   });
@@ -82,7 +82,7 @@ describe('TrackButton', () => {
       const view = render(TrackButton, { ...base, onsave: vi.fn(), recording: false, points });
       await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
       await view.rerender({ hike: true });
-      expect(screen.queryByLabelText('Track name')).toBeNull();
+      expect(screen.queryByLabelText('Hike name')).toBeNull();
     });
   });
 
@@ -95,14 +95,14 @@ describe('TrackButton', () => {
       expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Export GPX' })).toBeNull();
       expect(screen.queryByText(/The GPX file/)).toBeNull();
-      expect(screen.getByRole('button', { name: 'Clear track' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Clear' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Resume recording (0 m · 0 min)' })).toBeTruthy();
       view.unmount();
     }
   });
 
-  it('says why a track from before the hike under way is saved on its own', async () => {
-    const says = 'This track started before your hike, so it is saved on its own.';
+  it('says why a recording from before the hike under way is a hike of its own', async () => {
+    const says = 'This recording started before your hike, so it is saved as a hike of its own.';
     const view = render(TrackButton, { ...base, onsave: vi.fn(), recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.queryByText(says)).toBeNull();
@@ -114,7 +114,7 @@ describe('TrackButton', () => {
     vi.useFakeTimers();
     const onclear = vi.fn();
     render(TrackButton, { ...base, onclear, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
-    await fireEvent.click(screen.getByRole('button', { name: 'Clear track' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onclear).not.toHaveBeenCalled();
     await fireEvent.click(screen.getByRole('button', { name: 'Tap again to clear' }));
     expect(onclear).not.toHaveBeenCalled();
@@ -131,37 +131,32 @@ describe('TrackButton', () => {
     expect(onexport).toHaveBeenCalled();
   });
 
-  it('says beside Export GPX that the file is the whole track, ends and times included', () => {
+  it('says beside Export GPX that the file is the whole line, ends and times included', () => {
     render(TrackButton, { ...base, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
-    const says = 'The GPX file has the whole track, where it starts and ends included, and its times.';
+    const says = 'The GPX file has the whole line, where it starts and ends included, and its times.';
     expect(screen.getByText(says)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export GPX' }).getAttribute('aria-describedby')).toBe(screen.getByText(says).id);
   });
 
-  it('saves the stopped track under a name the hiker can change', async () => {
+  it('saves the stopped recording as a hike, under a name the hiker can change', async () => {
     const onsave = vi.fn(async () => {});
     render(TrackButton, { ...base, onsave, recording: false, points: [pt(-33.48, Date.UTC(2026, 11, 17, 8)), pt(-33.48018, Date.UTC(2026, 11, 17, 9))] });
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    const name = screen.getByLabelText('Track name') as HTMLInputElement;
-    expect(name.value).toBe('Track 17 Dec 2026');
+    const name = screen.getByLabelText('Hike name') as HTMLInputElement;
+    expect(name.value).toBe('Hike 17 Dec 2026');
     await fireEvent.input(name, { target: { value: 'Morning loop' } });
-    await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-    expect(onsave).toHaveBeenCalledWith({ name: 'Morning loop', asHike: true, visibility: 'FRIENDS', hideEnds: false });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect(onsave).toHaveBeenCalledWith({ name: 'Morning loop', visibility: 'FRIENDS', hideEnds: false });
   });
 
-  it('shows share-with and hide-ends only while "Save as a hike" is checked', async () => {
+  it('is always a hike: asks who sees it, and never whether it is one', async () => {
     const onsave = vi.fn(async () => {});
     render(TrackButton, { ...base, onsave, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    const asHike = screen.getByLabelText('Save as a hike') as HTMLInputElement;
-    expect(asHike.checked).toBe(true);
-    expect(screen.getByLabelText('Share with')).toBeTruthy();
-    expect(screen.getByLabelText('Hide where it starts and ends')).toBeTruthy();
-    await fireEvent.click(asHike);
-    expect(screen.queryByLabelText('Share with')).toBeNull();
-    expect(screen.queryByLabelText('Hide where it starts and ends')).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-    expect(onsave).toHaveBeenCalledWith(expect.objectContaining({ asHike: false }));
+    expect(screen.queryByLabelText('Save as a hike')).toBeNull();
+    await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'PRIVATE' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect(onsave).toHaveBeenCalledWith({ name: 'Hike 1 Jan 1970', visibility: 'PRIVATE' });
   });
 
   it('shares with the account default, and hides the ends only when asked to, wherever it was', async () => {
@@ -184,8 +179,8 @@ describe('TrackButton', () => {
     expect(screen.queryByLabelText('Hide where it starts and ends')).toBeNull();
     expect(screen.queryByText(/^Others /)).toBeNull();
     await fireEvent.change(screen.getByLabelText('Share with'), { target: { value: 'FRIENDS' } });
-    await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-    expect(onsave).toHaveBeenCalledWith({ name: 'Track 1 Jan 1970', asHike: true, visibility: 'FRIENDS', hideEnds: true });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect(onsave).toHaveBeenCalledWith({ name: 'Hike 1 Jan 1970', visibility: 'FRIENDS', hideEnds: true });
     view.unmount();
   });
 
@@ -206,29 +201,29 @@ describe('TrackButton', () => {
     it('starts on, and left alone is saved so', async () => {
       const onsave = await open();
       expect(hide().checked).toBe(true);
-      await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-      expect(onsave.mock.calls[0][0]).toEqual({ name: 'Track 1 Jan 1970', asHike: true, visibility: 'FRIENDS', hideEnds: true });
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      expect(onsave.mock.calls[0][0]).toEqual({ name: 'Hike 1 Jan 1970', visibility: 'FRIENDS', hideEnds: true });
     });
 
     it("signed out of that hike's account, the track is a hike of its own: off, and saved so", async () => {
       const onsave = await open(false, undefined, 'u1');
       expect(get(viewer)).toBeNull();
       expect(hide().checked).toBe(false);
-      await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       expect(onsave.mock.calls[0][0]).toMatchObject({ hideEnds: false });
     });
 
     it('turned off, says that the hiker chose it', async () => {
       const onsave = await open();
       await fireEvent.click(hide());
-      await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       expect(onsave.mock.calls[0][0]).toMatchObject({ hideEnds: false, showEndsChosen: true });
     });
 
     it('a track from before that hike is a hike of its own: off', async () => {
       const onsave = await open(true);
       expect(hide().checked).toBe(false);
-      await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
       expect(onsave.mock.calls[0][0]).toMatchObject({ hideEnds: false });
     });
   });
@@ -238,7 +233,7 @@ describe('TrackButton', () => {
     const view = render(TrackButton, { ...base, onsave, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByLabelText('Track name')).toBeNull();
+    expect(screen.queryByLabelText('Hike name')).toBeNull();
     expect(onsave).not.toHaveBeenCalled();
     await view.rerender({ recording: true });
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
@@ -246,13 +241,13 @@ describe('TrackButton', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
-  it('says so when the track could not be saved, and keeps the name form open', async () => {
+  it('says so when nothing could be saved, and keeps the name form open', async () => {
     const onsave = vi.fn(async () => { throw new Error('disk full'); });
     render(TrackButton, { ...base, onsave, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-    expect(await screen.findByText("Couldn't save the track. Try again.")).toBeTruthy();
-    expect(screen.getByLabelText('Track name')).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect(await screen.findByText("Couldn't save the hike. Try again.")).toBeTruthy();
+    expect(screen.getByLabelText('Hike name')).toBeTruthy();
   });
 
   it('says when the hike was not saved, until a new recording starts or the points change', async () => {
@@ -262,16 +257,16 @@ describe('TrackButton', () => {
     const view = render(TrackButton, { ...base, onsave, onstart, recording: false, points });
     const sayIt = async () => {
       await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-      await fireEvent.click(screen.getByRole('button', { name: 'Save track' }));
-      return screen.findByText("The track is in My tracks, but the hike couldn't be saved. Add it from there.");
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      return screen.findByText("What you recorded is kept, but its hike couldn't be saved yet. It will show in Hikes later, for only you to see.");
     };
     await sayIt();
-    expect(screen.queryByLabelText('Track name')).toBeNull();
+    expect(screen.queryByLabelText('Hike name')).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: /^Resume recording/ }));
     expect(onstart).toHaveBeenCalled();
-    expect(screen.queryByText(/hike couldn't be saved/)).toBeNull();
+    expect(screen.queryByText(/its hike couldn't be saved/)).toBeNull();
     await sayIt();
     await view.rerender({ points: [...points, pt(-33.4803, 2000)] });
-    expect(screen.queryByText(/hike couldn't be saved/)).toBeNull();
+    expect(screen.queryByText(/its hike couldn't be saved/)).toBeNull();
   });
 });

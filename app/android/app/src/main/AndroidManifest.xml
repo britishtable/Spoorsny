@@ -43,8 +43,8 @@
                 <data android:scheme="https" android:host="spoorsny.app" android:path="/reset-password" />
             </intent-filter>
 
-            <!-- GPX tracks opened or shared from Files, a chat or an email become tracks in My
-                 tracks (track/OpenedFilePlugin.java). Apps describe a GPX file as any of these
+            <!-- GPX files opened or shared from Files, a chat or an email become routes to
+                 follow (track/OpenedFilePlugin.java). Apps describe a GPX file as any of these
                  types; a file that turns out not to be GPX is refused with a sentence. -->
             <intent-filter android:label="Import into Spoorsny">
                 <action android:name="android.intent.action.VIEW" />

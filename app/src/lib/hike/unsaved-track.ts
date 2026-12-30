@@ -8,7 +8,7 @@ import { activeHike, hydrate, journalLoaded } from '../journal/store';
 import { NATIVE } from '../native/flag';
 import { clearTrack, startTrack, stopTrack, trackReady, trackState } from '../track/recorder';
 import { hasLine, trackSummary } from '../track/track';
-import { saveRecording, type SaveRecordingInput } from '../tracks/save-recording';
+import { HikeNotSavedError, saveRecording, type SaveRecordingInput } from '../tracks/save-recording';
 import { fromBefore, hikeOnRecorder } from './recording';
 
 /** The hiker's own track on the recorder, or null. One with no line in it is nothing to keep. */
@@ -20,7 +20,7 @@ export const unsavedTrack: Readable<{ figures: string; running: boolean } | null
 /** A hike cannot record yet: the hiker's own track is on the recorder. Nothing has been started. */
 export class UnsavedTrackError extends Error {
   constructor() {
-    super('Save or clear the track on the map first.');
+    super('Save or clear the recording on the map first.');
     this.name = 'UnsavedTrackError';
   }
 }
@@ -38,13 +38,18 @@ export async function emptyRecorder(): Promise<void> {
   if (get(trackState).points.length) await clearTrack();
 }
 
-/** Stops it if it is running and files it in My tracks, as a track alone. Not filed, it is left as it was. */
+/** Stops it if it is running and saves it as a hike only the hiker sees. Not filed, it is left as it was. */
 export async function saveUnsavedTrack(): Promise<void> {
   const { recording } = get(trackState);
   if (recording) await stopTrack();
   try {
-    await saveRecording({ name: '', asHike: false, routeId: null, visibility: 'PRIVATE', hideEnds: false });
+    await saveRecording({ name: '', routeId: null });
   } catch (e) {
+    if (e instanceof HikeNotSavedError) {
+      // Filed, and off the recorder: it is given its hike later (library/adopt.ts), and this one can start.
+      console.warn('track: filed, hike not saved', e);
+      return;
+    }
     if (recording) await startTrack().catch((err) => console.warn('track: recording', err));
     throw e;
   }
@@ -62,7 +67,7 @@ export const olderTrack: Readable<boolean> = derived(
 
 /**
  * Saves the track as the map's own button does. During a hike, one recorded since it began is that hike's,
- * and ends it; one begun before the hike is not, so saved as a hike it is one of its own, and the hike
+ * and ends it; one begun before the hike is not, so it is a hike of its own, and the hike
  * under way goes on.
  */
 export function saveFromMap(choice: Omit<SaveRecordingInput, 'routeId' | 'activeHikeId'>): ReturnType<typeof saveRecording> {

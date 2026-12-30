@@ -256,7 +256,7 @@ async function loadTrack(s: TrackSource): Promise<void> {
 
 /** Says why nothing is being recorded, wherever the recorder's problem is shown. */
 export function sayNotStarted(e: unknown): void {
-  const problem = e instanceof TrackNotReadError ? e.message : "The track couldn't start recording. Try again.";
+  const problem = e instanceof TrackNotReadError ? e.message : "Recording couldn't start. Try again.";
   state.update((s) => ({ ...s, problem }));
 }
 
@@ -314,7 +314,7 @@ export async function stopTrack(): Promise<void> {
     });
   } catch (e) {
     if (get(state).recording) {
-      state.update((s) => ({ ...s, problem: "The track couldn't pause, so it is still recording. Try again." }));
+      state.update((s) => ({ ...s, problem: "Recording couldn't pause, so it is still on. Try again." }));
       await db().then((d) => d.put('meta', true, 'recording')).catch(() => {});
     }
     throw e;

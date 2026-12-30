@@ -57,11 +57,11 @@ export function recording() {
   async function exportTrack(): Promise<void> {
     const pts = get(trackState).points;
     const day = new Date(pts[0]?.at ?? Date.now()).toISOString().slice(0, 10);
-    const name = `spoorsny-track-${day}.gpx`;
+    const name = `spoorsny-hike-${day}.gpx`;
     const gpx = toGpx(pts, `Spoorsny track ${day}`, get(waypoints));
     if (NATIVE) {
       const { shareFile } = await import('$lib/native/export');
-      await shareFile(name, gpx, 'Spoorsny track');
+      await shareFile(name, gpx, 'Spoorsny hike');
     } else {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));

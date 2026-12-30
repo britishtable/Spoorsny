@@ -25,7 +25,7 @@ beforeEach(() => { h.save.mockReset().mockResolvedValue(); h.clear.mockReset().m
 describe('UnsavedTrack', () => {
   it('asks about a paused track by its figures, and saves it before going on', async () => {
     const { onready } = show();
-    expect(screen.getByRole('dialog', { name: 'You have an unsaved track' }).textContent).toContain('6.2 km · 3 h 10. Save it to My tracks, or clear it?');
+    expect(screen.getByRole('dialog', { name: 'You have an unsaved recording' }).textContent).toContain('6.2 km · 3 h 10. Save it as a hike, or clear it?');
     await tap('Save');
     await waitFor(() => expect(onready).toHaveBeenCalledTimes(1));
     expect(h.save).toHaveBeenCalledTimes(1);
@@ -33,8 +33,8 @@ describe('UnsavedTrack', () => {
   });
   it('says a running one is being recorded and stops when answered', () => {
     show(true);
-    expect(screen.getByRole('dialog', { name: "You're already recording a track" }).textContent)
-      .toContain('6.2 km · 3 h 10 so far. Stop it and save it to My tracks, or clear it?');
+    expect(screen.getByRole('dialog', { name: "You're already recording" }).textContent)
+      .toContain('6.2 km · 3 h 10 so far. Stop it and save it as a hike, or clear it?');
   });
   it('clears only on a second tap, which a double tap is not, asked for a few seconds', async () => {
     vi.useFakeTimers();
@@ -57,7 +57,7 @@ describe('UnsavedTrack', () => {
     h.track.set({ figures: '6.2 km · 3 h 10', running: false });
     render(UnsavedTrack, { onready: vi.fn(), oncancel: vi.fn(), underWay: true });
     await tap('Save');
-    expect((await screen.findByRole('alert')).textContent).toBe("Couldn't save the track, so recording hasn't started. Try again.");
+    expect((await screen.findByRole('alert')).textContent).toBe("Couldn't save it, so recording hasn't started. Try again.");
   });
   it('Cancel changes nothing', async () => {
     const { onready, oncancel } = show();
@@ -71,7 +71,7 @@ describe('UnsavedTrack', () => {
     h.save.mockRejectedValueOnce(new Error('disk full'));
     const { onready } = show();
     await tap('Save');
-    expect((await screen.findByRole('alert')).textContent).toBe("Couldn't save the track, so the hike hasn't started. Try again.");
+    expect((await screen.findByRole('alert')).textContent).toBe("Couldn't save it, so the hike hasn't started. Try again.");
     expect(onready).not.toHaveBeenCalled();
     await tap('Save');
     await waitFor(() => expect(onready).toHaveBeenCalledTimes(1));

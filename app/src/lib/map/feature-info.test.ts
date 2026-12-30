@@ -16,7 +16,7 @@ describe('featureInfo', () => {
     expect(featureInfo('paths', { highway: 'path' })).toEqual({ title: 'Footpath', chips: [] });
   });
   it('names an unnamed track by what it is', () => {
-    expect(featureInfo('paths', { highway: 'track' })).toEqual({ title: 'Track', summary: 'Track (jeep or farm track)', chips: [] });
+    expect(featureInfo('paths', { highway: 'track' })).toEqual({ title: 'Jeep or farm track', chips: [] });
   });
   it('says a stream is seasonal', () => {
     expect(featureInfo('waterways', { waterway: 'stream', name: 'Rooikloof', intermittent: 'yes' })).toEqual({
@@ -53,7 +53,7 @@ describe('featureInfo', () => {
   });
   it('keeps a shared track a track, and says bikes use it', () => {
     expect(featureInfo('paths', { highway: 'track', 'mtb:scale': '1' })).toEqual({
-      title: 'Track', summary: 'Track (jeep or farm track)', chips: [{ label: 'Bikes', value: 'Shared with walkers' }]
+      title: 'Jeep or farm track', chips: [{ label: 'Bikes', value: 'Shared with walkers' }]
     });
   });
 });

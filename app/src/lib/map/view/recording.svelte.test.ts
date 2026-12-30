@@ -10,7 +10,7 @@ describe('a recording that cannot start', () => {
   it('is said on the map, with the reason where there is one, and never thrown', async () => {
     const rec = recording();
     await rec.attempt(() => Promise.reject(new Error('disk full')));
-    expect(get(trackState).problem).toBe("The track couldn't start recording. Try again.");
+    expect(get(trackState).problem).toBe("Recording couldn't start. Try again.");
     await rec.attempt(async () => {});
     expect(get(trackState).problem).toBeNull();
     await rec.attempt(() => Promise.reject(new TrackNotReadError()));

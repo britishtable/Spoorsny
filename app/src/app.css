@@ -188,7 +188,7 @@ button, a, select, label, [role='option'] { -webkit-tap-highlight-color: transpa
   .maplibregl-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 }
 
-/* ---- The pages behind the menu (Settings, My tracks, Account, a route) ----------------------
+/* ---- The pages behind the menu (Settings, Hikes, Account, a route) ----------------------
    The same cloth as the map's chrome, on the page's own canvas: round controls, one filled
    action a screen, quiet ones beside it, and rows of settings straight on the page.
    Everything here follows the colour scheme, as the pages do. */

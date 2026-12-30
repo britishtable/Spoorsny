@@ -9,7 +9,7 @@ import { copyOf } from './walked';
 import { applyServerTrack, loadTracks, measure, trackRecords, type SavedTrack } from './store';
 
 /**
- * My tracks on the account. A track goes up in two steps: its file (every point, gzipped) to
+ * The device's tracks on the account. A track goes up in two steps: its file (every point, gzipped) to
  * storage through a signed URL, then its record (the figures and a simplified line) to the
  * server, which refuses a live record whose file is not there. Coming back, the record lands
  * first and the file follows.
@@ -147,7 +147,7 @@ async function upload(client: Client, me: string, sent: SavedTrack): Promise<boo
 	stillSignedInAs(me);
 	const status = res.response.status;
 	if (!res.data?.url) {
-		if (status === 400 || status === 409) await refuse(sent, problemDetail(res.error, "The server didn't accept this track."));
+		if (status === 400 || status === 409) await refuse(sent, problemDetail(res.error, "The server didn't accept this line."));
 		else if (status === 401) throw new Error(`POST ${status}`); // the session has already decided
 		else await backOff(sent.id);
 		return false;
@@ -204,7 +204,7 @@ export async function pushTracks(client: Client, me: string): Promise<void> {
 		}
 		stillSignedInAs(me);
 		const status = res.response.status;
-		const detail = problemDetail(res.error, "The server didn't accept this track.");
+		const detail = problemDetail(res.error, "The server didn't accept this line.");
 		if (status === 409 && detail === FILE_MISSING) {
 			// Storage lost it, or it never got there: the next run uploads it again.
 			await applyServerTrack(sent.id, (c) => c && { ...c, uploaded: false });

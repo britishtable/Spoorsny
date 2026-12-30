@@ -78,12 +78,13 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
     expect(get(rec.trackState).points).toHaveLength(2);
   });
 
-  it('saved, is a track of its own, and the hike’s line has only its own points', async () => {
+  it('saved, is a hike of its own that only the hiker sees, and the next hike’s line has only its own points', async () => {
     await ownTrack();
     await rec.stopTrack();
     await mod.saveUnsavedTrack();
     expect(get(tracks.savedTracks).map(lats)).toEqual([[[-33.9, -33.901]]]);
-    expect(get(journal.hikes).size).toBe(0);
+    const [kept] = get(tracks.savedTracks);
+    expect([...get(journal.hikes).values()]).toEqual([expect.objectContaining({ id: kept.id, trackId: kept.id, visibility: 'PRIVATE' })]);
     const id = await begin();
     expect(get(rec.trackState)).toMatchObject({ recording: true, points: [] });
     emit(p(-34, 1500));
@@ -129,6 +130,18 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
     expect(get(rec.trackState)).toMatchObject({ recording: true, points: [] });
   });
 
+  it('kept when only its hike could not be saved, does not run on or stop the start', async () => {
+    await ownTrack();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const full = vi.spyOn(journal, 'adoptHike').mockRejectedValue(new Error('disk full'));
+    await mod.saveUnsavedTrack();
+    expect(get(tracks.savedTracks)).toHaveLength(1);
+    expect(get(rec.trackState)).toMatchObject({ recording: false, points: [] });
+    await begin();
+    full.mockRestore();
+    warn.mockRestore();
+  });
+
   it('running and not saved, runs on', async () => {
     await ownTrack();
     const full = vi.spyOn(tracks, 'addTracks').mockRejectedValue(new Error('disk full'));
@@ -149,7 +162,7 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
 
   describe('during a hike that was started without recording', () => {
     const HOUR = 60 * MIN;
-    const choice = { name: '', asHike: true, visibility: 'FRIENDS' as const, hideEnds: true };
+    const choice = { name: '', visibility: 'FRIENDS' as const, hideEnds: true };
     /** A track paused before the hike, and a hike begun `min` minutes after its first point. */
     async function hikeOver(startedMin: number, how: 'app' | 'website') {
       await ownTrack();

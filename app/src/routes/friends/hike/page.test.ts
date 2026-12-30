@@ -162,7 +162,7 @@ describe("a friend's hike", () => {
     // The figures, as chips.
     const chips = [...document.querySelectorAll('.chips li')].map((li) => norm(li.textContent));
     expect(chips).toEqual(['Distance 12.4 km', 'Climb 860 m', 'Time 4 h 10']);
-    expect(screen.getByText('Where the track starts and ends is left off, and the figures are for the part shown.')).toBeTruthy();
+    expect(screen.getByText('Where the line starts and ends is left off, and the figures are for the part shown.')).toBeTruthy();
 
     expect(screen.getByText(/Up the gorge/).textContent).toBe('Up the gorge\nand down the ravine.');
 
@@ -209,8 +209,8 @@ describe("a friend's hike", () => {
     render(Page);
     await screen.findByRole('heading', { level: 1, name: 'Sunday loop' });
     // True whether Sam recorded no track or all of it lies in the hidden ends: it does not say which.
-    expect(await screen.findByText("The route's line, not Sam's own track.")).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/didn't record|no track|hidden/i);
+    expect(await screen.findByText("The route's line, not Sam's own line.")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/didn't record|no line|hidden/i);
     expect(h.routeLine).toHaveBeenCalledWith('skeleton-gorge');
     expect((sourceData('summary-route')!.geometry as GeoJSON.LineString).coordinates).toEqual([[18.43, -33.98], [18.44, -33.97], [18.45, -33.96]]);
     expect((sourceData('summary-track')!.geometry as GeoJSON.MultiLineString).coordinates).toEqual([]);
@@ -221,7 +221,7 @@ describe("a friend's hike", () => {
     h.routeLine.mockResolvedValue([[18.43, -33.98], [18.44, -33.97]]);
     signIn();
     render(Page);
-    expect(await screen.findByText("The route's line, not your own track.")).toBeTruthy();
+    expect(await screen.findByText("The route's line, not your own line.")).toBeTruthy();
   });
 
   it('no map when the route has no line either', async () => {
@@ -326,7 +326,7 @@ describe("a friend's hike", () => {
       expect(screen.getByText('Your hike, as your friends see it.')).toBeTruthy();
       expect(screen.getByText('Shared with Friends.')).toBeTruthy();
       expect(screen.getByRole('link', { name: 'Your own page' }).getAttribute('href')).toBe('/hike?id=h1');
-      expect(screen.getByText('Where the track starts and ends is left off, and the figures are for the part shown.')).toBeTruthy();
+      expect(screen.getByText('Where the line starts and ends is left off, and the figures are for the part shown.')).toBeTruthy();
       expect(await screen.findByText('Zola said well done')).toBeTruthy();
       expect(await screen.findByRole('textbox', { name: 'Write a comment' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Well done' })).toBeNull();

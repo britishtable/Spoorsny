@@ -12,7 +12,7 @@ public class RefusalTest {
     public void endsARecordingTheAppAskedFor() {
         Refusal r = Refusal.of(true);
         assertTrue(r.ended);
-        assertEquals("The track couldn't start recording. Try again.", r.message);
+        assertEquals("Recording couldn't start. Try again.", r.message);
     }
 
     /** Android restarted the service with the app out of view: the recording waits for the app to be opened. */

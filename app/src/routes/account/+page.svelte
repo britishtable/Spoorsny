@@ -86,14 +86,14 @@
     return relFmt.format(Math.round(hours / 24), 'day');
   }
   const hikesN = (n: number) => `${n} ${n === 1 ? 'hike' : 'hikes'}`;
-  const tracksN = (n: number) => `${n} ${n === 1 ? 'track' : 'tracks'}`;
+  const linesN = (n: number) => `${n} ${n === 1 ? 'line' : 'lines'}`;
   let statusLine = $derived.by(() => {
     const { pendingCount, errorCount, trackPendingCount, trackErrorCount } = $syncState;
     const parts: string[] = [];
     if (errorCount > 0) parts.push(`${hikesN(errorCount)} couldn't sync`);
     if (pendingCount > 0) parts.push(`${hikesN(pendingCount)} waiting to sync`);
-    if (trackErrorCount > 0) parts.push(`${tracksN(trackErrorCount)} couldn't sync`);
-    if (trackPendingCount > 0) parts.push(`${tracksN(trackPendingCount)} waiting to sync`);
+    if (trackErrorCount > 0) parts.push(`${linesN(trackErrorCount)} couldn't sync`);
+    if (trackPendingCount > 0) parts.push(`${linesN(trackPendingCount)} waiting to sync`);
     return parts.length ? parts.join('. ') : 'All synced';
   });
 
@@ -212,7 +212,7 @@
   <h1>Account</h1>
 
   {#if !available}
-    <div class="ks-group"><p class="note">Accounts aren't available in this build yet. Your hikes are saved on this device.</p></div>
+    <div class="ks-group"><p class="note">Accounts aren't available in this build yet. Hikes are saved on this device.</p></div>
   {:else if $session}
     <div class="ks-group">
       <div>
@@ -221,7 +221,7 @@
       <div>
         <p class="status" role="status">{statusLine}</p>
         {#if $syncState.lastSyncedAt}<p class="ks-row-about">Last synced {relative($syncState.lastSyncedAt)}</p>{/if}
-        <p class="ks-row-about">Your hikes stay on this device.</p>
+        <p class="ks-row-about">Hikes stay on this device.</p>
       </div>
       {#if BUYING && concerns($premiumAnswer)}
         <div><a class="ks-btn ks-btn-small" href="{base}/premium">Spoorsny Premium</a></div>

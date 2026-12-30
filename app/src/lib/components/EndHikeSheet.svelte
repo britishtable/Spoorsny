@@ -44,8 +44,7 @@
   let over = $derived(!busy && hike !== null && hike.finishedAt !== null);
   const NO_LINE = {
     nothing: 'This hike will be saved without a line.',
-    kept: 'This hike will be saved without a line, and the recording on the map stays there for you to save or clear.',
-    alone: 'This hike will be saved without a line, and its recording goes to My tracks on its own.',
+    kept: 'This hike will be saved without a line, and the recording on the map stays there for you to save as a hike or clear.',
     apart: 'This hike will be saved without a line, and what was recorded is saved as a separate hike that only you can see.'
   };
   /** Said before it is saved, in the app: the website has no recorder. As it was asked about, while saving empties the recorder. */

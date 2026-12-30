@@ -174,7 +174,7 @@ test.describe('map', () => {
     // Nobody carries a computer on a hike: recording is the phone app's.
     await page.goto('');
     await expect(page.getByRole('button', { name: 'Show where I am' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Record track' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Record a hike' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Mark this spot' })).toHaveCount(0);
   });
 

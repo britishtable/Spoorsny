@@ -30,8 +30,8 @@ export async function encodeTrackFile(t: SavedTrack): Promise<Blob> {
 export async function decodeTrackFile(b: Blob): Promise<Pick<SavedTrack, 'segments' | 'marks' | 'heightsFrom' | 'terrain'>> {
   const text = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text();
   const f = JSON.parse(text) as Partial<TrackFileV1>;
-  if (f?.v !== 1) throw new Error(`Unknown track file version ${String(f?.v)}.`);
-  if (!Array.isArray(f.segments) || !Array.isArray(f.marks)) throw new Error('A track file without its points.');
+  if (f?.v !== 1) throw new Error(`Unknown file version ${String(f?.v)}.`);
+  if (!Array.isArray(f.segments) || !Array.isArray(f.marks)) throw new Error('A file without its points.');
   return {
     segments: f.segments, marks: f.marks,
     ...(f.heightsFrom === 'map' && { heightsFrom: f.heightsFrom, ...(typeof f.terrain === 'number' && { terrain: f.terrain }) })

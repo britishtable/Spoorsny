@@ -41,8 +41,7 @@ async function open(points: number, { own = false, recording = true, locked = fa
   return { id: hike.id, onfinished };
 }
 const NONE = 'This hike will be saved without a line.';
-const KEPT = 'This hike will be saved without a line, and the recording on the map stays there for you to save or clear.';
-const ALONE = 'This hike will be saved without a line, and its recording goes to My tracks on its own.';
+const KEPT = 'This hike will be saved without a line, and the recording on the map stays there for you to save as a hike or clear.';
 const APART = 'This hike will be saved without a line, and what was recorded is saved as a separate hike that only you can see.';
 const said = () => screen.queryByText(/without a line/)?.textContent ?? null;
 
@@ -83,7 +82,7 @@ describe('ending a hike that is saved with no line', () => {
 
   it('says where the recording goes when the hike ended before now', async () => {
     await open(2, { own: true, at: new Date().toISOString() });
-    expect(said()).toBe(ALONE);
+    expect(said()).toBe(APART);
   });
 
   it("says that the line goes to a separate hike when signed out of the hike's account, as it then does", async () => {
@@ -97,9 +96,9 @@ describe('ending a hike that is saved with no line', () => {
     expect([...all.values()].filter((h) => h.id !== id)).toEqual([expect.objectContaining({ trackId: 't1', visibility: 'PRIVATE' })]);
   });
 
-  it('signed out, one that ended before now has its recording in My tracks alone', async () => {
+  it('signed out, one that ended before now has its recording as a separate hike too', async () => {
     await open(2, { own: true, locked: true, at: new Date().toISOString() });
-    expect(said()).toBe(ALONE);
+    expect(said()).toBe(APART);
   });
 
   it('says nothing when the hike has its line, nor while it is saved', async () => {

@@ -427,7 +427,7 @@ describe('a source that records by itself (the Android recorder)', () => {
     await mod.initTrack(src);
     const full = fullPhone();
     await expect(mod.startTrack()).rejects.toThrow('full');
-    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: "The track couldn't start recording. Try again." });
+    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: "Recording couldn't start. Try again." });
     full.mockRestore();
     await mod.startTrack();
     expect(get(mod.trackState)).toMatchObject({ recording: true, problem: null });
@@ -442,7 +442,7 @@ describe('a source that records by itself (the Android recorder)', () => {
     await mod.initTrack(src);
     await mod.startTrack();
     await expect(mod.stopTrack()).rejects.toThrow('bridge gone');
-    expect(get(mod.trackState)).toMatchObject({ recording: true, problem: "The track couldn't pause, so it is still recording. Try again." });
+    expect(get(mod.trackState)).toMatchObject({ recording: true, problem: "Recording couldn't pause, so it is still on. Try again." });
     stuck = false;
     await mod.stopTrack();
     expect(stops).toBe(2);
@@ -453,7 +453,7 @@ describe('a source that records by itself (the Android recorder)', () => {
     const src = { ...ownSource(), start: async () => { throw new Error('no plugin'); } };
     await mod.initTrack(src);
     await expect(mod.startTrack()).rejects.toThrow('no plugin');
-    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: "The track couldn't start recording. Try again." });
+    expect(get(mod.trackState)).toMatchObject({ recording: false, problem: "Recording couldn't start. Try again." });
   });
 
   it('believes the source, not its own note, about whether a recording is on at start-up', async () => {

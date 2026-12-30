@@ -114,7 +114,7 @@ describe('GuideStrip', () => {
     const hike = vi.fn<() => Promise<{ unsaved: true } | null>>(async () => ({ unsaved: true }));
     render(GuideStrip, { fix: null, mapBearing: 0, info: { hike } });
     await fireEvent.click(screen.getByRole('button', { name: 'Hiking mode' }));
-    await screen.findByRole('dialog', { name: 'You have an unsaved track' });
+    await screen.findByRole('dialog', { name: 'You have an unsaved recording' });
     await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(hike).toHaveBeenCalledTimes(1);

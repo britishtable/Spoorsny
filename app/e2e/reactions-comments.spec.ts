@@ -81,7 +81,7 @@ test.describe('Well done and comments', () => {
     await page.getByRole('list', { name: 'New on your hikes' }).getByRole('link', { name: 'Sam said well done on Platteklip in the wind' }).click();
     await expect(page.getByText('Your hike, as your friends see it.')).toBeVisible();
     await expect(page.getByText('Shared with Friends.')).toBeVisible();
-    await expect(page.getByText('Where the track starts and ends is left off, and the figures are for the part shown.')).toBeVisible();
+    await expect(page.getByText('Where the line starts and ends is left off, and the figures are for the part shown.')).toBeVisible();
     await expect.poll(() => seen).toBe(true);
 
     // Seen, and still listed; from there the hike opens again, and can be answered on.

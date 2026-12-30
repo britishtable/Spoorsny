@@ -22,7 +22,7 @@ describe('the check before recording', () => {
 
   it('says what restricted battery use does and opens the settings for it', async () => {
     const { on } = show({ ...ok, batteryUnrestricted: false });
-    expect(screen.getByText(/your phone may pause Spoorsny with the screen off and leave gaps in the track/i)).toBeTruthy();
+    expect(screen.getByText(/your phone may pause Spoorsny with the screen off and leave gaps in the line/i)).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Open battery settings' }));
     expect(on.battery).toHaveBeenCalledOnce();
     expect(screen.queryByRole('button', { name: 'Allow notifications' })).toBeNull();

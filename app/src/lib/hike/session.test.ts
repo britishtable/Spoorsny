@@ -546,7 +546,7 @@ describe('the recording at Finish', () => {
     await s.beginHike(plan, opts);
     f.points = [{ at: 1 }, { at: 2 }];
     await s.endHike({ visibility: 'FRIENDS' });
-    expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ asHike: true, activeHikeId: 'hike-1', routeId: null }));
+    expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ activeHikeId: 'hike-1', routeId: null }));
     expect(f.journal.get('hike-1')!.finishedAt).not.toBeNull();
     expect(f.finishHike).not.toHaveBeenCalled();
     expect(f.points).toEqual([]);

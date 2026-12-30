@@ -114,7 +114,7 @@ describe('account page', () => {
 		await fireEvent.input(screen.getByLabelText('Password'), { target: { value: 'a-long-password' } });
 		await fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 		expect(await screen.findByText('Signed in as Thandi')).toBeTruthy();
-		expect(screen.getByText('Your hikes stay on this device.')).toBeTruthy();
+		expect(screen.getByText('Hikes stay on this device.')).toBeTruthy();
 		expect(screen.getByRole('status').textContent).toBe('All synced');
 		expect(screen.queryByText(/Last synced/)).toBeNull();
 	});
@@ -163,17 +163,17 @@ describe('account page', () => {
 		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All synced'));
 	});
 
-	it('status line counts tracks waiting to sync beside the hikes', async () => {
+	it('status line counts lines waiting to sync beside the hikes', async () => {
 		setup();
 		const flat = { name: 'Plan', segments: [[[18.4, -33.9, null, null], [18.41, -33.9, null, null]]], marks: [] } as Parameters<typeof addTracks>[0][0];
 		const saved = await addTracks([flat, flat], 'imported');
 		await replaceAll({ hikes: [pending('h1')], routeNotes: [] });
 		render(Page);
 		await signInOnPage();
-		expect(screen.getByRole('status').textContent).toBe('1 hike waiting to sync. 2 tracks waiting to sync');
+		expect(screen.getByRole('status').textContent).toBe('1 hike waiting to sync. 2 lines waiting to sync');
 		await replaceAll({ hikes: [], routeNotes: [] });
 		await deleteTrack(saved[1].id);
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 track waiting to sync'));
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 line waiting to sync'));
 		await deleteTrack(saved[0].id);
 		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All synced'));
 	});

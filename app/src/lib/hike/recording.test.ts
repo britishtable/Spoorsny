@@ -124,7 +124,7 @@ describe('fileRecording', () => {
     await fileRecording('a', { routeId: 'r1', visibility: 'PUBLIC' });
     expect(f.stopTrack).toHaveBeenCalledTimes(1);
     expect(f.saveRecording).toHaveBeenCalledWith({
-      name: '', asHike: true, routeId: 'r1', visibility: 'PUBLIC', hideEnds: false, activeHikeId: 'a'
+      name: '', routeId: 'r1', visibility: 'PUBLIC', hideEnds: false, activeHikeId: 'a'
     });
   });
 
@@ -140,10 +140,10 @@ describe('fileRecording', () => {
     expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ activeHikeId: 'a', routeFirst: true }));
   });
 
-  it('files a track alone for a hike that is no longer open', async () => {
+  it('saves a hike only the hiker sees for a hike that is no longer open: nobody was asked', async () => {
     claimRecording('a');
     await fileRecording('a', null);
-    expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ asHike: false, activeHikeId: null }));
+    expect(f.saveRecording).toHaveBeenCalledWith({ name: '', routeId: null });
   });
 
   it("leaves a recording that is not this hike's, and one with nothing in it", async () => {
@@ -175,7 +175,7 @@ describe('fileRecording', () => {
     claimRecording('a');
     recorder({ recording: false });
     await fileRecording('a', { routeId: 'r1', visibility: 'PUBLIC' });
-    expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ asHike: true, activeHikeId: 'a' }));
+    expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ activeHikeId: 'a' }));
   });
 
   it('ended while paused, says when it ended; while recording, the last point does', async () => {

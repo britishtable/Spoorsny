@@ -115,7 +115,7 @@
       await shareRecordingLog();
     } catch (e) {
       logNote = (e as { code?: string }).code === 'NO_LOG'
-        ? 'There is no recording log yet. Record a track first.'
+        ? 'There is no recording log yet. Record a hike first.'
         : "Couldn't share the recording log. Try again.";
     }
   }
@@ -294,7 +294,7 @@
     </div>
   {/if}
 
-  <h2 class="ks-group-title">Your hikes and notes</h2>
+  <h2 class="ks-group-title">Hikes and notes</h2>
   <div class="ks-group">
     {#if $session}
       <section>
@@ -336,11 +336,11 @@
     {/if}
     <section>
       <p class="ks-row-title">Export</p>
-      <p class="ks-row-about">A file of your hikes, route notes, tracks and comments, to keep or to move to another phone.</p>
+      <p class="ks-row-about">A file of your hikes, routes to follow, route notes and comments, to keep or to move to another phone.</p>
       <button class="ks-btn ks-btn-small" onclick={exportData} disabled={exporting}>Export my data</button>
       {#if leftOut > 0}<p class="ks-muted" role="status">{leftOut === 1
-        ? "1 track wasn't on this device and couldn't be downloaded, so it's not in this file."
-        : `${leftOut} tracks weren't on this device and couldn't be downloaded, so they're not in this file.`}</p>{/if}
+        ? "1 line wasn't on this device and couldn't be downloaded, so it's not in this file."
+        : `${leftOut} lines weren't on this device and couldn't be downloaded, so they're not in this file.`}</p>{/if}
       {#if wordsLeftOut}<p class="ks-muted" role="status">Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.</p>{/if}
       {#if premiumLeftOut}<p class="ks-muted" role="status">What we keep about your Premium couldn't be downloaded, so it's not in this file. Try again with signal.</p>{/if}
       {#if exportError}<p class="error" role="alert">Couldn't export your data. Try again.</p>{/if}
@@ -407,7 +407,7 @@
         <span>Send crash reports</span>
         <input type="checkbox" role="switch" class="ks-switch" bind:checked={$errorReports} />
       </label>
-      <p class="ks-row-about">Sends what went wrong, with no position, track or account details.</p>
+      <p class="ks-row-about">Sends what went wrong, with no position, line or account details.</p>
     </section>
   </div>
   {#if NATIVE || ($session && $photoBytes !== null)}
@@ -419,7 +419,7 @@
             <span>Upload photos on Wi-Fi only</span>
             <input type="checkbox" role="switch" class="ks-switch" bind:checked={$photosWifiOnly} />
           </label>
-          <p class="ks-row-about">Photos wait on your phone until you're on Wi-Fi. Hikes and tracks still go up on mobile data.</p>
+          <p class="ks-row-about">Photos wait on your phone until you're on Wi-Fi. Hikes and routes to follow still go up on mobile data.</p>
         </section>
       {/if}
       {#if $session && $photoBytes !== null}
@@ -431,10 +431,10 @@
   {/if}
 
   {#if NATIVE}
-    <h2 class="ks-group-title">Track recording</h2>
+    <h2 class="ks-group-title">Recording</h2>
     <div class="ks-group">
       <section>
-        <p class="ks-row-about first">If a recorded track has gaps, the log shows what the phone did during it.</p>
+        <p class="ks-row-about first">If a recorded line has gaps, the log shows what the phone did during it.</p>
         <button class="ks-btn ks-btn-small" onclick={shareLog}>Share recording log</button>
         {#if logNote}<p class="error" role="alert">{logNote}</p>{/if}
       </section>

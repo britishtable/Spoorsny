@@ -4,7 +4,7 @@ import type { TrackSource } from './recorder';
 export const webTrackSource: TrackSource = {
   async start(onFix, onError) {
     if (!('geolocation' in navigator)) {
-      onError("This browser can't record a track.");
+      onError("This browser can't record a hike.");
       return async () => {};
     }
     const id = navigator.geolocation.watchPosition(

@@ -480,7 +480,7 @@
     {#if formFor === 'new'}{@render hikeForm()}{/if}
   {/if}
 
-  <h2>Your hikes here</h2>
+  <h2>Hikes here</h2>
   {#if $hikes.length === 0}
     <!-- None yet: Log a past hike is the one way on, and its form opens in its place. -->
     {#if formFor === 'new'}

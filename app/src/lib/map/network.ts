@@ -3,7 +3,7 @@ import { formatDistance, isPoint3, type Point3, pointAtDistance, totalAscentM, t
 
 const BASIS: Record<string, string> = {
   osm: 'Follows paths and tracks mapped in OpenStreetMap',
-  track: 'Follows a recorded GPS track',
+  track: 'Follows a line recorded with GPS',
   approximate: 'Approximate: placed from route descriptions and the terrain, not a mapped path'
 };
 

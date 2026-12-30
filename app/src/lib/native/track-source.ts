@@ -87,8 +87,8 @@ export const nativeTrackSource: TrackSource = {
 			onStopped?.();
 			onError(
 				error.code === 'NOT_AUTHORIZED'
-					? "Location is off for Spoorsny, so the track can't record. Allow it in the phone's settings."
-					: `The track couldn't start recording: ${error.message ?? 'the phone refused'}`,
+					? "Location is off for Spoorsny, so it can't record. Allow it in the phone's settings."
+					: `Recording couldn't start: ${error.message ?? 'the phone refused'}`,
 				true
 			);
 			return async () => {};

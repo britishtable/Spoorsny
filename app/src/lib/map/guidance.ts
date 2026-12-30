@@ -4,13 +4,13 @@ import { haversineM } from './snap';
 
 /**
  * What the hiker is being guided to: a single point (Navigate here), a trip day they are
- * following (Follow this day), or a saved track (Follow this track). One at a time: choosing
+ * following (Follow this day), or the line of a hike or of a route to follow (Follow). One at a time: choosing
  * one replaces the other.
  */
 export type Guidance =
   | { kind: 'point'; name: string; lon: number; lat: number }
   | { kind: 'day'; id: string; label: string }
-  /** A track kept in My tracks, from its start to its end or the other way. */
+  /** A hike's line or a route to follow, from its start to its end or the other way. */
   | { kind: 'track'; id: string; label: string; reverse: boolean };
 
 const KEY = 'kaapspoor.guidance';

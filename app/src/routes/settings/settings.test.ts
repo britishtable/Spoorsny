@@ -218,7 +218,7 @@ describe('settings', () => {
       native.shareLog.mockRejectedValue({ code: 'NO_LOG' });
       render(Page);
       await fireEvent.click(screen.getByRole('button', { name: 'Share recording log' }));
-      await waitFor(() => expect(screen.getByText('There is no recording log yet. Record a track first.')).toBeTruthy());
+      await waitFor(() => expect(screen.getByText('There is no recording log yet. Record a hike first.')).toBeTruthy());
     });
 
     it('shares exactly the JSON the download would hold, and does not download', async () => {
@@ -277,7 +277,7 @@ describe('settings', () => {
     render(Page);
     const sw = screen.getByRole('switch', { name: 'Send crash reports' }) as HTMLInputElement;
     expect(sw.checked).toBe(true);
-    expect(screen.getByText('Sends what went wrong, with no position, track or account details.')).toBeTruthy();
+    expect(screen.getByText('Sends what went wrong, with no position, line or account details.')).toBeTruthy();
     await fireEvent.click(sw);
     expect(get(errorReports)).toBe(false);
     expect(localStorage.getItem('ks-error-reports')).toBe('0');
@@ -459,7 +459,7 @@ describe('settings: alerts in your pocket', () => {
     expect(screen.queryByRole('switch', { name: 'Alerts in your pocket' })).toBeNull();
   });
 
-  it('shows the row under Track recording with its line, off by default, and the switch turns it on', async () => {
+  it('shows the row under Recording with its line, off by default, and the switch turns it on', async () => {
     native.on = true;
     const { pocketAlerts } = await import('$lib/hike/pocket');
     // Nothing was stored when the module was read, so it starts off.
@@ -504,7 +504,7 @@ describe('settings: photos', () => {
     render(Page);
     const sw = screen.getByRole('switch', { name: 'Upload photos on Wi-Fi only' }) as HTMLInputElement;
     expect(sw.checked).toBe(false);
-    expect(screen.getByText("Photos wait on your phone until you're on Wi-Fi. Hikes and tracks still go up on mobile data.")).toBeTruthy();
+    expect(screen.getByText("Photos wait on your phone until you're on Wi-Fi. Hikes and routes to follow still go up on mobile data.")).toBeTruthy();
     await fireEvent.click(sw);
     expect(localStorage.getItem('spoorsny.photosWifiOnly')).toBe('true');
     expect(get(photosWifiOnly)).toBe(true);

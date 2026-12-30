@@ -338,7 +338,7 @@ test.describe('Friends', () => {
         : undefined);
     await page.goto(`friends/hike?id=${HIKE}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Skeleton Gorge' })).toBeVisible();
-    await expect(page.getByText("The route's line, not Sam's own track.")).toBeVisible();
+    await expect(page.getByText("The route's line, not Sam's own line.")).toBeVisible();
     await expect(page.locator('[data-testid="locator-map"] canvas')).toBeAttached({ timeout: 30_000 });
     const drawn = () => page.evaluate(() => {
       const map = (document.querySelector('[data-testid="locator-map"]') as unknown as MapHandle | null)?.__maplibreMap;
