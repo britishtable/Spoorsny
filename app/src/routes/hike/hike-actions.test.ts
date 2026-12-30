@@ -193,6 +193,26 @@ describe('whose hike it is', () => {
   });
 });
 
+describe("the hiker's words", () => {
+  const words = (c: HTMLElement) => c.querySelector('.description');
+
+  it('stand under the figures and above the map, their lines kept, whoever sees the hike', async () => {
+    const { hk, page } = await open({ description: 'Up the gorge\nand <b>down</b>.', visibility: 'PRIVATE' });
+    expect(words(page.container)!.textContent).toBe('Up the gorge\nand <b>down</b>.');
+    await setSummary(hk.id, buildSummary({ plan: null, track: { segments: walk.segments }, hideEnds: false, startedAt: T0, finishedAt: T0 + 3_600_000, passes: [] }));
+    await waitFor(() => expect(page.container.querySelector('.map')).toBeTruthy());
+    expect(page.container.querySelectorAll('.description')).toHaveLength(1);
+    const after = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(page.container.querySelector('.chips')!, words(page.container)!)).toBe(true);
+    expect(after(words(page.container)!, page.container.querySelector('.map')!)).toBe(true);
+  });
+
+  it.each(['', ' \n '])('are not there when there are none', async (description) => {
+    const { page } = await open({ description });
+    expect(words(page.container)).toBeNull();
+  });
+});
+
 describe('Edit', () => {
   const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
   const type = (name: string, value: string) => fireEvent.input(field(name), { target: { value } });

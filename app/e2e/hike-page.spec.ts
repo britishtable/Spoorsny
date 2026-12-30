@@ -75,16 +75,21 @@ test('Edit changes the title and the words of a hike off a written route', { tag
   await button(page, 'Edit').click();
   await expect(page.getByLabel('Title')).toBeFocused();
   await page.getByLabel('Title').fill('India Venster');
-  await page.getByLabel('Description').fill('Hands needed twice.');
+  await page.getByLabel('Description').fill('Hands needed twice.\nBack by the gorge.');
   await page.getByLabel('Day', { exact: true }).fill('2026-12-04');
   await button(page, 'Save hike').click();
   await expect(page.getByRole('heading', { level: 1, name: 'India Venster' })).toBeVisible();
   await expect(page.getByText('4 Dec 2026')).toBeVisible();
   await expect(button(page, 'Edit')).toBeFocused();
+  // The words are read on the page, on their own lines.
+  const words = page.getByText('Hands needed twice.');
+  await expect(words).toBeVisible();
+  expect(await words.innerText()).toBe('Hands needed twice.\nBack by the gorge.');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'India Venster' })).toBeVisible();
+  expect(await words.innerText()).toBe('Hands needed twice.\nBack by the gorge.');
   await button(page, 'Edit').click();
-  await expect(page.getByLabel('Description')).toHaveValue('Hands needed twice.');
+  await expect(page.getByLabel('Description')).toHaveValue('Hands needed twice.\nBack by the gorge.');
 });
 
 test('deleting a hike says its line goes too, and both are gone from Hikes and from the map', { tag: '@core' }, async ({ page }) => {

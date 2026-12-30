@@ -193,8 +193,10 @@
   {:else}
     <h1>{heading}</h1>
     {#if hike.date}<p class="day">{hikeDay(hike.date)}</p>{/if}
+    {#if summary}<CardBody card={{ title: heading, chips }} short />{/if}
+    <!-- As written: friends read the same on their page of it. -->
+    {#if hike.description.trim()}<p class="description">{hike.description}</p>{/if}
     {#if summary}
-      <CardBody card={{ title: heading, chips }} short />
       {#if lines}
         <div class="map">
           <LocatorMap coords={lines.coords} title={heading} routeId={hike.routeId ?? ''} lines={{ track: lines.track, route: lines.route }} />
@@ -249,6 +251,7 @@
   .ks-page h1 { margin-bottom: 0.2rem; }
   .day { margin: 0 0 0.6rem; color: var(--ks-page-muted); }
   .note { font-size: var(--ks-text-md); color: var(--ks-page-muted); line-height: 1.4; }
+  .description { margin: 0.9rem 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
   .profile { margin: 1rem 0; }
   .passed li { display: flex; justify-content: space-between; gap: 1rem; }
   .ptime { font-variant-numeric: tabular-nums; color: var(--ks-page-muted); }

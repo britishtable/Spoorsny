@@ -1,5 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { trackOf } from '$lib/library/fixtures';
+import { applyServerTrack, trackRecords } from '$lib/tracks/store';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 
@@ -297,6 +299,21 @@ describe("a friend's hike", () => {
       await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       expect(await screen.findByRole('heading', { name: 'Hike deleted' }, { timeout: 5000 })).toBeTruthy();
       expect(get(hikes).get('h1')).toMatchObject({ deleted: true, pending: true });
+    });
+
+    it('is deleted from here with its line, and the question says so', async () => {
+      await replaceAll({ hikes: [], routeNotes: [] });
+      own();
+      await applyServerTrack('t1', () => trackOf({ id: 't1', owner: 'u1', uploaded: true }));
+      server.hike = full({ mine: true, person: me });
+      signIn();
+      render(Page);
+      await fireEvent.click(await screen.findByRole('button', { name: 'Delete this hike' }));
+      expect(await screen.findByRole('alertdialog', { name: 'Delete this hike? Its line is deleted too.' })).toBeTruthy();
+      await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(await screen.findByRole('heading', { name: 'Hike deleted' }, { timeout: 5000 })).toBeTruthy();
+      expect(get(trackRecords).find((t) => t.id === 't1')).toMatchObject({ deleted: true, pending: true });
+      await applyServerTrack('t1', () => null);
     });
 
     it('as friends see it: asked for that way, said to be yours, with who it is shared with, and seen from then on', async () => {
