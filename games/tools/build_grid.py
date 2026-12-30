@@ -3,7 +3,7 @@
 One cell is one zoom-12 map pixel (about 32 m). Read from the app's own map archives in
 app/static/tiles, so the game walks on exactly what the map draws.
 
-  work/<region>.heights.i16   height in decimetres, little-endian int16, row by row
+  work/<region>.heights.u16   height in decimetres + 1000, little-endian uint16, row by row (as a hole's picture)
   work/<region>.ground.u8     bit 0 path or road; bits 1-3 land cover; bits 4-5 water
   work/<region>.json          width, height, the grid's zoom-12 pixel origin
 
@@ -51,7 +51,7 @@ def build(region):
             v = -10000 + (a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]) * 0.1
             v[a[..., 3] == 0] = 0
             h[(ty - y0) * T:(ty - y0 + 1) * T, (tx - x0) * T:(tx - x0 + 1) * T] = v
-    heights = np.clip(np.round(h * 10), -32768, 32767).astype('<i2')
+    heights = np.clip(np.round(h * 10) + 1000, 0, 65535).astype('<u2')
 
     # What is on the ground, from the trails archive at its closest zoom.
     trails = Reader(MmapSource(open(os.path.join(TILES, f'trails-{rid}.pmtiles'), 'rb')))
@@ -100,14 +100,14 @@ def build(region):
     ground = ((path > 0).astype(np.uint8) | (cover.astype(np.uint8) << 1) | (water.astype(np.uint8) << 4))
 
     os.makedirs(WORK, exist_ok=True)
-    heights.tofile(os.path.join(WORK, f'{rid}.heights.i16'))
+    heights.tofile(os.path.join(WORK, f'{rid}.heights.u16'))
     ground.tofile(os.path.join(WORK, f'{rid}.ground.u8'))
     lat = (b['north'] + b['south']) / 2
     meta = {'id': rid, 'label': region['label'], 'width': W, 'height': H, 'originX': x0 * T, 'originY': y0 * T,
             'cell': 156543.03392 * math.cos(math.radians(lat)) / 2 ** 12}
     json.dump(meta, open(os.path.join(WORK, f'{rid}.json'), 'w'))
-    land = heights > 5
-    print(f"{rid}: {W}x{H}, cell {meta['cell']:.1f} m, top {heights.max() / 10:.0f} m, "
+    land = heights > 1005
+    print(f"{rid}: {W}x{H}, cell {meta['cell']:.1f} m, top {(int(heights.max()) - 1000) / 10:.0f} m, "
           f"paths on {(path[land] > 0).mean() * 100:.1f}% of land, cover mapped on {(cover[land] > 0).mean() * 100:.1f}%, "
           f"rivers {(water == 2).sum()} cells")
 

@@ -67,10 +67,10 @@ interface Meta { id: string; width: number; height: number; originX: number; ori
 
 function loadRegion(id: string) {
   const meta: Meta = JSON.parse(readFileSync(join(WORK, `${id}.json`), 'utf8'));
-  const raw = readFileSync(join(WORK, `${id}.heights.i16`));
-  const dm = new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
+  const raw = readFileSync(join(WORK, `${id}.heights.u16`));
+  const dm = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
   const z = new Float32Array(dm.length);
-  for (let i = 0; i < dm.length; i++) z[i] = dm[i] / 10;
+  for (let i = 0; i < dm.length; i++) z[i] = (dm[i] - 1000) / 10;
   const ground = new Uint8Array(readFileSync(join(WORK, `${id}.ground.u8`)));
   const grid = makeGrid(meta.width, meta.height, meta.cell, z, ground);
   const names = JSON.parse(readFileSync(join(REPO, 'data', `map-names-${id}.json`), 'utf8')).names as { name: string; kind: string; lon: string; lat: string }[];
@@ -160,13 +160,6 @@ function findCandidates(g: Grid, places: Place[], random: () => number, want: Wa
 }
 
 /** Cuts the ground around a hole out of the region and moves the hole onto it. */
-/**
- * The terrain archives are wrong round 3 107 m: the tiling blended their encoded bytes, which near that height
- * decode to walls and pits hundreds of metres out (and the grid's decimetres stop at 3 276.7 m besides). No hole
- * is cut from ground that reaches near it. Only the Drakensberg does. Take this out once the archives are rebuilt.
- */
-const UNSOUND_FROM = 3000;
-
 function crop(g: Grid, meta: Meta, pts: Pt[]) {
   const x0 = Math.max(0, Math.min(...pts.map((p) => p[0])) - PAD), x1 = Math.min(g.w - 1, Math.max(...pts.map((p) => p[0])) + PAD);
   const y0 = Math.max(0, Math.min(...pts.map((p) => p[1])) - PAD), y1 = Math.min(g.h - 1, Math.max(...pts.map((p) => p[1])) + PAD);
@@ -218,7 +211,6 @@ function build(region: { id: string; label: string }): { holes: Hole[]; course: 
     for (let i = 0; i < stops.length - 1; i++) { const leg = fastest(grid, stops[i], stops[i + 1]); if (!leg) return null; around.push(...leg.path); }
     const cut = crop(grid, meta, around);
     if (cut.grid.w > 230 || cut.grid.h > 230) return null;
-    if (cut.grid.z.some((v) => v >= UNSOUND_FROM)) return null;
     const rules: HoleRules = { a: cut.move(c.a), b: cut.move(c.b), pins: pinsGiven ?? (want === 'beacons' ? 3 : c.ideal > 55 ? 5 : 4) };
     if (beacons.length) rules.beacons = beacons.map((x) => cut.move(x.at));
     let ref: Reference | null = solve(cut.grid, rules);
@@ -351,6 +343,60 @@ function build(region: { id: string; label: string }): { holes: Hole[]; course: 
     course: { id: region.id, title: region.label, region: region.id, holes: courseHoles.map((h) => h.id) },
     daily: daily.map((h) => h.id)
   };
+}
+
+// The holes that are being played, on new heights:
+//   tsx tools/generate.ts --remake      after `npm run grid`, when a region's terrain has been built again
+// Every hole keeps its name, its start and flag, its rectangle of ground, its pins and its place in the
+// courses and the daily holes, so nobody's scores, challenges or days are lost. Only the heights under it,
+// the setter's line and par are made again. A hole the setter can no longer play is said, and nothing is written.
+if (process.argv.includes('--remake')) {
+  const content: Content = JSON.parse(readFileSync(OUT_JSON, 'utf8'));
+  const regions = new Map<string, ReturnType<typeof loadRegion>>();
+  const lost: string[] = [], grids = new Map<string, Grid>();
+  let parMoved = 0, most = 0;
+  for (const h of content.holes) {
+    if (!regions.has(h.region)) regions.set(h.region, loadRegion(h.region));
+    const { meta, grid: g } = regions.get(h.region)!;
+    const x0 = h.grid.ox - meta.originX, y0 = h.grid.oy - meta.originY, { w, h: hh } = h.grid;
+    if (x0 < 0 || y0 < 0 || x0 + w > g.w || y0 + hh > g.h) { lost.push(`${h.id}: its ground is no longer inside the region`); continue; }
+    const z = new Float32Array(w * hh), ground = new Uint8Array(w * hh);
+    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+      z[y * w + x] = Math.round(g.z[(y + y0) * g.w + x + x0] * 10) / 10;
+      ground[y * w + x] = g.ground[(y + y0) * g.w + x + x0];
+    }
+    const cut = makeGrid(w, hh, g.cell, z, ground);
+    const rules: HoleRules = { a: h.a, b: h.b, pins: h.pins };
+    if (h.beacons) rules.beacons = h.beacons.map((b) => b.at);
+    let ref: Reference | null = solve(cut, rules);
+    if (ref && h.type === 'energy') {
+      // As when the hole was made: less energy than the setter's fastest line spends, on a line that still
+      // wants a pin. Failing that the energy the hole had, and failing that the least the new ground allows.
+      const fast = ref, free = (f: Reference) => f.pins.length - (h.beacons?.length ?? 0) >= 1;
+      const tries: [number, boolean][] = [[Math.round(fast.effort * 0.9), true], [Math.round(fast.effort * 0.95), true], [h.budget!, false],
+        ...[0.97, 0.98, 0.99, 1].map((share): [number, boolean] => [Math.ceil(fast.effort * share), false])];
+      let frugal: Reference | null = null;
+      for (const [budget, slower] of tries) {
+        const f = solve(cut, { ...rules, budget });
+        if (f && free(f) && (!slower || f.min > fast.min * 1.02)) { frugal = f; rules.budget = budget; break; }
+      }
+      ref = frugal;
+    }
+    if (!ref || ref.pins.length - (h.beacons?.length ?? 0) < 1) { lost.push(`${h.id}: the setter can no longer play it`); continue; }
+    const par = parOf(ref.min);
+    if (h.type === 'energy' && rules.budget !== h.budget) console.log(`${h.id}: energy ${h.budget} -> ${rules.budget}`);
+    if (par !== h.par) { parMoved++; most = Math.max(most, Math.abs(par - h.par)); }
+    h.budget = rules.budget;
+    h.ref = { pins: ref.pins, min: Math.round(ref.min * 100) / 100, effort: Math.round(ref.effort), m: Math.round(ref.m), up: Math.round(ref.up) };
+    h.par = par;
+    grids.set(h.id, cut);
+  }
+  if (lost.length) { console.error(`Nothing written:\n  ${lost.join('\n  ')}`); process.exit(1); }
+  for (const [id, g] of grids) writePng(id, g);
+  content.made = new Date().toISOString().slice(0, 10);
+  writeFileSync(OUT_JSON, JSON.stringify(content));
+  console.log(`${content.holes.length} holes on new heights; par moved on ${parMoved}, by ${most} min at most`);
+  process.exit(0);
 }
 
 // One region a run, so the regions can be made side by side:

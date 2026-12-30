@@ -111,8 +111,12 @@ The game is published at https://spoorsny.app/games/contourgolf/ by the site's o
 - With `VITE_REMOTE_TILES=1` the page reads the map archives from tiles.spoorsny.app by the names in
   `app/src/lib/map/tile-regions.json`. Fonts come from `/fonts` on the site it is served from.
 - The holes are made from the same archives that list names (checked byte for byte on 2026-12-24). If a
-  region's maps are rebuilt, the paths and heights under a hole can shift: run `npm run grid` and
-  `npm run holes` again.
+  region's heights are rebuilt, run `npm run grid` and `npx tsx tools/generate.ts --remake`: every hole keeps its
+  name, its start and flag, its ground's rectangle and its place in the courses and daily holes, and only the
+  heights, the setter's line, par and an energy hole's allowance are made again (done 2026-12-30 for the corrected
+  terrain; par fell on every hole, the old ground being rougher than the real one). `npm run holes` instead finds
+  the holes afresh: on 2026-12-30 that kept under half of them and changed the daily holes, so it is for new
+  regions (`npx tsx tools/generate.ts <region>`), not for ground that has only been corrected.
 - Daily hole 1 is 24 December 2026 (`EPOCH` in `src/lib/content.ts`). The first fourteen days are dealt from the five
   regions the game opened with and never change; regions added since join the daily holes after them
   (`SETTLED_DAYS` in `tools/generate.ts`). Adding a region must not change a day already dealt.
