@@ -35,6 +35,7 @@ function fameIn(region: string): (name: string) => number {
   return (name) => text.split(name.replace(/[’‘]/g, "'").replace(/\s*\(.*\)/, '').toLowerCase()).length - 1;
 }
 
+const UNSOUND_FROM = 3100;
 const saved = (id: string) => `${WORK}views-${id}.json`;
 if (sample) {
   const land = sampleLand(), real = new Set<string>();
@@ -50,7 +51,11 @@ if (sample) {
   for (const r of regions) {
     if (args.includes('--list') || (only.length && !only.includes(r.id))) continue;
     if (!existsSync(`${WORK}${r.id}.f32`)) throw new Error(`No heights for ${r.id}: run "npm run heights" first`);
-    const g = loadGrid(r.id), names = json(`${REPO}data/map-names-${r.id}.json`).names as Named[], fame = fameIn(r.id);
+    const g = loadGrid(r.id);
+    // The terrain archives are wrong round 3 107 m: the tiling blended their encoded bytes, which near that height
+    // decode to walls thousands of metres high. A region that reaches it has no views until its archive is rebuilt.
+    if (g.grid.z.some((v) => v > UNSOUND_FROM)) { rmSync(saved(r.id), { force: true }); console.log(`${r.id}: left out, its heights are wrong where the ground passes ${UNSOUND_FROM} m`); continue; }
+    const names = json(`${REPO}data/map-names-${r.id}.json`).names as Named[], fame = fameIn(r.id);
     // Things a person who has stood there knows. If the numbers disagree, nothing is written.
     const wrong = checkTruths(r.id, g, names);
     if (wrong.length) throw new Error(`${r.id}: the heights contradict what is known to be true:\n  ${wrong.join('\n  ')}`);

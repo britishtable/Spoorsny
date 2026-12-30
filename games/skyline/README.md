@@ -6,9 +6,18 @@ from the app, meant to be fun first and to lead people to Spoorsny second.
 
 It is to be published at spoorsny.app/games/skyline. See "Putting it on the site" below.
 
-**The views committed now are samples.** They were made where tiles.spoorsny.app could not be reached, from
-an invented island in open ocean whose peaks have invented names, and the game says so on every page. Run
-"Making the views" on a machine that can reach the archives before publishing.
+The views committed are of real ground: 80 of them in seven regions (Hex River, Cape Winelands, Cederberg,
+Overberg, Garden Route, Little Karoo, Groot Winterhoek), made on 30 December 2026.
+
+Two things keep the rest out for now:
+
+- **Both Drakensbergs and Golden Gate are left out.** The terrain archives are wrong where the ground passes
+  about 3 107 m: the tiling in `tools/tiles/build-terrain.sh` blends the encoded bytes, which near that height
+  decode to walls thousands of metres high. `tools/generate.ts` leaves out any region that reaches it. Rebuild
+  those archives, take that check out, and make their views.
+- **Cape Town and twelve other regions have no views.** A view is kept only where the horizon is certain, and
+  near a region's edge it is not: a mountain outside the archive could stand on it. Cape Town's box is small,
+  so almost nothing passes. Heights for the ground round each region would fix that.
 
 ## Run it
 

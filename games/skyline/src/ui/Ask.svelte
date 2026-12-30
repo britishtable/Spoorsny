@@ -9,7 +9,9 @@
   let { v, kind, last, onanswer, onnext }: { v: View; kind: Kind; last: boolean; onanswer: (m: Mark) => void; onnext: () => void } = $props();
   let picked = $state<number | null>(null), helped = $state(false), panel = $state<HTMLElement>();
   const LETTER = 'ABCD';
-  const done = $derived(picked !== null), a = $derived(v.peaks[v.answer]), options = $derived(kind === 'find' ? v.find! : v.choices);
+  // While the next view loads, this one is still on the page with the next question's kind: it may have no summits to tap.
+  const finding = $derived(kind === 'find' && !!v.find);
+  const done = $derived(picked !== null), a = $derived(v.peaks[v.answer]), options = $derived(finding ? v.find! : v.choices);
   function answer(i: number) {
     if (picked !== null) return;
     picked = i;
@@ -26,13 +28,13 @@
 </script>
 
   <div class="stage">
-    <Skyline view={v} mode={done ? 'names' : kind === 'find' ? 'letters' : 'mark'} {picked} onpick={(i) => answer(i)} />
+    <Skyline view={v} mode={done ? 'names' : finding ? 'letters' : 'mark'} {picked} onpick={(i) => answer(i)} />
   </div>
   <main>
     <div class="ask">
       <div class="say" bind:this={panel} tabindex="-1" aria-live="polite">
         {#if !done}
-          <h1>{kind === 'find' ? `Which one is ${a.name}?` : 'Which peak is this?'}</h1>
+          <h1>{finding ? `Which one is ${a.name}?` : 'Which peak is this?'}</h1>
           <p>From <b>{v.from.name}</b>, {metres(v.from.ele)}, looking {wind(v.bearing)}.</p>
           {#if helped}
             <p class="muted small">The names are on the map. The yellow wedge is what you see.</p>
@@ -50,9 +52,9 @@
     </div>
 
     {#if !done}
-      <div class={['choices', kind === 'find' && 'letters']}>
+      <div class={['choices', finding && 'letters']}>
         {#each options as i, k}
-          <button class="choice" onclick={() => answer(i)}>{kind === 'find' ? LETTER[k] : v.peaks[i].name}</button>
+          <button class="choice" onclick={() => answer(i)}>{finding ? LETTER[k] : v.peaks[i].name}</button>
         {/each}
       </div>
     {:else}
