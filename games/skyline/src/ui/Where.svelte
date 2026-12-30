@@ -13,19 +13,29 @@
     return `M${me.x} ${me.y}L${p(view.bearing - view.fov / 2)}L${p(view.bearing)}L${p(view.bearing + view.fov / 2)}Z`;
   });
   // Names sit beside their triangles, on whichever side has room and no other name.
+  // Every order of placing them is tried, since the first one placed takes the best spot.
+  const orders = (n: number): number[][] => (n === 0 ? [[]] : orders(n - 1).flatMap((o) => Array.from({ length: n }, (_, k) => [...o.slice(0, k), n - 1, ...o.slice(k)])));
   const marks = $derived.by(() => {
-    const used: { x: number; y: number; w: number }[] = [{ x: me.x - 7, y: me.y, w: 14 }];
-    const pts = places.map((i) => ({ i, name: view.peaks[i].name.replace(/\s*\(.*\)/, ''), x: at.x(view.peaks[i].lon), y: at.y(view.peaks[i].lat) }));
-    for (const p of pts) used.push({ x: p.x - 7, y: p.y - 2, w: 14 });
-    return pts.map((p) => {
-      const w = p.name.length * 6.1 + 4;
-      const spots = [[p.x + 9, p.y + 4], [p.x - 9 - w, p.y + 4], [p.x - w / 2, p.y + 19], [p.x - w / 2, p.y - 10], [p.x + 5, p.y + 17], [p.x + 5, p.y - 9], [p.x - w - 5, p.y + 17], [p.x - w - 5, p.y - 9], [p.x - w / 2, p.y + 32], [p.x - w / 2, p.y - 23]].map(([x, y]) => [Math.min(Math.max(3, x), size - w - 3), y]);
-      const cost = ([x, y]: number[]) => Math.max(0, 12 - y) * 9 + Math.max(0, y - size + 4) * 9
-        + used.filter((u) => Math.abs(u.y - (y - 4)) < 13 && x < u.x + u.w + 2 && x + w + 2 > u.x).length * 60 + (Math.abs(y - p.y) > 20 ? 25 : 0);
-      const [x, y] = spots.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-      used.push({ x, y: y - 4, w });
-      return { ...p, tx: x, ty: y };
-    });
+    const pts = places.map((i) => ({ i, name: view.peaks[i].name.replace(/\s*\(.*\)/, ''), x: at.x(view.peaks[i].lon), y: at.y(view.peaks[i].lat), tx: 0, ty: 0 }));
+    let best = pts, least = Infinity;
+    for (const order of pts.length > 4 ? [pts.map((_, k) => k)] : orders(pts.length)) {
+      const used = [{ x: me.x - 7, y: me.y, w: 14 }, ...pts.map((p) => ({ x: p.x - 7, y: p.y - 2, w: 14 }))], out = [...pts];
+      let sum = 0;
+      for (const k of order) {
+        const p = pts[k], w = p.name.length * 6.7 + 4;
+        const spots = [[p.x + 9, p.y + 4], [p.x - 9 - w, p.y + 4], [p.x - w / 2, p.y + 19], [p.x - w / 2, p.y - 10], [p.x + 5, p.y + 17], [p.x + 5, p.y - 9], [p.x - w - 5, p.y + 17], [p.x - w - 5, p.y - 9], [p.x - w / 2, p.y + 32], [p.x - w / 2, p.y - 23]]
+          .map(([x, y]) => [Math.min(Math.max(3, x), size - w - 3), y]);
+        let cost = Infinity;
+        for (const [x, y] of spots) {
+          const c = Math.max(0, 12 - y) * 9 + Math.max(0, y - size + 4) * 9 + (Math.abs(y - p.y) > 20 ? 25 : 0)
+            + used.filter((u) => Math.abs(u.y - (y - 4)) < 13 && x < u.x + u.w + 2 && x + w + 2 > u.x).length * 60;
+          if (c < cost) { cost = c; out[k] = { ...p, tx: x, ty: y }; }
+        }
+        sum += cost; used.push({ x: out[k].tx, y: out[k].ty - 4, w });
+      }
+      if (sum < least) { least = sum; best = out; }
+    }
+    return best;
   });
   // North stands in whichever upper corner is emptier.
   const north = $derived.by(() => {
