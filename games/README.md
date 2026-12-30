@@ -30,7 +30,7 @@ npm run grid       # python: reads the map archives into work/<region>.* (height
 npm run holes      # every region in turn, then src/content/holes.json and public/holes/*.png
 ```
 
-`npm run holes` takes about ten minutes a region. To make regions side by side, run
+`npm run holes` takes a minute or two a region. To make regions side by side, run
 `npx tsx tools/generate.ts <region>` once per region at the same time, then
 `npx tsx tools/generate.ts --assemble`. `npm run grid` needs Python with `numpy`, `pmtiles` and
 `mapbox-vector-tile`.
@@ -47,7 +47,7 @@ the grids.
 | `tools/build_grid.py` | Region grids from the terrain and trails archives: a height and a ground byte for every 32 m cell. |
 | `tools/generate.ts` | Finds holes at named places, has the setter play them, cuts out each hole's ground. |
 | `src/content/` | The holes, courses and daily pool, and their types. |
-| `src/lib/` | Loading a hole's ground, the map style, progress in localStorage, share text, sounds, the contour drawing used for thumbnails. |
+| `src/lib/` | Loading a hole's ground, the map style, progress in localStorage, share text, the weekly course, challenge addresses, sounds, the contour drawing used for thumbnails. |
 | `src/ui/` | Home, scorecard, the hole itself (`Play.svelte`), how to play. |
 
 A hole's ground is one small PNG (`public/holes/<id>.png`): height in red and green (decimetres + 1000),
@@ -77,6 +77,16 @@ the ground byte in blue. The page reads it into the same grid the generator solv
   gives three walks, and shares as a few lines of text with no spoilers. Courses are six holes a region,
   ordered to teach: shortest first, one new rule at a time, the longest last. First steps is three
   short holes with a line of coaching each.
+- **A weekly course**: six holes drawn by the week's number (`src/lib/weekly.ts`), the same for everyone,
+  going to as many regions as it can, at most three holes of one kind, shortest first. It turns over on
+  Monday and keeps scores of its own for the week, so a hole played before starts clean.
+- **Challenging a friend**: a walk on any hole but the daily one gives an address that carries its pins
+  (`src/lib/challenge.ts`), to a hundredth of a cell. The friend's page walks those pins by the same rules,
+  so the time to beat cannot be made up, and shows the line only after the friend has walked. The daily
+  hole is left out because an address would hand out more than its three walks.
+- **A way out to Spoorsny**: every result links to the flag on Spoorsny's own map
+  (`https://spoorsny.app/?place=<name>&kind=<kind>&at=<lat>,<lon>`, which the app reads in
+  `app/src/lib/map/place-request.ts`).
 - **Every hole is a named place** (from `data/map-names-*.json`), so a hole is "Maclear's Beacon from
   Platteklip", not "hole 4712".
 - **The streak is quiet**: it shows from the second day and nothing is lost or shamed when it breaks.
@@ -103,5 +113,7 @@ The game is published at https://spoorsny.app/games/contourgolf/ by the site's o
 - The holes are made from the same archives that list names (checked byte for byte on 2026-12-24). If a
   region's maps are rebuilt, the paths and heights under a hole can shift: run `npm run grid` and
   `npm run holes` again.
-- Daily hole 1 is 24 December 2026 (`EPOCH` in `src/lib/content.ts`).
-- Nothing on the site links to the game yet.
+- Daily hole 1 is 24 December 2026 (`EPOCH` in `src/lib/content.ts`). The first fourteen days are dealt from the five
+  regions the game opened with and never change; regions added since join the daily holes after them
+  (`SETTLED_DAYS` in `tools/generate.ts`). Adding a region must not change a day already dealt.
+- The website's menu ends with a row for the game (`app/e2e/game-link.spec.ts`); the Android app leaves it out.

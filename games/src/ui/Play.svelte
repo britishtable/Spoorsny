@@ -6,6 +6,8 @@
   import type { Hole } from '../content/types';
   import { expand, walk, play, snapToPath, blockedAt, grade, starsOf, GRADE_NAME, BEACON_REACH, type Grid, type Pt, type Result, type Walk, type Grade } from '../engine/golf';
   import { loadGrid } from '../lib/content';
+  import { roundPin, challengeHash } from '../lib/challenge';
+  import { challengeText, shareOrCopy } from '../lib/share';
   import { toLngLat, toCell, boundsOf, fmtTime, fmtDist } from '../lib/geo';
   import { mapStyle } from '../lib/mapstyle';
   import { progress, recordBest } from '../lib/progress';
@@ -30,8 +32,10 @@
     onback: () => void;
     /** Extra buttons for the result sheet (the daily hole's share). */
     extra?: import('svelte').Snippet;
+    /** A friend's pins from a challenge address: their time is the one to beat, and their line shows after a walk. */
+    rival?: Pt[];
   }
-  let { hole, label, coach, triesAllowed, triesUsed = 0, onwalk, nextLabel, onnext, onback, extra }: Props = $props();
+  let { hole, label, coach, triesAllowed, triesUsed = 0, onwalk, nextLabel, onnext, onback, extra, rival }: Props = $props();
 
   type Pin = { p: Pt; beacon: number };
   let grid = $state.raw<Grid | null>(null);
@@ -42,6 +46,7 @@
   let clock = $state(0);
   let energyLeft = $state(1);
   let showSetter = $state(false);
+  let showRival = $state(false);
   let newBest = $state(false);
   let mapEl: HTMLDivElement;
   let map: MapLibre | null = null;
@@ -50,6 +55,30 @@
   const free = $derived(pins.filter((p) => p.beacon < 0).length);
   const outOfTries = $derived(triesAllowed !== undefined && triesUsed >= triesAllowed);
   const best = $derived($progress.best[hole.id]);
+  const rules = $derived({ a: hole.a, b: hole.b, pins: hole.pins, budget: hole.budget, beacons: hole.beacons?.map((b) => b.at) });
+
+  /** The friend's pins walked here, by the same rules: null when they do not reach the flag (a damaged address). */
+  const rivalWalk = $derived.by(() => {
+    if (!grid || !rival) return null;
+    const r = play(grid, rules, rival);
+    return r.outcome === 'home' ? r : null;
+  });
+  /** This walk as a challenge: its pins as an address carries them, and the time they give. Not on the daily hole, which allows three walks. */
+  const dare = $derived.by(() => {
+    if (!grid || phase !== 'result' || triesAllowed !== undefined) return null;
+    const ps = pins.map((p) => roundPin(p.p)), r = play(grid, rules, ps);
+    return r.outcome === 'home' ? { pins: ps, min: r.min } : null;
+  });
+  let dared = $state(false);
+  async function challenge() {
+    if (!dare) return;
+    if (await shareOrCopy(challengeText(hole, dare.pins, dare.min))) { dared = true; setTimeout(() => (dared = false), 2500); }
+  }
+  /** The flag on Spoorsny's own map, with the place's card open (the app's ?place address). */
+  const onSpoorsny = $derived.by(() => {
+    const [lon, lat] = toLngLat(hole, hole.b);
+    return `https://spoorsny.app/?${new URLSearchParams({ place: hole.title, kind: hole.kind, at: `${lat.toFixed(5)},${lon.toFixed(5)}` })}`;
+  });
 
   /** What the line on the map would do if walked now: how far, how much up, and what stops it. */
   const plan = $derived.by(() => {
@@ -139,7 +168,10 @@
     // Everything outside the hole's ground, dimmed.
     m.addSource('outside', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], [[w, s], [w, n], [e, n], [e, s], [w, s]]] } } });
     m.addLayer({ id: 'outside', type: 'fill', source: 'outside', paint: { 'fill-color': '#1b2420', 'fill-opacity': 0.32 } });
-    for (const id of ['setter', 'plan', 'walked']) m.addSource(id, { type: 'geojson', data: none });
+    for (const id of ['setter', 'rival', 'plan', 'walked']) m.addSource(id, { type: 'geojson', data: none });
+    // The friend's line is longer-dashed and blue, so it is told from the setter's by more than colour.
+    m.addLayer({ id: 'rival-casing', type: 'line', source: 'rival', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': 0.85 } });
+    m.addLayer({ id: 'rival', type: 'line', source: 'rival', layout: { 'line-join': 'round' }, paint: { 'line-color': '#1f5f8b', 'line-width': 3, 'line-dasharray': [3, 1.5] } });
     m.addLayer({ id: 'setter', type: 'line', source: 'setter', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1b2420', 'line-width': 3, 'line-dasharray': [0.6, 1.8] } });
     m.addLayer({ id: 'plan-casing', type: 'line', source: 'plan', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 7, 'line-opacity': 0.9 } });
     m.addLayer({ id: 'plan', type: 'line', source: 'plan', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1f4fa3', 'line-width': 3.5 } });
@@ -164,7 +196,7 @@
     setTimeout(() => mapEl?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 50);
     ready = true;
     // For the smoke test (tools/smoke.mjs, which opens the page with ?smoke): where a cell of the hole is on the screen.
-    if (import.meta.env.DEV || location.search.includes('smoke')) (window as unknown as Record<string, unknown>).__golf = { hole, pins: () => pins, at: (p: Pt) => { const q = m.project(toLngLat(hole, p)); return [q.x, q.y]; } };
+    if (import.meta.env.DEV || location.search.includes('smoke')) (window as unknown as Record<string, unknown>).__golf = { hole, pins: () => pins, dare: () => (dare ? challengeHash(hole, dare.pins) : null), at: (p: Pt) => { const q = m.project(toLngLat(hole, p)); return [q.x, q.y]; } };
   });
   onDestroy(() => { map?.remove(); map = null; });
 
@@ -174,7 +206,8 @@
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     const narrow = mapEl.clientWidth < 720;
     map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], {
-      padding: narrow ? { top: 170, bottom: sheet + 30, left: 50, right: 50 } : { top: 130, bottom: 90, left: 460, right: 90 }, maxZoom: 15.2, duration: animate ? 500 : 0
+      // A tall result sheet on a short phone must still leave the map room to show the line.
+      padding: narrow ? { top: 170, bottom: Math.max(120, Math.min(sheet + 30, mapEl.clientHeight - 170 - 200)), left: 50, right: 50 } : { top: 130, bottom: 90, left: 460, right: 90 }, maxZoom: 15.2, duration: animate ? 500 : 0
     });
   }
 
@@ -259,6 +292,10 @@
     if (!map || !ready || !grid) return;
     src('setter')?.setData(showSetter ? line(expand(grid, [hole.a, ...hole.ref.pins, hole.b])) : none);
   });
+  $effect(() => {
+    if (!map || !ready) return;
+    src('rival')?.setData(showRival && rivalWalk && phase === 'result' ? line(rivalWalk.line) : none);
+  });
 
   let dockShake = $state(false);
   function nudgeDock() { dockShake = true; setTimeout(() => (dockShake = false), 400); }
@@ -268,7 +305,7 @@
   let stopWalk: (() => void) | null = null;
   async function walkIt() {
     if (!grid || !canWalk || !map) return;
-    const r = play(grid, { a: hole.a, b: hole.b, pins: hole.pins, budget: hole.budget, beacons: hole.beacons?.map((b) => b.at) }, pins.map((p) => p.p));
+    const r = play(grid, rules, pins.map((p) => p.p));
     if (r.outcome !== 'home') return; // the plan already said so; this is a guard
     phase = 'walking'; showSetter = false; clock = 0; energyLeft = 1;
     src('plan')?.setData(none);
@@ -314,7 +351,7 @@
   }
   function backToPlan() {
     if (phase !== 'result') return;
-    phase = 'plan'; result = null; showSetter = false;
+    phase = 'plan'; result = null; showSetter = false; showRival = false;
     frame();
     walker?.remove(); walker = null;
     src('walked')?.setData(none);
@@ -326,6 +363,15 @@
     const d = Math.round((result.min - hole.ref.min) * 60), mins = Math.floor(Math.abs(d) / 60), secs = Math.abs(d) % 60;
     if (Math.abs(d) < 2) return 'level with the course setter';
     return `${mins ? `${mins} min ` : ''}${secs ? `${secs} s ` : ''}${d < 0 ? 'ahead of' : 'behind'} the course setter`;
+  });
+  /** A lead in words: to the second when it is short, as the clock is read when it is long. */
+  const gap = (seconds: number) => { const a = Math.abs(seconds), m = Math.floor(a / 60), s = a % 60; return a >= 600 ? fmtTime(a / 60) : `${m ? `${m} min ` : ''}${s || !m ? `${s} s` : ''}`.trim(); };
+  /** The walk against the friend's, in words. */
+  const vsRival = $derived.by(() => {
+    if (!result || !rivalWalk) return '';
+    const d = Math.round((result.min - rivalWalk.min) * 60);
+    if (Math.abs(d) < 2) return `Level with your friend, who took ${fmtTime(rivalWalk.min)}.`;
+    return d < 0 ? `You beat your friend's ${fmtTime(rivalWalk.min)} by ${gap(d)}.` : `Your friend took ${fmtTime(rivalWalk.min)}: ${gap(d)} faster than you.`;
   });
   const triesLeft = $derived(triesAllowed === undefined ? null : Math.max(0, triesAllowed - triesUsed));
 </script>
@@ -352,6 +398,9 @@
 
 {#if phase !== 'result'}
   <section class={{ dock: true, shake: dockShake }} aria-live="polite">
+    {#if rival && grid && phase === 'plan'}
+      <p class="rival">{#if rivalWalk}Your friend walked this in <b class="num">{fmtTime(rivalWalk.min)}</b>. Their line shows once you have walked yours.{:else}This challenge did not arrive whole, so there is no time to beat. The hole is still yours to play.{/if}</p>
+    {/if}
     <p class={{ hint: true, warn: !!plan && (!!plan.w.stopped || plan.over || !!plan.missed) }}>{hint}</p>
     <div class="meters">
       <div class="pips" aria-label="{free} of {hole.pins} pins placed">
@@ -387,6 +436,7 @@
       <div>
         <h2>{GRADE_NAME[resultGrade]}</h2>
         <p><b class="num">{fmtTime(result.min)}</b>, {behind}{#if newBest && best}. Your best here.{/if}</p>
+        {#if vsRival}<p class="vs">{vsRival}</p>{/if}
       </div>
       <span class="bigstars"><Stars n={starsOf(resultGrade)} /></span>
     </div>
@@ -396,7 +446,19 @@
       <span><b class="num">{Math.round(result.up / 10) * 10} m</b> climbed</span>
       <span>par <b class="num">{fmtTime(hole.par)}</b></span>
     </p>
-    <label class="setter"><input type="checkbox" bind:checked={showSetter} /> Show the course setter's line</label>
+    {#if rivalWalk}
+      <div class="shows">
+        <span>Show</span>
+        <label class="setter"><input type="checkbox" bind:checked={showRival} /> {"your friend's line"}</label>
+        <label class="setter"><input type="checkbox" bind:checked={showSetter} /> {"the setter's line"}</label>
+      </div>
+    {:else}
+      <label class="setter"><input type="checkbox" bind:checked={showSetter} /> Show the course setter's line</label>
+    {/if}
+    <p class="more">
+      {#if dare}<button class="link" onclick={challenge}>{dared ? 'Copied, ready to send' : rivalWalk ? 'Send your line back' : 'Challenge a friend'}</button>{/if}
+      <a class="link" href={onSpoorsny} target="_blank" rel="noopener" aria-label="See {hole.title} on Spoorsny">See this place on Spoorsny</a>
+    </p>
     <div class="actions">
       {#if triesLeft === null || triesLeft > 0}
         <button class="btn" onclick={backToPlan}>Change the line{#if triesLeft !== null}<span class="left">{triesLeft} left</span>{/if}</button>
@@ -452,6 +514,12 @@
   .facts b { color: var(--ink); }
   .setter { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; min-height: 32px; }
   .setter input { width: 20px; height: 20px; accent-color: var(--green); }
+  .rival { font-size: 0.92rem; padding: 8px 12px; border-radius: 10px; background: var(--raised); }
+  .vs { margin-top: 2px; }
+  .shows { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; font-size: 0.92rem; }
+  .dock.result { max-height: calc(100dvh - 150px); overflow-y: auto; }
+  .more { display: flex; flex-wrap: wrap; gap: 0 20px; margin: -4px 0; }
+  .link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--green); font-weight: 600; font-size: 0.95rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
   /* Markers are made in script, so their styles are global. */
   :global(.m-start), :global(.m-flag), :global(.m-walker) { pointer-events: none; }

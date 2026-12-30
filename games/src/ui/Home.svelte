@@ -1,13 +1,15 @@
 <script lang="ts">
-  import type { Hole } from '../content/types';
+  import type { Hole, Course } from '../content/types';
   import { content, regionLabel, holeById } from '../lib/content';
-  import { progress, streak, DAILY_TRIES } from '../lib/progress';
+  import { progress, streak, DAILY_TRIES, type WeekBest } from '../lib/progress';
   import { fmtTime, fmtPar } from '../lib/geo';
   import { starsOf } from '../engine/golf';
   import HoleArt from './HoleArt.svelte';
   import Stars from './Stars.svelte';
 
-  let { day, today, onshare, copied }: { day: number; today: Hole; onshare: () => void; copied: boolean } = $props();
+  interface Props { day: number; today: Hole; onshare: () => void; copied: boolean; weekly: Course; weekScores: Record<string, WeekBest | undefined> }
+  let { day, today, onshare, copied, weekly, weekScores }: Props = $props();
+  const weekStars = $derived(weekly.holes.reduce((n, id) => n + (weekScores[id] ? starsOf(weekScores[id]!.grade) : 0), 0));
   const d = $derived($progress.daily[day]);
   const run = $derived.by(() => { void $progress; return streak(day); });
   const bestTry = $derived(d?.tries.filter((t) => t.min !== null).sort((p, q) => p.min! - q.min!)[0]);
@@ -53,6 +55,16 @@
   <section class="courses">
     <h2>Courses</h2>
     <ul>
+      <li>
+        <a href="#/weekly">
+          <span class="thumb"><HoleArt hole={holeById(weekly.holes[weekly.holes.length - 1])!} /></span>
+          <span class="what">
+            <b>This week's course</b>
+            <span class="muted">Six holes, new every Monday</span>
+          </span>
+          <span class="score"><b class="num">{weekStars}</b> <span class="muted">of {weekly.holes.length * 3} stars</span></span>
+        </a>
+      </li>
       {#each content.courses as c}
         <li>
           <a href="#/course/{c.id}">

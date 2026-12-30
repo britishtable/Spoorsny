@@ -32,7 +32,13 @@ const REGIONS = [
   { id: 'cape-winelands', label: 'Cape Winelands' },
   { id: 'overberg', label: 'Overberg' },
   { id: 'hex-river', label: 'Hex River Mountains' },
-  { id: 'cederberg', label: 'Cederberg' }
+  { id: 'cederberg', label: 'Cederberg' },
+  { id: 'groot-winterhoek', label: 'Groot Winterhoek' },
+  { id: 'little-karoo', label: 'Little Karoo & the Swartberg' },
+  { id: 'garden-route', label: 'Garden Route' },
+  { id: 'drakensberg-north', label: 'Northern Drakensberg' },
+  { id: 'drakensberg-south', label: 'Southern Drakensberg' },
+  { id: 'magaliesberg', label: 'Magaliesberg' }
 ];
 /** Places worth walking to, and places a walk starts from. */
 const FLAG_KINDS = new Set(['peak', 'viewpoint', 'hut', 'cave', 'pass', 'waterfall', 'shelter', 'ridge']);
@@ -361,8 +367,14 @@ const courses: Course[] = built.map((b) => b.course);
 const dailyIds = built.map((b) => b.daily);
 if (capeTown?.tutorial.length) courses.unshift({ id: 'first-steps', title: 'First steps', region: 'cape-town', holes: capeTown.tutorial, tutorial: true });
 // The daily pool, regions taking turns, so two days running are rarely the same mountains.
-const daily: string[] = [];
-for (let i = 0; dailyIds.some((ids) => i < ids.length); i++) for (const ids of dailyIds) if (i < ids.length) daily.push(ids[i]);
+const taking = (lists: string[][]) => { const out: string[] = []; for (let i = 0; lists.some((ids) => i < ids.length); i++) for (const ids of lists) if (i < ids.length) out.push(ids[i]); return out; };
+// The first days were dealt from the five regions the game opened with (24 December 2026). Those days
+// stay as they were played, so adding a region never changes a daily hole that has been and gone or
+// is being played; the regions added since join from the day after.
+const OPENING = ['cape-town', 'cape-winelands', 'overberg', 'hex-river', 'cederberg'];
+const SETTLED_DAYS = 14;
+const settled = taking(built.filter((b) => OPENING.includes(b.course.region)).map((b) => b.daily)).slice(0, SETTLED_DAYS);
+const daily: string[] = [...settled, ...taking(dailyIds).filter((id) => !settled.includes(id))];
 
 const content: Content = { made: new Date().toISOString().slice(0, 10), regions: REGIONS.filter((r) => built.some((b) => b.course.region === r.id)), holes, courses, daily };
 writeFileSync(OUT_JSON, JSON.stringify(content));
