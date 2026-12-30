@@ -600,8 +600,8 @@
   },
   {
    "id": "baviaanskloof",
-   "bytes": 42401596,
-   "version": "5e151369969449db",
+   "bytes": 42435621,
+   "version": "143d32e79274dae2",
    "files": [
     {
      "name": "trails",
@@ -620,15 +620,15 @@
     },
     {
      "name": "terrain",
-     "bytes": 8396293,
-     "sha256": "81ecd8205d877f02b14c707259ed7188b1623107a63c9a71534996c5e9a3fb9c"
+     "bytes": 8430318,
+     "sha256": "c377d08a4a552d546035051c9609b4760259ca178c5885adccfa90c7cb283112"
     }
    ]
   },
   {
    "id": "soutpansberg",
-   "bytes": 26495221,
-   "version": "fe7fc8a247b3d19c",
+   "bytes": 26438774,
+   "version": "deace90335bc97ea",
    "files": [
     {
      "name": "trails",
@@ -647,8 +647,8 @@
     },
     {
      "name": "terrain",
-     "bytes": 5445626,
-     "sha256": "69b23d26d868e60ceddf313972c358c8cc3c13d806cff594f88648c94c6860aa"
+     "bytes": 5389179,
+     "sha256": "ad43e433041aec39f8f9edc64f2edda17fbe814cf772e00f7fb564028cf6032e"
     }
    ]
   }
