@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { test, expect, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { phoneFont } from '../e2e/helpers';
+import { drawn, phoneFont, stored } from '../e2e/helpers';
 import { at, routeLine } from '../e2e/walk';
 import { fakePhone, pauseFromNotification, walk } from './fake-phone';
 
@@ -71,11 +71,11 @@ async function noChoices(page: Page): Promise<void> {
 /** A hike in the list of Hikes, by its figures. */
 const hikeRow = (page: Page, says: RegExp) => page.getByTestId('hike-row').filter({ hasText: says });
 /** The hikes as they are kept on the phone. */
-const journal = (page: Page) => page.evaluate(() => new Promise<{ id: string; startedAt: string | null; finishedAt: string | null; trackId: string | null; visibility: string }[]>((done, fail) => {
+const journal = (page: Page) => page.evaluate(() => new Promise<{ id: string; startedAt: string | null; finishedAt: string | null; line: { fileId: string } | null; visibility: string }[]>((done, fail) => {
   const open = indexedDB.open('kaapspoor');
   open.onerror = () => fail(open.error);
   open.onsuccess = () => {
-    const all = open.result.transaction('hikes').objectStore('hikes').getAll();
+    const all = open.result.transaction('walks').objectStore('walks').getAll();
     all.onsuccess = () => { open.result.close(); done(all.result); };
     all.onerror = () => fail(all.error);
   };
@@ -250,6 +250,45 @@ test("the hiker's own recording, saved from the map, opens as the hike it now is
   await expect(page).toHaveURL(/\/hike\?id=/);
   await expect(page.getByRole('heading', { name: 'Morning loop', level: 1 })).toBeVisible();
   await expect(page.locator('main').getByText('track', { exact: false })).toHaveCount(0);
+});
+
+test('a recording saved is one hike, with its line, and nothing in Routes to follow', { tag: '@core' }, async ({ page }) => {
+  await openMap(page);
+  await page.getByRole('button', { name: 'Record a hike' }).click();
+  await expect(pause(page)).toBeVisible();
+  await walk(page, 0, -60);
+  await walk(page, 1000, -45);
+  await pause(page, '1.0 km · 15 min').click();
+  const recorded = await page.evaluate(() => new Promise<number>((done, fail) => {
+    const open = indexedDB.open('kaapspoor-track');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const all = open.result.transaction('points').objectStore('points').count();
+      all.onsuccess = () => { open.result.close(); done(all.result); };
+    };
+  }));
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByLabel('Hike name').fill('Morning loop');
+  await page.getByRole('button', { name: 'Save hike' }).click();
+  await expect(page.getByRole('heading', { name: 'Morning loop', level: 1 })).toBeVisible();
+  // Its line is on the map as a walk done.
+  await page.getByRole('button', { name: 'Show on map' }).click();
+  await mapReady(page);
+  await expect.poll(() => drawn(page, ['own-hikes-line', 'own-chosen-line']), { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(await drawn(page, ['own-routes-line'])).toBe(0);
+
+  await page.goto('routes', { waitUntil: 'networkidle' });
+  await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
+  await page.goto('hikes', { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('hike-row')).toHaveText([/Morning loop.*1\.0 km/s]);
+  await expect(page.getByTestId('hike-row').locator('svg.shape:not(.none) path')).toHaveAttribute('d', /^M/);
+  // One record on the phone, and every point of the recording under the line it has.
+  const hikes = await stored<{ line: { fileId: string; source: string } }>(page, 'walks');
+  expect(hikes.map((h) => h.line.source)).toEqual(['recorded']);
+  expect(recorded).toBeGreaterThan(1);
+  const points = await stored<{ id: string; segments: unknown[][] }>(page, 'points');
+  expect(points.map((p) => [p.id, p.segments.flat().length])).toEqual([[hikes[0].line.fileId, recorded]]);
+  expect(await stored(page, 'ownRoutes')).toEqual([]);
 });
 
 const NOT_STARTED = "Recording couldn't start. Try again.";
@@ -431,7 +470,7 @@ test("Record tapped during a hike that isn't recording records that hike, and En
   await expect(page).toHaveURL(/\/hike\?id=/);
   const [hike, ...others] = await journal(page);
   expect(others).toEqual([]);
-  expect(hike.trackId).not.toBeNull();
+  expect(hike.line).not.toBeNull();
   await openMap(page);
   await expect(page.getByRole('button', { name: 'Record a hike' })).toBeVisible();
   await noChoices(page);
@@ -480,9 +519,9 @@ for (const from of ['the app, not recording', 'the website']) {
         const now = new Date().toISOString();
         const open = indexedDB.open('kaapspoor');
         open.onsuccess = () => {
-          const tx = open.result.transaction('hikes', 'readwrite');
-          tx.objectStore('hikes').put({
-            id: 'from-the-website', routeId, title: '', description: '', hideEnds: true, trackId: null, date: now.slice(0, 10), notes: '',
+          const tx = open.result.transaction('walks', 'readwrite');
+          tx.objectStore('walks').put({
+            id: 'from-the-website', routeId, title: '', description: '', hideEnds: true, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: now.slice(0, 10), notes: '',
             visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: now, finishedAt: null, updatedAt: now, deleted: false, owner: null, pending: false
           });
           tx.oncomplete = () => { open.result.close(); done(); };
@@ -533,15 +572,14 @@ for (const from of ['the app, not recording', 'the website']) {
     await page.getByTestId('banners').getByRole('button', { name: 'End hike' }).click();
     await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
     await expect(page).toHaveURL(/\/hike\?id=/);
-    const all = await journal(page);
-    // The older one is a hike of its own by now, that only the hiker sees.
-    const [older, ...rest] = all.filter((h) => h.id === h.trackId);
-    expect(rest).toEqual([]);
-    expect(older.visibility).toBe('PRIVATE');
-    const [hike, ...others] = all.filter((h) => h.id !== older.id);
+    // The older one is a hike of its own by now, that only the hiker sees, with its own line.
+    const [older, hike, ...others] = (await journal(page)).sort((a, b) => Date.parse(a.startedAt!) - Date.parse(b.startedAt!));
     expect(others).toEqual([]);
+    expect(older.visibility).toBe('PRIVATE');
+    expect(older.line).not.toBeNull();
+    expect(hike.line?.fileId).not.toBe(older.line!.fileId);
     expect(hike.finishedAt).not.toBeNull();
-    expect(hike.trackId).not.toBeNull();
+    expect(hike.line).not.toBeNull();
     await page.goto('hikes', { waitUntil: 'networkidle' });
     await expect(hikeRow(page, /3\.0 km( · \d+ m)? · 40 min/)).toBeVisible();
     await expect(hikeRow(page, /200 m( · \d+ m)? · 4 min/)).toBeVisible();
@@ -588,7 +626,7 @@ test('a hike ended the moment the app opens again keeps its line', { tag: '@core
   await expect(page).toHaveURL(/\/hike\?id=/);
   const [hike] = await journal(page);
   expect(hike.finishedAt).not.toBeNull();
-  expect(hike.trackId).not.toBeNull();
+  expect(hike.line).not.toBeNull();
 });
 
 test('a hike started the moment the app opens still asks about a track not saved', { tag: '@core' }, async ({ page }) => {
@@ -646,7 +684,7 @@ test('a hike started from a followed track records, and End hike saves its line'
   await page.getByRole('dialog', { name: 'End this hike?' }).getByRole('button', { name: 'Save hike' }).click();
   await expect(page).toHaveURL(/\/hike\?id=/);
   const [hike] = await journal(page);
-  expect(hike.trackId).not.toBeNull();
+  expect(hike.line).not.toBeNull();
   await page.goto('hikes', { waitUntil: 'networkidle' });
   await expect(hikeRow(page, /300 m( · \d+ m)? · 5 min/)).toBeVisible();
 });
@@ -668,7 +706,7 @@ test('a hike from a followed track whose recorder fails at first is recorded onc
   await expect(sheet.getByText(/without a line/)).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Save hike' }).click();
   await expect(page).toHaveURL(/\/hike\?id=/);
-  expect((await journal(page))[0].trackId).not.toBeNull();
+  expect((await journal(page))[0].line).not.toBeNull();
 });
 
 test("a track of the hiker's own is asked about before a followed track becomes a hike", { tag: '@core' }, async ({ page }, testInfo) => {

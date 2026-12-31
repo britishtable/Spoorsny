@@ -29,7 +29,7 @@ test('signed in, the friends button counts what is new, opens Friends, and Back 
     if (path === '/api/v1/friends') {
       return { json: { friends: [SAM], incoming: [{ id: 'req-1', person: ZOLA, sentAt: '2026-12-24T10:00:00Z' }], outgoing: [] } };
     }
-    if (path === '/api/v1/hikes') return { json: { hikes: [ownHike(HIKE, 'Platteklip in the wind')], next: 1, hasMore: false } };
+    if (path === '/api/v2/hikes') return { json: { hikes: [ownHike(HIKE, 'Platteklip in the wind')], next: 1, hasMore: false } };
     if (path === '/api/v1/activity/hikes') {
       return { json: [{ hikeId: HIKE, title: 'Platteklip in the wind', routeId: null, shared: true, reactionCount: 1, commentCount: 0, newReactions: 1, newComments: 0, people: [SAM] }] };
     }

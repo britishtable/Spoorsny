@@ -42,7 +42,9 @@ function byDefault(method: string, path: string): Answer {
   if (method === 'GET' && /^\/api\/v1\/hikes\/[^/]+\/comments$/.test(path)) return { json: [] };
   if (method === 'GET' && /^\/api\/v1\/hikes\/[^/]+\/reactions$/.test(path)) return { json: { count: 0, mine: false, people: [] } };
   if (path === '/api/v1/friends/hikes') return { json: { hikes: [], next: null } };
-  if (method === 'GET' && ['/api/v1/hikes', '/api/v1/tracks', '/api/v1/photos', '/api/v1/route-notes', '/api/v1/reports/mine', '/api/v1/blocks'].includes(path)) {
+  if (method === 'GET' && path === '/api/v2/hikes') return { json: { hikes: [], next: 0, hasMore: false } };
+  if (method === 'GET' && path === '/api/v2/routes') return { json: { routes: [], next: 0, hasMore: false } };
+  if (method === 'GET' && ['/api/v1/photos', '/api/v1/route-notes', '/api/v1/reports/mine', '/api/v1/blocks'].includes(path)) {
     return { json: [] };
   }
   return { status: 404, json: { detail: 'Not found' } };
@@ -51,7 +53,7 @@ function byDefault(method: string, path: string): Answer {
 /** Answers every request to the API; returns the list of those made, as "GET /api/v1/friends". */
 export async function serveApi(page: Page, handler: Handler = () => undefined): Promise<string[]> {
   const calls: string[] = [];
-  await page.route('**/api/v1/**', async (route) => {
+  await page.route(/\/api\/v[12]\//, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
@@ -84,9 +86,10 @@ export function listed(id: string, title: string, over: Record<string, unknown> 
 /** One of the reader's own hikes, as their account sends it to the device. */
 export function ownHike(id: string, title: string, over: Record<string, unknown> = {}) {
   return {
-    id, routeId: null, title, description: '', hideEnds: true, trackId: null, date: '2026-07-14', notes: '', visibility: 'FRIENDS',
+    id, routeId: null, title, description: '', hideEnds: true, line: null, date: '2026-07-14', notes: '', visibility: 'FRIENDS',
     notesVisibility: 'PRIVATE', plan: null, review: null, startedAt: '2026-07-14T05:00:00Z', finishedAt: '2026-07-14T09:10:00Z',
-    updatedAt: '2026-07-14T09:10:00Z', deleted: false, summary: null, ...over
+    updatedAt: '2026-07-14T09:10:00Z', deleted: false, summary: null,
+    distanceM: null, ascentM: null, movingS: null, figuresMark: null, revision: 1, ...over
   };
 }
 

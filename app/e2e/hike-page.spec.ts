@@ -13,16 +13,16 @@ const LINE = {
   segments: [[[18.41, -33.954, 380, START], [18.407, -33.956, 520, START + 2_400_000], [18.404, -33.958, 700, START + 4_800_000], [18.402, -33.96, 900, START + 7_200_000]]]
 };
 const HIKE = {
-  id: 'walk', title: 'Up the front face', trackId: 'line', date: '2026-12-05', visibility: 'FRIENDS', shareConfirmed: true,
+  id: 'walk', title: 'Up the front face', lineId: 'line', date: '2026-12-05', visibility: 'FRIENDS', shareConfirmed: true,
   startedAt: '2026-12-05T05:00:00.000Z', finishedAt: '2026-12-05T07:00:00.000Z'
 };
 
 /** The hike's page, on a device that has the hike and its line. */
-async function open(page: Page, hike: Record<string, unknown> = {}, line: Record<string, unknown> = {}, more: Record<string, unknown>[] = []): Promise<void> {
+async function open(page: Page, hike: Record<string, unknown> = {}, line: Record<string, unknown> = {}): Promise<void> {
   await page.goto('hikes');
   // Said once the page has read the device, so what it reads from has been made.
   await expect(page.getByText(/^No hikes yet\./)).toBeVisible();
-  await keepLines(page, [{ ...LINE, ...line }], [{ ...HIKE, ...hike }, ...more]);
+  await keepLines(page, [{ ...LINE, ...line }], [{ ...HIKE, ...hike }]);
   await page.goto('hike?id=walk');
   await expect(page.getByRole('heading', { level: 1, name: 'Up the front face' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Follow again', exact: true })).toBeVisible();
@@ -93,8 +93,8 @@ test('Edit changes the title and the words of a hike off a written route', { tag
 });
 
 test('deleting a hike says its line goes too, and both are gone from Hikes and from the map', { tag: '@core' }, async ({ page }) => {
-  // The line came from a file, and would be a route to follow if it were left; and the same walk is there twice, one hidden.
-  await open(page, {}, { source: 'imported', visible: true }, [{ ...HIKE, id: 'line', title: 'Made for it' }]);
+  // The line came from a file, and would be a route to follow if it were left.
+  await open(page, {}, { source: 'imported', visible: true });
   // It is on the map to begin with.
   await page.goto('./');
   await lookAt(page);

@@ -41,7 +41,7 @@ test("the app draws a finished hike's map picture and sends it, but not while it
     sessionStorage.setItem('begun', '1');
   });
   await page.goto('settings');
-  await expect.poll(() => calls.includes('GET /api/v1/hikes'), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => calls.includes('GET /api/v2/hikes'), { timeout: 30_000 }).toBe(true);
   await page.waitForTimeout(15_000);
   expect(asked()).toBe(0);
   expect(calls.some((c) => c.endsWith(`${HIKE}/as-friends`))).toBe(false);

@@ -6,16 +6,20 @@ import { signedIn, type Answer } from './friends-fixtures';
 const HIKE = '00000000-0000-4000-8000-0000000000c1';
 const TRACK = '00000000-0000-4000-8000-0000000000c2';
 
-// The phone's own summary: five points on its line, and the whole walk's figures.
+// The phone's own summary: five points on its line. The whole walk's figures are the hike's.
 const summary = {
   version: 1, planned: null, pace: 1.1, passed: [], routeLine: null, profile: null,
-  actual: { distanceM: 12400, ascentM: 860, elapsedS: 15600, movingS: 15000, stoppedS: 600 },
+  actual: { elapsedS: 15600, stoppedS: 600 },
   shape: [[[18.410, -33.954], [18.407, -33.956], [18.404, -33.958], [18.402, -33.960], [18.400, -33.962]]]
 };
 const hike = {
-  id: HIKE, routeId: null, title: 'Up the kloof', description: '', hideEnds: true, trackId: TRACK, date: '2026-07-14', notes: '',
+  id: HIKE, routeId: null, title: 'Up the kloof', description: '', hideEnds: true, date: '2026-07-14', notes: '',
   visibility: 'FRIENDS', notesVisibility: 'PRIVATE', plan: null, review: null, startedAt: '2026-07-14T06:00:00Z',
-  finishedAt: '2026-07-14T10:20:00Z', updatedAt: '2026-07-14T10:20:00Z', deleted: false, revision: 1, summary
+  finishedAt: '2026-07-14T10:20:00Z', updatedAt: '2026-07-14T10:20:00Z', deleted: false, revision: 1, summary,
+  line: {
+    fileId: TRACK, source: 'RECORDED', startedAt: '2026-07-14T06:00:00Z', endedAt: '2026-07-14T10:20:00Z', bbox: null, line: null, fileBytes: 4000
+  },
+  distanceM: 12400, ascentM: 860, movingS: 15000, figuresMark: null
 };
 
 type Drawn = { texts: string[]; lines: number; shared: number };
@@ -33,7 +37,7 @@ async function openHike(page: Page, withoutEnds: Answer) {
     Object.defineProperty(navigator, 'share', { configurable: true, value: async () => { drawn.shared++; } });
   });
   await signedIn(page, ({ method, path, query }) => {
-    if (method === 'GET' && path === '/api/v1/hikes') {
+    if (method === 'GET' && path === '/api/v2/hikes') {
       return { json: { hikes: Number(query.get('since') ?? 0) < 1 ? [hike] : [], next: 1, hasMore: false } };
     }
     if (path === `/api/v1/hikes/${HIKE}/without-ends`) return withoutEnds;

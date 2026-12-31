@@ -106,8 +106,8 @@ test('with the ends hidden, a place passed at the start has no time', async ({ c
         const open = indexedDB.open('kaapspoor');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
-          const tx = open.result.transaction('hikes', 'readwrite');
-          const store = tx.objectStore('hikes');
+          const tx = open.result.transaction('walks', 'readwrite');
+          const store = tx.objectStore('walks');
           const get = store.get(id);
           get.onsuccess = () => {
             if (!get.result) return reject(new Error(`No hike ${id} in the journal to set hideEnds on.`));

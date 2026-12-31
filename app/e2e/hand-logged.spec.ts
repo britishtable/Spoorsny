@@ -15,8 +15,8 @@ test.describe('Hikes logged by hand', () => {
   test('a new one says who will see it before it is saved, and is sent as chosen', { tag: '@core' }, async ({ page }) => {
     const sent: Record<string, unknown>[] = [];
     await signedIn(page, ({ method, path, body }) => {
-      if (path === '/api/v1/hikes') return { json: { hikes: [], next: 0, hasMore: false } };
-      if (method === 'PUT' && path.startsWith('/api/v1/hikes/')) {
+      if (path === '/api/v2/hikes') return { json: { hikes: [], next: 0, hasMore: false } };
+      if (method === 'PUT' && path.startsWith('/api/v2/hikes/')) {
         sent.push(body as Record<string, unknown>);
         return { json: { ...ownHike(path.split('/').at(-1)!, ''), ...(body as object) } };
       }
@@ -60,8 +60,8 @@ test.describe('Hikes logged by hand', () => {
     const old = ownHike(HIKE, '', { routeId: ROUTE, startedAt: null, finishedAt: null, visibility: 'FRIENDS', shareConfirmed: false });
     let now: Record<string, unknown> = old;
     await signedIn(page, ({ method, path, body }) => {
-      if (path === '/api/v1/hikes') return { json: { hikes: [now], next: 1, hasMore: false } };
-      if (path === `/api/v1/hikes/${HIKE}` && method === 'PUT') { now = { ...old, ...(body as object) }; return { json: now }; }
+      if (path === '/api/v2/hikes') return { json: { hikes: [now], next: 1, hasMore: false } };
+      if (path === `/api/v2/hikes/${HIKE}` && method === 'PUT') { now = { ...old, ...(body as object) }; return { json: now }; }
       if (path === `/api/v1/hikes/${HIKE}/shared` && now.shareConfirmed) return { json: shared({ person, mine: true }) };
       return undefined;
     });

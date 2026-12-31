@@ -70,10 +70,10 @@ test("the admin's email field shows a whole address on a small phone, at the lar
 
 test('the menu is plain rows under a small heading, with counts from the phone alone, and scrolls where it is too tall', { tag: '@core' }, async ({ context, page }) => {
   const calls = await signedIn(page, ({ method, path }) => {
-    if (method === 'GET' && path === '/api/v1/hikes') {
+    if (method === 'GET' && path === '/api/v2/hikes') {
       return { json: { hikes: [1, 2, 3].map((n) => ownHike(`00000000-0000-4000-8000-0000000000a${n}`, `Hike ${n}`)), next: 1, hasMore: false } };
     }
-    if (method === 'GET' && path === '/api/v1/tracks') return { json: { tracks: [], next: 1, hasMore: false } };
+    if (method === 'GET' && path === '/api/v2/routes') return { json: { routes: [], next: 1, hasMore: false } };
     if (method === 'GET' && path === '/api/v1/visits') {
       const visits = ['kings-blockhouse', 'devils-peak'].map((place, n) => ({
         id: `00000000-0000-4000-8000-0000000000b${n}`, landmarkId: `cape-town/${place}`, hikeId: null, visitedOn: '2019', description: '',

@@ -61,7 +61,7 @@ test.describe('Well done and comments', () => {
     const answers: string[] = [];
     await signedIn(page, ({ method, path, query, body }) => {
       if (path === '/api/v1/friends') return { json: { friends: [SAM], incoming: [], outgoing: [] } };
-      if (path === '/api/v1/hikes') return { json: { hikes: [ownHike(HIKE, 'Platteklip in the wind')], next: 1, hasMore: false } };
+      if (path === '/api/v2/hikes') return { json: { hikes: [ownHike(HIKE, 'Platteklip in the wind')], next: 1, hasMore: false } };
       if (path === '/api/v1/activity/hikes') {
         return { json: [{ hikeId: HIKE, title: 'Platteklip in the wind', routeId: null, shared: true, reactionCount: 1, commentCount: 1 + answers.length,
           newReactions: seen ? 0 : 1, newComments: 0, people: [SAM] }] };
@@ -137,8 +137,8 @@ test.describe('Well done and comments', () => {
   test('a hike of your own that is not shared says so, and can be shared there', { tag: '@core' }, async ({ page }) => {
     let visibility = 'PRIVATE';
     await signedIn(page, ({ method, path, body }) => {
-      if (path === '/api/v1/hikes') return { json: { hikes: [ownHike(HIKE, 'Platteklip in the wind', { visibility })], next: 1, hasMore: false } };
-      if (path === `/api/v1/hikes/${HIKE}` && method === 'PUT') {
+      if (path === '/api/v2/hikes') return { json: { hikes: [ownHike(HIKE, 'Platteklip in the wind', { visibility })], next: 1, hasMore: false } };
+      if (path === `/api/v2/hikes/${HIKE}` && method === 'PUT') {
         const sent = body as { visibility: string };
         visibility = sent.visibility;
         return { json: { ...ownHike(HIKE, 'Platteklip in the wind'), ...sent } };

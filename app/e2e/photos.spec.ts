@@ -30,7 +30,7 @@ test.describe('Photos', () => {
     const { hikeId, photoId } = await page.evaluate(async (pin) => {
       const open = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
       const journal = await open(indexedDB.open('kaapspoor'));
-      const hikes = await open(journal.transaction('hikes').objectStore('hikes').getAll()) as { id: string }[];
+      const hikes = await open(journal.transaction('walks').objectStore('walks').getAll()) as { id: string }[];
       journal.close();
       const id = crypto.randomUUID();
       const photos = await open(indexedDB.open('spoorsny-photos', 1));

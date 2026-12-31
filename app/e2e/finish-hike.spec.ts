@@ -14,8 +14,8 @@ async function account(page: Page, held: Record<string, unknown>[] = []) {
   const sent: Sent[] = [];
   const net = { on: true };
   await signedIn(page, ({ method, path, body }) => {
-    if (path === '/api/v1/hikes') return { json: { hikes: held, next: 1, hasMore: false } };
-    if (method === 'PUT' && path.startsWith('/api/v1/hikes/')) {
+    if (path === '/api/v2/hikes') return { json: { hikes: held, next: 1, hasMore: false } };
+    if (method === 'PUT' && path.startsWith('/api/v2/hikes/')) {
       if (!net.on) return { status: 503, json: { detail: 'no signal' } };
       sent.push(body as Sent);
       return { json: { ...ownHike(path.split('/').at(-1)!, ''), ...(body as object) } };

@@ -44,24 +44,28 @@ function parts(body: Buffer, contentType: string): Sent {
 export function account(line: Line, over: Record<string, unknown> = {}) {
   const sent: Sent[] = [];
   let hike: Record<string, unknown> = {
-    id: HIKE, routeId: null, title: 'Up the kloof', description: '', hideEnds: true, trackId: TRACK, date: '2026-07-14', notes: '',
+    id: HIKE, routeId: null, title: 'Up the kloof', description: '', hideEnds: true, date: '2026-07-14', notes: '',
     visibility: 'FRIENDS', shareConfirmed: true, notesVisibility: 'PRIVATE', plan: null, review: null,
     startedAt: '2026-07-14T06:00:00Z', finishedAt: '2026-07-14T10:20:00Z', updatedAt: '2026-07-14T10:20:00Z',
     deleted: false, revision: 1, mapPictureCurrent: true,
+    line: {
+      fileId: TRACK, source: 'RECORDED', startedAt: '2026-07-14T06:00:00Z', endedAt: '2026-07-14T10:20:00Z', bbox: null, line: null, fileBytes: 4000
+    },
+    distanceM: 12400, ascentM: 860, movingS: 15000, figuresMark: null,
     summary: {
       version: 1, planned: null, pace: 1.1, passed: [], routeLine: null, profile: null,
-      actual: { distanceM: 12400, ascentM: 860, elapsedS: 15600, movingS: 15000, stoppedS: 600 },
+      actual: { elapsedS: 15600, stoppedS: 600 },
       // The phone's own shape goes a long way past what the server gives.
       shape: [[[18.30, -34.10], ...line.flat(), [18.49, -33.90]]]
     },
     ...over
   };
   const handler: Handler = ({ method, path, query, body, request }) => {
-    if (method === 'GET' && path === '/api/v1/hikes') {
+    if (method === 'GET' && path === '/api/v2/hikes') {
       const newer = Number(query.get('since') ?? 0) < (hike.revision as number);
       return { json: { hikes: newer ? [hike] : [], next: hike.revision, hasMore: false } };
     }
-    if (method === 'PUT' && path === `/api/v1/hikes/${HIKE}`) {
+    if (method === 'PUT' && path === `/api/v2/hikes/${HIKE}`) {
       // As the account does: hidden ends are shown only when the hiker chose it.
       const { showEndsChosen, ...write } = body as Record<string, unknown>;
       hike = { ...hike, ...write, hideEnds: write.hideEnds === true || (hike.hideEnds === true && showEndsChosen !== true), revision: 2, mapPictureCurrent: false };

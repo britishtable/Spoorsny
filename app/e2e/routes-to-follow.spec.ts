@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { drawn, keepLines as keep } from './helpers';
+import { keepingAccount } from './account';
+import { drawn, fromBefore, stored } from './helpers';
 
 // A short walk on Table Mountain's front face, with heights, and a waypoint.
 const GPX = `<?xml version="1.0"?>
@@ -121,13 +122,54 @@ test.describe('Routes to follow', () => {
     await expect(hike.locator('svg.shape:not(.none) path')).toHaveAttribute('d', /^M/);
   });
 
-  test("/tracks forwards to Routes to follow, and a hike's old track address opens the hike", { tag: '@core' }, async ({ page }) => {
+  test('I walked this moves a route to Hikes', { tag: '@core' }, async ({ page }) => {
+    const { log, hikes, routes, hikePuts } = await keepingAccount(page);
     await openEmpty(page);
-    // Two hikes on one line: it is the older one's.
-    await keep(page, [{ id: 'plan', name: 'A plan' }, { id: 'line', name: 'A line' }], [
-      { id: 'newer', title: 'Walked again', trackId: 'line', date: '2026-12-02' },
-      { id: 'older', title: 'Walked first', trackId: 'line', date: '2026-12-01' }
+    await importGpx(page, GPX);
+    await expect(name(page)).toHaveValue('Platteklip test walk');
+    const id = new URL(page.url()).searchParams.get('id')!;
+    await expect.poll(() => routes.get(id)?.deleted ?? null, { timeout: 20_000 }).toBe(false);
+    expect(log).toEqual([`link:${id}`, `file:${id}`, `route:${id}`]);
+    const onMap = async () => {
+      await page.getByRole('button', { name: 'Show on map' }).click();
+      await expect(page.locator('[data-testid="map"][data-map-ready="true"]')).toBeAttached({ timeout: 30_000 });
+    };
+    await onMap();
+    await expect.poll(() => drawn(page, ['own-routes-line']), { timeout: 15_000 }).toBeGreaterThan(0);
+    expect(await drawn(page, ['own-hikes-line', 'own-chosen-line'])).toBe(0);
+
+    await page.goto(`routes?id=${id}`);
+    await page.getByRole('button', { name: 'I walked this' }).click();
+    await page.getByRole('button', { name: 'Save hike' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Platteklip test walk' })).toBeVisible();
+    // On the map it is a walk done.
+    await onMap();
+    await expect.poll(() => drawn(page, ['own-hikes-line', 'own-chosen-line']), { timeout: 15_000 }).toBeGreaterThan(0);
+    expect(await drawn(page, ['own-routes-line'])).toBe(0);
+
+    // The account is told in one write of the hike, with the line it has: no file goes up again.
+    await expect.poll(() => [...hikes.values()].map((h) => h.line), { timeout: 20_000 }).toMatchObject([{ fileId: id, source: 'IMPORTED' }]);
+    expect(routes.get(id)?.deleted).toBe(true);
+    expect(log.filter((l) => /^(link|file):/.test(l))).toHaveLength(2);
+    expect(hikePuts[0].line).toMatchObject({ fileId: id });
+
+    // One hike, its points where they were, and no route: here now, and after what the account says of it.
+    await page.goto('routes');
+    await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
+    await page.goto('hikes');
+    await expect(page.getByTestId('hike-row')).toHaveText([/Platteklip test walk/]);
+    expect((await stored<{ line: unknown }>(page, 'walks')).map((h) => h.line)).toMatchObject([{ fileId: id }]);
+    expect((await stored(page, 'points')).map((p) => p.id)).toEqual([id]);
+    expect((await stored(page, 'ownRoutes')).filter((r) => !r.deleted)).toEqual([]);
+  });
+
+  test("/tracks forwards to Routes to follow, and a hike's old track address opens the hike", { tag: '@core' }, async ({ page }) => {
+    // Two hikes on one line, as could be before the update: it is the older one's.
+    await fromBefore(page, [{ id: 'plan', name: 'A plan' }, { id: 'line', name: 'A line' }], [
+      { id: 'newer', title: 'Walked again', lineId: 'line', date: '2026-12-02' },
+      { id: 'older', title: 'Walked first', lineId: 'line', date: '2026-12-01' }
     ]);
+    await page.goto('routes');
     await expect(rows(page)).toHaveText(/A plan/);
 
     await page.goto('tracks');
@@ -161,17 +203,18 @@ test.describe('Routes to follow', () => {
     await expect(rows(page)).toHaveText(/Up Kasteelspoort/);
   });
 
-  test('a recording that could not be read is counted in one line', { tag: '@core' }, async ({ page }) => {
-    await openEmpty(page);
-    await keep(page, [{ id: 'broken', name: 'Broken', source: 'recorded', segments: [] }]);
-    await expect(page.getByText('1 recording could not be read.')).toBeVisible();
-    await expect(rows(page)).toHaveCount(0);
+  test('a recording from before the update that cannot be read as a walk is here, and no hike', { tag: '@core' }, async ({ page }) => {
+    await fromBefore(page, [{ id: 'broken', name: 'Broken', source: 'recorded', segments: [] }]);
+    await page.goto('routes');
+    await expect(rows(page)).toHaveText([/Broken/]);
+    await page.goto('hikes');
+    await expect(page.getByText(/^No hikes yet\./)).toBeVisible();
   });
 
   test('a recording left when its hike was deleted can be found here, and deleted', { tag: '@core' }, async ({ page }) => {
-    await openEmpty(page);
     const [startedAt, endedAt] = [Date.parse('2026-12-01T06:00:00Z'), Date.parse('2026-12-01T08:00:00Z')];
-    await keep(page, [{ id: 'left', name: 'Left behind', source: 'recorded', startedAt, endedAt }], [{ id: 'left', title: '', trackId: 'left', date: null, deleted: true }]);
+    await fromBefore(page, [{ id: 'left', name: 'Left behind', source: 'recorded', startedAt, endedAt }], [{ id: 'left', title: '', lineId: 'left', date: null, deleted: true }]);
+    await page.goto('routes');
     await expect(rows(page)).toHaveText(/Left behind/);
     await rows(page).getByRole('link').click();
     await expect(page.getByRole('button', { name: 'I walked this' })).toBeVisible();

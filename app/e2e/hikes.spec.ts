@@ -1,5 +1,7 @@
+import { gunzipSync } from 'node:zlib';
 import { test, expect, type Page } from '@playwright/test';
-import { keepLines } from './helpers';
+import { keepingAccount } from './account';
+import { drawn, fromBefore, keepLines, putAll, stored } from './helpers';
 
 test('a started and finished hike, and a past hike with no date, persist across reload', { tag: '@core' }, async ({ page }) => {
   // Route rows are an area's since the area map: the opening panel lists
@@ -75,53 +77,46 @@ const WALKS: Walk[] = [
   { id: 'arch', title: 'Wolfberg Arch', date: '2026-11-14', at: CEDERBERG, km: 15, climb: 810, hours: 8, visibility: 'PRIVATE' }
 ];
 
-/** Puts walks on the device as the app keeps them, each hike with its recording, and opens the Hikes page on them. */
+/** The walks' lines and hikes, as keepLines and fromBefore are given them. */
+function kept(walks: Walk[]) {
+  const times = (w: Walk) => {
+    const start = Date.parse(`${w.date}T06:00:00Z`);
+    return { start, end: start + (w.hours ?? 2) * 3_600_000 };
+  };
+  const lines = walks.filter((w) => w.at).map((w) => {
+    const { start, end } = times(w);
+    const [lon, lat] = w.at!;
+    const points = Array.from({ length: 24 }, (_, i) => [
+      lon + 0.012 * Math.sin(i / 5), lat - i * 0.0006, 300 + i * 20, start + ((end - start) * i) / 23
+    ]);
+    return {
+      id: `line-${w.id}`, name: w.title, source: 'recorded', segments: [points], addedAt: end,
+      distanceM: (w.km ?? 1) * 1000, ascentM: w.climb ?? 0, startedAt: start, endedAt: end, bbox: [lon - 0.012, lat - 0.0138, lon + 0.012, lat],
+      movingS: (end - start) / 1000, measuredOn: 3, updatedAt: `${w.date}T18:00:00.000Z`
+    };
+  });
+  const hikes = walks.map((w) => {
+    const { start, end } = times(w);
+    const iso = (ms: number) => (w.at ? new Date(ms).toISOString() : null);
+    return {
+      id: w.id, routeId: w.routeId ?? null, title: w.title, ...(w.at ? { lineId: `line-${w.id}` } : {}), date: w.date,
+      visibility: w.visibility ?? 'FRIENDS', startedAt: iso(start), finishedAt: w.underWay ? null : iso(end), updatedAt: `${w.date}T18:00:00.000Z`
+    };
+  });
+  return { lines, hikes };
+}
+
+/** Puts walks on the device as the app keeps them, each hike with its line, and opens the Hikes page on them. */
 async function withWalks(page: Page, walks: Walk[]): Promise<void> {
   await page.goto('hikes');
   // Said once the page has read the device, so what it reads from has been made.
   await expect(page.getByText(/^No hikes yet\./)).toBeVisible();
-  await page.evaluate(async (all) => {
-    const done = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    const put = async (name: string, store: string, rows: unknown[]) => {
-      const db = await done(indexedDB.open(name));
-      const tx = db.transaction(store, 'readwrite');
-      const finished = new Promise<void>((ok, no) => { tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); });
-      for (const r of rows) tx.objectStore(store).put(r);
-      await finished;
-      db.close();
-    };
-    const kept = { deleted: false, owner: null, pending: false };
-    const times = (w: Walk) => {
-      const start = Date.parse(`${w.date}T06:00:00Z`);
-      return { start, end: start + (w.hours ?? 2) * 3_600_000 };
-    };
-    await put('spoorsny-tracks', 'tracks', all.filter((w) => w.at).map((w) => {
-      const { start, end } = times(w);
-      const [lon, lat] = w.at!;
-      const points = Array.from({ length: 24 }, (_, i) => [
-        lon + 0.012 * Math.sin(i / 5), lat - i * 0.0006, 300 + i * 20, start + ((end - start) * i) / 23
-      ]);
-      return {
-        ...kept, id: `line-${w.id}`, name: w.title, source: 'recorded', marks: [], segments: [points], addedAt: end,
-        distanceM: (w.km ?? 1) * 1000, ascentM: w.climb ?? 0, startedAt: start, endedAt: end, bbox: [lon - 0.012, lat - 0.0138, lon + 0.012, lat],
-        visible: false, movingS: (end - start) / 1000, measuredOn: 3, updatedAt: `${w.date}T18:00:00.000Z`, uploaded: false
-      };
-    }));
-    await put('kaapspoor', 'hikes', all.map((w) => {
-      const { start, end } = times(w);
-      const iso = (ms: number) => (w.at ? new Date(ms).toISOString() : null);
-      return {
-        ...kept, id: w.id, routeId: w.routeId ?? null, title: w.title, description: '', hideEnds: false, trackId: w.at ? `line-${w.id}` : null,
-        date: w.date, notes: '', visibility: w.visibility ?? 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: iso(start), finishedAt: w.underWay ? null : iso(end),
-        updatedAt: `${w.date}T18:00:00.000Z`
-      };
-    }));
-    await put('spoorsny-photos', 'photos', all.flatMap((w) => Array.from({ length: w.photos ?? 0 }, (_, i) => ({
-      ...kept, id: `photo-${w.id}-${i}`, hikeId: w.id, description: '', takenAt: null, pin: null, width: 4, height: 3, addedAt: i,
-      updatedAt: `${w.date}T18:00:00.000Z`, uploaded: false, hasFull: false, hasThumb: false
-    }))));
-  }, walks);
-  await page.reload();
+  await putAll(page, 'spoorsny-photos', 'photos', walks.flatMap((w) => Array.from({ length: w.photos ?? 0 }, (_, i) => ({
+    deleted: false, owner: null, pending: false, id: `photo-${w.id}-${i}`, hikeId: w.id, description: '', takenAt: null, pin: null, width: 4, height: 3,
+    addedAt: i, updatedAt: `${w.date}T18:00:00.000Z`, uploaded: false, hasFull: false, hasThumb: false
+  }))));
+  const { lines, hikes } = kept(walks);
+  await keepLines(page, lines, hikes);
   await expect(rows(page).first()).toBeVisible();
 }
 
@@ -169,14 +164,86 @@ test('Hikes shows a recorded hike once, with its shape, figures and who sees it'
   await expect(page.getByText('track', { exact: false })).toHaveCount(0);
 });
 
-test('recordings that wait for their account to be signed in are said, and those of nobody become hikes', { tag: '@core' }, async ({ page }) => {
+/** Recordings from before every recording was a hike: no hike has them. */
+const walked = { source: 'recorded', startedAt: Date.parse('2026-12-01T06:00:00Z'), endedAt: Date.parse('2026-12-01T08:00:00Z') };
+
+test("recordings from before the update that no hike had are hikes, an account's as well as nobody's", { tag: '@core' }, async ({ page }) => {
+  await fromBefore(page, [{ ...walked, id: 'theirs', name: 'Theirs', owner: 'someone', uploaded: true }, { ...walked, id: 'nobodys', name: 'Nobody’s' }]);
+  await page.goto('hikes');
+  await expect(rows(page)).toHaveCount(2);
+  for (const name of ['Theirs', 'Nobody’s']) await expect(rows(page).filter({ hasText: name })).toContainText('Only you');
+  // Nothing is left to be added, by signing in or otherwise.
+  await expect(page.getByText(/Sign in to add|still to be added/)).toHaveCount(0);
+});
+
+test('a phone from before the update opens with its hikes and lines where they were', { tag: '@core' }, async ({ page }) => {
+  const { lines, hikes } = kept([...WALKS.slice(0, 2), { id: 'by-hand', title: 'Logged by hand', date: '2026-12-10', visibility: 'PRIVATE' }]);
+  const shown = (id: string) => ({ visible: id === 'line-platteklip' });
+  await fromBefore(page, [...lines.map((t) => ({ ...t, ...shown(t.id) })), { ...walked, id: 'stray', name: 'Never filed' }, { id: 'plan', name: 'A plan' }], hikes);
+
+  await page.goto('hikes');
+  const inOrder = [/Platteklip Gorge.*21 Dec 2026 · 6\.2 km · 690 m · 3 h.*Friends/s, /Logged by hand.*10 Dec 2026.*Only you/s,
+    /Up to the saddle.*5 Dec 2026 · 9\.8 km · 720 m · 4 h.*Friends/s, /Never filed.*1 Dec 2026.*Only you/s];
+  await expect(rows(page)).toHaveText(inOrder);
+  await expect(rows(page).locator('svg.shape:not(.none) path')).toHaveCount(3);
+  await expect(eye(page, 'Platteklip Gorge')).toHaveAttribute('aria-pressed', 'true');
+  await expect(eye(page, 'Up to the saddle')).toHaveAttribute('aria-pressed', 'false');
+  await page.goto('routes');
+  await expect(page.getByTestId('route-row')).toHaveText([/A plan/]);
+
+  // The line that was on the map is on it, and no other.
+  await page.goto('');
+  await expect.poll(() => linesOnMap(page), { timeout: 30_000 }).toEqual(['Platteklip Gorge']);
+  expect(await drawn(page, ['own-routes-line'])).toBe(0);
+
+  // Done once: opened again, all is as it was, and what the version before kept is still there.
+  await page.goto('hikes');
+  await expect(rows(page)).toHaveText(inOrder);
+  expect(await stored(page, 'hikes')).toHaveLength(3);
+});
+
+test('the update could not be finished: Try again finishes it', { tag: '@core' }, async ({ page }) => {
+  const { lines, hikes } = kept(WALKS);
+  // A recording whose points cannot be read.
+  await fromBefore(page, [...lines, { ...walked, id: 'stray', name: 'Never filed', segments: null }], hikes);
+  // Until the page runs, what it shows is what it was built with, and says nothing of this device.
+  await page.goto('hikes', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'The update could not be finished' })).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+  // Never said to be empty: the hikes are there.
+  await expect(page.getByText(/^No hikes yet\./)).toHaveCount(0);
+  const again = page.getByRole('button', { name: 'Try again' });
+  await again.click();
+  await expect(page.getByRole('alert')).toHaveText("It still couldn't be finished.");
+  await expect(rows(page)).toHaveCount(0);
+  expect(await stored(page, 'walks')).toEqual([]);
+
+  await putAll(page, 'spoorsny-tracks', 'tracks', [{ ...lines[0], ...walked, id: 'stray', name: 'Never filed', visible: false, owner: null, pending: false, deleted: false, uploaded: false, marks: [] }]);
+  await again.click();
+  await expect(rows(page)).toHaveText([/Platteklip Gorge/, /Up to the saddle/, /Never filed/, /Wolfberg Arch/]);
+  await expect(rows(page).locator('svg.shape:not(.none) path')).toHaveCount(4);
+  await expect(page.getByText('The update could not be finished')).toHaveCount(0);
+  await page.reload();
+  await expect(rows(page)).toHaveCount(4);
+});
+
+test("a hike's file goes up before its record", { tag: '@core' }, async ({ page }) => {
+  const { log, hikes, files, hikePuts } = await keepingAccount(page);
+  const [id, file] = ['00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000e2'];
   await page.goto('hikes');
   await expect(page.getByText(/^No hikes yet\./)).toBeVisible();
-  const walked = { source: 'recorded', startedAt: Date.parse('2026-12-01T06:00:00Z'), endedAt: Date.parse('2026-12-01T08:00:00Z') };
-  await keepLines(page, [{ ...walked, id: 'theirs', name: 'Theirs', owner: 'someone' }, { ...walked, id: 'nobodys', name: 'Nobody’s' }]);
-  await expect(rows(page)).toHaveText([/Nobody’s/]);
-  await expect(page.getByText('Sign in to add 1 recording here.')).toBeVisible();
-  await expect(page.getByText(/still to be added/)).toHaveCount(0);
+  const { lines, hikes: walks } = kept(WALKS.slice(0, 1));
+  await keepLines(page, [{ ...lines[0], id: file }], [{ ...walks[0], id, lineId: file, pending: true }]);
+  await expect(rows(page)).toHaveCount(1);
+  await expect.poll(() => hikes.get(id)?.line ?? null, { timeout: 20_000 }).toMatchObject({ fileId: file, source: 'RECORDED' });
+  expect(log).toEqual([`link:${file}`, `file:${file}`, `hike:${id}`]);
+  // Every point is in the file, and the record has the figures.
+  const { segments } = JSON.parse(gunzipSync(files.get(file)!).toString()) as { segments: unknown[][] };
+  expect(segments.flat()).toHaveLength(24);
+  expect(hikePuts).toHaveLength(1);
+  expect(hikePuts[0]).toMatchObject({ title: 'Platteklip Gorge', distanceM: 6200, ascentM: 690, figuresMark: 3 });
+  // The phone has heard that it is kept.
+  await expect.poll(async () => (await stored(page, 'walks'))[0], { timeout: 10_000 }).toMatchObject({ pending: false, line: { uploaded: true } });
 });
 
 test('grouping by area folds regions with counts, and by date gives months with totals', { tag: '@core' }, async ({ page }) => {

@@ -25,8 +25,8 @@ const across: [number, number][] = [[18.398, -33.9725], [...GROUND], [18.412, -3
 const LINES = [line('a', across), line('b', [[18.398, -33.978], [18.405, -33.979], [18.412, -33.977]])];
 const PLAN = { ...line('plan', [[18.398, -33.967], [18.405, -33.966], [18.412, -33.968]], false), name: 'Over the back' };
 const HIKES = [
-  { id: 'walk', title: 'Up the front face', trackId: 'a', date: '2026-12-05' },
-  { id: 'other', title: 'Along the dams', trackId: 'b', date: '2026-12-06' }
+  { id: 'walk', title: 'Up the front face', lineId: 'a', date: '2026-12-05' },
+  { id: 'other', title: 'Along the dams', lineId: 'b', date: '2026-12-06' }
 ];
 
 /** The map at zoom `z` round the open ground, on a device with these lines and hikes. */

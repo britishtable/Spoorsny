@@ -41,7 +41,7 @@ test('where who sees a hike is chosen, Show the route first is off, and turned o
   const { handler } = account(cut(ROUTE));
   const saved: Record<string, unknown>[] = [];
   await signedIn(page, (at) => {
-    if (at.method === 'PUT' && at.path === `/api/v1/hikes/${HIKE}`) saved.push(at.body as Record<string, unknown>);
+    if (at.method === 'PUT' && at.path === `/api/v2/hikes/${HIKE}`) saved.push(at.body as Record<string, unknown>);
     return handler(at);
   });
   await page.goto(`hike?id=${HIKE}`);
@@ -59,7 +59,7 @@ test('a hike that hides its ends says so where who sees it is chosen, and one sw
   const { handler } = account(cut(ROUTE));
   const saved: Record<string, unknown>[] = [];
   await signedIn(page, (at) => {
-    if (at.method === 'PUT' && at.path === `/api/v1/hikes/${HIKE}`) saved.push(at.body as Record<string, unknown>);
+    if (at.method === 'PUT' && at.path === `/api/v2/hikes/${HIKE}`) saved.push(at.body as Record<string, unknown>);
     return handler(at);
   });
   await page.goto(`hike?id=${HIKE}`);
