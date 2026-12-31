@@ -12,8 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import za.kaapspoor.server.hike.HikeDtos.LineUploadRequest;
 import za.kaapspoor.server.media.MediaStore.Signed;
-import za.kaapspoor.server.web.RateLimits;
-import za.kaapspoor.server.web.RateLimits.Limit;
 
 /** The file of points behind a hike's line, for its owner's devices. */
 @RestController
@@ -21,19 +19,15 @@ import za.kaapspoor.server.web.RateLimits.Limit;
 public class HikeLineController {
 
     private final HikeService service;
-    private final RateLimits limits;
 
-    HikeLineController(HikeService service, RateLimits limits) {
+    HikeLineController(HikeService service) {
         this.service = service;
-        this.limits = limits;
     }
 
     /** A signed PUT for the gzipped file, of exactly the declared size. The hike need not be on the account yet. */
     @PostMapping("/upload")
     public Signed upload(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody LineUploadRequest body) {
-        UUID me = UUID.fromString(jwt.getSubject());
-        limits.hit(Limit.UPLOAD_URL_ACCOUNT, me.toString());
-        return service.lineUploadUrl(me, id, body);
+        return service.lineUploadUrl(UUID.fromString(jwt.getSubject()), id, body);
     }
 
     /** A signed GET for the file; owner only. */

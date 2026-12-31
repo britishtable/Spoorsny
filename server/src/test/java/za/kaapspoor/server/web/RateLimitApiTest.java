@@ -265,6 +265,31 @@ class RateLimitApiTest {
         }
     }
 
+    /** They are told to confirm their address, and once they have, their files go up at once. */
+    @Test
+    void askingBeforeTheAddressIsConfirmedUsesUpNoUploads() throws Exception {
+        register("192.0.2.57", "kim@example.com");
+        String access = login("192.0.2.57", "kim@example.com");
+        String line = "{\"bytes\":1000,\"fileId\":\"" + UUID.randomUUID() + "\"}";
+        String photo = "{\"hikeId\":\"" + UUID.randomUUID() + "\",\"fullBytes\":1000,\"thumbBytes\":100}";
+        Map<String, String> uploads = Map.of("/api/v2/hikes/%s/line/upload", line, "/api/v2/routes/%s/upload", line,
+                "/api/v1/photos/%s/upload", photo);
+        for (var u : uploads.entrySet()) {
+            for (int i = 0; i <= RateLimits.Limit.PHOTO_UPLOAD_URL_ACCOUNT.max(); i++) {
+                assertThat(upload(access, u.getKey(), u.getValue())).as("%s, unconfirmed, %d", u.getKey(), i).isEqualTo(403);
+            }
+        }
+        jdbc.update("update app_user set email_verified = true");
+        for (var u : uploads.entrySet()) {
+            assertThat(upload(access, u.getKey(), u.getValue())).as(u.getKey()).isEqualTo(200);
+        }
+    }
+
+    private int upload(String access, String path, String body) throws Exception {
+        return mvc.perform(post(path.formatted(UUID.randomUUID())).header("Authorization", "Bearer " + access)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse().getStatus();
+    }
+
     /** Sam and Thandi, friends, and a finished hike of Thandi's. Returns Sam's access token and the hike's id. */
     private record Friends(String access, UUID hike) {}
 

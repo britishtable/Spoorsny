@@ -445,7 +445,7 @@ class HikeApiTest {
     }
 
     @Test
-    void oldClientBodyStillAccepted() throws Exception {
+    void aWriteWithoutTitleDescriptionOrHideEndsIsAccepted() throws Exception {
         String t = register("a@example.com");
         JsonNode h = putOk(t, UUID.randomUUID(), body("n", at(0)));
         assertEquals("", h.get("title").asText());
@@ -579,7 +579,7 @@ class HikeApiTest {
     }
 
     @Test
-    void oldClientEditKeepsTitleDescriptionAndHideEnds() throws Exception {
+    void aWriteWithoutTitleAndDescriptionEmptiesThemAndHiddenEndsStayHidden() throws Exception {
         String t = register("a@example.com");
         UUID id = UUID.randomUUID();
         ObjectNode b = body("n", at(0));
@@ -587,10 +587,10 @@ class HikeApiTest {
         b.put("description", "Misty");
         b.put("hideEnds", true);
         putOk(t, id, b);
-        JsonNode h = putOk(t, id, body("edited by an old build", at(5)));
-        assertEquals("edited by an old build", h.get("notes").asText());
-        assertEquals("Sunday loop", h.get("title").asText());
-        assertEquals("Misty", h.get("description").asText());
+        JsonNode h = putOk(t, id, body("edited", at(5)));
+        assertEquals("edited", h.get("notes").asText());
+        assertEquals("", h.get("title").asText());
+        assertEquals("", h.get("description").asText());
         assertEquals(true, h.get("hideEnds").asBoolean());
     }
 
@@ -956,21 +956,22 @@ class HikeApiTest {
     }
 
     @Test
-    void aHikeWhoseLineAnotherTakesKeepsItsVisits() throws Exception {
+    void aHikeWhoseLineAnotherTakesLosesTheTicksOfThatLine() throws Exception {
         String t = register("a@example.com");
         jdbc.update("insert into landmark (id, region, name, kind, location, updated_at)"
                 + " values ('r/peak', 'r', 'Peak', 'peak', 'POINT(18.41 -33.95)', now())");
         UUID file = upload(t, UUID.randomUUID());
-        String visits = "select id, deleted_at, revision from visit where hike_id = ?";
+        String visits = "select revision from visit where hike_id = ? and deleted_at is ";
         UUID own = UUID.randomUUID();
         ObjectNode b = titled("Walk", 0).put("notes", "").put("startedAt", at(-7200).toString()).put("finishedAt", at(-60).toString());
         b.set("line", line(file));
         putOk(t, file, b);
-        var before = jdbc.queryForList(visits, file);
-        assertThat(before).hasSize(1);
+        assertThat(jdbc.queryForList(visits + "null", Long.class, file)).containsExactly(1L);
         putOk(t, own, b);
-        assertEquals(before, jdbc.queryForList(visits, file));
-        assertThat(jdbc.queryForList(visits, own)).hasSize(1);
+        // Told of, so that the phone that has the tick drops it; and once only is the place ticked.
+        assertThat(jdbc.queryForList(visits + "null", Long.class, file)).isEmpty();
+        assertThat(jdbc.queryForList(visits + "not null", Long.class, file)).containsExactly(2L);
+        assertThat(jdbc.queryForList(visits + "null", Long.class, own)).containsExactly(3L);
         assertEquals(1, jdbc.queryForObject("select count(*) from hike where id = ? and deleted_at is null", Integer.class, file));
     }
 

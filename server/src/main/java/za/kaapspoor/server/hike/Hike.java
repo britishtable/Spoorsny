@@ -172,9 +172,7 @@ public class Hike {
     /**
      * Overwrites every client-settable field but the line and its figures, which have rules of their own
      * ({@link #takeLine}, {@link #removeLine}, {@link #takeFigures}); the caller has already validated and clamped.
-     * A build from before titles sends none of title, description and hideEnds (newer
-     * builds always send title and hideEnds): its write keeps the stored title, description and
-     * hideEnds rather than wiping them. A write without a summary, from any build,
+     * A write without a title or description empties it. One without hideEnds or a summary
      * keeps the stored one. A write without shareConfirmed is from a build that tells the hiker nobody sees
      * a hike logged by hand: it keeps the stored answer, unless it shares the hike more widely than that
      * answer was given for. A write without routeFirst, from an older build, keeps the stored one.
@@ -183,8 +181,6 @@ public class Hike {
      * summary that comes with such a write was made with the ends in it, and is not taken either.
      */
     void apply(HikeDtos.HikeWrite w, Instant effectiveUpdatedAt, long revision, Instant now) {
-        boolean oldClient = w.title() == null && w.description() == null && w.hideEnds() == null;
-        boolean keepNewFields = oldClient && this.title != null;
         boolean staysHidden = this.hideEnds && Boolean.FALSE.equals(w.hideEnds())
                 && !Boolean.TRUE.equals(w.showEndsChosen());
         this.routeId = w.routeId();
@@ -199,10 +195,8 @@ public class Hike {
         }
         this.visibility = w.visibility();
         this.notesVisibility = Visibility.PRIVATE;
-        if (!keepNewFields) {
-            // Off unless the hiker turns it on. A write that does not say keeps what is stored: false in a new hike.
-            this.hideEnds = w.hideEnds() == null || staysHidden ? this.hideEnds : w.hideEnds();
-        }
+        // Off unless the hiker turns it on. A write that does not say keeps what is stored: false in a new hike.
+        this.hideEnds = w.hideEnds() == null || staysHidden ? this.hideEnds : w.hideEnds();
         this.startedAt = w.startedAt();
         this.finishedAt = w.finishedAt();
         this.clientUpdatedAt = effectiveUpdatedAt;
@@ -211,10 +205,8 @@ public class Hike {
             scrub(now);
         } else {
             this.notes = w.notes();
-            if (!keepNewFields) {
-                this.title = w.title() == null ? "" : w.title();
-                this.description = w.description() == null ? "" : w.description();
-            }
+            this.title = w.title() == null ? "" : w.title();
+            this.description = w.description() == null ? "" : w.description();
             this.plan = w.plan();
             if (w.summary() != null && !staysHidden) {
                 this.summary = w.summary();

@@ -28,6 +28,8 @@ import za.kaapspoor.server.photo.PhotoDtos.PhotoUpload;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoUploadRequest;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoWrite;
 import za.kaapspoor.server.web.BadRequestException;
+import za.kaapspoor.server.web.RateLimits;
+import za.kaapspoor.server.web.RateLimits.Limit;
 
 @Service
 public class PhotoService {
@@ -39,7 +41,7 @@ public class PhotoService {
     static final long MAX_FULL_BYTES = 3_000_000;
     static final long MAX_THUMB_BYTES = 300_000;
     static final int MAX_PAGE = 500;
-    // The same as TrackService's, copied rather than shared.
+    // The same as LineFiles's, copied rather than shared.
     static final Duration UPLOAD_TTL = Duration.ofMinutes(15);
     static final Duration DOWNLOAD_TTL = Duration.ofHours(1);
     static final String CONTENT_TYPE = "image/jpeg";
@@ -54,9 +56,11 @@ public class PhotoService {
     private final PhotoAccess access;
     private final Verification verification;
     private final PhotoLinks links;
+    private final RateLimits limits;
 
     PhotoService(PhotoRepository photos, MediaStore media, JdbcTemplate jdbc, Clock clock, PhotoProperties properties,
-            PhotoAccess access, Verification verification, PhotoLinks links) {
+            PhotoAccess access, Verification verification, PhotoLinks links, RateLimits limits) {
+        this.limits = limits;
         this.links = links;
         this.verification = verification;
         this.photos = photos;
@@ -89,6 +93,8 @@ public class PhotoService {
         // Storage costs money: only an account that has proven itself may put files in it. The app keeps
         // the photo and tries again later.
         verification.require(userId);
+        // Only then counted: an unconfirmed account's tries leave its allowance whole.
+        limits.hit(Limit.PHOTO_UPLOAD_URL_ACCOUNT, userId.toString());
         if (r == null || (r.hikeId() == null) == (r.visitId() == null) || r.fullBytes() == null
                 || r.thumbBytes() == null) {
             throw new BadRequestException("Say which hike or place the photo is on and how big its two files are.");

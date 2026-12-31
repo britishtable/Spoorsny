@@ -39,6 +39,8 @@ import za.kaapspoor.server.social.SocialCleanup;
 import za.kaapspoor.server.social.SocialDtos;
 import za.kaapspoor.server.visit.VisitTicker;
 import za.kaapspoor.server.web.BadRequestException;
+import za.kaapspoor.server.web.RateLimits;
+import za.kaapspoor.server.web.RateLimits.Limit;
 
 @Service
 public class HikeService {
@@ -69,10 +71,12 @@ public class HikeService {
     private final SocialCleanup social;
     private final MapPictures mapPictures;
     private final Verification verification;
+    private final RateLimits limits;
 
     HikeService(HikeRepository hikes, RouteRepository routes, OwnRouteService ownRoutes, LineFiles files, JdbcTemplate jdbc,
             ObjectMapper json, Clock clock, PhotoService photos, VisitTicker ticker, SocialCleanup social,
-            MapPictures mapPictures, Verification verification) {
+            MapPictures mapPictures, Verification verification, RateLimits limits) {
+        this.limits = limits;
         this.verification = verification;
         this.mapPictures = mapPictures;
         this.social = social;
@@ -228,7 +232,8 @@ public class HikeService {
 
     /**
      * Only the line goes. The hike stays, whatever is in it: every recording saved in the app is a hike under its file's
-     * id, and its name, route and day may be the hiker's own. Its visits stay too: they were made on that walk.
+     * id, and its name, route and day may be the hiker's own. The places its line passed are ticked no more, as
+     * whenever a line comes off a hike: the hike that has the line now ticks them.
      */
     private void giveUpLine(UUID userId, UUID id, Instant now) {
         Hike made = hikes.findById(id).orElseThrow();
@@ -236,6 +241,7 @@ public class HikeService {
         made.removeLine();
         // Before the other hike is saved: no two live hikes may have one file (hike_file_idx).
         writeLine(hikes.saveAndFlush(made));
+        ticker.retick(userId, id);
     }
 
     private long nextRevision(UUID userId) {
@@ -281,6 +287,8 @@ public class HikeService {
         // Storage costs money: only an account that has proven itself may put files in it. The app keeps the line and
         // tries again later, so it goes up once the address is verified.
         verification.require(userId);
+        // Only then counted: an unconfirmed account's tries leave its allowance whole.
+        limits.hit(Limit.UPLOAD_URL_ACCOUNT, userId.toString());
         if (r.fileId() == null) {
             throw new BadRequestException("A line's file needs its fileId.");
         }

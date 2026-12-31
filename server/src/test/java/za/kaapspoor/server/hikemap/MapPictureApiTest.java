@@ -659,7 +659,7 @@ class MapPictureApiTest {
         assertThat(saved.get("mapPictureCurrent").asBoolean()).isTrue();
         assertThat(listed().get("routeFirst").asBoolean()).isTrue();
         assertThat(read(ask(b, "/hikes/" + hike + "/shared")).get("routeFirst").asBoolean()).isTrue();
-        // One from before titles were sent.
+        // One with no title.
         clock.advance(1);
         ObjectNode oldest = p.hikeBody("FRIENDS", clock.instant(), true);
         oldest.remove("title");

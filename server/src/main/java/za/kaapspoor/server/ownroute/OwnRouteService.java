@@ -20,6 +20,8 @@ import za.kaapspoor.server.media.MediaStore.Signed;
 import za.kaapspoor.server.ownroute.OwnRouteDtos.OwnRouteChanges;
 import za.kaapspoor.server.ownroute.OwnRouteDtos.OwnRouteWrite;
 import za.kaapspoor.server.web.BadRequestException;
+import za.kaapspoor.server.web.RateLimits;
+import za.kaapspoor.server.web.RateLimits.Limit;
 
 /** Routes to follow, kept for their hiker alone. */
 @Service
@@ -35,9 +37,11 @@ public class OwnRouteService {
 
     private final Verification verification;
     private final LineFiles files;
+    private final RateLimits limits;
 
     OwnRouteService(OwnRouteRepository routes, MediaStore media, JdbcTemplate jdbc, Clock clock, Verification verification,
-            LineFiles files) {
+            LineFiles files, RateLimits limits) {
+        this.limits = limits;
         this.verification = verification;
         this.files = files;
         this.routes = routes;
@@ -54,6 +58,8 @@ public class OwnRouteService {
         // Storage costs money: only an account that has proven itself may put files in it. The app keeps
         // the route and tries again later, so it goes up once the address is verified.
         verification.require(userId);
+        // Only then counted: an unconfirmed account's tries leave its allowance whole.
+        limits.hit(Limit.UPLOAD_URL_ACCOUNT, userId.toString());
         Optional<OwnRoute> found = routes.findById(id);
         if (found.isPresent() && (!found.get().getUserId().equals(userId) || found.get().isTombstone())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This route id is already in use.");
