@@ -63,6 +63,23 @@ describe('the part of a line', () => {
     expect(reread.segments).toBe(before.segments);
   });
 
+  it("never answers for one line with another's, though the marks and the times are the same", () => {
+    const ends = { from: min(1), to: min(6) };
+    const north = (s: TrackPt[]) => s.map((p): TrackPt => [p[0], -33.5, p[2], p[3]]);
+    const here = () => ({ segments: structuredClone(line.segments), mapHeights: [[1, 2, 3], [4, 5, 6]] });
+    const there = () => ({ segments: line.segments.map(north), mapHeights: [[10, 20, 30], [40, 50, 60]] });
+    const isHere = (t: Cuttable) => expect(cutTo(t, ends)).toEqual({ segments: [[pt(1), pt(2)], [pt(5), pt(6)]], mapHeights: [[2, 3], [4, 5]] });
+    const isThere = (t: Cuttable) => expect(cutTo(t, ends)).toEqual({ segments: [north([pt(1), pt(2)]), north([pt(5), pt(6)])], mapHeights: [[20, 30], [40, 50]] });
+    const [a, b] = [here(), there()];
+    isHere(a);
+    isThere(b);
+    isHere(a);
+    const [c, d] = [here(), there()];
+    isThere(d);
+    isHere(c);
+    isThere(d);
+  });
+
   it('times that go back never let a later point in', () => {
     expect(cut([[pt(0), pt(1), pt(9), pt(2), pt(3)]], null, min(3))).toEqual([[pt(0), pt(1)]]);
     expect(cut([[pt(3), pt(1), pt(4), pt(5)]], min(2), null)).toEqual([[pt(4), pt(5)]]);
@@ -157,6 +174,41 @@ describe('moving the ends', () => {
     expect(canMovePart([])).toBe(false);
   });
 
+  it('is offered where points share an instant, as in a file with whole seconds', () => {
+    expect(canMovePart([[pt(0), pt(1), pt(1), pt(2)]])).toBe(true);
+  });
+
+  // Two points at each of the instants 0, 2 and 4.
+  const twin = (n: number): TrackPt => [pt(n)[0] + 0.0001, -33.95, 100, min(n)];
+  const twins = [[pt(0), twin(0), pt(1), pt(2), twin(2), pt(3), pt(4), twin(4)]];
+
+  it('a mark takes in every point of its instant, and the handles are on the outermost', () => {
+    const places = placesOf(twins);
+    for (const [first, last] of [[3, 4], [4, 3], [3, 3], [4, 4]]) {
+      const ends = endsAt(places, first, last);
+      expect(ends).toEqual({ from: min(2), to: min(2) });
+      expect(cutTo({ segments: twins }, ends).segments).toEqual([[pt(2), twin(2)]]);
+      expect(placesAt(places, ends)).toEqual({ first: 3, last: 4 });
+    }
+  });
+
+  it("a mark at the instant of the recording's own end is none", () => {
+    const places = placesOf(twins);
+    expect(endsAt(places, 1, 6)).toEqual({ from: null, to: null });
+    expect(placesAt(places, endsAt(places, 1, 6))).toEqual({ first: 0, last: 7 });
+  });
+
+  it('but not where the clock came back to that instant later', () => {
+    const places = placesOf([[pt(3), pt(1), pt(3), pt(4), pt(0), pt(4), pt(2), pt(4)]]);
+    expect(endsAt(places, 2, 5)).toEqual({ from: min(3), to: min(4) });
+  });
+
+  it('a point with no time is no place, and the way over it counts', () => {
+    const places = placesOf([[pt(0), untimed(1), pt(2)]]);
+    expect(places.map((p) => p.time)).toEqual([min(0), min(2)]);
+    expect(places[1].alongM).toBeCloseTo(placesOf([[pt(0), pt(1), pt(2)]])[2].alongM, 6);
+  });
+
   it('has a place for each point, as far along as was walked, gaps left out', () => {
     const places = placesOf(line.segments);
     expect(places.map((p) => p.time)).toEqual([0, 1, 2, 5, 6, 7].map(min));
@@ -213,5 +265,33 @@ describe('moving the ends', () => {
   it("can be dropped on the recording's own first and last place, where both legs meet", () => {
     expect(placeNear(outAndBack, outAndBack[0].at, 20)).toBe(0);
     expect(placeNear(outAndBack, outAndBack[201].at, 180)).toBe(201);
+  });
+
+  it('dropped between two legs, a handle stays on its own though the other is nearer', () => {
+    // 36 m apart; the pointer is 17 m from the way out and 19 m from the way back.
+    const apart = timed(Array.from({ length: 202 }, (_, i) => (i <= 100 ? dense(i) : dense(201 - i, 0.000324))));
+    const at: [number, number] = [apart[50].at[0], -33.95 + 0.000153];
+    expect(placeNear(apart, at, 160)).toBe(151);
+    expect(placeNear(apart, at, 40)).toBe(50);
+  });
+
+  it('at the turn, of two places as near the pointer, takes the one closer to the handle', () => {
+    const turn = timed([0, 1, 2, 1, 0].map((n) => dense(n)));
+    expect(placeNear(turn, turn[1].at, 0)).toBe(1);
+    expect(placeNear(turn, turn[1].at, 4)).toBe(3);
+  });
+
+  it('of two passes as close to the handle, takes the one nearer the pointer', () => {
+    // The handle is on a point alone between two gaps, so no way was walked from it to either.
+    const lone: TrackPt = [18.5, -33.95, null, min(1)];
+    const places = placesOf([[pt(-1), pt(0)], [lone], [twin(0), pt(9)]]);
+    expect(places[1].alongM).toBe(places[3].alongM);
+    expect(placeNear(places, places[1].at, 2)).toBe(1);
+    expect(placeNear(places, places[3].at, 2)).toBe(3);
+  });
+
+  it('from no place, a handle goes to the nearest', () => {
+    expect(placeNear(oneWay, oneWay[53].at, -1)).toBe(53);
+    expect(placeNear(oneWay, oneWay[53].at, 101)).toBe(53);
   });
 });

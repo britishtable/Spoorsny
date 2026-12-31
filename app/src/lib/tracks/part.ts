@@ -1,7 +1,7 @@
 /**
- * The part of a recording that is the hike: what lies between two marks, each an instant. This is the only place a line
- * is cut, and what lies outside the marks is never sent to anyone else: where it is not known whether a point was
- * inside, it was not.
+ * The part of a recording that is the hike: what lies between two marks, each an instant. This is the only place a
+ * line's points are cut, and no point outside the marks may reach anyone else: where it is not known whether a point
+ * was inside, it was not. Points only: what else is said of the line is for the caller to put right (see cutTo).
  */
 import type { PartEnds } from '$lib/data/types';
 import { haversineM } from '$lib/map/snap';
@@ -47,7 +47,11 @@ function heightsOf(kept: Kept[], segments: TrackPt[][], heights: Heights): Heigh
   });
 }
 
-/** The same object when nothing is cut; the same arrays each time for the same segments and ends. */
+/**
+ * The same object when nothing is cut; the same arrays each time for the same segments and ends. Only `segments` and
+ * `mapHeights` are cut: the box, times, figures and waypoints of what it returns are still the whole line's, for the
+ * caller to measure again or filter.
+ */
 export function cutTo<T extends Cuttable>(t: T, part: PartEnds | null | undefined): T {
   if (samePart(part, null)) return t;
   const { from, to } = part!;
@@ -101,8 +105,13 @@ export function placesOf(segments: TrackPt[][]): Place[] {
   return places;
 }
 
-/** Marks at these places; null at the recording's own first and last. */
+/**
+ * Marks at these places; null at the recording's own first and last. A mark is an instant and takes in every place at
+ * it, so one beside others of the same instant is as good as at the outermost of them, which is where placesAt has it.
+ */
 export function endsAt(places: Place[], first: number, last: number): PartEnds {
+  while (first > 0 && places[first - 1].time === places[first].time) first--;
+  while (last < places.length - 1 && places[last + 1].time === places[last].time) last++;
   return {
     from: first <= 0 ? null : places[first].time,
     to: last >= places.length - 1 ? null : places[last].time
@@ -119,8 +128,8 @@ export function placesAt(places: Place[], part: PartEnds | null | undefined): { 
 
 /**
  * Where a handle at `now` goes when it is dropped at `at`: the nearest place. Where the line passes that spot more than
- * once (the places within 30 m of the nearest, each run of neighbours being one pass), the nearest place on the pass
- * closest to `now` along the recording, so that on a way out and back a handle stays on its leg.
+ * once (the places at most 30 m further from `at` than the nearest, each run of neighbours being one pass), the nearest
+ * place on the pass closest to `now` along the recording, so that on a way out and back a handle stays on its leg.
  */
 export function placeNear(places: Place[], at: [number, number], now: number): number {
   const away = places.map((p) => haversineM(p.at, at));
@@ -129,14 +138,15 @@ export function placeNear(places: Place[], at: [number, number], now: number): n
   const here = places[now]?.alongM;
   if (here === undefined) return nearest;
   const apart = (i: number) => Math.abs(places[i].alongM - here);
+  const close = (i: number) => away[i] <= away[nearest] + 30;
   let best = nearest;
   let bestApart = Infinity;
   for (let i = 0; i < places.length; i++) {
-    if (haversineM(places[i].at, places[nearest].at) > 30) continue;
+    if (!close(i)) continue;
     // One pass: its place nearest `at`, and how far the pass is from `now`.
     let own = i;
     let ownApart = apart(i);
-    while (i + 1 < places.length && haversineM(places[i + 1].at, places[nearest].at) <= 30) {
+    while (i + 1 < places.length && close(i + 1)) {
       i++;
       if (away[i] < away[own] || (away[i] === away[own] && apart(i) < apart(own))) own = i;
       ownApart = Math.min(ownApart, apart(i));
