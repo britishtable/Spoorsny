@@ -19,7 +19,7 @@ import { figuresMark, loadTracks, trackRecords, type SavedTrack } from '../track
 import type { Pass } from './ahead';
 import { planFor, type HikePlan } from './plan';
 import { inferShape } from './shape';
-import { buildSummary, walkedFigures, type HikeSummary } from './summary';
+import { buildSummary, walkedFigures, type HikeSummary, type MeasuredSummary } from './summary';
 
 /** The time moving against a steady walking pace, Naismith's rule: 5 km an hour and an hour more for each 600 m up. */
 function paceWords(pace: number): string {
@@ -28,7 +28,7 @@ function paceWords(pace: number): string {
 }
 
 /** Distance, climb, time and pace, as chips. A figure there is nothing to say of is left out. */
-export function summaryChips(s: HikeSummary): Chip[] {
+export function summaryChips(s: MeasuredSummary): Chip[] {
   const chips: Chip[] = [];
   const { planned, actual } = s;
   const of = (walked: string | null, plan: string | null) =>
@@ -104,7 +104,7 @@ export function hikeSummaryHref(base: string, id: string): string {
 
 /** The hike's track when its points are on this device, else null. */
 export function trackOf(hike: Hike, tracks: SavedTrack[]): SavedTrack | null {
-  const t = tracks.find((x) => x.id === hike.trackId);
+  const t = hike.line ? tracks.find((x) => x.id === hike.line!.fileId) : undefined;
   if (!t || t.deleted || t.needsFile) return null;
   return t.segments.reduce((n, s) => n + s.length, 0) >= 2 ? t : null;
 }
@@ -172,20 +172,24 @@ export async function routePlan(hike: Hike): Promise<HikePlan | null> {
 }
 
 /** Whether a summary's figures are as good as any this app would make of the track, or better. */
-export const asGood = (s: HikeSummary, track: TrackTimes): boolean => (s.actual.terrain ?? 0) >= figuresMark(track);
+export const asGood = (s: MeasuredSummary, track: TrackTimes): boolean => (s.actual.terrain ?? 0) >= figuresMark(track);
 
 /**
  * The summary with its figures and profile read afresh from the hike's own track, where that is here: they
  * may have been kept before the map's heights were read, or by a build that measured them wrongly.
- * Those measured as well or better stay: every device then says the same.
+ * Those measured as well or better stay: every device then says the same. The figures are the hike's own, and may
+ * have been measured better since its summary was kept: its pace and profile are then of the line as it is here.
  */
-export function withWalked(s: HikeSummary, track: TrackTimes): HikeSummary {
-  if (asGood(s, track)) return s;
-  return { ...s, ...walkedFigures(track, s.actual.elapsedS) };
+export function withWalked(s: MeasuredSummary, track: TrackTimes): MeasuredSummary {
+  const [has, would] = [s.actual.terrain ?? 0, figuresMark(track)];
+  if (has > would) return s;
+  const fresh = walkedFigures(track, s.actual.elapsedS);
+  if (has < would) return { ...s, ...fresh };
+  return { ...s, actual: { ...s.actual, stoppedS: fresh.actual.stoppedS }, pace: fresh.pace, profile: fresh.profile };
 }
 
 /** A summary for a hike finished without one, from its track: no places passed are known. */
-export async function makeSummary(hike: Hike, track: TrackTimes): Promise<HikeSummary> {
+export async function makeSummary(hike: Hike, track: TrackTimes): Promise<MeasuredSummary> {
   return buildSummary({
     plan: await routePlan(hike),
     track,
@@ -225,7 +229,7 @@ export async function summariseFinished(hikeId: string, done: { passed: Pass[]; 
  * A place's time hidden once stays hidden: only one hidden now is taken away. Without the track,
  * hiding the ends clears everything that could show them; showing them again changes nothing.
  */
-export function summaryAfterHideEnds(hike: Hike, old: HikeSummary, track: TrackTimes | null): HikeSummary | null {
+export function summaryAfterHideEnds(hike: Hike, old: MeasuredSummary, track: TrackTimes | null): MeasuredSummary | null {
   const routeLine = hike.hideEnds && hike.routeId === null ? null : old.routeLine;
   if (!track || track.segments.reduce((n, s) => n + s.length, 0) < 2) {
     if (!hike.hideEnds) return null;

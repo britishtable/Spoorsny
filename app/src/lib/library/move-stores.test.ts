@@ -3,14 +3,14 @@ import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDB } from 'idb';
 import { get } from 'svelte/store';
-import type { MovedHike, OwnRoute } from '$lib/data/types';
+import type { Hike, OwnRoute } from '$lib/data/types';
 import { reportError } from '$lib/errors/report';
-import { getAllHikes, getMeta, putHike, resetDbForTests } from '$lib/journal/db';
+import { getAllHikes, getMeta, getOldHikes, resetDbForTests, writeLibrary } from '$lib/journal/db';
 import { addPhoto, deletePhoto, resetPhotosForTests } from '$lib/photos/store';
 import { resetTracksForTests, type SavedTrack } from '$lib/tracks/store';
 import { CASES, hikeOf, trackOf } from './fixtures';
 import { moveOf, type Moved, type OldHike, type Points } from './move';
-import { MOVED_KEY, moveState, moveStores, resetMoveForTests } from './move-stores';
+import { MOVED_KEY, moveState, moveStores, NotMovedError, resetMoveForTests } from './move-stores';
 
 vi.mock('$lib/errors/report', () => ({ reportError: vi.fn() }));
 // The rule itself, unless a test has it go wrong.
@@ -32,6 +32,14 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+/** A hike as a build before the move wrote it. */
+async function putHike(h: OldHike): Promise<void> {
+  await getOldHikes();
+  const raw = await openDB('kaapspoor');
+  await raw.put('hikes', h);
+  raw.close();
+}
+
 async function seed(hikes: OldHike[], tracks: SavedTrack[]): Promise<void> {
   for (const h of hikes) await putHike(h);
   const raw = await openDB('spoorsny-tracks', 2, { upgrade(d) { d.createObjectStore('tracks', { keyPath: 'id' }); } });
@@ -45,7 +53,7 @@ async function all<T>(name: string, store: string): Promise<T[]> {
   try { return await raw.getAll(store); } finally { raw.close(); }
 }
 const moved = async (): Promise<Moved> => ({
-  hikes: await all<MovedHike>('kaapspoor', 'walks'),
+  hikes: await all<Hike>('kaapspoor', 'walks'),
   routes: await all<OwnRoute>('kaapspoor', 'ownRoutes'),
   points: await all<Points>('kaapspoor', 'points')
 });
@@ -123,7 +131,7 @@ describe('the move', () => {
 
   it('a move cut short starts clean', async () => {
     await seed(HIKES, TRACKS);
-    await getAllHikes();
+    await getOldHikes();
     const raw = await openDB('kaapspoor');
     await raw.put('walks', { ...rule(HIKES, TRACKS).hikes[0], title: 'Half' });
     await raw.put('walks', { ...rule(HIKES, TRACKS).hikes[0], id: 'stray' });
@@ -218,7 +226,7 @@ describe('the check counts walks and points', () => {
 
   it('a tab whose own try failed says done when another has made the move', async () => {
     await seed(HIKES, TRACKS);
-    await getAllHikes();
+    await getOldHikes();
     const raw = await openDB('kaapspoor');
     vi.mocked(moveOf).mockImplementationOnce((...given) => {
       // The other tab, in as soon as this one lets go.

@@ -7,6 +7,7 @@ import type { Hike, JournalPlan } from '../data/types';
 import {
   activeHike, deleteHike, finishHike, HIKE_TITLE_MAX, hikes, hydrate, isLocked, startHike, updateHike, viewer, visibilityOf, visibleHikes, type Finish
 } from '../journal/store';
+import { beforeWrite } from '../journal/db';
 import { guidance } from '../map/guidance';
 import { batterySaver, liveIntervalMs } from '../map/power';
 import { NATIVE } from '../native/flag';
@@ -352,14 +353,14 @@ export class HikeFinishedError extends Error {
   }
 }
 
-/** What a finished hike leaves. `hikeLater`: its recording was kept, but not on this hike, and is still to become one. */
-export interface Finished { passed: Pass[]; plan: HikePlan | null; hikeLater?: true }
+/** What a finished hike leaves. */
+export interface Finished { passed: Pass[]; plan: HikePlan | null }
 
 const finishing = new Map<string, Promise<Finished>>();
-/** The ids of hikes left like that, until a try to finish one succeeds and says so. */
-const hikeLater = new Set<string>();
 
 async function finish(hikeId: string, answer: Finish): Promise<Finished> {
+  // Until the hikes can be read it is not known to be over: it stays under way, to be tried again.
+  await beforeWrite();
   // Just after a reload the journal may not have been read from the phone yet.
   if (!get(hikes).has(hikeId)) await hydrate();
   const hike = get(hikes).get(hikeId);
@@ -394,12 +395,11 @@ async function finish(hikeId: string, answer: Finish): Promise<Finished> {
     await finishHike(hikeId, answer);
     open = false;
   }
-  // The recording this hike started is filed as its track, which also finishes it; a failed
+  // The recording this hike started is saved as its line, which also finishes it; a failed
   // filing keeps the points and the hike running, to be tried again.
   try {
-    const later = await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null, visibility: answer.visibility, routeFirst: answer.routeFirst,
+    await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null, visibility: answer.visibility, routeFirst: answer.routeFirst,
       hideEnds: answer.hideEnds ?? hike!.hideEnds, showEndsChosen: answer.showEndsChosen } : null);
-    if (later) hikeLater.add(hikeId);
   } catch (e) {
     throw open ? e : new HikeFinishedError('recording', e);
   }
@@ -410,7 +410,7 @@ async function finish(hikeId: string, answer: Finish): Promise<Finished> {
   const passed = session?.hikeId === hikeId ? session.notices.passed : [];
   const plan = session?.hikeId === hikeId ? session.plan : null;
   await leaveHike(hikeId);
-  return { passed, plan, ...(hikeLater.delete(hikeId) ? { hikeLater: true as const } : {}) };
+  return { passed, plan };
 }
 
 /** Ends hiking mode for a hike that is over, and stops the recording it started. What was recorded stays on the recorder. */
@@ -438,6 +438,7 @@ export function finishAnyHike(hikeId: string, answer: Finish): Promise<Finished>
  * and throws. One finished meanwhile (on another phone) is 'kept': this is not the way to delete that.
  */
 export async function discardHike(hikeId: string): Promise<'discarded' | 'kept'> {
+  await beforeWrite();
   if (!get(hikes).has(hikeId)) await hydrate();
   const hike = get(hikes).get(hikeId);
   if (hike && !hike.deleted && hike.finishedAt !== null) {

@@ -4,11 +4,12 @@ import type { Hike } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, onLocalWrite, now } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
-import { adoptRecordings, nextAdoption } from '$lib/library/adopt';
+import { measuredSummary, withSummary } from '$lib/library/figures';
+import { applyRoute, loadRoutes, onRouteWrite, ownRouteRecords } from '$lib/library/routes';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
 import { summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
-import { applyServerTrack, loadTracks, onTrackWrite, trackRecords } from '$lib/tracks/store';
+import { loadTracks, trackRecords } from '$lib/tracks/store';
 import { pullTracks, pushTracks } from '$lib/tracks/sync';
 import { copyOf } from '$lib/tracks/walked';
 import { repairFigures } from './figures';
@@ -26,19 +27,24 @@ type Client = NonNullable<ReturnType<typeof api>>;
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'offline' | 'error';
 /**
+ * Whether hikes, their lines and routes to follow sync. Off: each is one record on this device now, and the account
+ * keeps them at new addresses that nothing here speaks to yet. What is below for them, and in figures.ts and
+ * tracks/sync.ts, speaks to the old ones and is never run.
+ */
+export const HIKES_SYNC = false as boolean;
+
+/**
  * pendingCount: hikes waiting to upload. errorCount: hikes the server refused (each carries
- * syncError). The track, photo and visit counts say the same of tracks, photos and ticked places.
+ * syncError). The route, photo and visit counts say the same of routes to follow, photos and ticked places.
  */
 export interface SyncState {
 	status: SyncStatus; pendingCount: number; errorCount: number;
-	trackPendingCount: number; trackErrorCount: number;
+	routePendingCount: number; routeErrorCount: number;
 	photoPendingCount: number; photoErrorCount: number;
 	visitPendingCount: number; visitErrorCount: number; lastSyncedAt: string | null;
 }
 
 const DEBOUNCE_MS = 2000;
-/** How long after a recording's wait for its hike is over the run that gives it one starts. */
-const ADOPT_AFTER_MS = 1000;
 
 /** How long a server that said nothing of `routeFirst` is left before it is sent again. */
 const ROUTE_FIRST_AGAIN_MS = 60 * 60_000;
@@ -50,11 +56,11 @@ const engine = writable<{ user: string | null; status: Exclude<SyncStatus, 'off'
 	user: null, status: 'idle', lastSyncedAt: null
 });
 
-export const syncState: Readable<SyncState> = derived([engine, session, visibleHikes, trackRecords, photoRecords, visitRecords], ([$e, $s, $v, $t, $p, $visits]): SyncState => {
+export const syncState: Readable<SyncState> = derived([engine, session, visibleHikes, ownRouteRecords, photoRecords, visitRecords], ([$e, $s, $v, $r, $p, $visits]): SyncState => {
 	const me = $s?.id ?? null;
 	const ours = $e.user !== null && $e.user === me;
 	const mine = $v.filter((h) => h.owner === null || h.owner === me);
-	const myTracks = $t.filter((t) => !t.deleted && (t.owner === null || t.owner === me));
+	const myRoutes = $r.filter((t) => !t.deleted && (t.owner === null || t.owner === me));
 	const myPhotos = $p.filter((p) => !p.deleted && (p.owner === null || p.owner === me));
 	// An untick still to send counts as waiting too.
 	const myVisits = $visits.filter((x) => x.owner === null || x.owner === me);
@@ -62,8 +68,8 @@ export const syncState: Readable<SyncState> = derived([engine, session, visibleH
 		status: me === null || api() === null ? 'off' : ours ? $e.status : 'idle',
 		pendingCount: mine.filter((h) => h.pending && !h.syncError).length,
 		errorCount: mine.filter((h) => h.syncError).length,
-		trackPendingCount: myTracks.filter((t) => t.pending && !t.syncError).length,
-		trackErrorCount: myTracks.filter((t) => t.syncError).length,
+		routePendingCount: myRoutes.filter((t) => t.pending && !t.syncError).length,
+		routeErrorCount: myRoutes.filter((t) => t.syncError).length,
 		photoPendingCount: myPhotos.filter((p) => p.pending && !p.syncError).length,
 		photoErrorCount: myPhotos.filter((p) => p.syncError).length,
 		visitPendingCount: myVisits.filter((x) => x.pending && !x.syncError).length,
@@ -82,12 +88,12 @@ function setStatus(me: string, status: Exclude<SyncStatus, 'off'>): void {
  */
 function toWrite(h: Hike): HikeWrite {
 	return {
-		routeId: h.routeId, title: h.title, description: h.description, hideEnds: h.hideEnds, trackId: h.trackId,
+		routeId: h.routeId, title: h.title, description: h.description, hideEnds: h.hideEnds, trackId: h.line?.fileId ?? null,
 		date: h.date, notes: h.notes, visibility: h.visibility, shareConfirmed: h.shareConfirmed === true,
 		notesVisibility: 'PRIVATE', plan: h.plan ?? null, review: h.review ?? null, startedAt: h.startedAt,
 		finishedAt: h.finishedAt, updatedAt: h.updatedAt, deleted: h.deleted,
 		// Left out when there is none, or this phone does not know: the server keeps what it has.
-		summary: h.summary as HikeWrite['summary'], routeFirst: h.routeFirst,
+		summary: (measuredSummary(h) ?? undefined) as HikeWrite['summary'], routeFirst: h.routeFirst,
 		// Only while the hiker's own choice to show the ends has not been answered.
 		showEndsChosen: h.showEndsChosen
 	};
@@ -104,14 +110,19 @@ const canonical = (iso: string) => new Date(iso).toISOString();
  * says: it keeps them hidden when this phone sent an old copy that shows them.
  */
 function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike {
-	const h: Hike = {
+	let h: Hike = {
 		id: s.id, routeId: s.routeId, title: s.title, description: s.description, hideEnds: s.hideEnds,
-		trackId: s.trackId, date: s.date, notes: s.notes, visibility: s.visibility,
+		date: s.date, notes: s.notes, visibility: s.visibility,
 		notesVisibility: 'PRIVATE',
 		startedAt: s.startedAt === null ? null : canonical(s.startedAt),
 		finishedAt: s.finishedAt === null ? null : canonical(s.finishedAt),
-		updatedAt: canonical(s.updatedAt), deleted: s.deleted, owner, pending: false
+		updatedAt: canonical(s.updatedAt), deleted: s.deleted, owner, pending: false,
+		line: null, distanceM: null, ascentM: null, movingS: null, visible: false
 	};
+	if (local && !s.deleted) {
+		const { line, lineRemoved, distanceM, ascentM, movingS, measuredOn, visible } = local;
+		h = { ...h, line, lineRemoved, distanceM, ascentM, movingS, measuredOn, visible };
+	}
 	// A server from before this never says so: the hike then reads as its owner's alone, which there it is.
 	if (s.shareConfirmed) h.shareConfirmed = true;
 	// Only a server that keeps map pictures says these; without that they stay unknown.
@@ -125,10 +136,11 @@ function fromServer(s: ServerHike, owner: string, local: Hike | undefined): Hike
 	if (s.plan) h.plan = cleanPlan(s.plan);
 	if (s.review) h.review = cleanReview(s.review);
 	let summary = s.deleted ? undefined : asSummary(s.summary);
-	if (!summary && !s.deleted && local?.summary) {
-		summary = h.hideEnds && !local.hideEnds ? summaryAfterHideEnds(h, local.summary, null)! : local.summary;
+	const kept = local && measuredSummary(local);
+	if (!summary && !s.deleted && kept) {
+		summary = h.hideEnds && !local.hideEnds ? summaryAfterHideEnds(h, kept, null)! : kept;
 	}
-	if (summary) h.summary = summary;
+	if (summary) h = withSummary(h, summary);
 	// Sent for the very copy that came: it was refused.
 	if (summary && local?.repairSent?.of === copyOf(h.updatedAt, summary.actual.terrain)) h.repairSent = local.repairSent;
 	return h;
@@ -146,11 +158,12 @@ async function keepServerHike(s: ServerHike, owner: string, local: Hike | undefi
 	}
 	// Later than the copy it changes, even by a clock that is behind.
 	const updatedAt = new Date(Math.max(Date.parse(now()), Date.parse(h.updatedAt) + 1)).toISOString();
-	const hidden: Hike = { ...h, hideEnds: true, hideEndsChosen: true, updatedAt, pending: true };
-	if (h.summary) {
+	let hidden: Hike = { ...h, hideEnds: true, hideEndsChosen: true, updatedAt, pending: true };
+	const summary = measuredSummary(h);
+	if (summary) {
 		// Without the track to measure, everything that could show the ends goes.
 		await loadTracks().catch(() => {});
-		hidden.summary = summaryAfterHideEnds(hidden, h.summary, trackOf(hidden, get(trackRecords))) ?? h.summary;
+		hidden = withSummary(hidden, summaryAfterHideEnds(hidden, summary, trackOf(hidden, get(trackRecords))) ?? summary);
 	}
 	// Changed here meanwhile: that change is newer, waits to be sent, and has the choice with it.
 	if (get(hikes).get(h.id) !== local) return true;
@@ -240,19 +253,19 @@ async function runOnce(): Promise<void> {
 	}
 	setStatus(me, 'syncing');
 	try {
-		// Tracks first: a hike may name one (the server takes a hike whose track is still on its way).
 		await requeued;
+		// Tracks first: a hike may name one (the server takes a hike whose track is still on its way).
 		// A failure in the tracks never holds back the hikes and reports: only no signal or a
 		// sign-out ends the run here; anything else shows as an error once the rest has run.
 		let tracksFailed = false;
 		try {
-			await pushTracks(client, me);
+			if (HIKES_SYNC) await pushTracks(client, me);
 		} catch (e) {
 			if (e instanceof Offline || e instanceof Stop) throw e;
 			tracksFailed = true;
 		}
 		stillSignedInAs(me);
-		await push(client, me);
+		if (HIKES_SYNC) await push(client, me);
 		// After the hikes and before the photos: a photo on a place ticked by hand waits for its tick
 		// on the server. A failure here never holds back the photos or the rest.
 		let visitsFailed = false;
@@ -282,20 +295,11 @@ async function runOnce(): Promise<void> {
 		// After the hikes: a report may name a hike the server must already hold.
 		await flushOutbox(client, me);
 		stillSignedInAs(me);
-		if (await pull(client, me)) await push(client, me);
-		await pullTracks(client, me);
-		stillSignedInAs(me);
-		// Only now, with the account's hikes and tracks both here, is a recording without a hike known to
-		// have none. A hike made is a local write like any other: the next run, which it starts, sends it.
-		// A failure here, as in the tracks, never holds back the rest.
-		let adoptionFailed = false;
-		try {
-			await adoptRecordings();
-		} catch (e) {
-			if (e instanceof Offline || e instanceof Stop) throw e;
-			adoptionFailed = true;
+		if (HIKES_SYNC) {
+			if (await pull(client, me)) await push(client, me);
+			await pullTracks(client, me);
+			stillSignedInAs(me);
 		}
-		stillSignedInAs(me);
 		// After the hikes (a hike's tick shows only with its hike) and before the photos (a visit's photo needs its visit).
 		await visitPhase(() => pullVisits(client, me));
 		await photoPhase(() => pullPhotos(client, me));
@@ -307,14 +311,10 @@ async function runOnce(): Promise<void> {
 			return;
 		}
 		// Only now is what is here what the account has: figures an older build got wrong are put right on both.
-		if (await repairFigures(me)) {
+		if (HIKES_SYNC && (await repairFigures(me))) {
 			await pushTracks(client, me);
 			stillSignedInAs(me);
 			await push(client, me);
-		}
-		if (adoptionFailed) {
-			setStatus(me, 'error');
-			return;
 		}
 		engine.set({ user: me, status: 'idle', lastSyncedAt: now() });
 	} catch (e) {
@@ -325,29 +325,30 @@ async function runOnce(): Promise<void> {
 }
 
 /**
- * Gives every hike, track, photo and ticked place the server refused one more try, so a fix on the server heals it
+ * Gives every hike, route, photo and ticked place the server refused one more try, so a fix on the server heals it
  * without an edit. Its syncError stays until the server answers again. The hikes' store updates
- * before this returns (only the disk write is awaited); the tracks are written when it resolves.
+ * before this returns (only the disk write is awaited); the rest are written when it resolves. Hikes and
+ * routes are left as they are while they do not sync: none is sent, so none is tried again.
  */
 export function requeueRefused(me: string): Promise<void> {
-	const refused = [...get(hikes).values()].filter(
+	const refused = !HIKES_SYNC ? [] : [...get(hikes).values()].filter(
 		(h) => h.syncError && !h.pending && (h.owner === null || h.owner === me)
 	);
 	const hikesDone = Promise.all(refused.map((h) => applyServerHike({ ...h, pending: true })));
-	// At app start the tracks may not be read yet.
-	const tracksDone = loadTracks().then(() => Promise.all(get(trackRecords)
-		.filter((t) => t.syncError && !t.pending && (t.owner === null || t.owner === me))
-		.map((t) => applyServerTrack(t.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
+	// At app start the routes may not be read yet.
+	const routesDone = !HIKES_SYNC ? undefined : loadRoutes().then(() => Promise.all(get(ownRouteRecords)
+		.filter((r) => r.syncError && !r.pending && (r.owner === null || r.owner === me))
+		.map((r) => applyRoute(r.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
 	const photosDone = loadPhotos().then(() => Promise.all(get(photoRecords)
 		.filter((p) => p.syncError && !p.pending && (p.owner === null || p.owner === me))
 		.map((p) => applyServerPhoto(p.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
 	const visitsDone = loadVisits().then(() => Promise.all(get(visitRecords)
 		.filter((x) => x.syncError && !x.pending && (x.owner === null || x.owner === me))
 		.map((x) => applyServerVisit(x.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
-	return Promise.all([hikesDone, tracksDone, photosDone, visitsDone]).then(() => undefined);
+	return Promise.all([hikesDone, routesDone, photosDone, visitsDone]).then(() => undefined);
 }
 
-/** The latest sign-in's requeue: a run sends tracks only once it has landed. */
+/** The latest sign-in's requeue: a run sends nothing until it has landed. */
 let requeued: Promise<void> = Promise.resolve();
 let running: Promise<void> | null = null;
 let followUp: Promise<void> | null = null;
@@ -371,36 +372,23 @@ export function startSync(): () => void {
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let user: string | null = null;
 
-	// A recording left to wait for its hike is given one by a run once the wait is over. Signed out there are no runs.
-	let adoptTimer: ReturnType<typeof setTimeout> | null = null;
-	const planAdoption = () => {
-		if (adoptTimer) clearTimeout(adoptTimer);
-		adoptTimer = null;
-		const at = get(nextAdoption);
-		if (user === null || at === null) return;
-		adoptTimer = setTimeout(() => { adoptTimer = null; trigger(); }, Math.max(0, at - Date.now()) + ADOPT_AFTER_MS);
-	};
-
 	const offSession = session.subscribe((s) => {
 		const id = s?.id ?? null;
 		// Sign-in, or the session restored at app start: retry refused hikes once, then sync.
 		if (id !== null && id !== user) {
 			// A failed disk write rolls back; the retry waits for next time. The run waits for the
-			// refused tracks to be queued again (the hikes already are when this returns).
+			// refused records to be queued again (the hikes already are when this returns).
 			requeued = requeueRefused(id).catch(() => undefined);
 			trigger();
 		}
-		const changed = id !== user;
 		user = id;
-		if (changed) planAdoption();
 	});
-	const offAdoption = nextAdoption.subscribe(planAdoption);
 	const debounced = () => {
 		if (timer) clearTimeout(timer);
 		timer = setTimeout(() => { timer = null; trigger(); }, DEBOUNCE_MS);
 	};
 	const offWrite = onLocalWrite(debounced);
-	const offTrackWrite = onTrackWrite(debounced);
+	const offRouteWrite = onRouteWrite(debounced);
 	const offPhotoWrite = onPhotoWrite(debounced);
 	const offVisitWrite = onVisitWrite(debounced);
 	// Wi-Fi only turned off: the photos it held back may go now.
@@ -417,15 +405,13 @@ export function startSync(): () => void {
 
 	return () => {
 		offSession();
-		offAdoption();
 		offWrite();
-		offTrackWrite();
+		offRouteWrite();
 		offPhotoWrite();
 		offVisitWrite();
 		offWifiOnly();
 		offOutbox();
 		if (timer) clearTimeout(timer);
-		if (adoptTimer) clearTimeout(adoptTimer);
 		window.removeEventListener('online', trigger);
 		document.removeEventListener('visibilitychange', onVisible);
 	};

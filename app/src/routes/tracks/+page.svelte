@@ -8,12 +8,14 @@
   import { base } from '$app/paths';
   import { journalLoaded } from '$lib/journal/store';
   import { pageOfLine } from '$lib/library/pages';
+  import { moveState } from '$lib/library/move-stores';
   import { loadTracks } from '$lib/tracks/store';
 
   let read = $state(false);
   onMount(() => void loadTracks().catch(() => {}).finally(() => (read = true)));
 
-  let ready = $derived($journalLoaded && read);
+  // Where the hikes could not be given their lines, Routes to follow says so.
+  let ready = $derived(($journalLoaded && read) || $moveState === 'failed');
   $effect(() => {
     if (!ready) return;
     const id = new URLSearchParams(location.search).get('id');

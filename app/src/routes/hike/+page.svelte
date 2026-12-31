@@ -16,9 +16,12 @@
   import { session, verified } from '$lib/account/session';
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
-  import { canReview, isLocked, journalLoaded, localDate, ownTitle, setSummary, viewer, visibleHikes } from '$lib/journal/store';
+  import { canReview, hikeName, isLocked, journalLoaded, localDate, setSummary, viewer, visibleHikes } from '$lib/journal/store';
+  import MoveFailed from '$lib/components/MoveFailed.svelte';
+  import { measuredSummary } from '$lib/library/figures';
+  import { moveState } from '$lib/library/move-stores';
   import { ownHikes } from '$lib/library/store';
-  import { loadTracks, trackRecords, oldHeights, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
+  import { loadTracks, oldHeights, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
   import { mapHeightsFor } from '$lib/tracks/heights';
   import { trackRegion } from '$lib/tracks/layer';
   import { terrainReader } from '$lib/tracks/terrain-reader';
@@ -45,9 +48,9 @@
   });
 
   let hike = $derived(id ? ($visibleHikes.find((h) => h.id === id) ?? null) : null);
-  // The line it owns, as the lists have it: of two hikes on one line, only one does.
+  // Its line, as the lists have it.
   let line = $derived(hike && tracksRead ? ($ownHikes.find((o) => o.hike.id === hike.id)?.line ?? null) : null);
-  let saved = $derived(hike && line ? trackOf({ ...hike, trackId: line.id }, [line]) : null);
+  let saved = $derived(hike && line ? trackOf(hike, [line]) : null);
   // A phone's own heights wander: the map's, where it can be read. Only for this page: opening a hike changes
   // nothing kept, or an old copy of it here could undo what was changed on another phone.
   let ground = $state.raw<{ of: SavedTrack['segments']; heights: (number | null)[][]; terrain: number | undefined } | null>(null);
@@ -66,7 +69,7 @@
     return () => { gone = true; };
   });
   let track = $derived(saved && ground?.of === saved.segments ? { ...saved, mapHeights: ground.heights, heightsFrom: 'map' as const, terrain: ground.terrain } : saved);
-  let kept = $derived(hike?.summary ?? null);
+  let kept = $derived(hike && measuredSummary(hike));
   // The figures are the whole recording's, read from it where it is here.
   let summary = $derived(kept && track ? withWalked(kept, track) : kept);
 
@@ -81,7 +84,7 @@
     void routeTitle(id).then((t) => { if (!gone) routeName = t; });
     return () => { gone = true; };
   });
-  let heading = $derived(routeName ?? (hike ? (hike.title.trim() || (hike.routeId ? 'Hike' : ownTitle(hike))) : ''));
+  let heading = $derived(routeName ?? (hike ? hikeName(hike) : ''));
 
   let chips = $derived(summary ? summaryChips(summary) : []);
   let lines = $derived(summary ? mapLines(summary) : null);
@@ -106,7 +109,7 @@
   // A hike that hides its ends is pictured as the server cuts it. Asked for as the page opens, so what the
   // picture will leave out is said before it is shared; and again when the sign-in or what is synced changes.
   let hides = $derived(!!hike && !!summary && hidesEnds(hike, summary));
-  let askFor = $derived(hides ? `${hike!.id} ${hike!.pending} ${$trackRecords.find((t) => t.id === hike!.trackId)?.pending} ${$session?.id}` : null);
+  let askFor = $derived(hides ? `${hike!.id} ${hike!.pending} ${hike!.line?.uploaded} ${$session?.id}` : null);
   let cut = $state.raw<Cut | null>(null);
   let asking: Promise<Cut> | null = null;
   function askCut(): Promise<Cut> {
@@ -179,7 +182,10 @@
 <div class="ks-page">
   <button type="button" class="ks-btn ks-btn-small ks-btn-quiet back" onclick={back}>‹ Back</button>
   {#if !hike}
-    {#if id === null || (id && !$journalLoaded)}
+    {#if $moveState === 'failed'}
+      <h1>Hike</h1>
+      <MoveFailed />
+    {:else if id === null || (id && !$journalLoaded)}
       <p class="ks-muted" role="status">Loading…</p>
     {:else if deletedId === id}
       <h1>Hike deleted</h1>

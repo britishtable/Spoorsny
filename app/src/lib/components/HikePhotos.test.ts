@@ -18,7 +18,7 @@ import * as photos from '$lib/photos/store';
 import { replaceAll, viewer } from '$lib/journal/store';
 
 const hike: Hike = {
-  id: 'h1', routeId: null, title: 'Tokai', description: '', hideEnds: false, trackId: null, date: '2026-12-21',
+  id: 'h1', routeId: null, title: 'Tokai', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: '2026-12-21',
   notes: '', visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: '2026-12-21T06:00:00.000Z',
   finishedAt: '2026-12-21T08:00:00.000Z', updatedAt: '2026-12-21T08:00:00.000Z', deleted: false, owner: null, pending: false,
 };

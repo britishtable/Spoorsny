@@ -1,11 +1,14 @@
 import { derived, get, writable, type Readable, type Writable } from 'svelte/store';
 import {
   REVIEW_NOTE_MAX, REVIEW_SAFETY_NOTE_MAX,
-  type Hike, type JournalPlan, type Review, type RouteNotes, type Visibility
+  type Hike, type JournalPlan, type OwnRoute, type Review, type RouteNotes, type Visibility
 } from '../data/types';
-import type { HikeSummary } from '../hike/summary';
-import type { Adoption } from '../library/rule';
-import { getAllHikes, getAllRouteNotes, putHike, putRouteNotes, replaceAllData } from './db';
+import type { MeasuredSummary } from '../hike/summary';
+import { withSummary } from '../library/figures';
+import type { Points } from '../library/move';
+import { followPoints, pointsHere } from '../library/points';
+import type { TakenLine } from '../tracks/measure';
+import { beforeWrite, getAllHikes, getAllRouteNotes, putRouteNotes, replaceAllData, writeLibrary } from './db';
 import { currentRouteId } from '../data/former-ids';
 import { saDate } from './sa-date';
 
@@ -52,8 +55,8 @@ export class LockedHikeError extends Error {
   }
 }
 
-/** Signed out, a hike saved to an account is read-only: anyone may be holding the phone. */
-export function isLocked(h: Hike, viewer: string | null): boolean {
+/** Signed out, a hike or a route saved to an account is read-only: anyone may be holding the phone. */
+export function isLocked(h: Pick<Hike, 'owner'>, viewer: string | null): boolean {
   return h.owner !== null && h.owner !== viewer;
 }
 
@@ -68,7 +71,8 @@ export function onLocalWrite(fn: () => void): () => void {
   listeners.add(fn);
   return () => { listeners.delete(fn); };
 }
-function notifyLocalWrite(): void {
+/** Tells those that send the hikes that one has changed. */
+export function notifyLocalWrite(): void {
   for (const fn of [...listeners]) fn();
 }
 
@@ -101,8 +105,11 @@ export function ownTitle(h: Hike): string {
   return h.title.trim() || 'Untitled hike';
 }
 
+/** What a hike is called where its route's name is not known: its own title, else what there is to say. */
+export const hikeName = (h: Hike): string => (h.routeId !== null && !h.title.trim() ? 'Hike' : ownTitle(h));
+
 /** May this hike be reviewed: live, not in progress, not dated after `today` (YYYY-MM-DD). */
-export function canReview(h: Hike, today: string): boolean {
+export function canReview(h: Pick<Hike, 'deleted' | 'startedAt' | 'finishedAt' | 'date'>, today: string): boolean {
   if (h.deleted) return false;
   if (h.startedAt !== null && h.finishedAt === null) return false;
   return h.date === null || h.date <= today;
@@ -198,34 +205,55 @@ function notesByRoute(list: RouteNotes[]): Map<string, RouteNotes> {
   return m;
 }
 
+/**
+ * Reads the hikes and the notes into memory. Waits for the hikes to have been given their lines (library/move-stores.ts);
+ * where that could not be, there are none to read, and it is no failure. They are then not said to be loaded:
+ * nothing is known of them, and the pages say why (MoveFailed.svelte).
+ */
 export async function hydrate(): Promise<void> {
+  let moved = true;
   try {
-    const [h, n] = await Promise.all([getAllHikes(), getAllRouteNotes()]);
-    hikes.set(new Map(h.map((x) => [x.id, x])));
+    const [, n] = await Promise.all([Promise.resolve(beforeWrite()).catch(() => { moved = false; }), getAllRouteNotes()]);
     // Notes from a build before route-note sync carry no pending flag: they were never sent, so
     // they wait to upload, and the newer of them and the account's copy wins (sync/notes.ts).
     routeNotes.set(notesByRoute(n.map((x) => (x.pending === undefined ? { ...x, pending: true } : x))));
+    if (moved) hikes.set(new Map((await getAllHikes()).map((x) => [x.id, x])));
   } finally {
     // Read or not, there is nothing more to wait for.
-    journalLoaded.set(true);
+    if (moved) journalLoaded.set(true);
   }
 }
 
-export async function replaceAll(d: { hikes: Hike[]; routeNotes: RouteNotes[] }): Promise<void> {
-  await replaceAllData(d);
+/** The hikes and notes are these from now on. `routes` and `points` are added (library/routes.ts has its own memory of the routes), and the lines of hikes that are gone or have none now go. */
+export async function replaceAll(d: { hikes: Hike[]; routeNotes: RouteNotes[]; routes?: OwnRoute[]; routesGone?: string[]; points?: Points[] }): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  const kept = new Set([...d.hikes.flatMap((h) => h.line?.fileId ?? []), ...(d.routes ?? []).filter((r) => !r.deleted).map((r) => r.id)]);
+  const pointsGone = [...get(hikes).values()].flatMap((h) => (h.line && !kept.has(h.line.fileId) ? [h.line.fileId] : []));
+  await replaceAllData({ ...d, pointsGone });
+  for (const id of pointsGone) followPoints(id, null);
+  for (const p of d.points ?? []) followPoints(p.id, p);
   hikes.set(new Map(d.hikes.map((x) => [x.id, x])));
   routeNotes.set(notesByRoute(d.routeNotes));
   // An import is a local write: imported pending hikes should sync too.
   notifyLocalWrite();
 }
 
-/** Optimistic write of one hike; rolls back only if this call's value is still current. */
-async function writeHike(hike: Hike): Promise<void> {
+/** What is written with a hike, in one transaction. Points that go are of a line it no longer has. */
+type With = Omit<TakenLine, 'fields'> & { pointsGone?: string };
+
+/** Optimistic write of one hike; rolls back only if this call's value is still current. A deleted hike's points go with it. */
+async function writeHike(hike: Hike, w: With = {}): Promise<void> {
   const previous = get(hikes).get(hike.id);
-  // Update the store first so the UI and a reload in between agree.
+  const gone = w.pointsGone ?? (hike.deleted ? previous?.line?.fileId : undefined);
+  // Update the store first so the UI and a reload in between agree; its points before it, or it would look like one without.
+  const before = w.points ? (get(pointsHere).get(w.points.id) ?? null) : null;
+  if (w.points) followPoints(w.points.id, w.points);
   updateMap(hikes, (m) => m.set(hike.id, hike));
   try {
-    await putHike(hike);
+    await writeLibrary({
+      hikes: [hike], routes: w.routes, routesGone: w.routesGone, points: w.points && [w.points], pointsGone: gone === undefined ? [] : [gone]
+    });
   } catch (err) {
     // Only undo our own value: a newer overlapping write must survive.
     updateMap(hikes, (m) => {
@@ -233,15 +261,17 @@ async function writeHike(hike: Hike): Promise<void> {
       if (previous) m.set(hike.id, previous);
       else m.delete(hike.id);
     });
+    if (w.points && get(pointsHere).get(w.points.id) === w.points) followPoints(w.points.id, before);
     throw err;
   }
+  if (gone !== undefined) followPoints(gone, null);
 }
 
-/** `updatedAt` is now, but for a hike that is no change of the hiker's (adoptHike). */
-async function localWriteHike(hike: Hike, updatedAt = now()): Promise<Hike> {
+/** A change of the hiker's: stamped, waiting to be sent, and told to those that send it. */
+async function localWriteHike(hike: Hike, w?: With): Promise<Hike> {
   // Written while signed in: the hike is the viewer's now, so it can never upload to the next account.
   const owner = hike.owner ?? get(viewer);
-  const stamped: Hike = { ...hike, owner, updatedAt, pending: true };
+  const stamped: Hike = { ...hike, owner, updatedAt: now(), pending: true };
   delete stamped.syncError;
   // As the server has it: hidden ends are shown only when the hiker chose that, never by an old copy.
   const stored = get(hikes).get(hike.id);
@@ -250,7 +280,7 @@ async function localWriteHike(hike: Hike, updatedAt = now()): Promise<Hike> {
     delete stamped.showEndsChosen;
     if (stored && !stored.hideEnds) stamped.hideEndsChosen = true;
   } else delete stamped.hideEndsChosen;
-  await writeHike(stamped);
+  await writeHike(stamped, w);
   notifyLocalWrite();
   return stamped;
 }
@@ -268,77 +298,101 @@ function requireEditable(id: string): Hike {
 }
 
 // ---- actions ----
+// Each waits for the move (beforeWrite) before it looks at the hikes: what is written before that would be lost to it.
+// Once the move is made there is no wait, and memory is changed before anything else can run.
 
+/** A hike with nothing said of it yet, and no line. */
+const blank = (id: string): Hike => ({
+  id, routeId: null, title: '', description: '',
+  // Off unless the hiker turns it on, where the hike is saved or edited.
+  hideEnds: false, date: null, notes: '', visibility: get(newHikeVisibility), notesVisibility: 'PRIVATE',
+  line: null, distanceM: null, ascentM: null, movingS: null, visible: false,
+  startedAt: null, finishedAt: null, updatedAt: now(), deleted: false, owner: get(viewer), pending: true
+});
+
+/** Saves a hike done, with its line in the same write where it has one. `id` is for a caller that must know it first. */
 export async function logHike(input: {
+  id?: string;
   routeId: string | null; date: string | null; notes: string;
-  title?: string; description?: string; hideEnds?: boolean; trackId?: string | null;
+  title?: string; description?: string; hideEnds?: boolean;
   visibility?: Visibility; plan?: JournalPlan;
   /** ISO instants, for a hike made from a recording: when its first and last points were taken. */
   startedAt?: string | null; finishedAt?: string | null;
   routeFirst?: boolean;
-}): Promise<Hike> {
+}, line?: TakenLine): Promise<Hike> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  const { id = crypto.randomUUID(), ...said } = input;
   const hike: Hike = {
-    id: crypto.randomUUID(), routeId: input.routeId,
-    title: input.title ?? '', description: input.description ?? '',
-    // Off unless the hiker turns it on, where the hike is saved or edited.
-    hideEnds: input.hideEnds ?? false, trackId: input.trackId ?? null,
-    date: input.date, notes: input.notes,
-    visibility: input.visibility ?? get(newHikeVisibility), notesVisibility: 'PRIVATE',
-    startedAt: input.startedAt ?? null, finishedAt: input.finishedAt ?? null, updatedAt: now(),
-    deleted: false, owner: get(viewer), pending: true
+    ...blank(id), routeId: said.routeId, title: said.title ?? '', description: said.description ?? '', hideEnds: said.hideEnds ?? false,
+    date: said.date, notes: said.notes, startedAt: said.startedAt ?? null, finishedAt: said.finishedAt ?? null, ...line?.fields
   };
   // The form it comes from says who will see it.
-  if (input.visibility !== undefined) hike.shareConfirmed = true;
-  if (input.routeFirst !== undefined) hike.routeFirst = input.routeFirst;
-  if (input.plan) hike.plan = input.plan;
-  return localWriteHike(hike);
-}
-
-/**
- * Makes the hike of a recording that has none, under the recording's own id, for the hiker alone to see.
- * One that has that id already, live or deleted, is given back as it is. Another device may have made it too, and
- * the hiker have written in that one: this one is as old as the recording (Adoption), so that it never takes its place.
- */
-export async function adoptHike(a: Adoption): Promise<Hike> {
-  const existing = get(hikes).get(a.id);
-  if (existing) return existing;
-  return localWriteHike({
-    // The server refuses a longer title.
-    id: a.id, routeId: null, title: a.title.slice(0, HIKE_TITLE_MAX), description: '', hideEnds: false, trackId: a.trackId,
-    date: a.date, notes: '', visibility: 'PRIVATE', shareConfirmed: true, notesVisibility: 'PRIVATE',
-    startedAt: a.startedAt, finishedAt: a.finishedAt, updatedAt: a.updatedAt, deleted: false, owner: get(viewer), pending: true
-  }, a.updatedAt);
+  if (said.visibility !== undefined) Object.assign(hike, { visibility: said.visibility, shareConfirmed: true });
+  if (said.routeFirst !== undefined) hike.routeFirst = said.routeFirst;
+  if (said.plan) hike.plan = said.plan;
+  return localWriteHike(hike, line);
 }
 
 /**
  * Changes a hike. Giving `visibility` is the hiker choosing who sees it: leave it out when they did not. Hidden ends
- * are shown only with `showEndsChosen`, the hiker's own doing.
+ * are shown only with `showEndsChosen`, the hiker's own doing. `line` is one the hike takes in the same write.
  */
 export async function updateHike(
   id: string,
-  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'showEndsChosen' | 'trackId' | 'finishedAt' | 'routeFirst'>>
+  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'showEndsChosen' | 'finishedAt' | 'routeFirst'>>,
+  line?: TakenLine
 ): Promise<void> {
-  const next = { ...requireEditable(id), ...patch };
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  const next: Hike = { ...requireEditable(id), ...patch, ...line?.fields };
   if (patch.visibility !== undefined) next.shareConfirmed = true;
   // Never drop a review silently: refuse the edit that would make the server refuse it.
   if (next.review && !canReview(next, localDate())) throw new ReviewNotAllowedError();
-  await localWriteHike(next);
+  await localWriteHike(next, line);
 }
 
-/** Final and scrubbed, as on the server: only the route, track and visibility stay. */
-export async function deleteHike(id: string): Promise<void> {
+/** A hike deleted for good, scrubbed as on the server: only the route and visibility stay. */
+export function scrubbed(h: Hike): Hike {
   const next: Hike = {
-    ...requireEditable(id), deleted: true, notes: '', title: '', description: '', date: null, startedAt: null, finishedAt: null
+    ...h, deleted: true, notes: '', title: '', description: '', date: null, startedAt: null, finishedAt: null,
+    line: null, distanceM: null, ascentM: null, movingS: null, visible: false
   };
-  delete next.plan;
-  delete next.review;
-  delete next.summary;
-  delete next.routeFirst;
-  await localWriteHike(next);
+  for (const k of ['plan', 'review', 'summary', 'routeFirst', 'measuredOn', 'repairSent', 'lineRemoved'] as const) delete next[k];
+  return next;
+}
+
+/** Deletes a hike and its line. */
+export async function deleteHike(id: string): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  await localWriteHike(scrubbed(requireEditable(id)));
+}
+
+/** Takes the line away from a hike and leaves the rest: it keeps the figures it shows, measured on nothing now. */
+export async function removeLine(id: string): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  const h = requireEditable(id);
+  if (!h.line) return;
+  const next: Hike = { ...h, line: null, lineRemoved: true, visible: false };
+  delete next.measuredOn;
+  delete next.repairSent;
+  await localWriteHike(next, { pointsGone: h.line.fileId });
+}
+
+/** Puts the hike's line on this device's map or takes it off. No change of the hike's: nothing is sent. */
+export async function setHikeVisible(id: string, visible: boolean): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  const h = requireHike(id);
+  if (h.visible !== visible) await writeHike({ ...h, visible });
 }
 
 /** Saves (or, with null, removes) the hike's review. */
 export async function setReview(hikeId: string, review: Review | null): Promise<Hike> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
   const h = requireEditable(hikeId);
   if (review !== null) {
     if (!canReview(h, localDate())) throw new ReviewNotAllowedError();
@@ -352,12 +406,14 @@ export async function setReview(hikeId: string, review: Review | null): Promise<
 }
 
 /**
- * Keeps what the hike came to with it. Like finishing, which it goes with, this works on an
+ * Keeps what the hike came to with it; the figures in it are the hike's where they are measured as well as its own. Like finishing, which it goes with, this works on an
  * account's hike signed out. A deleted hike stays scrubbed.
  */
-export async function setSummary(hikeId: string, summary: HikeSummary): Promise<Hike> {
+export async function setSummary(hikeId: string, summary: MeasuredSummary): Promise<Hike> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
   const h = requireHike(hikeId);
-  return h.deleted ? h : localWriteHike({ ...h, summary });
+  return h.deleted ? h : localWriteHike(withSummary(h, summary));
 }
 
 /**
@@ -367,15 +423,11 @@ export async function setSummary(hikeId: string, summary: HikeSummary): Promise<
 export async function startHike(
   routeId: string | null, plan?: JournalPlan, opts?: { title?: string }
 ): Promise<Hike> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
   if (get(activeHike)) throw new ActiveHikeError();
-  const hike: Hike = {
-    id: crypto.randomUUID(), routeId, title: opts?.title ?? '', description: '', hideEnds: false, trackId: null,
-    date: localDate(), notes: '',
-    // Nobody else is shown a hike under way; finishing it asks who will be.
-    visibility: get(newHikeVisibility), notesVisibility: 'PRIVATE',
-    startedAt: now(), finishedAt: null, updatedAt: now(),
-    deleted: false, owner: get(viewer), pending: true
-  };
+  // Nobody else is shown a hike under way; finishing it asks who will be.
+  const hike: Hike = { ...blank(crypto.randomUUID()), routeId, title: opts?.title ?? '', date: saDate(Date.parse(now())), startedAt: now() };
   if (plan) hike.plan = plan;
   return localWriteHike(hike);
 }
@@ -396,6 +448,8 @@ export interface Finish {
 
 /** Finishes a hike as answered, in one write: it is never finished and shared as anything else. */
 export async function finishHike(id: string, { visibility, at, routeFirst, hideEnds, showEndsChosen }: Finish): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
   await localWriteHike({
     ...requireHike(id), finishedAt: at ?? now(), visibility, shareConfirmed: true, ...(routeFirst === undefined ? {} : { routeFirst }),
     ...(hideEnds === undefined ? {} : { hideEnds }), ...(showEndsChosen ? { showEndsChosen } : {})
@@ -427,7 +481,12 @@ export async function applyServerRouteNotes(n: RouteNotes): Promise<void> {
   await putRouteNotes(n);
 }
 
-/** Writes a server-sourced hike as given: no updatedAt or pending change, no listeners. */
-export async function applyServerHike(h: Hike): Promise<void> {
-  await writeHike(h);
+/**
+ * Writes a hike as given: no updatedAt or pending change, no listeners. For what the server says, and what is this
+ * phone's own; `w.points` are its line's, where they came too. Deleted, its points here go.
+ */
+export async function applyServerHike(h: Hike, w?: With): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  await writeHike(h, w);
 }

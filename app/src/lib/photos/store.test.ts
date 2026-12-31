@@ -19,7 +19,7 @@ beforeEach(async () => {
 
 function hike(id: string, patch: Partial<Hike> = {}): Hike {
   return {
-    id, routeId: null, title: 'Tokai', description: '', hideEnds: false, trackId: null, date: '2026-12-21',
+    id, routeId: null, title: 'Tokai', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: '2026-12-21',
     notes: '', visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null,
     updatedAt: '2026-12-21T08:00:00.000Z', deleted: false, owner: 'me', pending: false, ...patch,
   };

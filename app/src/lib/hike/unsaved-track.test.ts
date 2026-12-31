@@ -44,6 +44,7 @@ const MIN = 60_000;
 const p = (lat: number, min: number): TrackPoint => ({ lon: 18.4, lat, at: Date.UTC(2026, 11, 26, 6) + min * MIN, accuracy: 5 });
 const free: HikePlan = { source: 'free', routeIds: [], label: 'Free walk', shape: null, coords: [], regionId: 'cape-town' };
 const begin = () => hiking.beginHike(free, { routeId: null, record: true, candidates: [] });
+const savedLines = async () => { await tracks.loadTracks(); return get(tracks.savedTracks); };
 const lats = (t: { segments: (number | null)[][][] }) => t.segments.map((s) => s.map((q) => q[1]));
 
 beforeEach(async () => {
@@ -82,17 +83,17 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
     await ownTrack();
     await rec.stopTrack();
     await mod.saveUnsavedTrack();
-    expect(get(tracks.savedTracks).map(lats)).toEqual([[[-33.9, -33.901]]]);
-    const [kept] = get(tracks.savedTracks);
-    expect([...get(journal.hikes).values()]).toEqual([expect.objectContaining({ id: kept.id, trackId: kept.id, visibility: 'PRIVATE' })]);
+    expect((await savedLines()).map(lats)).toEqual([[[-33.9, -33.901]]]);
+    const [kept] = (await savedLines());
+    expect([...get(journal.hikes).values()]).toEqual([expect.objectContaining({ id: kept.id, line: expect.objectContaining({ fileId: kept.id }), visibility: 'PRIVATE' })]);
     const id = await begin();
     expect(get(rec.trackState)).toMatchObject({ recording: true, points: [] });
     emit(p(-34, 1500));
     emit(p(-34.001, 1510));
     await hiking.endHike({ visibility: 'FRIENDS' });
     const hike = get(journal.hikes).get(id)!;
-    const own = get(tracks.savedTracks).find((t) => t.id === hike.trackId)!;
-    expect(get(tracks.savedTracks)).toHaveLength(2);
+    const own = (await savedLines()).find((t) => t.id === hike.line?.fileId)!;
+    expect((await savedLines())).toHaveLength(2);
     expect(lats(own)).toEqual([[-34, -34.001]]);
     expect(own.distanceM).toBeCloseTo(111, 0);
   });
@@ -101,7 +102,7 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
     await ownTrack();
     await rec.stopTrack();
     await mod.clearUnsavedTrack();
-    expect(get(tracks.savedTracks)).toEqual([]);
+    expect((await savedLines())).toEqual([]);
     await begin();
     expect(get(rec.trackState)).toMatchObject({ recording: true, points: [] });
   });
@@ -109,7 +110,7 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
   it('that cannot be saved is still there, still paused, and still stops the start', async () => {
     await ownTrack();
     await rec.stopTrack();
-    const full = vi.spyOn(tracks, 'addTracks').mockRejectedValue(new Error('disk full'));
+    const full = vi.spyOn(journal, 'logHike').mockRejectedValue(new Error('disk full'));
     await expect(mod.saveUnsavedTrack()).rejects.toThrow('disk full');
     expect(get(rec.trackState)).toMatchObject({ recording: false });
     expect(get(rec.trackState).points).toHaveLength(2);
@@ -130,20 +131,9 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
     expect(get(rec.trackState)).toMatchObject({ recording: true, points: [] });
   });
 
-  it('kept when only its hike could not be saved, says so, and does not run on or stop the start', async () => {
-    await ownTrack();
-    const { HikeNotSavedError } = await import('$lib/tracks/save-recording');
-    const full = vi.spyOn(journal, 'adoptHike').mockRejectedValue(new Error('disk full'));
-    await expect(mod.saveUnsavedTrack()).rejects.toBeInstanceOf(HikeNotSavedError);
-    expect(get(tracks.savedTracks)).toHaveLength(1);
-    expect(get(rec.trackState)).toMatchObject({ recording: false, points: [] });
-    await begin();
-    full.mockRestore();
-  });
-
   it('running and not saved, runs on', async () => {
     await ownTrack();
-    const full = vi.spyOn(tracks, 'addTracks').mockRejectedValue(new Error('disk full'));
+    const full = vi.spyOn(journal, 'logHike').mockRejectedValue(new Error('disk full'));
     await expect(mod.saveUnsavedTrack()).rejects.toThrow();
     expect(get(rec.trackState).recording).toBe(true);
     full.mockRestore();
@@ -180,10 +170,10 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
         expect(get(mod.olderTrack)).toBe(true);
         await mod.saveFromMap(choice);
         const today = get(journal.hikes).get(id)!;
-        expect(today).toMatchObject({ finishedAt: null, trackId: null });
+        expect(today).toMatchObject({ finishedAt: null, line: null, distanceM: null, ascentM: null, movingS: null, visible: false });
         const [own] = [...get(journal.hikes).values()].filter((h) => h.id !== id);
         expect(own).toMatchObject({ routeId: null, startedAt: new Date(p(0, 0).at).toISOString() });
-        expect(own.trackId).toBe(get(tracks.savedTracks)[0].id);
+        expect(own.line?.fileId).toBe((await savedLines())[0].id);
       });
       it(`recording over an older track is asked about first, then starts clean (started in the ${how})`, async () => {
         await hikeOver(24 * 60, how);
@@ -196,7 +186,7 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
         emit(p(-34.001, 25 * 60 + 10));
         expect(get(mod.olderTrack)).toBe(false);
         await mod.saveFromMap(choice);
-        expect(get(tracks.savedTracks).map(lats)).toContainEqual([[-34, -34.001]]);
+        expect((await savedLines()).map(lats)).toContainEqual([[-34, -34.001]]);
       });
     }
     it("a track recorded since it started is that hike's, and ends it; carrying it on asks nothing", async () => {
@@ -206,7 +196,7 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
       expect(await mod.readyToRecord()).toBe(true);
       expect(get(rec.trackState).points).toHaveLength(2);
       await mod.saveFromMap(choice);
-      expect(get(journal.hikes).get(id)).toMatchObject({ trackId: get(tracks.savedTracks)[0].id });
+      expect(get(journal.hikes).get(id)).toMatchObject({ line: { fileId: (await savedLines())[0].id } });
       expect(get(journal.hikes).get(id)!.finishedAt).not.toBeNull();
       expect(get(journal.hikes).size).toBe(1);
     });
@@ -228,9 +218,9 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
         emit(p(-34.001, 10));
         expect(recording.recordingOf(get(journal.hikes).get(id)!)).toBe('own');
         await hiking.endHike({ visibility: 'FRIENDS' });
-        const [track] = get(tracks.savedTracks);
+        const [track] = (await savedLines());
         expect(lats(track)).toEqual([[-34, -34.001]]);
-        expect(get(journal.hikes).get(id)).toMatchObject({ trackId: track.id });
+        expect(get(journal.hikes).get(id)).toMatchObject({ line: { fileId: track.id } });
         expect(get(journal.hikes).get(id)!.finishedAt).not.toBeNull();
         expect(get(rec.trackState)).toMatchObject({ recording: false, points: [] });
         expect(recording.recordingOwner()).toBeNull();
@@ -242,7 +232,7 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
         emit(p(-34.001, 10));
         await hiking.discardHike(id);
         expect(get(rec.trackState)).toMatchObject({ recording: false, points: [] });
-        expect(get(tracks.savedTracks)).toEqual([]);
+        expect((await savedLines())).toEqual([]);
       });
       it.each(['on the screen', 'only saved on the phone'])('can alert in the pocket, hiking mode %s', async (where) => {
         const plugin = (await import('$lib/native/track-recorder-plugin')).TrackRecorder;
@@ -283,8 +273,8 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
         emit(p(-34, 1));
         emit(p(-34.001, 10));
         await hiking.finishAnyHike(id, { visibility: 'FRIENDS' });
-        expect(get(journal.hikes).get(id)!.trackId).toBe(get(tracks.savedTracks)[0].id);
-        expect(get(journal.hikes).get('web')).toMatchObject({ finishedAt: null, trackId: null });
+        expect(get(journal.hikes).get(id)!.line?.fileId).toBe((await savedLines())[0].id);
+        expect(get(journal.hikes).get('web')).toMatchObject({ finishedAt: null, line: null, distanceM: null, ascentM: null, movingS: null, visible: false });
         // This phone's hike over, the website's is the one under way.
         await hiking.startFromButton();
         expect(recording.recordingOwner()).toBe('web');
@@ -390,7 +380,7 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
       await connect();
       await ending;
       expect(get(journal.hikes).get(id)!.finishedAt).not.toBeNull();
-      expect(get(journal.hikes).get(id)!.trackId).toBe(get(tracks.savedTracks)[0].id);
+      expect(get(journal.hikes).get(id)!.line?.fileId).toBe((await savedLines())[0].id);
     });
     it.each([undefined, '2026-12-26T07:00:00.000Z'])('a hike whose recorder cannot be read is not ended (ended at %s)', async (at) => {
       const id = await reopenedOnHike();
@@ -421,6 +411,25 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
       await expect(begin()).rejects.toBeInstanceOf(rec.TrackNotReadError);
       expect(get(journal.activeHike)).toBeNull();
     });
+  });
+
+  it('a hike under way when the update could not be finished is neither ended nor discarded, and its recording runs on', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const id = await begin();
+    emit(p(-34, 0));
+    emit(p(-34.001, 10));
+    const db = await import('$lib/journal/db');
+    db.waitForMove(() => Promise.reject(new Error('not moved')));
+    await expect(hiking.finishAnyHike(id, { visibility: 'FRIENDS' })).rejects.toThrow('not moved');
+    await expect(hiking.discardHike(id)).rejects.toThrow('not moved');
+    expect(get(rec.trackState)).toMatchObject({ recording: true });
+    expect(get(rec.trackState).points).toHaveLength(2);
+    expect(recording.recordingOwner()).toBe(id);
+    expect(get(journal.hikes).get(id)).toMatchObject({ finishedAt: null, deleted: false, line: null });
+    // Finished after all, the hike has its line.
+    db.waitForMove(() => null);
+    await hiking.finishAnyHike(id, { visibility: 'FRIENDS' });
+    expect(get(journal.hikes).get(id)).toMatchObject({ line: { source: 'recorded' }, finishedAt: expect.any(String) });
   });
 
   it('is left alone by a hike that does not record', async () => {

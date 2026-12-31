@@ -67,7 +67,7 @@ vi.mock('../native/track-recorder-plugin', () => ({
   TrackRecorder: { setAlerts: f.setAlerts, clearAlerts: f.clearAlerts }
 }));
 vi.mock('../perf/marks', () => ({ markOnce: f.markOnce }));
-vi.mock('../tracks/save-recording', () => ({ HikeNotSavedError: class extends Error {}, saveRecording: f.saveRecording }));
+vi.mock('../tracks/save-recording', () => ({ saveRecording: f.saveRecording }));
 vi.mock('../map/power', () => ({
   batterySaver: { subscribe(run: (v: boolean) => void) { run(f.saver); return () => {}; } },
   liveIntervalMs: (saver: boolean) => (saver ? 30_000 : 10_000)

@@ -22,17 +22,13 @@ vi.mock('../track/recorder', async () => {
   trackState: f.state
   };
 });
-vi.mock('../tracks/save-recording', () => {
-  class HikeNotSavedError extends Error {}
-  return { HikeNotSavedError, saveRecording: f.saveRecording };
-});
+vi.mock('../tracks/save-recording', () => ({ saveRecording: f.saveRecording }));
 
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 import { claimRecording, fileRecording, hikeOnRecorder, recordingOwner, recordingPaused, releaseRecording } from './recording';
 import { hikes, journalLoaded, viewer } from '../journal/store';
 import type { Hike } from '../data/types';
-import { HikeNotSavedError } from '../tracks/save-recording';
 
 const recorder = (over: object = {}) => f.state.set({ recording: true, points: [{ at: 1 }, { at: 2 }], ...over });
 beforeEach(() => {
@@ -40,7 +36,7 @@ beforeEach(() => {
   recorder();
   for (const fn of [f.stopTrack, f.clearTrack, f.startTrack, f.flushTrack, f.saveRecording]) fn.mockClear();
   f.saveRecording.mockReset();
-  f.saveRecording.mockResolvedValue({ trackId: 't1', hikeId: 'a' });
+  f.saveRecording.mockResolvedValue({ hikeId: 'a' });
 });
 
 describe('recording ownership', () => {
@@ -119,7 +115,7 @@ describe('the hike the recorder is on', () => {
 });
 
 describe('fileRecording', () => {
-  it("files the hike's own recording as its track, through the recorder's Save path", async () => {
+  it("files the hike's own recording as its line, through the recorder's Save path", async () => {
     claimRecording('a');
     await fileRecording('a', { routeId: 'r1', visibility: 'PUBLIC' });
     expect(f.stopTrack).toHaveBeenCalledTimes(1);
@@ -155,7 +151,7 @@ describe('fileRecording', () => {
     expect(f.stopTrack).not.toHaveBeenCalled();
   });
 
-  it('keeps the points and the recording running when the track cannot be filed', async () => {
+  it('keeps the points and the recording running when it cannot be filed', async () => {
     claimRecording('a');
     f.saveRecording.mockRejectedValueOnce(new Error('disk full'));
     await expect(fileRecording('a', { routeId: null, visibility: 'PUBLIC' })).rejects.toThrow('disk full');
@@ -163,7 +159,7 @@ describe('fileRecording', () => {
     expect(recordingOwner()).toBe('a');
   });
 
-  it('leaves a paused recording paused when the track cannot be filed', async () => {
+  it('leaves a paused recording paused when it cannot be filed', async () => {
     claimRecording('a');
     recorder({ recording: false });
     f.saveRecording.mockRejectedValueOnce(new Error('disk full'));
@@ -190,14 +186,5 @@ describe('fileRecording', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('does not throw when the track was filed but its hike was not saved, and says so', async () => {
-    claimRecording('a');
-    const warn = vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
-    f.saveRecording.mockRejectedValueOnce(new HikeNotSavedError('t1', new Error('no')));
-    await expect(fileRecording('a', { routeId: null, visibility: 'PUBLIC' })).resolves.toBe(true);
-    expect(f.startTrack).not.toHaveBeenCalled();
-    warn.mockRestore();
   });
 });

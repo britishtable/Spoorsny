@@ -1,14 +1,9 @@
 <script lang="ts">
   import { get } from 'svelte/store';
   import { base } from '$app/paths';
-  import { hikes, routeNotes, viewer, replaceAll } from '$lib/journal/store';
-  import { serialize, parse, merge, replaceEffect, exportableHikes, exportableNotes, exportableVisits, collectTracks, importTracks, trackIdsIn, type ExportedWords } from '$lib/journal/io';
-  import { loadVisits, visitRecords } from '$lib/visits/store';
-  import { loadLandmarkIndex } from '$lib/visits/landmark-index';
-  import { adoptWhenSignedOut } from '$lib/library/adopt';
-  import { deleteLinesOfRemoved } from '$lib/library/remove';
-  import { loadTracks, trackRecords } from '$lib/tracks/store';
-  import { downloadTrackFile } from '$lib/tracks/sync';
+  import { hikes, routeNotes, viewer } from '$lib/journal/store';
+  import { exportAll, handOver } from '$lib/journal/export-all';
+  import { importFile, parse, replaceEffect } from '$lib/journal/io';
   import { NATIVE } from '$lib/native/flag';
   import { largerText } from '$lib/text-scale';
   import { pocketAlerts } from '$lib/hike/pocket';
@@ -22,12 +17,11 @@
   import { collectPhotos } from '$lib/photos/export';
   import { fullPhoto } from '$lib/photos/sync';
   import { saDate } from '$lib/journal/sa-date';
-  import { ask, loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
+  import { loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
   import type { Visibility } from '$lib/data/types';
   import { premiumAnswer } from '$lib/premium/entitlement';
   import { BUYING } from '$lib/premium/store';
   import { concerns } from '$lib/premium/words';
-  import { premiumRecord } from '$lib/premium/record';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
   import PersonRow from '$lib/components/PersonRow.svelte';
 
@@ -45,34 +39,6 @@
     return { hikes: [...get(hikes).values()], routeNotes: [...get(routeNotes).values()] };
   }
 
-  async function exportJson(): Promise<string> {
-    await loadTracks();
-    const me = get(session)?.id ?? null;
-    const client = api();
-    const ensure = me && client
-      ? async (id: string) => {
-          await downloadTrackFile(client, me, id);
-          return get(trackRecords).find((t) => t.id === id);
-        }
-      : null;
-    const found = await collectTracks(get(trackRecords), get(viewer), ensure);
-    leftOut = found.leftOut;
-    // The places ticked, named where the list of places can be read (it is kept once it has been).
-    await loadVisits().catch(() => {});
-    const index = await loadLandmarkIndex(fetch, base);
-    const names = new Map((index ?? []).map((r) => [r.id, r.name]));
-    const words = me ? await ask((c) => c.GET('/api/v1/me/reactions-and-comments')).then((w) => w as ExportedWords, () => null) : undefined;
-    wordsLeftOut = words === null;
-    const premium = me ? await premiumRecord() : null;
-    premiumLeftOut = premium?.missing ?? false;
-    return serialize({
-      hikes: exportableHikes([...get(hikes).values()], get(viewer)),
-      routeNotes: exportableNotes([...get(routeNotes).values()], get(viewer)), tracks: found.tracks,
-      visits: exportableVisits(get(visitRecords), get(hikes), get(viewer), names), words: words ?? undefined,
-      premium: premium?.record
-    });
-  }
-
   async function exportData() {
     if (exporting) return;
     exportError = false;
@@ -80,31 +46,15 @@
     wordsLeftOut = false;
     premiumLeftOut = false;
     exporting = true;
-    let json: string;
     try {
-      json = await exportJson();
+      const made = await exportAll();
+      ({ leftOut, wordsLeftOut, premiumLeftOut } = made);
+      await handOver(made.json);
     } catch {
       exportError = true;
+    } finally {
       exporting = false;
-      return;
     }
-    if (NATIVE) {
-      try {
-        const { shareExport } = await import('$lib/native/export');
-        await shareExport(json);
-      } catch {
-        exportError = true;
-      } finally {
-        exporting = false;
-      }
-      return;
-    }
-    exporting = false;
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'spoorsny-data.json'; a.click();
-    URL.revokeObjectURL(url);
   }
 
   // The Android recorder's own account of the last two recordings: when it started and stopped,
@@ -269,14 +219,7 @@
         return;
       }
       confirming = null;
-      const merged = () => merge(current(), incoming, how, get(viewer));
-      // A hike that goes takes its line with it: left, that would come back as a hike of its own or a route to follow.
-      if (how === 'replace') await deleteLinesOfRemoved(current().hikes, merged().hikes, trackIdsIn(text));
-      await replaceAll(merged());
-      // Tracks are only ever added: one the phone already has stays as it is.
-      await importTracks(text);
-      // A recording it brought without its hike gets one: signed in, by the sync.
-      await adoptWhenSignedOut().catch(() => {});
+      await importFile(text, how);
       pending = null;
     } catch (err) {
       error = (err as Error).message;

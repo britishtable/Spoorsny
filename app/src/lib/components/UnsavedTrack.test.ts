@@ -10,7 +10,6 @@ vi.mock('$lib/hike/unsaved-track', async () => {
   h.track = writable(null);
   return { unsavedTrack: h.track, saveUnsavedTrack: h.save, clearUnsavedTrack: h.clear };
 });
-import { HikeNotSavedError } from '$lib/tracks/save-recording';
 import { QUIET_MS, RESET_MS } from '$lib/tap-again.svelte';
 import UnsavedTrack from './UnsavedTrack.svelte';
 
@@ -59,19 +58,6 @@ describe('UnsavedTrack', () => {
     render(UnsavedTrack, { onready: vi.fn(), oncancel: vi.fn(), underWay: true });
     await tap('Save');
     expect((await screen.findByRole('alert')).textContent).toBe("Couldn't save it, so recording hasn't started. Try again.");
-  });
-  it('kept, but with its hike not saved, says so before going on', async () => {
-    vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
-    h.save.mockRejectedValueOnce(new HikeNotSavedError('t1', new Error('disk full')));
-    const { onready } = show();
-    await tap('Save');
-    expect((await screen.findByRole('alert')).textContent)
-      .toBe("What you recorded is kept, but its hike couldn't be saved yet. It will show in Hikes later, for only you to see.");
-    expect(onready).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
-    await tap('Start the hike');
-    expect(onready).toHaveBeenCalledTimes(1);
   });
   it('Cancel changes nothing', async () => {
     const { onready, oncancel } = show();

@@ -39,7 +39,8 @@ const OLD = '2020-01-01T10:00:00.000Z';
 
 function hike(id: string, over: Partial<Hike> = {}): Hike {
   return {
-    id, routeId: null, title: id, description: '', hideEnds: true, trackId: `t-${id}`, date: '2020-01-01', notes: '',
+    id, routeId: null, title: id, description: '', hideEnds: true, line: { fileId: `t-${id}`, source: 'recorded', startedAt: null, endedAt: null, bbox: [18.4, -34, 18.41, -33.9], uploaded: true },
+    distanceM: 1000, ascentM: 100, movingS: 600, visible: false, date: '2020-01-01', notes: '',
     visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: OLD, finishedAt: OLD, updatedAt: OLD, deleted: false,
     owner: 'me', pending: false, mapPictureCurrent: false, ...over
   };
@@ -120,7 +121,7 @@ describe('what is drawn and sent', () => {
 
   it('leaves alone a hike with no track, one under way, one not synced, one of another account, and one that has its picture', async () => {
     await have(
-      hike('none', { trackId: null }), hike('pending', { pending: true }), hike('refused', { syncError: 'No' }),
+      hike('none', { line: null, distanceM: null, ascentM: null, movingS: null, visible: false }), hike('pending', { pending: true }), hike('refused', { syncError: 'No' }),
       hike('other', { owner: 'you' }), hike('gone', { deleted: true }), hike('done', { mapPictureCurrent: true })
     );
     await refreshMapPictures();

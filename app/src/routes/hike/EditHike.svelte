@@ -16,7 +16,7 @@
   const today = saDate(Date.now());
   const last = was.date !== null && was.date > today ? was.date : today;
   // The account takes no hike with neither a route, a line nor a title.
-  let unnamed = $derived(hike.routeId === null && hike.trackId === null && title.trim() === '');
+  let unnamed = $derived(hike.routeId === null && hike.line === null && title.trim() === '');
   let titleField = $state<HTMLInputElement>();
   $effect(() => titleField?.setCustomValidity(unnamed ? 'Give the hike a title.' : ''));
   onMount(() => titleField?.focus());

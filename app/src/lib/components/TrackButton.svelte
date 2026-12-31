@@ -7,7 +7,7 @@
   import { elapsedWords, hikeClock } from '$lib/hike/clock';
   import { formatDistance } from '$lib/map/profile';
   import { hasLine, trackSummary, walkedM, type TrackPoint } from '$lib/track/track';
-  import { defaultTrackName, HikeNotSavedError, type SaveRecordingInput } from '$lib/tracks/save-recording';
+  import { defaultTrackName, type SaveRecordingInput } from '$lib/tracks/save-recording';
   import { endsWords } from '$lib/tracks/hide-ends';
   import { loadTracks } from '$lib/tracks/store';
   import { EndsChoice } from '$lib/hike/ends-choice.svelte';
@@ -59,20 +59,9 @@
   let place = $derived(line && naming ? endsOf({ segments: [[points[0], points[points.length - 1]].map((p) => [p.lon, p.lat, null, null])] }) : null);
   let saving = $state(false);
   let saveFailed = $state(false);
-  /** The track was filed but its hike was not: said outside the form, which has gone. */
-  let hikeFailed = $state<string | null>(null);
-  // The points it was said over: a new recording, or any change to them, takes the note away.
-  let failedOver: TrackPoint[] | null = null;
-  $effect(() => {
-    if (points !== failedOver) hikeFailed = null;
-  });
   $effect(() => {
     if (hike) naming = false;
   });
-  function start() {
-    hikeFailed = null;
-    onstart();
-  }
   function startSave() {
     name = defaultTrackName(points);
     visibility = defaultVisibility;
@@ -80,7 +69,6 @@
     // To say whether the other hikes hide this place.
     void loadTracks().catch(() => {});
     saveFailed = false;
-    hikeFailed = null;
     naming = true;
   }
   async function save(e: SubmitEvent) {
@@ -91,12 +79,8 @@
     try {
       await onsave({ name, visibility, ...(visibility !== 'PRIVATE' ? { hideEnds: ends.hidden, ...ends.patch } : {}) });
       naming = false;
-    } catch (err) {
-      if (err instanceof HikeNotSavedError) {
-        naming = false;
-        failedOver = points;
-        hikeFailed = err.message;
-      } else saveFailed = true;
+    } catch {
+      saveFailed = true;
     } finally {
       saving = false;
     }
@@ -109,7 +93,6 @@
 
 <div class="track">
   {#if problem}<p class="problem" role="status">{problem}</p>{/if}
-  {#if hikeFailed && !recording && !hike}<p class="problem" role="alert">{hikeFailed}</p>{/if}
   {#if hike}
     <!-- Nothing but the button. -->
   {:else if naming && line && !recording}
@@ -151,12 +134,12 @@
       <span class="says"><strong><span class="live" aria-hidden="true"></span>Recording</strong><span>{summary}</span></span>
     </button>
   {:else if hike || points.length}
-    <button type="button" class="rec paused ks-control" aria-label="Resume recording ({summary})" onclick={start}>
+    <button type="button" class="rec paused ks-control" aria-label="Resume recording ({summary})" onclick={onstart}>
       <svg data-icon="play" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
       <span class="says"><strong>Paused</strong><span>{summary}</span></span>
     </button>
   {:else}
-    <button type="button" class="rec ks-control" aria-label="Record a hike" title="Record a hike" onclick={start}>
+    <button type="button" class="rec ks-control" aria-label="Record a hike" title="Record a hike" onclick={onstart}>
       <span class="dot" aria-hidden="true"></span>
     </button>
   {/if}

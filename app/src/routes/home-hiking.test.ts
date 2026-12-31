@@ -292,7 +292,7 @@ describe('home page in hiking mode', () => {
   });
 
   const openHike = (finishedAt: string | null = '2026-12-21T09:00:00.000Z') => replaceAll({
-    hikes: [{ id: 'h1', routeId: null, title: 'Walk', description: '', hideEnds: false, trackId: null, date: '2026-12-21',
+    hikes: [{ id: 'h1', routeId: null, title: 'Walk', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: '2026-12-21',
       notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE', startedAt: '2026-12-21T08:00:00.000Z',
       finishedAt, updatedAt: '', deleted: false, owner: null, pending: false }],
     routeNotes: []

@@ -12,6 +12,7 @@ vi.mock('svelte/store', (original) => original());
 vi.mock('idb', (original) => original());
 
 let mod: typeof import('./store');
+type SavedTrack = import('./store').SavedTrack;
 // Pays the one-off transform of the store and what it imports before the first test, so a loaded
 // machine cannot spend a test's hook on it.
 beforeAll(async () => {
@@ -22,6 +23,18 @@ beforeEach(async () => {
   vi.resetModules();
   mod = await import('./store');
 });
+
+/** Routes to follow for a file's, a hike for each recording: as the line of each. */
+async function add(parsed: ParsedTrack[], source: 'imported' | 'recorded' = 'imported'): Promise<SavedTrack[]> {
+  const [{ addRoutes }, { logHike }, { newLine }] = [await import('$lib/library/routes'), await import('$lib/journal/store'), await import('./measure')];
+  await mod.loadTracks();
+  const ids = source === 'imported' ? (await addRoutes(parsed)).map((t) => t.id) : await Promise.all(parsed.map(async (t) => {
+    const id = crypto.randomUUID();
+    await logHike({ id, routeId: null, title: t.name, date: null, notes: '' }, newLine(id, t, 'recorded'));
+    return id;
+  }));
+  return ids.map((id) => get(mod.trackRecords).find((t) => t.id === id)!);
+}
 
 // 0.001 deg of latitude is 111.2 m.
 const climb: ParsedTrack = {
@@ -40,8 +53,8 @@ describe('the saved tracks', () => {
     expect(get(mod.savedTracks)).toEqual([]);
   });
 
-  it('works a track’s figures out once, on saving', async () => {
-    const [t] = await mod.addTracks([climb], 'imported');
+  it('works a line’s figures out once, on saving', async () => {
+    const [t] = await add([climb], 'imported');
     expect(t.source).toBe('imported');
     expect(t.visible).toBe(true);
     // Three steps of 111.2 m; the gap between the segments is not walked.
@@ -55,7 +68,7 @@ describe('the saved tracks', () => {
   });
 
   it('has no ascent and no times for a file without heights or times', async () => {
-    const [t] = await mod.addTracks([flat], 'imported');
+    const [t] = await add([flat], 'imported');
     expect(t.ascentM).toBeNull();
     expect(t.startedAt).toBeNull();
     expect(t.endedAt).toBeNull();
@@ -64,44 +77,38 @@ describe('the saved tracks', () => {
   it('lists newest first and keeps them across a restart', async () => {
     let clock = 1000;
     vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000));
-    await mod.addTracks([climb], 'imported');
-    await mod.addTracks([flat], 'recorded');
+    await add([climb], 'imported');
+    await add([flat], 'recorded');
     expect(get(mod.savedTracks).map((t) => t.name)).toEqual(['Plan', 'Climb']);
     vi.resetModules();
     const again = await import('./store');
+    await (await import('$lib/journal/store')).hydrate();
     await again.loadTracks();
     expect(get(again.savedTracks).map((t) => [t.name, t.source])).toEqual([['Plan', 'recorded'], ['Climb', 'imported']]);
     vi.restoreAllMocks();
   });
 
   it('gives two tracks from one file their own ids, in the file’s order', async () => {
-    const saved = await mod.addTracks([climb, flat], 'imported');
+    const saved = await add([climb, flat], 'imported');
     expect(new Set(saved.map((t) => t.id)).size).toBe(2);
     expect(get(mod.savedTracks).map((t) => t.name)).toEqual(['Climb', 'Plan']);
   });
 
-  it('renames, hides and deletes', async () => {
-    const [t] = await mod.addTracks([climb], 'imported');
-    await mod.renameTrack(t.id, '  Day one ');
-    await mod.setTrackVisible(t.id, false);
-    expect(get(mod.savedTracks)[0]).toMatchObject({ name: 'Day one', visible: false });
-    await mod.renameTrack(t.id, '   '); // a blank name is no name: the old one stays
-    expect(get(mod.savedTracks)[0].name).toBe('Day one');
-    await mod.deleteTrack(t.id);
-    expect(get(mod.savedTracks)).toEqual([]);
-    vi.resetModules();
-    const again = await import('./store');
-    await again.loadTracks();
-    expect(get(again.savedTracks)).toEqual([]);
+  it('shows and hides a hike’s line and a route’s alike', async () => {
+    const [[hike], [route]] = [await add([climb], 'recorded'), await add([flat])];
+    for (const t of [hike, route]) {
+      await mod.setTrackVisible(t.id, false);
+      expect(get(mod.savedTracks).find((x) => x.id === t.id)).toMatchObject({ name: t.name, visible: false });
+    }
   });
 
   it('writes a track as GPX that reads back the same', async () => {
-    const [t] = await mod.addTracks([{ ...climb, name: 'Up & <over>' }], 'imported');
+    const [t] = await add([{ ...climb, name: 'Up & <over>' }], 'imported');
     const [back] = parseGpx(mod.trackGpx(t), 'x.gpx');
     expect(back.name).toBe('Up & <over>');
     expect(back.segments).toEqual(climb.segments);
     expect(back.marks).toEqual(climb.marks);
-    const [plain] = await mod.addTracks([flat], 'imported');
+    const [plain] = await add([flat], 'imported');
     expect(parseGpx(mod.trackGpx(plain), 'x.gpx')[0].segments).toEqual(flat.segments);
   });
 
@@ -126,7 +133,7 @@ describe('the saved tracks', () => {
       [250, 400, 250, 400].forEach((m, i) => { const v = (m + 10000) * 10; data.set([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255], i * 4); });
       return { size, data };
     });
-    const [plain] = await mod.addTracks([{ name: 'Plan', segments: [[[18.37, -33.95, null, null], [18.41, -33.95, null, null]]], marks: [] }], 'imported');
+    const [plain] = await add([{ name: 'Plan', segments: [[[18.37, -33.95, null, null], [18.41, -33.95, null, null]]], marks: [] }], 'imported');
     await mod.giveHeights(plain.id, read);
     const got = get(mod.savedTracks)[0];
     expect(got.heightsFrom).toBe('map');
@@ -136,7 +143,7 @@ describe('the saved tracks', () => {
     await mod.giveHeights(plain.id, read); // already has them
     expect(read.mock.calls.length).toBe(calls);
 
-    const [own] = await mod.addTracks([climb], 'imported');
+    const [own] = await add([climb], 'imported');
     await mod.giveHeights(own.id, read);
     expect(get(mod.savedTracks).find((t) => t.id === own.id)!.heightsFrom).toBeUndefined();
     expect(read.mock.calls.length).toBe(calls);
@@ -154,7 +161,7 @@ describe('the saved tracks', () => {
       return { size, data };
     });
     const gps: ParsedTrack = { name: 'Walk', segments: [[[18.37, -33.95, 300, 1_000], [18.39, -33.95, 220, 2_000], [18.41, -33.95, 330, 3_000], [22.6, -33.95, 500, 4_000]]], marks: [] };
-    const [rec] = await mod.addTracks([gps], 'recorded');
+    const [rec] = await add([gps], 'recorded');
     expect(mod.wantsMapHeights(rec)).toBe(true);
     await mod.giveHeights(rec.id, read);
     const got = get(mod.savedTracks).find((t) => t.id === rec.id)!;
@@ -170,7 +177,7 @@ describe('the saved tracks', () => {
     await mod.giveHeights(rec.id, read);
     expect(read.mock.calls.length).toBe(calls);
     // An imported file's heights (a GPS unit's barometer, a planner's) are left as they are.
-    const [own] = await mod.addTracks([gps], 'imported');
+    const [own] = await add([gps], 'imported');
     expect(mod.wantsMapHeights(own)).toBe(false);
     expect(mod.profileStretches(own).flat().map((p) => p[2])).toEqual([300, 220, 330, 500]);
   });
@@ -184,22 +191,22 @@ describe('the saved tracks', () => {
   const drawn: ParsedTrack = { name: 'Plan', segments: [Array.from({ length: 12 }, (_, i): [number, number, null, null] => [29 + i / 9000, -29.1, null, null])], marks: [] };
 
   it('no figure or profile has a height no ground has, though an older app wrote it into the points', async () => {
-    const [t] = await mod.addTracks([drawn], 'imported');
+    const [t] = await add([drawn], 'imported');
     const spoilt = drawn.segments.map((s) => s.map((p, i): [number, number, number, null] => [p[0], p[1], [3, 5, 7, 9].includes(i) ? 6358 : 3080, null]));
-    await mod.applyServerTrack(t.id, (c) => c && { ...c, segments: spoilt, heightsFrom: 'map' });
+    await mod.applyLine(t.id, (c) => ({ ...c, segments: spoilt, heightsFrom: 'map' }));
     const got = get(mod.savedTracks)[0];
     expect(mod.measure(got).ascentM).toBe(0);
     expect(Math.max(...mod.profileStretches(got).flat().map((p) => p[2]!))).toBe(3080);
     // A file's own heights are its own: it may be of another country.
-    const [own] = await mod.addTracks([{ ...drawn, segments: spoilt }], 'imported');
+    const [own] = await add([{ ...drawn, segments: spoilt }], 'imported');
     expect(own.segments).toEqual(spoilt);
   });
 
   it('reads the heights again, once, when the map here has newer terrain than they were read from', async () => {
     for (const [parsed, source] of [[drawn, 'imported'], [{ ...drawn, segments: [drawn.segments[0].map((p, i): [number, number, number, number] => [p[0], p[1], 5, i * 10_000])] }, 'recorded']] as [ParsedTrack, 'imported' | 'recorded'][]) {
-      const [t] = await mod.addTracks([parsed], source);
+      const [t] = await add([parsed], source);
       await mod.giveHeights(t.id, flatTerrain(100, 1));
-      await mod.applyServerTrack(t.id, (c) => c && { ...c, pending: false, uploaded: true });
+      await mod.applyLine(t.id, (c) => ({ ...c, pending: false, uploaded: true }));
       const now = () => get(mod.savedTracks).find((x) => x.id === t.id)!;
       const z = () => mod.profileStretches(now()).flat().map((p) => p[2]);
       expect(now().terrain).toBe(1);
@@ -222,7 +229,7 @@ describe('the saved tracks', () => {
   });
 
   it('takes heights with no record of their terrain for old ones', async () => {
-    const [t] = await mod.addTracks([drawn], 'imported');
+    const [t] = await add([drawn], 'imported');
     await mod.giveHeights(t.id, flatTerrain(100));
     expect(get(mod.savedTracks)[0].terrain).toBeUndefined();
     await mod.giveHeights(t.id, flatTerrain(160, 2));
@@ -231,7 +238,7 @@ describe('the saved tracks', () => {
   });
 
   it('keeps the heights it has when the new terrain cannot be read, and tries again', async () => {
-    const [t] = await mod.addTracks([drawn], 'imported');
+    const [t] = await add([drawn], 'imported');
     await mod.giveHeights(t.id, flatTerrain(100, 1));
     const down = Object.assign(vi.fn(async () => { throw new Error('no signal'); }), { edition: 2, published: true });
     expect(await mod.rereadHeights(t.id, down)).toBe(false);
@@ -240,7 +247,7 @@ describe('the saved tracks', () => {
   });
 
   it('leaves a track as it is when the terrain cannot be read', async () => {
-    const [plain] = await mod.addTracks([flat], 'imported');
+    const [plain] = await add([flat], 'imported');
     await mod.giveHeights(plain.id, async () => { throw new Error('no signal'); });
     expect(get(mod.savedTracks)[0]).toMatchObject({ ascentM: null });
     expect(get(mod.savedTracks)[0].heightsFrom).toBeUndefined();
@@ -248,7 +255,7 @@ describe('the saved tracks', () => {
 
   it('says the whole time of a recording, pauses and all, as its hike does', async () => {
     const H = 3_600_000;
-    const [t] = await mod.addTracks([{ name: 'Paused', marks: [], segments: [
+    const [t] = await add([{ name: 'Paused', marks: [], segments: [
       [[19.3, -33.4, null, 0], [19.3, -33.41, null, H]], [[19.4, -33.4, null, 4 * H], [19.4, -33.41, null, 4.5 * H]]
     ] }], 'recorded');
     expect(mod.trackFacts(t).time).toBe('4 h 30');
@@ -263,68 +270,57 @@ describe('the saved tracks and the account', () => {
 
   it('works out the moving time as every other figure is: a stand and a gap with little ground in it are not walking', async () => {
     // climb: 111.2 m a minute in both segments, so every step moves: 120 s + 60 s.
-    const [t] = await mod.addTracks([climb], 'imported');
+    const [t] = await add([climb], 'recorded');
     expect(t.movingS).toBe(180);
-    const [none] = await mod.addTracks([flat], 'imported');
+    const [none] = await add([flat], 'recorded');
     expect(none.movingS).toBeNull();
+    // A route's times are of nobody's walking until it is a hike.
+    expect((await add([climb]))[0]).toMatchObject({ movingS: null, startedAt: 1_000, endedAt: 260_000 });
     // A 10-minute gap and a 10-minute stand (1 m in 600 s) do not count; the one minute walking does.
-    const [stops] = await mod.addTracks([{
+    const [stops] = await add([{
       name: 'Stops',
       segments: [[[19.3, -33.4, null, 0], [19.3, -33.401, null, 60_000], [19.3, -33.402, null, 660_000], [19.3, -33.40201, null, 1_260_000]]],
       marks: []
-    }], 'imported');
+    }], 'recorded');
     expect(stops.movingS).toBe(60);
     expect(stops.movingS).toBe(mod.walkedOf(stops).movingS);
     // A real walk's is the one its hike says, not a second way of counting.
     const w = syntheticWalk();
-    const [t2] = await mod.addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
+    const [t2] = await add([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
     expect(t2.movingS).toBe(Math.round(walkedTrack(w.segments).movingS!));
   });
 
-  it('starts a new track waiting to sync, and a rename waits again; showing it on the map does not', async () => {
-    const [t] = await mod.addTracks([climb], 'imported');
-    expect(t).toMatchObject({ pending: true, uploaded: false, deleted: false, owner: null });
-    expect(Date.parse(t.updatedAt)).toBeGreaterThan(0);
-    const writes = vi.fn();
-    mod.onTrackWrite(writes);
-    await mod.applyServerTrack(t.id, (c) => c && { ...c, pending: false });
-    await mod.setTrackVisible(t.id, false);
-    expect(get(mod.savedTracks)[0].pending).toBe(false);
-    expect(writes).not.toHaveBeenCalled();
-    await mod.renameTrack(t.id, 'Day one');
-    expect(get(mod.savedTracks)[0]).toMatchObject({ pending: true, name: 'Day one' });
-    expect(writes).toHaveBeenCalledTimes(1);
+  it('better figures of a hike’s line go up without passing for a change of the hike’s own words', async () => {
+    const { hikes, onLocalWrite, applyServerHike } = await journal();
+    const [t] = await add([climb], 'recorded');
+    await applyServerHike({ ...get(hikes).get(t.id)!, pending: false, owner: 'u1' });
+    const before = get(hikes).get(t.id)!;
+    const wrote = vi.fn();
+    onLocalWrite(wrote);
+    (await journal()).viewer.set('u1');
+    await mod.giveHeights(t.id, Object.assign(async () => ({ size: 1, data: new Uint8ClampedArray([1, 135, 164, 255]) }), { edition: 2, published: true }));
+    expect(get(hikes).get(t.id)).toMatchObject({ pending: true, updatedAt: before.updatedAt, line: { heightsFrom: 'map', terrain: 2 } });
+    expect(get(hikes).get(t.id)!.measuredOn).toBeGreaterThan(200);
+    expect(wrote).toHaveBeenCalledTimes(1);
   });
 
-  it('gives a track made while signed in to that account', async () => {
-    (await journal()).viewer.set('u1');
-    const [t] = await mod.addTracks([climb], 'recorded');
-    expect(t.owner).toBe('u1');
-  });
-
-  it('deletes a track that never left the phone outright, and keeps an uploaded one as a tombstone until the server says', async () => {
-    const [a, b] = await mod.addTracks([climb, flat], 'imported');
-    await mod.deleteTrack(a.id);
-    expect(get(mod.trackRecords).map((t) => t.id)).toEqual([b.id]);
-
-    await mod.applyServerTrack(b.id, (c) => c && { ...c, uploaded: true, owner: 'u1', pending: false });
-    (await journal()).viewer.set('u1');
-    await mod.deleteTrack(b.id);
-    expect(get(mod.savedTracks)).toEqual([]);
-    const [gone] = get(mod.trackRecords);
-    expect(gone).toMatchObject({ id: b.id, deleted: true, pending: true, segments: [], marks: [] });
-    // It survives a restart until the server confirms.
-    vi.resetModules();
-    const again = await import('./store');
-    await again.loadTracks();
-    expect(get(again.trackRecords)).toHaveLength(1);
-    expect(get(again.savedTracks)).toEqual([]);
+  it('a hike’s summary is measured again with its line: its pace and profile are of the same figures', async () => {
+    const { hikes, setSummary } = await journal();
+    const { buildSummary } = await import('$lib/hike/summary');
+    const { measuredSummary } = await import('$lib/library/figures');
+    const [t] = await add([climb], 'recorded');
+    await setSummary(t.id, buildSummary({ plan: null, track: t, passes: [], startedAt: 1_000, finishedAt: 260_000, hideEnds: false }));
+    const old = measuredSummary(get(hikes).get(t.id)!)!;
+    await mod.giveHeights(t.id, Object.assign(async () => ({ size: 1, data: new Uint8ClampedArray([1, 135, 164, 255]) }), { edition: 2, published: true }));
+    const now = measuredSummary(get(hikes).get(t.id)!)!;
+    expect(now.actual).toMatchObject({ distanceM: expect.closeTo(old.actual.distanceM!, 0), elapsedS: old.actual.elapsedS, ascentM: 0 });
+    expect(now.profile).not.toEqual(old.profile);
   });
 
   it('shows only my tracks and the ones not on any account', async () => {
-    const [mine, other, loose] = await mod.addTracks([climb, flat, { ...flat, name: 'Loose' }], 'imported');
-    await mod.applyServerTrack(mine.id, (c) => c && { ...c, owner: 'u1' });
-    await mod.applyServerTrack(other.id, (c) => c && { ...c, owner: 'u2' });
+    const [mine, other, loose] = await add([climb, flat, { ...flat, name: 'Loose' }], 'imported');
+    await mod.applyLine(mine.id, (c) => ({ ...c, owner: 'u1' }));
+    await mod.applyLine(other.id, (c) => ({ ...c, owner: 'u2' }));
     const { viewer } = await journal();
     viewer.set('u1');
     expect(get(mod.savedTracks).map((t) => t.id).sort()).toEqual([mine.id, loose.id].sort());
@@ -333,47 +329,40 @@ describe('the saved tracks and the account', () => {
   });
 
   it('signed out, keeps my account’s tracks on show and in use, but read-only', async () => {
-    const [t] = await mod.addTracks([climb], 'imported');
-    await mod.applyServerTrack(t.id, (c) => c && { ...c, owner: 'u1', uploaded: true, pending: false });
-    const { viewer } = await journal();
+    const [t] = await add([climb], 'imported');
+    await mod.applyLine(t.id, (c) => ({ ...c, owner: 'u1', uploaded: true, pending: false }));
+    const { viewer, isLocked } = await journal();
+    const { deleteRoute, renameRoute } = await import('$lib/library/routes');
     viewer.set(null);
     expect(get(mod.savedTracks).map((x) => x.id)).toEqual([t.id]);
-    expect(mod.trackLocked(get(mod.savedTracks)[0], null)).toBe(true);
-    await expect(mod.renameTrack(t.id, 'Mine now')).rejects.toThrow(mod.LockedTrackError);
-    await expect(mod.deleteTrack(t.id)).rejects.toThrow('Sign in to change hikes and routes saved to your account.');
+    expect(isLocked(get(mod.savedTracks)[0], null)).toBe(true);
+    await expect(renameRoute(t.id, 'Mine now')).rejects.toThrow(mod.LockedLineError);
+    await expect(deleteRoute(t.id)).rejects.toThrow('Sign in to change hikes and routes saved to your account.');
     // Showing it on the map is this phone’s choice, not a change to the track.
     await mod.setTrackVisible(t.id, false);
     expect(get(mod.savedTracks)[0]).toMatchObject({ name: 'Climb', visible: false, deleted: false, pending: false });
     // Its owner may change it again; another account does not see it.
     viewer.set('u1');
-    expect(mod.trackLocked(get(mod.savedTracks)[0], 'u1')).toBe(false);
-    await mod.renameTrack(t.id, 'Day one');
+    expect(isLocked(get(mod.savedTracks)[0], 'u1')).toBe(false);
+    await renameRoute(t.id, 'Day one');
     expect(get(mod.savedTracks)[0].name).toBe('Day one');
     viewer.set('u2');
     expect(get(mod.savedTracks)).toEqual([]);
   });
 
   it('a read that failed is not kept: the next one reads the device again', async () => {
-    const [t] = await mod.addTracks([climb], 'imported');
+    const [t] = await add([climb], 'imported');
+    await (await journal()).hydrate();
     await mod.resetTracksForTests();
     const device = globalThis.indexedDB;
     globalThis.indexedDB = { open: () => { throw new Error('disk'); } } as unknown as IDBFactory;
+    await (await import('$lib/journal/db')).resetDbForTests();
     await expect(mod.loadTracks()).rejects.toThrow('disk');
     expect(get(mod.tracksLoaded)).toBe(false);
     globalThis.indexedDB = device;
     await mod.loadTracks();
     expect(get(mod.tracksLoaded)).toBe(true);
     expect(get(mod.trackRecords).map((x) => x.id)).toEqual([t.id]);
-  });
-
-  it('deletes a track not seen here yet for the account it is on, and one that is here as ever', async () => {
-    await mod.deleteTrack('unseen');
-    expect(get(mod.trackRecords)).toEqual([]);
-    await mod.deleteTrack('unseen', 'u1');
-    expect(get(mod.trackRecords)).toMatchObject([{ id: 'unseen', owner: 'u1', deleted: true, pending: true, segments: [], marks: [] }]);
-    const [t] = await mod.addTracks([climb], 'imported');
-    await mod.deleteTrack(t.id, 'u1');
-    expect(get(mod.trackRecords).map((x) => x.id)).toEqual(['unseen']);
   });
 
   it('upgrades the tracks saved before accounts without losing one, all waiting for a first sync', async () => {
@@ -393,8 +382,7 @@ describe('the saved tracks and the account', () => {
       };
       req.onerror = () => reject(req.error);
     });
-    await mod.loadTracks();
-    const all = get(mod.trackRecords);
+    const all = await (await import('./old-tracks')).readTracks();
     expect(all.map((t) => t.id).sort()).toEqual(['old-1', 'old-2']);
     const a = all.find((t) => t.id === 'old-1')!;
     expect(a).toMatchObject({

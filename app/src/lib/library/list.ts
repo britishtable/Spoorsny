@@ -1,17 +1,18 @@
 import { currentRouteId } from '$lib/data/former-ids';
 import { normalise } from '$lib/data/search';
 import type { Hike, Visibility } from '$lib/data/types';
-import { ownTitle, SHARE_WITH, visibilityOf } from '$lib/journal/store';
+import { hikeName, SHARE_WITH, visibilityOf } from '$lib/journal/store';
 import { formatDistance } from '$lib/map/profile';
 import { formatDuration } from '$lib/map/trip-progress';
 import { trackRegion } from '$lib/tracks/layer';
-import { figuresOf, trackFacts, type SavedTrack } from '$lib/tracks/store';
-import type { OwnHike } from './rule';
+import { lineFigures, trackFacts, type SavedTrack } from '$lib/tracks/store';
+import { figuresOf } from './figures';
 import { shapePath } from './shape';
+import type { OwnHike } from './store';
 
 /**
  * The Hikes list: what each row says, and how the rows are searched, filtered, grouped, sorted and added
- * up; and what a row of Routes to follow says. Pure: the page gives it the hikes (rule.ts) and what they are looked up in, and draws what comes back.
+ * up; and what a row of Routes to follow says. Pure: the page gives it the hikes (store.ts) and what they are looked up in, and draws what comes back.
  */
 
 export interface Row {
@@ -74,19 +75,16 @@ const metres = (m: number): string => `${Math.round(m).toLocaleString('en-US')} 
 const counted = (n: number, one: string): string => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`;
 const joined = (parts: (string | null)[]): string => parts.filter(Boolean).join(' · ');
 
-interface Figures { distanceM: number | null; ascentM: number | null; time: string | null }
-
-/** From the line; a hike with none has what its summary kept, if it has one. */
-function figuresFor({ hike, line }: OwnHike): Figures {
-  if (line) return { ...figuresOf(line), time: trackFacts(line).time };
-  const actual = hike.summary?.actual;
-  if (!actual) return { distanceM: null, ascentM: null, time: null };
-  return { distanceM: actual.distanceM, ascentM: actual.ascentM, time: actual.elapsedS > 0 ? formatDuration(actual.elapsedS) : null };
+/** The hike's own, read afresh from its line where an older build may have measured it. */
+function figuresFor({ hike, line }: OwnHike): { distanceM: number | null; ascentM: number | null; time: string | null } {
+  const elapsedS = hike.summary?.actual.elapsedS ?? 0;
+  const { distanceM, ascentM } = line ? lineFigures(line) : figuresOf(hike);
+  return { distanceM, ascentM, time: line ? trackFacts(line).time : elapsedS > 0 ? formatDuration(elapsedS) : null };
 }
 
 /** As the hike's own page is headed: by its route's name, else its own. */
 export function titleOf(hike: Hike, routeName: string | null): string {
-  return routeName ?? (hike.routeId !== null && !hike.title.trim() ? 'Hike' : ownTitle(hike));
+  return routeName ?? hikeName(hike);
 }
 
 const shapes = new WeakMap<object, string | null>();
@@ -142,7 +140,7 @@ export interface RouteRow {
 }
 
 export function routeRowOf(t: SavedTrack): RouteRow {
-  const { distanceM, ascentM } = figuresOf(t);
+  const { distanceM, ascentM } = lineFigures(t);
   const waiting = t.needsFile === true;
   return {
     says: joined([formatDistance(distanceM), ascentM === null ? null : metres(ascentM), trackFacts(t).time, waiting ? 'Downloading…' : null]),

@@ -1,9 +1,10 @@
 import { writable, type Readable } from 'svelte/store';
-import type { MovedHike, OwnRoute } from '$lib/data/types';
+import type { Hike, OwnRoute } from '$lib/data/types';
 import { reportError } from '$lib/errors/report';
-import { getMeta, moveTransaction } from '$lib/journal/db';
+import { getMeta, moveTransaction, waitForMove } from '$lib/journal/db';
 import { hikesWithPhotos } from '$lib/photos/store';
-import { readTracks, type SavedTrack } from '$lib/tracks/store';
+import { readTracks } from '$lib/tracks/old-tracks';
+import type { SavedTrack } from '$lib/tracks/store';
 import { moveOf, type OldHike } from './move';
 
 /**
@@ -26,7 +27,7 @@ const count = (of: Pick<SavedTrack, 'segments'> | undefined): number | null =>
  * What is wrong with the new records beside the old, or null: every hike is there, live or deleted as it was, and
  * every line is one hike's or one route's. In words with no name or id in them, as they are reported.
  */
-function wrongWith(hikes: OldHike[], tracks: SavedTrack[], walks: MovedHike[], routes: OwnRoute[]): string | null {
+function wrongWith(hikes: OldHike[], tracks: SavedTrack[], walks: Hike[], routes: OwnRoute[]): string | null {
   const walk = new Map(walks.map((w) => [w.id, w]));
   const old = new Set(hikes.map((h) => h.id));
   const track = new Map(tracks.map((t) => [t.id, t]));
@@ -145,6 +146,24 @@ export function moveStores(): Promise<MoveState> {
     return s;
   }));
 }
+
+/** The hikes and lines cannot be written, nor read as they are now: the move has not been made. */
+export class NotMovedError extends Error {
+  constructor() {
+    super('The update of the hikes on this device could not be finished.');
+    this.name = 'NotMovedError';
+  }
+}
+
+let now: MoveState = 'unknown';
+state.subscribe((s) => { now = s; });
+// Whatever asks first starts it: a page may be up before the app's own start (library/start.ts) has begun. One
+// that failed is tried again only when the hiker asks.
+waitForMove(() => {
+  if (now === 'done') return null;
+  const made = now === 'failed' ? (running ?? Promise.resolve(now)) : moveStores();
+  return made.then((s) => { if (s !== 'done') throw new NotMovedError(); });
+});
 
 export function resetMoveForTests(): void {
   running = null;

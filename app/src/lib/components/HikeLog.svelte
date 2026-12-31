@@ -227,7 +227,7 @@
   $effect(() => { if (formFor === 'new' && !fPicked) fVis = $defaultHikeVisibility; });
   let formHike = $derived($hikes.find((h) => h.id === formFor));
   /** Only a hike with a line has a map to show. */
-  let canLead = $derived(!!formHike && formHike.trackId !== null && fVis !== 'PRIVATE');
+  let canLead = $derived(!!formHike && formHike.line !== null && fVis !== 'PRIVATE');
   let fTimes = $derived({ startedAt: formHike?.startedAt ?? null, finishedAt: formHike?.finishedAt ?? null, date: fUnknown || !fDate ? null : fDate });
 
   function openNew(): void {
@@ -529,7 +529,7 @@
               </div>
             {/if}
             {#if canReview(h, today)}
-              <HikePhotos hike={h} track={$savedTracks.find((t) => t.id === h.trackId) ?? null} editable={!isLocked(h, $viewer)} />
+              <HikePhotos hike={h} track={$savedTracks.find((t) => t.id === h.line?.fileId) ?? null} editable={!isLocked(h, $viewer)} />
             {/if}
           {/if}
         </li>

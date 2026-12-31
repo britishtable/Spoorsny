@@ -6,11 +6,10 @@ import { ownHikes, ownRoutes } from './store';
 export const routeHref = (base: string, id: string): string => `${base}/routes?id=${encodeURIComponent(id)}`;
 
 /**
- * The page a line is on: that of the hike that owns it (of two that point at it, the one the rule gives it to),
- * or its own as a route to follow. Null for one in neither list.
+ * The page a line is on: its hike's, or its own as a route to follow. Null for one that is neither's.
  */
 export function pageOfLine(base: string, id: string): string | null {
-  const owner = get(ownHikes).find(({ line }) => line?.id === id);
+  const owner = get(ownHikes).find(({ hike }) => hike.line?.fileId === id);
   if (owner) return hikeSummaryHref(base, owner.hike.id);
   return get(ownRoutes).some((t) => t.id === id) ? routeHref(base, id) : null;
 }

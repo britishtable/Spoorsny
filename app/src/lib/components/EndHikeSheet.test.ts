@@ -5,7 +5,7 @@ import 'fake-indexeddb/auto';
 
 const h = vi.hoisted(() => ({
   track: { recording: false, points: [] as { at: number }[], problem: null as string | null },
-  stopTrack: vi.fn(async () => {}), clearTrack: vi.fn(async () => {}), addTracks: vi.fn(), fail: false
+  stopTrack: vi.fn(async () => {}), clearTrack: vi.fn(async () => {}), fail: false
 }));
 vi.mock('../track/recorder', () => ({
   TrackNotReadError: class extends Error {}, trackReady: async () => {},
@@ -13,14 +13,14 @@ vi.mock('../track/recorder', () => ({
   waypoints: { subscribe(run: (v: unknown) => void) { run([]); return () => {}; } },
   startTrack: vi.fn(async () => {}), stopTrack: h.stopTrack, clearTrack: h.clearTrack, flushTrack: vi.fn(async () => {})
 }));
-vi.mock('../tracks/store', async (original) => ({ ...(await original<typeof import('../tracks/store')>()), addTracks: h.addTracks }));
 vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
 vi.mock('../journal/db', async (original) => {
   const db = await original<typeof import('../journal/db')>();
-  return { ...db, putHike: async (x: Parameters<typeof db.putHike>[0]) => { if (h.fail) throw new Error('full'); return db.putHike(x); } };
+  return { ...db, writeLibrary: async (x: Parameters<typeof db.writeLibrary>[0]) => { if (h.fail) throw new Error('full'); return db.writeLibrary(x); } };
 });
 
 import EndHikeSheet from './EndHikeSheet.svelte';
+import * as journal from '../journal/store';
 import { finishHike, hikes, newHikeVisibility, replaceAll, startHike, updateHike } from '../journal/store';
 import { claimRecording, recordingOwner } from '../hike/recording';
 
@@ -137,7 +137,7 @@ describe('a hike finished while the sheet is open', () => {
     const s = await open({ at: new Date().toISOString() });
     claimRecording(s.id);
     h.track = { recording: true, points: [{ at: Date.now() }, { at: Date.now() }], problem: null };
-    h.addTracks.mockRejectedValue(new Error('full'));
+    const full = vi.spyOn(journal, 'logHike').mockRejectedValue(new Error('full'));
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     expect((await screen.findByRole('alert')).textContent).toBe("The hike has ended, but its recording couldn't be saved. Try again, or close this and save it from the map.");
     expect(now(s.id)).toMatchObject({ visibility: 'FRIENDS' });

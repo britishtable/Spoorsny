@@ -7,7 +7,7 @@ import type { Hike, Visibility } from '../data/types';
 import { journalLoaded, visibleHikes } from '../journal/store';
 import { clearTrack, flushTrack, startTrack, stopTrack, trackReady, trackState, type TrackState } from '../track/recorder';
 import { hasLine } from '../track/track';
-import { HikeNotSavedError, saveRecording } from '../tracks/save-recording';
+import { saveRecording } from '../tracks/save-recording';
 
 export const RECORDING_KEY = 'ks-hike-recording';
 
@@ -99,8 +99,8 @@ export function recordingOf(hike: Pick<Hike, 'id' | 'startedAt'>): 'own' | 'othe
  * there, one that is not this hike's is 'kept' on the recorder, or this hike's is saved as a hike 'apart', as this
  * one ended before now (`earlier`) or is an account's that is signed out (`locked`). Null when it has its line, or that is not known yet.
  */
-export function withoutLine(hike: Pick<Hike, 'id' | 'trackId'>, track: TrackState, { earlier, locked }: { earlier: boolean; locked: boolean }): 'nothing' | 'kept' | 'apart' | null {
-  if (hike.trackId !== null || track.ready === false) return null;
+export function withoutLine(hike: Pick<Hike, 'id' | 'line'>, track: TrackState, { earlier, locked }: { earlier: boolean; locked: boolean }): 'nothing' | 'kept' | 'apart' | null {
+  if (hike.line !== null || track.ready === false) return null;
   const line = hasLine(track.points);
   if (recordingOwner() === hike.id) return !line ? 'nothing' : earlier || locked ? 'apart' : null;
   return line || track.recording ? 'kept' : 'nothing';
@@ -116,18 +116,16 @@ export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Pr
 
 /**
  * Saves this hike's recording, as Save does from the recorder's own button: with `open` (the hike is
- * still under way in the journal) as the hike's track, which finishes the hike; otherwise as a hike of its
+ * still under way in the journal) as the hike's line, which finishes the hike; otherwise as a hike of its
  * own that only the hiker sees, since the line may run on past where this one ended. The recorder is emptied, so the next hike starts afresh. A
  * recording with no line in it is left for releaseRecording to stop.
  *
- * Throws when the track could not be filed: the points stay, and the recorder runs on (or stays paused),
- * as the hike does. A track filed whose hike could not be saved is not thrown, as finishing the hike goes on: it is
- * answered with true, for the hiker to be told.
+ * Throws when it could not be saved: the points stay, and the recorder runs on (or stays paused), as the hike does.
  */
-export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility; routeFirst?: boolean; hideEnds?: boolean; showEndsChosen?: true } | null): Promise<boolean> {
-  if (recordingOwner() !== hikeId) return false;
+export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility; routeFirst?: boolean; hideEnds?: boolean; showEndsChosen?: true } | null): Promise<void> {
+  if (recordingOwner() !== hikeId) return;
   await flushTrack();
-  if (!hasLine(get(trackState).points)) return false;
+  if (!hasLine(get(trackState).points)) return;
   const wasRecording = get(trackState).recording;
   // Paused, its last point is where it was paused: the hike went on to now.
   const endedAt = wasRecording ? undefined : Date.now();
@@ -144,13 +142,8 @@ export async function fileRecording(hikeId: string, open: { routeId: string | nu
       activeHikeId: hikeId,
       endedAt
     } : { name: '', routeId: null });
-    return false;
   } catch (e) {
-    if (e instanceof HikeNotSavedError) {
-      console.warn('hike: recording filed, hike not saved', e);
-      return true;
-    }
-    // Not filed: the hike is still running, so is its recording.
+    // Not saved: the hike is still running, so is its recording.
     if (wasRecording) await startTrack().catch((err) => console.warn('hike: recording', err));
     throw e;
   }

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import 'fake-indexeddb/auto';
-import type { Hike } from '$lib/data/types';
+import type { OldHike } from '$lib/library/move';
 import type { SavedTrack } from '$lib/tracks/store';
 
 // The address as SvelteKit's own replaceState leaves it; past its warning about any other way.
@@ -25,9 +25,11 @@ vi.mock('$lib/library/store', async (original) => {
 
 import Page from './+page.svelte';
 import { hikeOf, trackOf } from '$lib/library/fixtures';
-import { journalLoaded, replaceAll, viewer } from '$lib/journal/store';
+import { journalLoaded, viewer } from '$lib/journal/store';
 import { trackRequest } from '$lib/tracks/request';
-import { applyServerTrack, trackRecords } from '$lib/tracks/store';
+import { loadTracks } from '$lib/tracks/store';
+import { clearLibrary, seed } from '$lib/library/seed-fixtures';
+import { failMove, movedAgain } from '$lib/library/failed-move-fixture';
 
 /** What the end of the list tells its watcher. */
 let near: (() => void)[] = [];
@@ -37,9 +39,9 @@ globalThis.IntersectionObserver = class {
   disconnect() {}
 } as unknown as typeof IntersectionObserver;
 
-async function open(hikes: Hike[], tracks: SavedTrack[] = [], search = '') {
-  await replaceAll({ hikes, routeNotes: [] });
-  for (const t of tracks) await applyServerTrack(t.id, () => t);
+async function open(hikes: OldHike[], tracks: SavedTrack[] = [], search = '') {
+  await clearLibrary();
+  await seed(hikes, tracks);
   nav.replaceState(`/hikes${search}`);
   const page = render(Page);
   await vi.waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
@@ -62,7 +64,8 @@ beforeEach(async () => {
   map.release = [];
   near = [];
   vi.stubGlobal('fetch', async () => { throw new TypeError('no signal'); });
-  for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
+  await clearLibrary();
+  await loadTracks();
 });
 
 describe('Hikes', () => {
@@ -116,34 +119,6 @@ describe('Hikes', () => {
     await vi.waitFor(() => expect(nav.goto).toHaveBeenCalledWith('/'));
     expect(get(trackRequest)).toEqual({ ids: ['t2'] });
     expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  describe('recordings still to become hikes', () => {
-    const said = () => [...document.querySelectorAll('.waiting')].map((p) => p.textContent);
-
-    it('are said in one sentence, with hikes and with none, and no longer once they have become them', async () => {
-      await open([], [trackOf({ id: 'r1' })]);
-      expect(screen.getByText(/^No hikes yet\./)).toBeTruthy();
-      expect(said()).toEqual(['1 recording is still to be added here.']);
-      await applyServerTrack('r2', () => trackOf({ id: 'r2' }));
-      await vi.waitFor(() => expect(said()).toEqual(['2 recordings are still to be added here.']));
-      await replaceAll({ hikes: [hikeOf({ id: 'r1', trackId: 'r1' })], routeNotes: [] });
-      await vi.waitFor(() => expect(said()).toEqual(['1 recording is still to be added here.']));
-      expect(rows()).toHaveLength(1);
-      await replaceAll({ hikes: [hikeOf({ id: 'r1', trackId: 'r1' }), hikeOf({ id: 'r2', trackId: 'r2' })], routeNotes: [] });
-      await vi.waitFor(() => expect(said()).toEqual([]));
-    });
-
-    it("signed out, an account's wait for it to be signed in, apart from the others", async () => {
-      await open([walk], [line, trackOf({ id: 'a1', owner: 'user-a' })]);
-      expect(said()).toEqual(['Sign in to add 1 recording here.']);
-      await applyServerTrack('a2', () => trackOf({ id: 'a2', owner: 'user-a' }));
-      await vi.waitFor(() => expect(said()).toEqual(['Sign in to add 2 recordings here.']));
-      await applyServerTrack('mine', () => trackOf({ id: 'mine' }));
-      await vi.waitFor(() => expect(said()).toEqual(['1 recording is still to be added here.', 'Sign in to add 2 recordings here.']));
-      viewer.set('user-a');
-      await vi.waitFor(() => expect(said()).toEqual(['3 recordings are still to be added here.']));
-    });
   });
 
   it('offers the hikes shared with everyone only when there are some', async () => {
@@ -209,6 +184,20 @@ describe('Hikes', () => {
       expect(screen.getByText(/^No hikes yet\./).textContent).toContain("from a route's page");
       expect(screen.getByRole('link', { name: label }).getAttribute('href')).toBe('/');
     });
+
+  it('the pages say the update could not be finished, and offer Try again and Export everything', async () => {
+    await failMove([walk], [line]);
+    render(Page);
+    expect(await screen.findByRole('heading', { name: 'The update could not be finished' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export everything' })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/No hikes yet|Loading/);
+    // Tried again and done, the hikes are there.
+    await movedAgain(() => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
+    await vi.waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0].textContent).toContain('The walk');
+    expect(screen.queryByText('The update could not be finished')).toBeNull();
+  });
 
   // Last: the route list, once read, is kept for the tests after it.
   it("names a hike by its route and puts it in the route's region, by the route's former id too", async () => {

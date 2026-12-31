@@ -2,7 +2,7 @@ import { writable } from 'svelte/store';
 import { base } from '$app/paths';
 import { routeHref } from '$lib/library/pages';
 import { GpxError, parseGpx } from './gpx';
-import { addTracks } from './store';
+import { addRoutes } from '$lib/library/routes';
 
 /**
  * What Routes to follow should say of a file opened from another app: how many routes it became, when
@@ -24,7 +24,7 @@ export async function importOpened(file: OpenedFile, go: (path: string) => unkno
   try {
     if (file.tooBig) throw new GpxError('This file is too big to import (20 MB at most).');
     if (file.text === undefined) throw new GpxError("Couldn't read that file. Try opening it again.");
-    const saved = await addTracks(parseGpx(file.text, file.name), 'imported');
+    const saved = await addRoutes(parseGpx(file.text, file.name));
     if (saved.length === 1) to = routeHref(base, saved[0].id);
     openedTrack.set(saved.length === 1 ? {} : { note: `Imported ${saved.length} routes.` });
   } catch (e) {

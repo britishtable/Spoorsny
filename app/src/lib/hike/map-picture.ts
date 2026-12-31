@@ -18,7 +18,6 @@ import { NATIVE } from '$lib/native/flag';
 import { mayUploadPhotos, onMayUploadChange, photosWifiOnly } from '$lib/photos/settings';
 import { syncState } from '$lib/sync/sync';
 import { trackState } from '$lib/track/recorder';
-import { loadTracks, trackRecords } from '$lib/tracks/store';
 import { hikeSession } from './session.svelte';
 
 /** Pictures drawn for older hikes in one run of the app. A hike changed since it opened is not counted. */
@@ -78,16 +77,15 @@ async function quiet(): Promise<boolean> {
   return false;
 }
 
-/** Newest first: hikes of this account, finished and synced, with a track that is on the server, and no picture known. */
+/** Newest first: hikes of this account, finished and synced, with a line that is on the server, and no picture known. */
 function wanting(me: string): Hike[] {
-  const waiting = new Set(get(trackRecords).filter((t) => t.pending || t.deleted).map((t) => t.id));
   return [...get(hikes).values()]
-    .filter((h) => wants(h, me) && !waiting.has(h.trackId!))
+    .filter((h) => wants(h, me))
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || b.updatedAt.localeCompare(a.updatedAt));
 }
 
 const wants = (h: Hike, me: string): boolean =>
-  h.owner === me && !h.deleted && !h.pending && !h.syncError && h.trackId !== null &&
+  h.owner === me && !h.deleted && !h.pending && !h.syncError && h.line?.uploaded === true &&
   !(h.startedAt !== null && h.finishedAt === null) && h.mapPictureCurrent !== true;
 
 interface FriendsLine { line: [number, number][][]; stamp: string }
@@ -158,7 +156,6 @@ async function run(): Promise<void> {
   if (me === null || api() === null || get(verified) === false || Date.now() < restUntil) return;
   if (!get(journalLoaded) || !mayDraw() || !(await mayUploadPhotos())) return;
   if (((await getMeta<number>(fullKey(me))) ?? 0) > Date.now()) return;
-  await loadTracks();
   const laters = (await getMeta<Laters>(latersKey(me))) ?? {};
   // Deleted since, or gone from the account.
   const gone = Object.keys(laters).filter((id) => get(hikes).get(id)?.deleted !== false);

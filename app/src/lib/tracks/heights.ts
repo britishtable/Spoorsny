@@ -1,5 +1,6 @@
 import { haversineM } from '../map/snap';
 import type { ParsedTrack, TrackPt } from './gpx';
+import type { SavedTrack } from './store';
 
 /**
  * Heights for a track that came without any (a planner's route, a drawn line): read from the
@@ -194,4 +195,26 @@ export async function withMapHeights(t: ParsedTrack, read: TileReader): Promise<
     segments.push(s.map((p, i): TrackPt => [p[0], p[1], h[i], p[3]]));
   }
   return any ? { ...t, segments } : null;
+}
+
+/**
+ * The track with the heights no ground has taken out of those read from the map. One whose terrain
+ * is known was read soundly. Its own heights are never touched: a file may be of a walk anywhere.
+ */
+export function sound(t: SavedTrack): SavedTrack {
+  if (t.heightsFrom !== 'map' || t.terrain !== undefined || !t.segments?.length) return t;
+  const mend = (s: TrackPt[], z: (number | null)[] | undefined) => (z?.length === s.length ? soundHeights(s, z) : z);
+  if (t.mapHeights) {
+    const mapHeights = t.mapHeights.map((z, i) => mend(t.segments[i] ?? [], z)!);
+    return mapHeights.every((z, i) => z === t.mapHeights![i]) ? t : { ...t, mapHeights };
+  }
+  let mended = false;
+  const segments = t.segments.map((s) => {
+    const own = s.map((p) => p[2]);
+    const z = mend(s, own)!;
+    if (z === own) return s;
+    mended = true;
+    return s.map((p, i): TrackPt => [p[0], p[1], z[i], p[3]]);
+  });
+  return mended ? { ...t, segments } : t;
 }

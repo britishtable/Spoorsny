@@ -23,7 +23,7 @@ export function endsOf(track: Pick<SavedTrack, 'segments'> | null | undefined): 
  * gives it away. Only tracks on this device can be compared: 'unknown' when one that may matter is not.
  */
 export function othersHide(ends: Ends | null, self: string | null, hikes: Hike[], tracks: SavedTrack[]): OthersHide {
-  const hiding = hikes.filter((h) => h.id !== self && !h.deleted && h.hideEnds && h.trackId !== null);
+  const hiding = hikes.filter((h) => h.id !== self && !h.deleted && h.hideEnds && h.line !== null);
   if (!hiding.length) return 'no';
   if (!ends) return 'unknown';
   let unsure = false;

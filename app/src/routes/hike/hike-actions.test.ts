@@ -19,7 +19,11 @@ import { ownRoutes } from '$lib/library/store';
 import { guidance } from '$lib/map/guidance';
 import type { ParsedTrack } from '$lib/tracks/gpx';
 import { trackRequest } from '$lib/tracks/request';
-import { addTracks, applyServerTrack, loadTracks, savedTracks, trackRecords } from '$lib/tracks/store';
+import { measuredSummary } from '$lib/library/figures';
+import { followPoints } from '$lib/library/points';
+import { clearLibrary } from '$lib/library/seed-fixtures';
+import { newLine } from '$lib/tracks/measure';
+import { loadTracks, savedTracks, setTrackVisible } from '$lib/tracks/store';
 
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const T0 = Date.UTC(2026, 11, 21, 6);
@@ -38,13 +42,18 @@ const lineNow = (id: string) => get(savedTracks).find((t) => t.id === id);
 
 /** The page of a hike with `line`, once it is up. */
 async function open(over: Partial<Parameters<typeof logHike>[0]> = {}, line: ParsedTrack | null = walk) {
-  const t = line ? (await addTracks([line], 'recorded'))[0] : null;
+  const id = crypto.randomUUID();
   const hk = await logHike({
-    routeId: null, date: '2026-12-21', notes: '', title: 'Up the kloof', trackId: t?.id ?? null, visibility: 'FRIENDS',
+    id, routeId: null, date: '2026-12-21', notes: '', title: 'Up the kloof', visibility: 'FRIENDS',
     startedAt: new Date(T0).toISOString(), finishedAt: new Date(T0 + 3_600_000).toISOString(), ...over
-  });
+  }, line ? newLine(id, line, 'recorded') : undefined);
   const page = await show(hk.id);
-  return { hk, t: t!, page };
+  return { hk, t: { id }, page };
+}
+/** Its points have still to come from the account. */
+function takePoints(id: string) {
+  hikes.update((m) => new Map(m).set(id, { ...m.get(id)!, line: { ...m.get(id)!.line!, needsFile: true } }));
+  followPoints(id, null);
 }
 async function show(id: string) {
   history.replaceState(null, '', `/hike?id=${id}`);
@@ -63,14 +72,13 @@ beforeEach(async () => {
   await loadTracks();
   viewer.set(null);
   journalLoaded.set(true);
-  hikes.set(new Map());
-  for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
+  await clearLibrary();
 });
 
 describe("a hike's line, from its page", () => {
   it('goes on the map, turned on if it was off, and the map is asked to show it', async () => {
     const { t } = await open();
-    await applyServerTrack(t.id, (c) => c && { ...c, visible: false });
+    await setTrackVisible(t.id, false);
     await press('Show on map');
     await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/'));
     expect(get(trackRequest)).toEqual({ id: t.id });
@@ -79,7 +87,7 @@ describe("a hike's line, from its page", () => {
 
   it.each([['Follow again', false], ['Follow again in reverse', true]])("%s guides along it under the hike's name, with it on the map", async (name, reverse) => {
     const { t } = await open();
-    await applyServerTrack(t.id, (c) => c && { ...c, visible: false });
+    await setTrackVisible(t.id, false);
     await press(name);
     await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/'));
     expect(get(guidance)).toEqual({ kind: 'track', id: t.id, label: 'Up the kloof', reverse });
@@ -90,7 +98,7 @@ describe("a hike's line, from its page", () => {
   it('that cannot be put on the map says so, and is not followed; the next try takes the message away', async () => {
     const { t } = await open();
     const store = await import('$lib/tracks/store');
-    await applyServerTrack(t.id, (c) => c && { ...c, visible: false });
+    await setTrackVisible(t.id, false);
     const boom = vi.spyOn(store, 'setTrackVisible').mockRejectedValue(new Error('disk full'));
     await press('Follow again');
     expect(await screen.findByText("Couldn't change the map. Try again.")).toBeTruthy();
@@ -125,7 +133,7 @@ describe("a hike's line, from its page", () => {
 
   it('still downloading: says so, and nothing that needs its points can be pressed', async () => {
     const { t } = await open();
-    await applyServerTrack(t.id, (c) => c && { ...c, segments: [], needsFile: true });
+    takePoints(t.id);
     expect(await screen.findByText('Downloading…')).toBeTruthy();
     for (const name of ['Show on map', 'Follow again', 'Follow again in reverse', 'Export GPX']) expect(button(name).disabled).toBe(true);
     expect(has('Make a summary')).toBe(false);
@@ -139,20 +147,6 @@ describe("a hike's line, from its page", () => {
     await press('Follow again');
     await waitFor(() => expect(get(guidance)).toMatchObject({ id: t.id }));
     expect(get(trackRequest)).toBeNull();
-  });
-
-  it('of two hikes on it is the one the lists give it to: the other has no line here either', async () => {
-    const { t, hk, page } = await open();
-    const later = await logHike({ routeId: null, date: '2026-12-25', notes: '', title: 'Again', trackId: t.id, visibility: 'FRIENDS' });
-    expect(has('Show on map')).toBe(true);
-    page.unmount();
-    const other = await show(later.id);
-    expect(has('Edit')).toBe(true);
-    expect(has('Show on map')).toBe(false);
-    expect(has('Export GPX')).toBe(false);
-    other.unmount();
-    await show(hk.id);
-    expect(has('Show on map')).toBe(true);
   });
 
   it('a hike logged by hand has none of it', async () => {
@@ -175,8 +169,7 @@ describe("a hike's line, from its page", () => {
 
 describe('whose hike it is', () => {
   it("an account's hike, signed out: shown, followed and exported, but not changed", async () => {
-    const { hk, t } = await open();
-    await applyServerTrack(t.id, (c) => c && { ...c, owner: 'u1', uploaded: true, pending: false });
+    const { hk } = await open();
     hikes.set(new Map([[hk.id, { ...hikeNow(hk.id), owner: 'u1' }]]));
     expect(await screen.findByText('Sign in to change hikes saved to your account.')).toBeTruthy();
     for (const name of ['Edit', 'Change who sees it', 'Delete']) expect(has(name)).toBe(false);
@@ -309,8 +302,7 @@ describe('Change who sees it', () => {
   });
 
   it('says so when the other hikes hide the place this one shows', async () => {
-    const [u] = await addTracks([{ ...walk, name: 'Hidden' }], 'recorded');
-    await logHike({ routeId: null, date: '2026-12-18', notes: '', title: 'Hidden', trackId: u.id, visibility: 'FRIENDS', hideEnds: true });
+    await logHike({ id: 'hidden', routeId: null, date: '2026-12-18', notes: '', title: 'Hidden', visibility: 'FRIENDS', hideEnds: true }, newLine('hidden', walk, 'recorded'));
     await open();
     await choose();
     expect(screen.getByText(/Your other hikes hide this place\. This one will show it\./)).toBeTruthy();
@@ -346,7 +338,7 @@ describe('Change who sees it', () => {
       }));
       return { hk, t };
     }
-    const summaryOf = (id: string) => hikeNow(id).summary!;
+    const summaryOf = (id: string) => measuredSummary(hikeNow(id))!;
     const times = (id: string) => summaryOf(id).passed.map((p) => p.at);
     async function toggle() { await choose(); await fireEvent.click(hide()!); }
 
@@ -382,7 +374,7 @@ describe('Change who sees it', () => {
 
     it('with the line not on this device yet, clears the line and every time', async () => {
       const { hk, t } = await summarised(false);
-      await applyServerTrack(t.id, (c) => c && { ...c, segments: [], needsFile: true });
+      takePoints(t.id);
       await toggle();
       await save();
       expect(summaryOf(hk.id)).toMatchObject({ shape: [], profile: null, routeLine: null });

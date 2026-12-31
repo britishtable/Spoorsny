@@ -1,5 +1,6 @@
-import type { HikeSummary } from '../hike/summary';
-import type { Hike, JournalPlan, Review, RouteNotes } from '../data/types';
+import type { MeasuredSummary } from '../hike/summary';
+import type { OldHike } from '../library/move';
+import type { JournalPlan, Review, RouteNotes } from '../data/types';
 
 /** A plan whose legs are absent, null (as a server or an export of one may write them) or ids. */
 export function isPlan(x: unknown): x is JournalPlan {
@@ -38,8 +39,8 @@ export function convertJournal(
   entries: unknown[],
   now: string,
   newId: () => string
-): { hikes: Hike[]; routeNotes: RouteNotes[] } {
-  const hikes: Hike[] = [];
+): { hikes: OldHike[]; routeNotes: RouteNotes[] } {
+  const hikes: OldHike[] = [];
   const routeNotes: RouteNotes[] = [];
   for (const raw of entries) {
     if (typeof raw !== 'object' || raw === null) continue;
@@ -51,7 +52,7 @@ export function convertJournal(
     const plan = isPlan(e.plan) ? cleanPlan(e.plan) : undefined;
 
     if (e.done) {
-      const hike: Hike = {
+      const hike: OldHike = {
         id: newId(), routeId, title: '', description: '', hideEnds: true, trackId: null,
         date, notes: '',
         // Old hikes stay private: only hikes made from now on take the account's default.
@@ -72,7 +73,7 @@ export function convertJournal(
 }
 
 /** A summary this build reads, from a file or the server; anything else is left off. */
-export function asSummary(x: unknown): HikeSummary | undefined {
+export function asSummary(x: unknown): MeasuredSummary | undefined {
   return typeof x === 'object' && x !== null && (x as { version?: unknown }).version === 1
-    ? (x as HikeSummary) : undefined;
+    ? (x as MeasuredSummary) : undefined;
 }

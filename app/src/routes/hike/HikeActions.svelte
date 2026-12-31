@@ -12,7 +12,7 @@
   import { isLocked, viewer } from '$lib/journal/store';
   import { exportLine, followLine, showLine } from '$lib/library/line-actions';
   import { trackOnMap } from '$lib/tracks/layer';
-  import { trackLocked, type SavedTrack } from '$lib/tracks/store';
+  import type { SavedTrack } from '$lib/tracks/store';
   import EditHike from './EditHike.svelte';
 
   let { hike, line, name, ondeleted }: {
@@ -25,7 +25,6 @@
   } = $props();
 
   let locked = $derived(isLocked(hike, $viewer));
-  let lineLocked = $derived(line !== null && trackLocked(line, $viewer));
   let standing = $derived(standingOf(hike));
   // Came from the account without its points: nothing that needs them until they arrive.
   let waiting = $derived(line?.needsFile === true);
@@ -92,7 +91,7 @@
   {#if line}<p class="note" id="export-note">The GPX file has the whole line, where it starts and ends included{line.startedAt !== null ? ', and its times' : ''}{hike.hideEnds ? ', even though your hike hides the ends' : ''}.</p>{/if}
   {#if form === 'edit' && !locked}<EditHike {hike} onclose={() => void close()} />
   {:else if form === 'share' && !locked}<HikeSharing {hike} onclose={() => void close()} />{/if}
-  {#if locked || lineLocked}<p class="note">Sign in to change hikes saved to your account.</p>{/if}
+  {#if locked}<p class="note">Sign in to change hikes saved to your account.</p>{/if}
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
 </div>
 

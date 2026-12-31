@@ -1,8 +1,8 @@
-import type { Hike } from '$lib/data/types';
 import type { SavedTrack } from '$lib/tracks/store';
+import type { OldHike } from './move';
 
-/** A hike logged by hand, with no line, unless said otherwise. */
-export function hikeOf(partial: Partial<Hike> = {}): Hike {
+/** A hike as before the move: logged by hand, with no line, unless said otherwise. */
+export function hikeOf(partial: Partial<OldHike> = {}): OldHike {
   return {
     id: 'hike', routeId: null, title: 'A walk', description: '', hideEnds: false, trackId: null, date: '2026-12-01', notes: '',
     visibility: 'PRIVATE', notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null,
@@ -27,7 +27,7 @@ export function trackOf(partial: Partial<SavedTrack> = {}): SavedTrack {
 /** One case of the moving rule, as plain data: the server's move is run on the same ones. */
 export interface Case {
   name: string;
-  hikes: Hike[];
+  hikes: OldHike[];
   tracks: SavedTrack[];
   /** Ids of deleted things, besides the deleted hikes above. */
   tombstones: string[];

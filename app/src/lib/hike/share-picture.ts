@@ -19,7 +19,7 @@ import { ask, FriendsError } from '../friends/friends';
 import { figures } from '../friends/hikes';
 import type { Chip } from '../map/info-card';
 import type { ShareCardInput } from './share-image';
-import type { HikeSummary } from './summary';
+import type { MeasuredSummary } from './summary';
 import { formatDuration } from '../map/trip-progress';
 import { summaryChips } from './summary-view';
 
@@ -33,8 +33,8 @@ export type Picture = Pick<ShareCardInput, 'distance' | 'climb' | 'time' | 'shap
 const ANSWER_MS = 8_000;
 
 /** Whether the hike has a recorded line whose ends are to be hidden. */
-export function hidesEnds(hike: Hike, s: HikeSummary): boolean {
-  return hike.hideEnds && (hike.trackId !== null || s.shape.length > 0 || s.actual.distanceM !== null);
+export function hidesEnds(hike: Hike, s: MeasuredSummary): boolean {
+  return hike.hideEnds && (hike.line !== null || s.shape.length > 0 || s.actual.distanceM !== null);
 }
 
 /** Asks the server for the hike without its ends. Never throws, and gives up on a weak signal. */
@@ -61,7 +61,7 @@ const figuresOf = (chips: Chip[]) => {
 };
 
 /** The line and figures for the picture. `cut` is asked for only when hidesEnds says so. */
-export function pictureOf(hike: Hike, s: HikeSummary, cut: Cut | null): Picture {
+export function pictureOf(hike: Hike, s: MeasuredSummary, cut: Cut | null): Picture {
   if (hidesEnds(hike, s)) {
     if (cut === null || typeof cut === 'string') return { distance: '', climb: '', time: '', shape: [], note: '' };
     return { ...figuresOf(figures(cut)), shape: cut.line ?? [], note: 'Start and end not shown' };

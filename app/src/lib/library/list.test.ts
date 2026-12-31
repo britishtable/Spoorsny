@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { HikeSummary } from '$lib/hike/summary';
+import type { MeasuredSummary } from '$lib/hike/summary';
 import type { TrackPt } from '$lib/tracks/gpx';
-import { hikeOf, trackOf } from './fixtures';
+import { withSummary } from './figures';
+import { trackOf } from './fixtures';
+import { walkOf } from './seed-fixtures';
 import { filter, group, regions, rowOf, totals, years, type Filters, type Row } from './list';
-import type { OwnHike } from './rule';
+import type { OwnHike } from './store';
 
 const none: Filters = { text: '', year: null, region: null, photos: false, visibility: null };
 
@@ -30,30 +32,30 @@ const CEDERBERG: { bbox: [number, number, number, number] } = { bbox: [19.1, -32
 const AT_SEA: { bbox: [number, number, number, number] } = { bbox: [5, -50, 5.1, -49.9] };
 
 const recorded: OwnHike = {
-  hike: hikeOf({ id: 'h-tokai', title: 'Tokai forest', date: '2026-12-21', visibility: 'FRIENDS', startedAt: '2026-12-21T06:00:00Z', finishedAt: '2026-12-21T09:50:00Z' }),
+  hike: walkOf({ id: 'h-tokai', title: 'Tokai forest', date: '2026-12-21', visibility: 'FRIENDS', startedAt: '2026-12-21T06:00:00Z', finishedAt: '2026-12-21T09:50:00Z' }),
   line: lineOf(11_200, 640, 230)
 };
 const skeleton: OwnHike = {
-  hike: hikeOf({ id: 'h-skeleton', routeId: 'skeleton', title: '', date: '2026-12-03', notes: 'Slippery ladders' }),
+  hike: walkOf({ id: 'h-skeleton', routeId: 'skeleton', title: '', date: '2026-12-03', notes: 'Slippery ladders' }),
   line: lineOf(8_400, 700)
 };
 const cederberg: OwnHike = {
-  hike: hikeOf({ id: 'h-ceder', title: 'Wolfberg Cracks', description: 'With Zoë', date: '2026-11-08', visibility: 'PUBLIC', shareConfirmed: true }),
+  hike: walkOf({ id: 'h-ceder', title: 'Wolfberg Cracks', description: 'With Zoë', date: '2026-11-08', visibility: 'PUBLIC', shareConfirmed: true }),
   line: lineOf(9_800, 330, 120, CEDERBERG)
 };
-const byHand: OwnHike = { hike: hikeOf({ id: 'h-hand', title: 'Lion’s Head', visibility: 'FRIENDS' }), line: null };
+const byHand: OwnHike = { hike: walkOf({ id: 'h-hand', title: 'Lion’s Head', visibility: 'FRIENDS' }), line: null };
 const waitingHike: OwnHike = {
-  hike: hikeOf({ id: 'h-wait' }), line: lineOf(5_000, 100, 90, { segments: [], needsFile: true, visible: true })
+  hike: walkOf({ id: 'h-wait' }), line: lineOf(5_000, 100, 90, { segments: [], needsFile: true, visible: true })
 };
 
 const row = (h: OwnHike) => rowOf(h, ctx);
 const rows = [recorded, skeleton, cederberg].map(row);
 const byHandRow = row(byHand);
-const noDateRow = row({ hike: hikeOf({ id: 'h-undated', date: null }), line: null });
-const farRow = row({ hike: hikeOf({ id: 'h-far' }), line: lineOf(3_000, 10, 60, AT_SEA) });
+const noDateRow = row({ hike: walkOf({ id: 'h-undated', date: null }), line: null });
+const farRow = row({ hike: walkOf({ id: 'h-far' }), line: lineOf(3_000, 10, 60, AT_SEA) });
 const ids = (list: Row[]) => list.map((r) => r.id);
 
-const summaryOf = (actual: Partial<HikeSummary['actual']>): HikeSummary => ({
+const summaryOf = (actual: Partial<MeasuredSummary['actual']>): MeasuredSummary => ({
   version: 1, planned: null, pace: null, passed: [], shape: [[[18.4, -34], [18.5, -34]]], routeLine: null, profile: null,
   actual: { distanceM: null, ascentM: null, elapsedS: 0, movingS: null, stoppedS: null, ...actual }
 });
@@ -80,7 +82,7 @@ describe('rowOf', () => {
   });
 
   it('leaves out a climb nobody knows', () => {
-    expect(row({ hike: hikeOf(), line: lineOf(640, null, 45) })).toMatchObject({ figures: '640 m · 45 min', climbM: 0 });
+    expect(row({ hike: walkOf(), line: lineOf(640, null, 45) })).toMatchObject({ figures: '640 m · 45 min', climbM: 0 });
   });
 
   it('is dated by the hike’s own day', () => {
@@ -91,21 +93,21 @@ describe('rowOf', () => {
   it('goes by its route’s name, else its own', () => {
     expect(row(skeleton).title).toBe('Skeleton Gorge');
     expect(row(recorded).title).toBe('Tokai forest');
-    expect(row({ hike: hikeOf({ title: ' ' }), line: null }).title).toBe('Untitled hike');
+    expect(row({ hike: walkOf({ title: ' ' }), line: null }).title).toBe('Untitled hike');
   });
 
   it('a route it cannot name leaves the hike its own title, and its line’s region', () => {
-    const unknown = (title: string) => row({ hike: hikeOf({ routeId: 'gone', title }), line: lineOf(1_000, 1, 60, CEDERBERG) });
+    const unknown = (title: string) => row({ hike: walkOf({ routeId: 'gone', title }), line: lineOf(1_000, 1, 60, CEDERBERG) });
     expect(unknown('My way')).toMatchObject({ title: 'My way', region: 'cederberg' });
     expect(unknown('').title).toBe('Hike');
   });
 
   it('a hike on a retired route is on the one that took its place', () => {
-    expect(row({ hike: hikeOf({ routeId: 'osm-7057849', title: '' }), line: null })).toMatchObject({ title: 'Nursery Ravine', region: 'cape-town' });
+    expect(row({ hike: walkOf({ routeId: 'osm-7057849', title: '' }), line: null })).toMatchObject({ title: 'Nursery Ravine', region: 'cape-town' });
   });
 
   it('takes its route’s region before its line’s', () => {
-    expect(row({ hike: hikeOf({ routeId: 'skeleton' }), line: lineOf(1_000, 1, 60, CEDERBERG) }).region).toBe('cape-town');
+    expect(row({ hike: walkOf({ routeId: 'skeleton' }), line: lineOf(1_000, 1, 60, CEDERBERG) }).region).toBe('cape-town');
   });
 
   it('has its line’s shape, and whether it is on the map', () => {
@@ -116,7 +118,7 @@ describe('rowOf', () => {
 
   it('draws a long walk with at most forty points', () => {
     const points = Array.from({ length: 5_000 }, (_, i): TrackPt => [18.4 + i / 1e5, -34 + Math.sin(i / 90) / 100, null, null]);
-    const { shape } = row({ hike: hikeOf(), line: lineOf(9_000, 10, 60, { segments: [points] }) });
+    const { shape } = row({ hike: walkOf(), line: lineOf(9_000, 10, 60, { segments: [points] }) });
     expect(shape!.split(/[ML]/).length - 1).toBeLessThanOrEqual(40);
   });
 
@@ -126,14 +128,14 @@ describe('rowOf', () => {
 
   it('one with no line has no shape, and no figures unless its summary does', () => {
     expect(byHandRow).toMatchObject({ hasLine: false, shape: null, waiting: false, onMap: false, figures: '', km: 0, climbM: 0 });
-    const kept = row({ hike: hikeOf({ summary: summaryOf({ distanceM: 7_300, ascentM: 1_210, elapsedS: 9_000 }) }), line: null });
+    const kept = row({ hike: withSummary(walkOf(), summaryOf({ distanceM: 7_300, ascentM: 1_210, elapsedS: 9_000 })), line: null });
     expect(kept).toMatchObject({ hasLine: false, shape: null, figures: '7.3 km · 1,210 m · 2 h 30', km: 7.3, climbM: 1210 });
-    expect(row({ hike: hikeOf({ summary: summaryOf({ elapsedS: 3_600 }) }), line: null }).figures).toBe('1 h');
+    expect(row({ hike: withSummary(walkOf(), summaryOf({ elapsedS: 3_600 })), line: null }).figures).toBe('1 h');
   });
 });
 
 describe('a day that is no day, as an edited backup can carry', () => {
-  const odd = row({ hike: hikeOf({ id: 'h-odd', date: '2026-13-45' }), line: null });
+  const odd = row({ hike: walkOf({ id: 'h-odd', date: '2026-13-45' }), line: null });
 
   it('is said as it stands, and so is its month', () => {
     expect(odd.day).toBe('2026-13-45');
@@ -172,7 +174,7 @@ describe('filter', () => {
     expect(find("lion's")).toEqual(['h-hand']);
   });
   it('finds a hike by the title it was given though its route names it', () => {
-    const named = row({ hike: hikeOf({ id: 'both', routeId: 'skeleton', title: 'Birthday walk' }), line: null });
+    const named = row({ hike: walkOf({ id: 'both', routeId: 'skeleton', title: 'Birthday walk' }), line: null });
     expect(named.title).toBe('Skeleton Gorge');
     expect(ids(filter([named], { ...none, text: 'birthday' }))).toEqual(['both']);
   });
@@ -187,7 +189,7 @@ describe('filter', () => {
     expect(kept.every((r) => r.photos > 0)).toBe(true);
   });
   it('keeps a year, a region and who sees it, all together', () => {
-    const older = row({ hike: hikeOf({ id: 'h-older', date: '2024-02-29' }), line: null });
+    const older = row({ hike: walkOf({ id: 'h-older', date: '2024-02-29' }), line: null });
     expect(ids(filter([...rows, older], { ...none, year: 2024 }))).toEqual(['h-older']);
     expect(ids(filter(rows, { ...none, region: 'cederberg' }))).toEqual(['h-ceder']);
     expect(ids(filter(rows, { ...none, visibility: 'PRIVATE' }))).toEqual(['h-skeleton']);

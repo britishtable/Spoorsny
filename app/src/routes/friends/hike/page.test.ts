@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { trackOf } from '$lib/library/fixtures';
-import { applyServerTrack, trackRecords } from '$lib/tracks/store';
+import { asLine } from '$lib/library/move';
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
 
@@ -283,7 +283,7 @@ describe("a friend's hike", () => {
     const me = { ...sam, id: 'u1', displayName: 'Thandi', initials: 'T', relation: 'NONE' as const };
     const own = (over: Partial<Hike> = {}) => {
       const hk = { id: 'h1', owner: 'u1', routeId: null, title: 'Sunday loop', date: '2026-07-14', notes: '', notesVisibility: 'PRIVATE', description: '',
-        visibility: 'FRIENDS', hideEnds: true, trackId: 't1', plan: null, review: null, startedAt: '2026-07-14T05:00:00Z', finishedAt: '2026-07-14T09:00:00Z',
+        visibility: 'FRIENDS', hideEnds: true, ...asLine(trackOf({ id: 't1', owner: 'u1', uploaded: true })), plan: null, review: null, startedAt: '2026-07-14T05:00:00Z', finishedAt: '2026-07-14T09:00:00Z',
         updatedAt: '2026-07-14T09:00:00Z', deleted: false, pending: false, syncError: null, ...over } as unknown as Hike;
       hikes.set(new Map([[hk.id, hk]]));
     };
@@ -291,7 +291,7 @@ describe("a friend's hike", () => {
 
     it('is deleted from here, and the page then says so', async () => {
       await replaceAll({ hikes: [], routeNotes: [] });
-      own();
+      own({ line: null });
       server.hike = full({ mine: true, person: me });
       signIn();
       render(Page);
@@ -304,7 +304,6 @@ describe("a friend's hike", () => {
     it('is deleted from here with its line, and the question says so', async () => {
       await replaceAll({ hikes: [], routeNotes: [] });
       own();
-      await applyServerTrack('t1', () => trackOf({ id: 't1', owner: 'u1', uploaded: true }));
       server.hike = full({ mine: true, person: me });
       signIn();
       render(Page);
@@ -312,8 +311,7 @@ describe("a friend's hike", () => {
       expect(await screen.findByRole('alertdialog', { name: 'Delete this hike? Its line is deleted too.' })).toBeTruthy();
       await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       expect(await screen.findByRole('heading', { name: 'Hike deleted' }, { timeout: 5000 })).toBeTruthy();
-      expect(get(trackRecords).find((t) => t.id === 't1')).toMatchObject({ deleted: true, pending: true });
-      await applyServerTrack('t1', () => null);
+      expect(get(hikes).get('h1')).toMatchObject({ deleted: true, pending: true, line: null });
     });
 
     it('as friends see it: asked for that way, said to be yours, with who it is shared with, and seen from then on', async () => {

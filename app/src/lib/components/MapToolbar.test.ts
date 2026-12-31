@@ -448,7 +448,7 @@ describe('MapToolbar', () => {
 describe("the counts at the end of the menu's rows", () => {
   const user = { id: 'u1', displayName: 'T', initials: 'T', role: 'USER' as const };
   const hike = (id: string, over: Partial<Hike> = {}): Hike => ({
-    id, routeId: null, title: id, description: '', hideEnds: true, trackId: null, date: '2026-07-14', notes: '', visibility: 'FRIENDS',
+    id, routeId: null, title: id, description: '', hideEnds: true, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: '2026-07-14', notes: '', visibility: 'FRIENDS',
     notesVisibility: 'PRIVATE', startedAt: '2026-07-14T05:00:00Z', finishedAt: '2026-07-14T09:00:00Z', updatedAt: '2026-07-14T09:00:00Z',
     deleted: false, owner: 'u1', pending: false, ...over
   });

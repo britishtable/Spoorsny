@@ -42,16 +42,25 @@ vi.mock('$lib/hike/summary', async (real) => {
 import Page from './+page.svelte';
 import { renderShareCard, shareHike } from '$lib/hike/share-image';
 import { syntheticWalk } from '$lib/hike/fixtures/synthetic-walk';
-import { buildSummary, type HikeSummary } from '$lib/hike/summary';
+import { buildSummary, type MeasuredSummary } from '$lib/hike/summary';
 import { configureSession, restoreSession } from '$lib/account/session';
 import { applyServerHike, hikes, journalLoaded, logHike, setSummary, viewer } from '$lib/journal/store';
-import { addTracks, applyServerTrack, loadTracks, trackRecords } from '$lib/tracks/store';
+import { measuredSummary, withSummary } from '$lib/library/figures';
+import { hikeOf, trackOf } from '$lib/library/fixtures';
+import { failMove, movedAgain } from '$lib/library/failed-move-fixture';
+import { asLine } from '$lib/library/move';
+import { clearLibrary } from '$lib/library/seed-fixtures';
+import { followPoints } from '$lib/library/points';
+import type { Hike } from '$lib/data/types';
+import type { ParsedTrack } from '$lib/tracks/gpx';
+import { newLine } from '$lib/tracks/measure';
+import { loadTracks, trackRecords } from '$lib/tracks/store';
 import { resetRouteLinesForTests } from '$lib/map/route-lines-data';
 
 const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const at = (hh: number, mm: number) => new Date(2026, 11, 21, hh, mm).getTime();
 
-const summary = (over: Partial<HikeSummary> = {}): HikeSummary => ({
+const summary = (over: Partial<MeasuredSummary> = {}): MeasuredSummary => ({
   version: 1,
   planned: { distanceM: 5600, ascentM: 350, naismithS: 6132 },
   actual: { distanceM: 5200, ascentM: 320, elapsedS: 7200, movingS: 6000, stoppedS: 1200 },
@@ -66,11 +75,20 @@ const summary = (over: Partial<HikeSummary> = {}): HikeSummary => ({
   ...over
 });
 
-async function hikeWith(over: Partial<Parameters<typeof logHike>[0]> = {}, s?: HikeSummary) {
-  const hk = await logHike({ routeId: null, date: '2026-12-21', notes: '', title: 'Table Mountain', trackId: null, ...over });
-  if (s) hikes.update((m) => new Map(m).set(hk.id, { ...m.get(hk.id)!, summary: s }));
+const change = (id: string, over: Partial<Hike>) => hikes.update((m) => new Map(m).set(id, { ...m.get(id)!, ...over }));
+/** A hike with this summary, the figures in it the hike's own, and with a recorded line where one is given. */
+async function hikeWith(over: Partial<Parameters<typeof logHike>[0]> = {}, s?: MeasuredSummary, line?: ParsedTrack) {
+  const id = crypto.randomUUID();
+  const hk = await logHike({ id, routeId: null, date: '2026-12-21', notes: '', title: 'Table Mountain', ...over }, line && newLine(id, line, 'recorded'));
+  if (s) {
+    const { distanceM, ascentM, movingS } = s.actual;
+    change(id, { ...withSummary(get(hikes).get(id)!, s), distanceM, ascentM, movingS, measuredOn: s.actual.terrain });
+  }
   return hk;
 }
+/** A line on the account whose points are not here. */
+const AWAY = (() => { const { line, visible } = asLine(trackOf({ id: 't1', uploaded: true, needsFile: true, segments: [] })); return { line, visible }; })();
+const summaryNow = (id: string) => measuredSummary(get(hikes).get(id)!);
 
 /** The page as a link opens it: /hike?id=<id>. */
 function open(id: string | null) {
@@ -98,21 +116,19 @@ beforeEach(async () => {
   routesIndex([]);
   await loadTracks();
   viewer.set(null);
-  hikes.set(new Map());
   journalLoaded.set(true);
-  for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
+  await clearLibrary();
 });
 
 describe('The hike summary page', () => {
   it("reads the figures from the whole recording, whatever was kept, with the ends hidden", async () => {
     const w = syntheticWalk();
-    const [t] = await addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
     const elapsedS = w.truth.elapsedS;
     // As an older build kept them: the phone's own heights summed, and the zigzags taken for a stop.
-    const hk = await hikeWith({ trackId: t.id, hideEnds: true }, summary({
+    const hk = await hikeWith({ hideEnds: true }, summary({
       planned: { distanceM: 8300, ascentM: 1002, naismithS: 11988 },
       actual: { distanceM: 6305, ascentM: 19452, elapsedS, movingS: 4030, stoppedS: 1100 }, pace: 0.07
-    }));
+    }), { name: 'Walk', segments: w.segments, marks: [] });
     const { container } = open(hk.id);
     const chips = () => Object.fromEntries([...container.querySelectorAll('.chips li')].map((li) => {
       const [, label, value] = /^(\S+) (.*)$/.exec(norm(li.textContent))!;
@@ -130,32 +146,32 @@ describe('The hike summary page', () => {
 
   it('writes nothing when opened, whatever order the account gave the kept figures back in', async () => {
     const w = syntheticWalk();
-    const [t] = await addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
-    await applyServerTrack(t.id, (c) => c && { ...c, mapHeights: w.ground, heightsFrom: 'map', pending: false });
     const { actual, ...rest } = summary({ pace: 0.07 });
-    const kept = { ...rest, actual: Object.fromEntries(Object.entries(actual).reverse()) as unknown as HikeSummary['actual'] };
-    const hk = await hikeWith({ trackId: t.id }, kept);
-    const before = [get(hikes).get(hk.id), get(trackRecords).find((x) => x.id === t.id)];
+    const kept = { ...rest, actual: Object.fromEntries(Object.entries(actual).reverse()) as unknown as MeasuredSummary['actual'] };
+    const hk = await hikeWith({}, kept, { name: 'Walk', segments: w.segments, marks: [] });
+    followPoints(hk.id, { id: hk.id, segments: w.segments, marks: [], mapHeights: w.ground });
+    change(hk.id, { line: { ...get(hikes).get(hk.id)!.line!, heightsFrom: 'map' }, pending: false });
+    const lineNow = () => get(trackRecords).find((x) => x.id === hk.id);
+    const before = [get(hikes).get(hk.id), lineNow()];
     const { container } = open(hk.id);
     await waitFor(() => expect(norm(container.querySelector('.chips')?.textContent)).toContain('8.3 km of'));
     await new Promise((r) => setTimeout(r, 100));
-    expect([get(hikes).get(hk.id), get(trackRecords).find((x) => x.id === t.id)]).toEqual(before);
+    expect([get(hikes).get(hk.id), lineNow()]).toEqual(before);
     expect(get(hikes).get(hk.id)).toBe(before[0]);
   });
 
-  it("reads the map's heights for a recording without them, and leaves the track as it was", async () => {
+  it("reads the map's heights for a recording without them, and leaves the hike as it was", async () => {
     const w = syntheticWalk();
-    const [t] = await addTracks([{ name: 'Walk', segments: w.segments, marks: [] }], 'recorded');
     // The map's ground here is level, at 250 m.
     terrain.read = async () => {
       const v = (250 + 10000) * 10;
       return { size: 1, data: new Uint8ClampedArray([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255]) };
     };
-    const before = get(trackRecords).find((x) => x.id === t.id);
-    const hk = await hikeWith({ trackId: t.id }, summary());
+    const hk = await hikeWith({}, summary(), { name: 'Walk', segments: w.segments, marks: [] });
+    const before = get(hikes).get(hk.id);
     const { container } = open(hk.id);
     await waitFor(() => expect(norm(container.querySelector('.chips')?.textContent)).toContain('Climb 0 m of'));
-    expect(get(trackRecords).find((x) => x.id === t.id)).toBe(before);
+    expect(get(hikes).get(hk.id)).toBe(before);
   });
 
   it('shows the figures as chips', async () => {
@@ -244,6 +260,16 @@ describe('The hike summary page', () => {
     expect(await screen.findByText("This hike isn't on this device.")).toBeTruthy();
   });
 
+  it('the pages say the update could not be finished, and offer Try again and Export everything', async () => {
+    await failMove([hikeOf({ id: 'h1', title: 'Old walk' })]);
+    open('h1');
+    expect(await screen.findByRole('heading', { name: 'The update could not be finished' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export everything' })).toBeTruthy();
+    expect(screen.queryByText(/isn't on this device/)).toBeNull();
+    await movedAgain(() => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Old walk' })).toBeTruthy();
+  });
+
   it('waits for the journal before saying a hike is missing', async () => {
     journalLoaded.set(false);
     open('nope');
@@ -251,31 +277,30 @@ describe('The hike summary page', () => {
     expect(screen.getByText('Loading…')).toBeTruthy();
   });
 
-  it('a hike with a track and no summary offers Make a summary, which builds and keeps one', async () => {
-    const [t] = await addTracks([{
+  it('a hike with a line and no summary offers Make a summary, which builds and keeps one', async () => {
+    const line: ParsedTrack = {
       name: 'Walk', marks: [],
       segments: [Array.from({ length: 21 }, (_, i) => [18.4, -33.95 + i * 0.00125, 100 + i * 5, at(8, 0) + i * 90_000] as [number, number, number, number])]
-    }], 'recorded');
-    const hk = await hikeWith({ trackId: t.id, hideEnds: true });
+    };
+    const hk = await hikeWith({ hideEnds: true }, undefined, line);
     const { container } = open(hk.id);
     await fireEvent.click(await screen.findByRole('button', { name: 'Make a summary' }));
     await waitFor(() => expect(get(hikes).get(hk.id)!.summary).toBeTruthy());
     expect(buildSummary).toHaveBeenCalledOnce();
     expect(vi.mocked(buildSummary).mock.calls[0][0]).toMatchObject({ plan: null, passes: [], hideEnds: true });
-    expect(get(hikes).get(hk.id)!.summary!.actual.distanceM).toBeGreaterThan(2000);
+    expect(summaryNow(hk.id)!.actual.distanceM).toBeGreaterThan(2000);
     await waitFor(() => expect(container.querySelector('.chips')).toBeTruthy());
   });
 
   it('a hike on a route whose line cannot be had still makes a summary, without a plan', async () => {
-    const [t] = await addTracks([{ name: 'Walk', marks: [], segments: [[[18.4, -33.95, 100, 1_000], [18.4, -33.94, 200, 900_000]]] }], 'recorded');
-    const hk = await hikeWith({ trackId: t.id, routeId: 'gone', title: '' });
+    const hk = await hikeWith({ routeId: 'gone', title: '' }, undefined, { name: 'Walk', marks: [], segments: [[[18.4, -33.95, 100, 1_000], [18.4, -33.94, 200, 900_000]]] });
     open(hk.id);
     await fireEvent.click(await screen.findByRole('button', { name: 'Make a summary' }));
     await waitFor(() => expect(get(hikes).get(hk.id)!.summary).toBeTruthy());
     expect(get(hikes).get(hk.id)!.summary!.planned).toBeNull();
   });
 
-  it('a hike with no track and no summary offers nothing to make', async () => {
+  it('a hike with no line and no summary offers nothing to make', async () => {
     const hk = await hikeWith();
     open(hk.id);
     expect(await screen.findByText('This hike has no summary.')).toBeTruthy();
@@ -326,8 +351,8 @@ describe('The hike summary page', () => {
     }
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
     async function hidden(over: { pending?: boolean; hideEnds?: boolean } = {}) {
-      const hk = await hikeWith({ trackId: 't1', hideEnds: over.hideEnds ?? true }, summary());
-      hikes.update((m) => new Map(m).set(hk.id, { ...m.get(hk.id)!, pending: over.pending ?? false }));
+      const hk = await hikeWith({ hideEnds: over.hideEnds ?? true }, summary());
+      change(hk.id, { ...AWAY, pending: over.pending ?? false });
       return hk;
     }
     const card = () => vi.mocked(renderShareCard).mock.calls.at(-1)![0];
@@ -458,10 +483,9 @@ describe('With your friends', () => {
   }
   afterEach(() => configureSession({ baseUrl: null }));
 
-  const onAccount = async (over: Record<string, unknown> = {}) => {
-    const hk = await hikeWith({}, summary());
-    hikes.update((m) => new Map(m).set(hk.id, { ...m.get(hk.id)!, owner: 'u1', pending: false, visibility: 'FRIENDS',
-      startedAt: '2026-12-21T06:00:00Z', finishedAt: '2026-12-21T10:00:00Z', ...over }));
+  const onAccount = async (over: Partial<Hike> = {}, line?: ParsedTrack) => {
+    const hk = await hikeWith({}, summary(), line);
+    change(hk.id, { owner: 'u1', pending: false, visibility: 'FRIENDS', startedAt: '2026-12-21T06:00:00Z', finishedAt: '2026-12-21T10:00:00Z', ...over });
     return hk;
   };
 
@@ -490,8 +514,8 @@ describe('With your friends', () => {
 
   it('a hike that hides its ends shows them again with one switch, where who sees it is chosen, its summary with it', async () => {
     signIn();
-    const [t] = await addTracks([{ name: 'Walk', marks: [], segments: [Array.from({ length: 41 }, (_, i): [number, number, number, number] => [18.4, -33.95 + i / 1000, 100, 1_000 + i * 90_000])] }], 'recorded');
-    const hk = await onAccount({ trackId: t.id, hideEnds: true });
+    const line: ParsedTrack = { name: 'Walk', marks: [], segments: [Array.from({ length: 41 }, (_, i): [number, number, number, number] => [18.4, -33.95 + i / 1000, 100, 1_000 + i * 90_000])] };
+    const hk = await onAccount({ hideEnds: true }, line);
     await setSummary(hk.id, { ...summary(), shape: [] });
     open(hk.id);
     await fireEvent.click(await screen.findByRole('button', { name: 'Change who sees it' }));
@@ -505,7 +529,7 @@ describe('With your friends', () => {
 
   it('ends hidden on another phone while who sees it is being chosen stay hidden', async () => {
     signIn();
-    const hk = await onAccount({ trackId: 't1' });
+    const hk = await onAccount(AWAY);
     open(hk.id);
     await fireEvent.click(await screen.findByRole('button', { name: 'Change who sees it' }));
     const hide = () => screen.getByRole('switch', { name: 'Hide where it starts and ends' }) as HTMLInputElement;
@@ -519,7 +543,7 @@ describe('With your friends', () => {
 
   it('where who sees it is chosen, a hike with a line can show the route first; one without cannot', async () => {
     signIn();
-    const hk = await onAccount({ trackId: 't1' });
+    const hk = await onAccount(AWAY);
     const page = open(hk.id);
     const choose = async () => fireEvent.click(await screen.findByRole('button', { name: 'Change who sees it' }));
     const lead = () => screen.queryByRole('switch', { name: 'Show the route first' }) as HTMLInputElement | null;
@@ -535,7 +559,7 @@ describe('With your friends', () => {
     await fireEvent.click(screen.getByRole('radio', { name: 'Just me' }));
     expect(lead()).toBeNull();
     page.unmount();
-    open((await onAccount({ trackId: null })).id);
+    open((await onAccount()).id);
     await choose();
     expect(lead()).toBeNull();
   });
@@ -557,7 +581,7 @@ describe('With your friends', () => {
     const hk = await onAccount({ visibility: 'PRIVATE' });
     open(hk.id);
     expect(await screen.findByText('Only you can see this hike.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Share this hike' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Share this hike' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'See it as your friends do' })).toBeNull();
   });
 
@@ -565,7 +589,7 @@ describe('With your friends', () => {
     signIn();
     const first = open((await onAccount({ startedAt: null, finishedAt: null, shareConfirmed: undefined })).id);
     expect(await screen.findByText('Only you can see this hike until you share it.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Share this hike' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Share this hike' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'See it as your friends do' })).toBeNull();
     first.unmount();
     open((await onAccount({ startedAt: null, finishedAt: null, shareConfirmed: true })).id);

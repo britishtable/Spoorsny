@@ -20,8 +20,8 @@
   const ends = new EndsChoice(() => hike.hideEnds);
   let change = $derived({
     ...(choice === now ? {} : { visibility: choice }),
-    ...(hike.trackId !== null && choice !== 'PRIVATE' && routeFirst !== leads ? { routeFirst } : {}),
-    ...(hike.trackId !== null && choice !== 'PRIVATE' ? ends.patch : {})
+    ...(hike.line !== null && choice !== 'PRIVATE' && routeFirst !== leads ? { routeFirst } : {}),
+    ...(hike.line !== null && choice !== 'PRIVATE' ? ends.patch : {})
   });
   let unchanged = $derived(Object.keys(change).length === 0);
   let saving = $state(false);
@@ -55,7 +55,7 @@
     {#if now !== 'PRIVATE'}<p>Nobody else will see this hike or what was said on it. That is kept, and shows again if you share the hike again.</p>{/if}
   {:else}
     <p>{whoSees(choice, { byHand: byHand(hike), from: isToCome(hike) ? hike.date : null, signedOut: !$session })}{' '}Your notes stay private.</p>
-    {#if hike.trackId !== null}<HideEndsSwitch bind:checked={ends.hidden} {hike} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
+    {#if hike.line !== null}<HideEndsSwitch bind:checked={ends.hidden} {hike} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
   {/if}
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   <div class="pair">

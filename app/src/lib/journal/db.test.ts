@@ -2,13 +2,16 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
 import {
-  putHike, getAllHikes, putRouteNotes, getAllRouteNotes, replaceAllData,
+  getAllHikes, getAllOwnRoutes, getAllPoints, getOldHikes, writeLibrary, putRouteNotes, getAllRouteNotes, replaceAllData,
   getMeta, setMeta, resetDbForTests, putOutboxItem, getOutboxFor, upgradeBlocked
 } from './db';
 import { get } from 'svelte/store';
 import type { Hike } from '../data/types';
+import type { OldHike } from '../library/move';
+import { walkOf } from '../library/seed-fixtures';
+import { trackOf } from '../library/fixtures';
 
-const hike = (id: string, routeId: string | null = 'r1'): Hike => ({
+const hike = (id: string, routeId: string | null = 'r1'): OldHike => ({
   id, routeId, title: '', description: '', hideEnds: false, trackId: null,
   date: '2026-07-21', notes: 'n', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
   startedAt: null, finishedAt: null, updatedAt: '2026-07-21T08:00:00.000Z',
@@ -91,7 +94,7 @@ describe('hikes db', () => {
   it('upgrades a v2 journal', async () => {
     await seedV2();
     await resetDbForTests();
-    const hikes = await getAllHikes();
+    const hikes = await getOldHikes();
     const notes = await getAllRouteNotes();
     expect(hikes.map((h) => h.routeId).sort()).toEqual(['a', 'c']);
     expect(hikes.find((h) => h.routeId === 'a')).toMatchObject({
@@ -108,7 +111,7 @@ describe('hikes db', () => {
   it('a failing upgrade leaves v2 intact', async () => {
     await seedV2();
     await resetDbForTests({ convert: () => { throw new Error('boom'); } });
-    await expect(getAllHikes()).rejects.toBeDefined();
+    await expect(getOldHikes()).rejects.toBeDefined();
     await resetDbForTests();
     const raw = await openDB('kaapspoor');
     expect(raw.version).toBe(2);
@@ -119,23 +122,38 @@ describe('hikes db', () => {
   it('retries after a failed open', async () => {
     await seedV2();
     await resetDbForTests({ convert: () => { throw new Error('boom'); } });
-    await expect(getAllHikes()).rejects.toBeDefined();
+    await expect(getOldHikes()).rejects.toBeDefined();
     await resetDbForTests();
-    expect(await getAllHikes()).toHaveLength(2);
+    expect(await getOldHikes()).toHaveLength(2);
   });
 
-  it('round-trips a hike and route notes', async () => {
-    await putHike(hike('h1'));
+  const line = trackOf({ id: 'h1' });
+  const walk: Hike = walkOf({ id: 'h1' }, line);
+  const points = { id: 'h1', segments: line.segments, marks: [] };
+
+  it('round-trips a hike, its points, and route notes, and leaves the hikes from before the move alone', async () => {
+    await writeLibrary({ hikes: [walk], points: [points] });
     await putRouteNotes({ routeId: 'r1', notes: 'plan', updatedAt: 'x' });
-    expect(await getAllHikes()).toEqual([hike('h1')]);
+    expect(await getAllHikes()).toEqual([walk]);
+    expect(await getAllPoints()).toEqual([points]);
+    expect(await getOldHikes()).toEqual([]);
     expect(await getAllRouteNotes()).toEqual([{ routeId: 'r1', notes: 'plan', updatedAt: 'x' }]);
   });
 
-  it('replaceAllData replaces both stores', async () => {
-    await putHike(hike('old'));
+  it('writes a hike, its route and its points together or not at all', async () => {
+    const circular = { id: 'bad', segments: [], marks: [], f: () => 1 } as never;
+    await expect(writeLibrary({ hikes: [walk], points: [points, circular] })).rejects.toBeDefined();
+    expect(await getAllHikes()).toEqual([]);
+    expect(await getAllPoints()).toEqual([]);
+    expect(await getAllOwnRoutes()).toEqual([]);
+  });
+
+  it('replaceAllData replaces the hikes and the notes', async () => {
+    await writeLibrary({ hikes: [walk], points: [points] });
     await putRouteNotes({ routeId: 'old', notes: '', updatedAt: 'x' });
-    await replaceAllData({ hikes: [hike('new')], routeNotes: [{ routeId: 'new', notes: 'q', updatedAt: 'y' }] });
+    await replaceAllData({ hikes: [walkOf({ id: 'new' })], routeNotes: [{ routeId: 'new', notes: 'q', updatedAt: 'y' }], pointsGone: ['h1'] });
     expect((await getAllHikes()).map((h) => h.id)).toEqual(['new']);
+    expect(await getAllPoints()).toEqual([]);
     expect((await getAllRouteNotes()).map((n) => n.routeId)).toEqual(['new']);
   });
 
@@ -148,7 +166,7 @@ describe('hikes db', () => {
   it('upgrading 3 → 4 adds outbox and keeps hikes and routeNotes', async () => {
     await seedV3();
     await resetDbForTests();
-    expect(await getAllHikes()).toEqual([hike('h1')]);
+    expect(await getOldHikes()).toEqual([hike('h1')]);
     expect(await getAllRouteNotes()).toEqual([{ routeId: 'r1', notes: 'plan', updatedAt: 'x' }]);
     expect(await getMeta('syncCursor:u')).toBe(7);
     await putOutboxItem({ id: 'o1', owner: 'u', createdAt: 't', kind: 'confirmation', reportId: 'x', answer: 'GONE' });
@@ -164,7 +182,7 @@ describe('hikes db', () => {
   it("db upgrade keeps old hikes' visibility and route and adds title '', description '', hideEnds true, trackId null", async () => {
     await seedV4();
     await resetDbForTests();
-    const byId = new Map((await getAllHikes()).map((h) => [h.id, h]));
+    const byId = new Map((await getOldHikes()).map((h) => [h.id, h]));
     for (const [id, visibility] of [['p', 'PRIVATE'], ['f', 'FRIENDS'], ['e', 'PUBLIC']] as const) {
       expect(byId.get(id)).toEqual({
         ...oldHike(id, visibility), title: '', description: '', hideEnds: true, trackId: null
@@ -175,7 +193,7 @@ describe('hikes db', () => {
   it('an upgrade from version 5 keeps every hike and adds the empty stores', async () => {
     await seedV5();
     await resetDbForTests();
-    expect(await getAllHikes()).toEqual([{ ...hike('h1'), trackId: 't1' }, { ...hike('h2', null), deleted: true }]);
+    expect(await getOldHikes()).toEqual([{ ...hike('h1'), trackId: 't1' }, { ...hike('h2', null), deleted: true }]);
     expect(await getMeta('syncCursor:u')).toBe(7);
     await resetDbForTests();
     const raw = await openDB('kaapspoor');
@@ -192,12 +210,12 @@ describe('hikes db', () => {
   });
 
   it('a hike with no route is stored and read back', async () => {
-    await putHike({ ...hike('h1', null), title: 'Kloof walk' });
-    expect(await getAllHikes()).toEqual([{ ...hike('h1', null), title: 'Kloof walk' }]);
+    await writeLibrary({ hikes: [walkOf({ id: 'h1', routeId: null, title: 'Kloof walk' })] });
+    expect(await getAllHikes()).toEqual([walkOf({ id: 'h1', routeId: null, title: 'Kloof walk' })]);
   });
 
   it('a fresh install creates every store', async () => {
-    expect(await getAllHikes()).toEqual([]);
+    expect(await getOldHikes()).toEqual([]);
     await resetDbForTests();
     const raw = await openDB('kaapspoor');
     expect(raw.version).toBe(6);
@@ -217,10 +235,10 @@ describe('hikes db', () => {
   it('a v3 tab holding the database open blocks the upgrade, and that is published until it closes', async () => {
     await seedV3();
     const old = await openDB('kaapspoor', 3); // no blocking handler: the v3 build's behaviour
-    let reading: Promise<Hike[]> | null = null;
+    let reading: ReturnType<typeof getOldHikes> | null = null;
     try {
       expect(get(upgradeBlocked)).toBe(false);
-      reading = getAllHikes();
+      reading = getOldHikes();
       await vi.waitFor(() => expect(get(upgradeBlocked)).toBe(true));
     } finally {
       old.close();
@@ -233,7 +251,7 @@ describe('hikes db', () => {
   // blocking handler closes it so that open is not left hanging. (A tab still running the v3
   // build has no such handler; this fix helps from v4 on.)
   it('an open v6 connection is closed when another tab opens v7, so that upgrade completes', async () => {
-    await getAllHikes(); // this tab's connection is open
+    await getOldHikes(); // this tab's connection is open
     let blocked = false;
     const newer = openDB('kaapspoor', 7, { blocked() { blocked = true; } });
     const raw = await Promise.race([
@@ -246,7 +264,7 @@ describe('hikes db', () => {
     raw!.close();
     // This tab's build is now too old: its next call fails cleanly instead of hanging.
     const later = await Promise.race([
-      getAllHikes().then(() => 'resolved', (e: Error) => e.name),
+      getOldHikes().then(() => 'resolved', (e: Error) => e.name),
       new Promise<string>((r) => setTimeout(() => r('hung'), 1000))
     ]);
     expect(later).toBe('VersionError');

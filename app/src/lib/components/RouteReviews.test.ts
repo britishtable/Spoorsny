@@ -119,7 +119,7 @@ describe('RouteReviews', () => {
       configureSession({ baseUrl: 'https://api.test', storage: { load: () => saved, save: () => {}, clear: () => {} }, fetch: f });
       restoreSession();
     }
-    const own = { id: 'review-2', routeId: 'r1', owner: 'u1', title: '', description: '', hideEnds: false, trackId: null, date: null, notes: '', visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null, updatedAt: '2026-01-01T00:00:00.000Z', deleted: false, pending: false } as const;
+    const own = { id: 'review-2', routeId: 'r1', owner: 'u1', title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: null, notes: '', visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null, updatedAt: '2026-01-01T00:00:00.000Z', deleted: false, pending: false } as const;
 
     it('is not offered when signed out', async () => {
       ok({ graded: false, people: 1, summary: empty2, reviews: [rev(1)] });

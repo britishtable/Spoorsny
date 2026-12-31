@@ -12,7 +12,7 @@ export const PHOTO_PIN_LAYERS = ['photo-pins-halo', 'photo-pins'] as const;
 export function photoPinsGeoJson(photos: Photo[], hikes: Hike[], tracks: SavedTrack[]): GeoJSON.FeatureCollection {
   const shown = new Set(tracks.filter((t) => t.visible && !t.deleted).map((t) => t.id));
   const trackOf = new Map<string, string>();
-  for (const h of hikes) if (!h.deleted && h.trackId && shown.has(h.trackId)) trackOf.set(h.id, h.trackId);
+  for (const h of hikes) if (!h.deleted && h.line && shown.has(h.line.fileId)) trackOf.set(h.id, h.line.fileId);
   const features: GeoJSON.Feature[] = [];
   for (const p of photos) {
     // A photo on a place ticked by hand is on no hike, so on no track.

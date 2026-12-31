@@ -1,6 +1,7 @@
 import type { Hike } from '$lib/data/types';
 import { saDate } from '$lib/journal/sa-date';
 import type { SavedTrack } from '$lib/tracks/store';
+import type { OldHike } from './move';
 
 /**
  * The moving rule: from hikes and tracks kept apart, which walk owns which line, which recordings
@@ -9,7 +10,7 @@ import type { SavedTrack } from '$lib/tracks/store';
  * run on), so that devices agree without talking.
  */
 
-export interface OwnHike { hike: Hike; line: SavedTrack | null }
+export interface HikeAndTrack { hike: OldHike; line: SavedTrack | null }
 /** A hike to be made for a recording. Its id is the track's, so every device makes the same one. */
 export interface Adoption {
   id: string; title: string; date: string | null; startedAt: string | null; finishedAt: string | null; trackId: string;
@@ -22,7 +23,7 @@ export interface Adoption {
 export interface Pairing { hikeId: string; trackId: string }
 export interface Library {
   /** Live hikes, each with the line it owns, newest first. Not one made for a track another hike points at. */
-  hikes: OwnHike[];
+  hikes: HikeAndTrack[];
   /** Imported tracks no live hike owns, and recordings whose own hike was deleted: kept in reach, and no hike again. */
   routes: SavedTrack[];
   /** Recorded tracks that need a hike made. */
@@ -41,13 +42,15 @@ const instant = (iso: string | null): number | null => {
   return Number.isFinite(ms) ? ms : null;
 };
 
+type Walked = Pick<Hike, 'id' | 'startedAt' | 'date'>;
+
 /** When a hike was walked: its start, else the first moment of its day in South Africa; null when neither is known. */
-const walkedAt = (h: Hike): number | null => instant(h.startedAt) ?? instant(h.date === null ? null : `${h.date}T00:00:00+02:00`);
+const walkedAt = (h: Walked): number | null => instant(h.startedAt) ?? instant(h.date === null ? null : `${h.date}T00:00:00+02:00`);
 
 const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Newest first, those of no known day last. Ties go by id, the same on every device. */
-function newestFirst(a: Hike, b: Hike): number {
+export function newestFirst(a: Walked, b: Walked): number {
   const x = walkedAt(a);
   const y = walkedAt(b);
   if (x === y) return byId(a.id, b.id);
@@ -57,14 +60,14 @@ function newestFirst(a: Hike, b: Hike): number {
 }
 
 /** Oldest first, for who takes a line two hikes point at. One of no known day is not taken to be the older. */
-function oldestFirst(a: Hike, b: Hike): number {
+function oldestFirst(a: Walked, b: Walked): number {
   const x = walkedAt(a);
   const y = walkedAt(b);
   return x === null || y === null ? newestFirst(a, b) : x - y || byId(a.id, b.id);
 }
 
 /** A hike of the shape adoption makes: under its track's own id. One the hiker made has an id of its own. */
-const madeForTrack = (h: Hike): boolean => h.id === h.trackId;
+const madeForTrack = (h: OldHike): boolean => h.id === h.trackId;
 
 interface Times { start: number; end: number }
 
@@ -80,7 +83,7 @@ function timesOf(t: SavedTrack): Times | null {
  * those without a line. Only one that points at no track is paired: one whose track is missing or
  * deleted had a line, and is not given another. One logged by hand has no times to go by.
  */
-function pairs(hikes: Hike[], recordings: Map<string, Times>): Pairing[] {
+function pairs(hikes: OldHike[], recordings: Map<string, Times>): Pairing[] {
   const found: (Pairing & { apart: number })[] = [];
   for (const h of hikes) {
     const start = instant(h.startedAt);
@@ -117,14 +120,14 @@ export function adoptionOf(t: SavedTrack): Adoption {
 }
 
 /** `tombstones`: ids of deleted hikes not among `hikes`. A recording under one is never made a hike again: it is a route to follow. */
-export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: ReadonlySet<string> = new Set()): Library {
+export function library(hikes: OldHike[], tracks: SavedTrack[], tombstones: ReadonlySet<string> = new Set()): Library {
   const live = hikes.filter((h) => !h.deleted);
   const liveTracks = new Map(tracks.filter((t) => !t.deleted).map((t) => [t.id, t]));
 
   /** Hike id to its line. */
   const lines = new Map<string, SavedTrack>();
   const owned = new Set<string>();
-  const own = (h: Hike, t: SavedTrack | undefined) => {
+  const own = (h: OldHike, t: SavedTrack | undefined) => {
     if (!t || owned.has(t.id)) return;
     owned.add(t.id);
     lines.set(h.id, t);
@@ -159,7 +162,7 @@ export function library(hikes: Hike[], tracks: SavedTrack[], tombstones: Readonl
 
   // Made for a track another hike points at: the same walk twice, with the track or without. It is kept, and not listed.
   const pointedAt = new Set(live.filter((h) => !madeForTrack(h)).map((h) => h.trackId));
-  const redundant = (h: Hike) => madeForTrack(h) && pointedAt.has(h.id);
+  const redundant = (h: OldHike) => madeForTrack(h) && pointedAt.has(h.id);
   return {
     hikes: live.filter((h) => !redundant(h)).sort(newestFirst).map((hike) => ({ hike, line: lines.get(hike.id) ?? null })),
     routes, adopt, pair, unread

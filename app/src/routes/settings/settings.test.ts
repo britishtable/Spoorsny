@@ -7,11 +7,13 @@ vi.mock('$lib/native/flag', () => ({ get NATIVE() { return native.on; } }));
 vi.mock('$lib/native/export', () => ({ shareExport: native.shareExport, shareBlob: native.shareBlob }));
 vi.mock('$lib/native/track-health', () => ({ shareRecordingLog: native.shareLog }));
 import Page from './+page.svelte';
-import { applyServerHike, hikes, journalLoaded, viewer, replaceAll, logHike } from '$lib/journal/store';
+import { hikes, journalLoaded, viewer, replaceAll, logHike } from '$lib/journal/store';
 import { serialize } from '$lib/journal/io';
 import { hikeOf, trackOf } from '$lib/library/fixtures';
 import { ownHikes, ownRoutes } from '$lib/library/store';
-import { applyServerTrack, trackGpx, trackRecords } from '$lib/tracks/store';
+import { clearLibrary, seed } from '$lib/library/seed-fixtures';
+import { failMove, movedAgain } from '$lib/library/failed-move-fixture';
+import { trackGpx, trackRecords } from '$lib/tracks/store';
 import { configureSession, restoreSession, defaultHikeVisibility, type StoredSession } from '$lib/account/session';
 
 const json = (body: unknown, status = 200) =>
@@ -40,7 +42,7 @@ beforeEach(async () => {
   native.shareExport.mockReset().mockResolvedValue(undefined);
   native.shareBlob.mockReset().mockResolvedValue(undefined);
   native.shareLog.mockReset().mockResolvedValue(undefined);
-  await replaceAll({ hikes: [], routeNotes: [] });
+  await clearLibrary();
   configureSession({ baseUrl: 'http://srv' });
 });
 
@@ -98,19 +100,13 @@ describe('settings', () => {
     Object.defineProperty(input, 'files', { value: [file] });
     await fireEvent.change(input);
     await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
-    await waitFor(() => expect(get(hikes).get('brought')).toMatchObject({ trackId: 'brought', title: 'Morning', visibility: 'PRIVATE' }));
-    await applyServerTrack('brought', () => null);
+    await waitFor(() => expect(get(hikes).get('brought')).toMatchObject({ line: { fileId: 'brought' }, title: 'Morning', visibility: 'PRIVATE' }));
   });
 
   describe('Replace and the lines of the hikes it removes', () => {
-    const wipe = async () => {
-      for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
-      viewer.set(null);
-    };
-    beforeEach(wipe);
-    afterEach(wipe);
+    beforeEach(() => viewer.set(null));
+    afterEach(() => viewer.set(null));
     const live = () => get(trackRecords).filter((t) => !t.deleted).map((t) => t.id).sort();
-    const line = (id: string, over = {}) => applyServerTrack(id, () => trackOf({ id, ...over }));
     async function replaceWith(text: string) {
       render(Page);
       const file = new File([text], 'spoorsny-data.json', { type: 'application/json' });
@@ -128,11 +124,8 @@ describe('settings', () => {
     const none = serialize({ hikes: [], routeNotes: [] });
 
     it('deletes them, recorded and imported, and leaves what no removed hike has', async () => {
-      await line('recorded');
-      await line('imported', { source: 'imported' });
-      await line('plan', { source: 'imported' });
-      await applyServerHike(hikeOf({ id: 'h1', trackId: 'recorded' }));
-      await applyServerHike(hikeOf({ id: 'h2', trackId: 'imported' }));
+      await seed([hikeOf({ id: 'h1', trackId: 'recorded' }), hikeOf({ id: 'h2', trackId: 'imported' })],
+        [trackOf({ id: 'recorded' }), trackOf({ id: 'imported', source: 'imported' }), trackOf({ id: 'plan', source: 'imported' })]);
       await replaceWith(none);
       expect(live()).toEqual(['plan']);
       expect(get(hikes).size).toBe(0);
@@ -140,10 +133,8 @@ describe('settings', () => {
     });
 
     it('keeps one the file has, and one a hike in the file points at', async () => {
-      for (const id of ['in-file', 'pointed-at', 'neither']) {
-        await line(id);
-        await applyServerHike(hikeOf({ id: `h-${id}`, trackId: id }));
-      }
+      const ids = ['in-file', 'pointed-at', 'neither'];
+      await seed(ids.map((id) => hikeOf({ id: `h-${id}`, trackId: id })), ids.map((id) => trackOf({ id })));
       const t = trackOf({ id: 'in-file' });
       await replaceWith(serialize({
         hikes: [hikeOf({ id: 'theirs', trackId: 'pointed-at' })], routeNotes: [],
@@ -156,32 +147,25 @@ describe('settings', () => {
     it('signed in, deletes them from the account too, one not downloaded yet with them, and nothing comes back', async () => {
       journalLoaded.set(true);
       viewer.set('u1');
-      await line('t1', { owner: 'u1', uploaded: true });
-      await applyServerHike(hikeOf({ id: 't1', trackId: 't1', owner: 'u1' }));
-      await applyServerHike(hikeOf({ id: 'h2', trackId: 'on-its-way', owner: 'u1' }));
+      await seed([hikeOf({ id: 't1', trackId: 't1', owner: 'u1' }), hikeOf({ id: 'h2', trackId: 'on-its-way', owner: 'u1' })],
+        [trackOf({ id: 't1', owner: 'u1', uploaded: true }), trackOf({ id: 'on-its-way', owner: 'u1', uploaded: true, needsFile: true, segments: [] })]);
       await replaceWith(none);
       expect(live()).toEqual([]);
-      expect(get(trackRecords).map((t) => [t.id, t.deleted, t.pending]).sort()).toEqual([['on-its-way', true, true], ['t1', true, true]]);
-      expect([...get(hikes).values()].every((h) => h.deleted)).toBe(true);
+      expect([...get(hikes).values()].map((h) => [h.id, h.deleted, h.pending, h.line]).sort()).toEqual([['h2', true, true, null], ['t1', true, true, null]]);
       expect(get(ownRoutes)).toEqual([]);
     });
 
-    it("signed out, leaves an account's hikes and lines alone, and one another account's hike has", async () => {
-      await line('theirs', { owner: 'user-a' });
-      await line('shared');
-      await applyServerHike(hikeOf({ id: 'h-a', trackId: 'shared', owner: 'user-a' }));
-      await applyServerHike(hikeOf({ id: 'mine', trackId: 'theirs' }));
-      await applyServerHike(hikeOf({ id: 'mine-too', trackId: 'shared', date: '2026-11-01' }));
+    it("signed out, leaves an account's hikes, lines and routes alone", async () => {
+      await seed([hikeOf({ id: 'h-a', trackId: 'walked', owner: 'user-a' }), hikeOf({ id: 'mine', trackId: 't1' })],
+        [trackOf({ id: 'walked', owner: 'user-a' }), trackOf({ id: 'theirs', source: 'imported', owner: 'user-a' }), trackOf({ id: 't1' })]);
       await replaceWith(none);
-      expect(live()).toEqual(['shared', 'theirs']);
+      expect(live()).toEqual(['theirs', 'walked']);
       expect([...get(hikes).keys()]).toEqual(['h-a']);
     });
 
-    it('removes no hike when a line cannot be deleted, and says so', async () => {
-      await line('t1');
-      await applyServerHike(hikeOf({ id: 'h1', trackId: 't1' }));
-      const tracks = await import('$lib/tracks/store');
-      const boom = vi.spyOn(tracks, 'deleteTrack').mockRejectedValue(new Error('disk full'));
+    it('removes no hike when it cannot all be written, and says so', async () => {
+      await seed([hikeOf({ id: 'h1', trackId: 't1' })], [trackOf({ id: 't1' })]);
+      const boom = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(() => { throw new Error('disk full'); });
       render(Page);
       const file = new File([none], 'x.json');
       vi.spyOn(file, 'text').mockResolvedValue(none);
@@ -193,6 +177,7 @@ describe('settings', () => {
       await fireEvent.click(await screen.findByRole('button', { name: 'Replace them' }));
       expect(await screen.findByText('disk full')).toBeTruthy();
       expect([...get(hikes).keys()]).toEqual(['h1']);
+      expect(live()).toEqual(['t1']);
       boom.mockRestore();
     });
   });
@@ -222,7 +207,7 @@ describe('settings', () => {
     expect(get(hikes).size).toBe(1);
   });
 
-  it('importing a version 3 file puts back its tracks', async () => {
+  it('importing a version 3 file puts back its routes', async () => {
     const { trackGpx, trackRecords, loadTracks } = await import('$lib/tracks/store');
     render(Page);
     const id = crypto.randomUUID();
@@ -262,7 +247,7 @@ describe('settings', () => {
 
   it("exports only the viewer's hikes, not another account's", async () => {
     const base = {
-      title: '', description: '', hideEnds: false, trackId: null,
+      title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false,
       date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE', startedAt: null,
       finishedAt: null, updatedAt: '2026-01-01T00:00:00.000Z', deleted: false, pending: false
     } as const;
@@ -290,7 +275,7 @@ describe('settings', () => {
 
   it("signed out, exports only unowned hikes: an account's hikes stay locked", async () => {
     const base = {
-      title: '', description: '', hideEnds: false, trackId: null,
+      title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false,
       date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE', startedAt: null,
       finishedAt: null, updatedAt: '2026-01-01T00:00:00.000Z', deleted: false, pending: false
     } as const;
@@ -312,6 +297,26 @@ describe('settings', () => {
       r.readAsText(blob!);
     });
     expect(JSON.parse(text).hikes.map((x: { id: string }) => x.id)).toEqual(['free']);
+  });
+
+  it('exports everything as it was before the update, where the update could not be finished', async () => {
+    await failMove([hikeOf({ id: 'h1', trackId: 't1', title: 'Old walk' }), hikeOf({ id: 'theirs', owner: 'u2' })], [trackOf({ id: 't1' }), trackOf({ id: 'r1', source: 'imported' })]);
+    let blob: Blob | undefined;
+    URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return 'blob:x'; });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render(Page);
+    await fireEvent.click(screen.getByRole('button', { name: /export my data/i }));
+    await waitFor(() => expect(blob).toBeDefined());
+    const text = await new Promise<string>((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result as string);
+      r.readAsText(blob!);
+    });
+    const out = JSON.parse(text);
+    expect(out.hikes).toMatchObject([{ id: 'h1', trackId: 't1', title: 'Old walk' }]);
+    expect(out.tracks.map((t: { id: string }) => t.id).sort()).toEqual(['r1', 't1']);
+    await movedAgain(() => {});
   });
 
   it('offers no recording log on the website, which does not record', () => {

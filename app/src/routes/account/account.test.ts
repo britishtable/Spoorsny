@@ -4,7 +4,7 @@ import 'fake-indexeddb/auto';
 import { configureSession } from '$lib/account/session';
 import { replaceAll, setClockForTests } from '$lib/journal/store';
 import { syncNow } from '$lib/sync/sync';
-import { addTracks, deleteTrack } from '$lib/tracks/store';
+import { addRoutes, deleteRoute } from '$lib/library/routes';
 import type { Hike } from '$lib/data/types';
 import type { StoredSession, TokenStorage } from '$lib/account/session';
 
@@ -69,8 +69,11 @@ beforeEach(async () => {
 	await replaceAll({ hikes: [], routeNotes: [] });
 });
 
+/** Said while hikes do not sync. */
+const STAY = 'Hikes and routes to follow stay on this device for now';
+
 const pending = (id: string): Hike => ({
-	id, routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null, date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+	id, routeId: 'r1', title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
 	startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false, owner: null, pending: true
 });
 
@@ -115,7 +118,7 @@ describe('account page', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 		expect(await screen.findByText('Signed in as Thandi')).toBeTruthy();
 		expect(screen.getByText('Hikes stay on this device.')).toBeTruthy();
-		expect(screen.getByRole('status').textContent).toBe('All synced');
+		expect(screen.getByRole('status').textContent).toBe(STAY);
 		expect(screen.queryByText(/Last synced/)).toBeNull();
 	});
 
@@ -143,52 +146,48 @@ describe('account page', () => {
 		await replaceAll({ hikes: [pending('h1')], routeNotes: [] });
 		render(Page);
 		await signInOnPage();
-		expect(screen.getByRole('status').textContent).toBe('1 hike waiting to sync');
+		expect(screen.getByRole('status').textContent).toBe(`1 hike waiting to sync. ${STAY}`);
 		await replaceAll({ hikes: [pending('h1'), pending('h2')], routeNotes: [] });
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('2 hikes waiting to sync'));
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`2 hikes waiting to sync. ${STAY}`));
 	});
 
-	it("status line counts hikes the server refused, and only then is not 'All synced'", async () => {
+	it("status line counts hikes the server refused, and never claims that all is synced", async () => {
 		setup();
 		const refused = (id: string): Hike => ({ ...pending(id), pending: false, syncError: 'That route does not exist.' });
 		await replaceAll({ hikes: [refused('h1')], routeNotes: [] });
 		render(Page);
 		await signInOnPage();
 		await syncNow();
-		expect(screen.getByRole('status').textContent).toBe("1 hike couldn't sync");
+		expect(screen.getByRole('status').textContent).toBe(`1 hike couldn't sync. ${STAY}`);
 		await replaceAll({ hikes: [refused('h1'), refused('h2'), pending('h3')], routeNotes: [] });
 		await waitFor(() => expect(screen.getByRole('status').textContent)
-			.toBe("2 hikes couldn't sync. 1 hike waiting to sync"));
+			.toBe(`2 hikes couldn't sync. 1 hike waiting to sync. ${STAY}`));
 		await replaceAll({ hikes: [], routeNotes: [] });
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All synced'));
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe(STAY));
 	});
 
-	it('status line counts lines waiting to sync beside the hikes', async () => {
+	it('status line counts routes to follow waiting to sync beside the hikes', async () => {
 		setup();
-		const flat = { name: 'Plan', segments: [[[18.4, -33.9, null, null], [18.41, -33.9, null, null]]], marks: [] } as Parameters<typeof addTracks>[0][0];
-		const saved = await addTracks([flat, flat], 'imported');
+		const flat = { name: 'Plan', segments: [[[18.4, -33.9, null, null], [18.41, -33.9, null, null]]], marks: [] } as Parameters<typeof addRoutes>[0][0];
+		const saved = await addRoutes([flat, flat]);
 		await replaceAll({ hikes: [pending('h1')], routeNotes: [] });
 		render(Page);
 		await signInOnPage();
-		expect(screen.getByRole('status').textContent).toBe('1 hike waiting to sync. 2 hike or route lines waiting to sync');
+		expect(screen.getByRole('status').textContent).toBe(`1 hike waiting to sync. 2 routes to follow waiting to sync. ${STAY}`);
 		await replaceAll({ hikes: [], routeNotes: [] });
-		await deleteTrack(saved[1].id);
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 hike or route line waiting to sync'));
-		await deleteTrack(saved[0].id);
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All synced'));
+		await deleteRoute(saved[1].id);
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`1 route to follow waiting to sync. ${STAY}`));
+		await deleteRoute(saved[0].id);
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe(STAY));
 	});
 
-	it('status line shows when it last synced', async () => {
+	it('does not say when it last synced: hikes were not in it', async () => {
 		setup();
-		setClockForTests(() => '2026-11-18T12:00:00.000Z');
-		const first = render(Page);
+		render(Page);
 		await signInOnPage();
 		await syncNow();
-		expect(await screen.findByText('Last synced just now')).toBeTruthy();
-		first.unmount();
-		setClockForTests(() => '2026-11-18T12:05:00.000Z');
-		render(Page);
-		expect(screen.getByText('Last synced 5 minutes ago')).toBeTruthy();
+		expect(screen.getByRole('status').textContent).toBe(STAY);
+		expect(screen.queryByText(/Last synced/)).toBeNull();
 	});
 
 	it('create account validates min 10 chars client-side before calling', async () => {

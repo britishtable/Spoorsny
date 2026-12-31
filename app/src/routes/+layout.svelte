@@ -4,7 +4,6 @@
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { afterNavigate, goto } from '$app/navigation';
-  import { hydrate } from '$lib/journal/store';
   import { get } from 'svelte/store';
   import { loadAccountSettings, restoreSession, session } from '$lib/account/session';
   import { apiBaseUrl } from '$lib/api/config';
@@ -15,9 +14,8 @@
   import { startPremium } from '$lib/premium/entitlement';
   import { BUYING } from '$lib/premium/store';
   import { useHeldTesterCode } from '$lib/premium/tester-code';
-  import { adoptWhenSignedOut } from '$lib/library/adopt';
+  import { startLibrary } from '$lib/library/start';
   import { startSync } from '$lib/sync/sync';
-  import { hydrateOutbox } from '$lib/reports/outbox';
   import { refreshNotices } from '$lib/data/notices';
   import { NATIVE } from '$lib/native/flag';
   import { followTextScale } from '$lib/text-scale';
@@ -117,22 +115,19 @@
     if (BUYING) void signedIn.then(() => import('$lib/premium/buy')).then((m) => m.resumePurchase()).catch(() => {});
     void signedIn.then(refreshFriendsSoon);
     window.addEventListener('focus', refreshFriendsSoon);
-    // Sync only once the sign-in, the local hikes and the queued reports are loaded, so the first run sees them.
+    // Sync only once the hikes have their lines, and the sign-in, the local hikes and the queued reports are loaded, so the first run sees them.
     let stop: (() => void) | null = null;
     let gone = false;
     // The pictures of finished hikes' maps, last of all and only once there has been a sync.
     let stopPictures: (() => void) | null = null;
-    Promise.allSettled([signedIn, hydrate(), hydrateOutbox()]).then(() => {
-      if (gone) return;
+    const stopLibrary = startLibrary(signedIn, () => {
       stop = startSync();
-      // Signed out, nothing more is to come: recordings without a hike get theirs. Signed in, a sync does it.
-      void adoptWhenSignedOut().catch(() => {});
       void import('$lib/hike/map-picture').then((m) => { if (!gone) stopPictures = m.startMapPictures(); }).catch(() => {});
     });
     // The website uploads photos only while it's open: it warns before closing while any wait.
     const unguard = guardPhotoUploads();
     return () => {
-      gone = true; stop?.(); stopPictures?.(); stopWatching(); stopPremium(); stopTester(); stopTextScale(); unguard(); window.removeEventListener('focus', refreshFriendsSoon);
+      gone = true; stopLibrary(); stop?.(); stopPictures?.(); stopWatching(); stopPremium(); stopTester(); stopTextScale(); unguard(); window.removeEventListener('focus', refreshFriendsSoon);
       document.removeEventListener('visibilitychange', onVisibleNotices);
     };
   });

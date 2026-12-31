@@ -3,7 +3,7 @@ import type { Hike } from '../data/types';
 import type { SavedTrack } from '../tracks/store';
 import { endsOf, othersHide } from './ends-nearby';
 
-const hike = (id: string, trackId: string | null, more: Partial<Hike> = {}) => ({ id, trackId, hideEnds: true, deleted: false, ...more }) as Hike;
+const hike = (id: string, trackId: string | null, more: Partial<Hike> = {}) => ({ id, line: trackId === null ? null : { fileId: trackId }, hideEnds: true, deleted: false, ...more }) as Hike;
 const track = (id: string, from: number, to: number, more: Partial<SavedTrack> = {}) =>
   ({ id, deleted: false, segments: [[[18.4, from, null, null], [18.4, to, null, null]]], ...more }) as SavedTrack;
 const home = -33.9;

@@ -184,6 +184,8 @@ export async function pushPhotos(
       }
     }
     if (!queued.deleted && !queued.uploaded) {
+      // Its hike has still to be sent: the account would refuse a photo of a hike it does not have.
+      if (queued.hikeId && get(hikes).get(queued.hikeId)?.pending) continue;
       if (!(await mayUpload())) continue;
       if (!(await upload(client, me, queued))) continue;
     }

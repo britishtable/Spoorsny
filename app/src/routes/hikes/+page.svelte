@@ -10,12 +10,14 @@
   import { base } from '$app/paths';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import LineRow from '$lib/components/LineRow.svelte';
+  import MoveFailed from '$lib/components/MoveFailed.svelte';
   import type { Visibility } from '$lib/data/types';
   import { loadRouteTitles, routeRegions, routeTitles } from '$lib/friends/route-titles';
   import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { journalLoaded } from '$lib/journal/store';
   import { filter, group, regions, rowOf, totals, years, type Filters, type GroupBy, type Row, type SortBy } from '$lib/library/list';
-  import { hideAll, recordingsToSignInFor, setOnMap, showOnMap, waitingRecordings, walkedOwnHikes } from '$lib/library/store';
+  import { moveState } from '$lib/library/move-stores';
+  import { hideAll, setOnMap, showOnMap, walkedOwnHikes } from '$lib/library/store';
   import { REGIONS } from '$lib/map/region';
   import { NATIVE } from '$lib/native/flag';
   import { loadPhotos, photoCounts } from '$lib/photos/store';
@@ -161,16 +163,11 @@
   <button type="button" class="chip" aria-pressed={on} onclick={run}>{label}</button>
 {/snippet}
 
-<!-- Recordings that are in no list yet: they become hikes by themselves (library/adopt.ts), or once signed in. -->
-{#snippet waiting()}
-  {@const toAdd = $waitingRecordings - $recordingsToSignInFor}
-  {#if toAdd > 0}<p class="waiting">{toAdd === 1 ? '1 recording is' : `${toAdd} recordings are`} still to be added here.</p>{/if}
-  {#if $recordingsToSignInFor > 0}<p class="waiting">Sign in to add {$recordingsToSignInFor === 1 ? '1 recording' : `${$recordingsToSignInFor} recordings`} here.</p>{/if}
-{/snippet}
-
 <div class="ks-page">
   <h1>Hikes</h1>
-  {#if !ready}
+  {#if $moveState === 'failed'}
+    <MoveFailed />
+  {:else if !ready}
     <p class="ks-muted" role="status">Loading…</p>
   {:else if rows.length === 0}
     {#if NATIVE}
@@ -180,10 +177,8 @@
       <EmptyState text="No hikes yet. A hike is a walk you did: one you recorded in the app, or one you logged by hand from a route's page."
         action={{ label: 'Open the map', href: `${base}/` }} />
     {/if}
-    {@render waiting()}
   {:else}
     <p class="totals">{totals(rows)}</p>
-    {@render waiting()}
     <input class="ks-input" type="search" placeholder="Search hikes" aria-label="Search hikes" autocomplete="off"
       value={asked.text} oninput={(e) => ask({ text: e.currentTarget.value })} />
     <div class="chips" role="group" aria-label="Filters">
@@ -244,8 +239,6 @@
 <style>
   .ks-page h1:has(+ .totals) { margin-bottom: 0.15rem; }
   .totals { margin: 0 0 1rem; color: var(--ks-page-muted); font-variant-numeric: tabular-nums; }
-  .waiting { margin: 0 0 1rem; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
-  :global(.empty) + .waiting { margin-top: 1rem; }
   /* One row that scrolls sideways, to the page's own edges; wrapped where there is the room (and no finger to swipe). */
   .chips {
     display: flex; gap: 6px; margin: 0.4rem calc(-1 * var(--ks-page-side)); padding: 3px var(--ks-page-side);

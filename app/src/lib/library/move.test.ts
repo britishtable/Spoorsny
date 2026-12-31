@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import type { MovedHike } from '$lib/data/types';
-import type { HikeSummary } from '$lib/hike/summary';
+import type { Hike } from '$lib/data/types';
+import type { MeasuredSummary } from '$lib/hike/summary';
 import { saDate } from '$lib/journal/sa-date';
 import { HIKE_TITLE_MAX } from '$lib/journal/store';
 import { CASES, hikeOf, trackOf } from './fixtures';
 import { moveOf, type Moved, type OldHike } from './move';
 
 const byId = <T extends { id: string }>(items: T[]): T[] => [...items].sort((a, b) => (a.id < b.id ? -1 : 1));
-const lineOf = (h: MovedHike) => ({ id: h.id, line: h.line?.fileId ?? null });
+const lineOf = (h: Hike) => ({ id: h.id, line: h.line?.fileId ?? null });
 const live = (m: Moved) => m.hikes.filter((h) => !h.deleted);
-const only = (m: Moved): MovedHike => {
+const only = (m: Moved): Hike => {
   expect(live(m)).toHaveLength(1);
   return live(m)[0];
 };
 
-const summaryOf = (actual: Partial<HikeSummary['actual']> = {}): HikeSummary => ({
+const summaryOf = (actual: Partial<MeasuredSummary['actual']> = {}): MeasuredSummary => ({
   version: 1, planned: null, pace: 1.1, passed: [], shape: [], routeLine: null, profile: null,
   actual: { distanceM: 5000, ascentM: 300, elapsedS: 9000, movingS: 6000, stoppedS: 3000, ...actual }
 });

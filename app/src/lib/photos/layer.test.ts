@@ -12,7 +12,9 @@ const track = (id: string, over: Partial<SavedTrack> = {}): SavedTrack => ({
 });
 
 const hike = (id: string, trackId: string | null, over: Partial<Hike> = {}): Hike => ({
-  id, routeId: null, title: 'T', description: '', hideEnds: false, trackId, date: '2026-12-21', notes: '',
+  id, routeId: null, title: 'T', description: '', hideEnds: false, date: '2026-12-21', notes: '',
+  line: trackId === null ? null : { fileId: trackId, source: 'recorded', startedAt: null, endedAt: null, bbox: [18.4, -34, 18.41, -33.99], uploaded: true },
+  distanceM: null, ascentM: null, movingS: null, visible: true,
   visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null,
   updatedAt: '2026-12-21T00:00:00.000Z', deleted: false, owner: null, pending: false, ...over,
 });
@@ -24,7 +26,7 @@ const photo = (id: string, hikeId: string, over: Partial<Photo> = {}): Photo => 
 } as Photo);
 
 describe('photo pins', () => {
-  it('only pinned, live photos of visible tracks appear, with id and trackId', () => {
+  it('only pinned, live photos of hikes shown on the map appear, with id and trackId', () => {
     const fc = photoPinsGeoJson(
       [
         photo('p1', 'h1'),
@@ -43,7 +45,7 @@ describe('photo pins', () => {
     ]);
   });
 
-  it('a track that is not saved on this device shows no pins', () => {
+  it('a line that is not on this device shows no pins', () => {
     expect(photoPinsGeoJson([photo('p1', 'h1')], [hike('h1', 't1')], []).features).toEqual([]);
   });
 

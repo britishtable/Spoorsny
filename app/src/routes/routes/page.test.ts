@@ -12,15 +12,24 @@ vi.mock('$app/navigation', async () => {
 });
 
 import Page from './+page.svelte';
-import { addTracks, applyServerTrack, savedTracks, loadTracks, trackRecords } from '$lib/tracks/store';
-import { applyServerHike, hikes, journalLoaded, logHike, viewer } from '$lib/journal/store';
-import { hikeOf } from '$lib/library/fixtures';
+import { savedTracks, loadTracks, type SavedTrack } from '$lib/tracks/store';
+import { hikes, journalLoaded, viewer } from '$lib/journal/store';
+import { failMove, movedAgain } from '$lib/library/failed-move-fixture';
+import { hikeOf, trackOf } from '$lib/library/fixtures';
+import { addRoutes, applyRoute, ownRouteRecords } from '$lib/library/routes';
+import { clearLibrary, seed } from '$lib/library/seed-fixtures';
+import { measure } from '$lib/tracks/measure';
 import { saDate } from '$lib/journal/sa-date';
 import { trackRequest } from '$lib/tracks/request';
 import { guidance } from '$lib/map/guidance';
 import { ownRoutes } from '$lib/library/store';
 import { importOpened, openedTrack } from '$lib/tracks/opened';
 import type { ParsedTrack } from '$lib/tracks/gpx';
+
+/** Routes to follow of a file. */
+const add = (parsed: ParsedTrack[]) => addRoutes(parsed);
+/** A line as it was before the move, with its figures. */
+const lineOf = (id: string, t: ParsedTrack, over: Partial<SavedTrack> = {}) => trackOf({ id, ...t, ...measure(t), visible: true, ...over });
 
 const climb: ParsedTrack = {
   name: 'Hex day 2',
@@ -56,8 +65,7 @@ beforeEach(async () => {
   await loadTracks();
   viewer.set(null);
   journalLoaded.set(true);
-  hikes.set(new Map());
-  for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
+  await clearLibrary();
   openedTrack.set(null);
   go('/routes');
 });
@@ -78,11 +86,9 @@ describe('Routes to follow', () => {
     expect(click).toHaveBeenCalledOnce();
   });
 
-  it('lists the lines no hike has, with what each comes to and an eye for the map, and no recording', async () => {
-    const [mine] = await addTracks([climb], 'imported');
-    const [walked] = await addTracks([{ ...climb, name: 'Walked' }], 'imported');
-    await addTracks([{ ...climb, name: 'Recorded' }], 'recorded');
-    await logHike({ routeId: null, date: '2026-12-01', notes: '', trackId: walked.id });
+  it('lists the lines no hike has, and no hike’s, with what each comes to and an eye for the map', async () => {
+    const [mine] = await add([climb]);
+    await seed([hikeOf({ id: 'h1', trackId: 'walked' })], [lineOf('walked', { ...climb, name: 'Walked' }, { source: 'imported' }), lineOf('recorded', { ...climb, name: 'Recorded' })]);
     render(Page);
     await waitFor(() => expect(rows()).toHaveLength(1));
     expect(norm(rows()[0].textContent)).toBe('Hex day 2 1.1 km · 200 m · 1 h 00');
@@ -97,7 +103,7 @@ describe('Routes to follow', () => {
   });
 
   it("does not take a hike's line for a route before the hikes are read", async () => {
-    await addTracks([climb], 'imported');
+    await add([climb]);
     journalLoaded.set(false);
     render(Page);
     expect(await screen.findByText('Loading…')).toBeTruthy();
@@ -107,26 +113,33 @@ describe('Routes to follow', () => {
   });
 
   it("does not open a hike's line", async () => {
-    const [t] = await addTracks([climb], 'imported');
-    await logHike({ routeId: null, date: '2026-12-01', notes: '', trackId: t.id });
-    go(`/routes?id=${t.id}`);
+    await seed([hikeOf({ id: 'h1', trackId: 't1' })], [lineOf('t1', climb, { source: 'imported' })]);
+    go('/routes?id=t1');
     render(Page);
     expect(await screen.findByText(/^No routes to follow yet/)).toBeTruthy();
     expect(screen.queryByLabelText('Route name')).toBeNull();
   });
 
-  it('counts the recordings that could not be read', async () => {
-    await addTracks([{ ...plan, name: 'a' }, { ...plan, name: 'b' }], 'recorded');
+  it('the pages say the update could not be finished, and offer Try again and Export everything', async () => {
+    await failMove([], [lineOf('r1', climb, { source: 'imported' })]);
     render(Page);
-    expect(await screen.findByText('2 recordings could not be read.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'The update could not be finished' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export everything' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Import GPX' })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/No routes to follow yet|Loading/);
+    // It fails once more, and says so.
+    await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect((await screen.findByRole('alert')).textContent).toBe("It still couldn't be finished.");
+    await movedAgain(() => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0].textContent).toContain('Hex day 2');
   });
 
   describe('a recording whose hike was deleted', () => {
     /** The deleted hike was made for it, under its id. */
-    async function left() {
-      const [t] = await addTracks([climb], 'recorded');
-      await applyServerHike(hikeOf({ id: t.id, trackId: t.id, title: '', date: null, deleted: true }));
-      return t;
+    async function left(over: Partial<SavedTrack> = {}) {
+      await seed([hikeOf({ id: 't1', trackId: 't1', title: '', date: null, deleted: true })], [lineOf('t1', climb, over)], ['t1']);
+      return get(ownRouteRecords)[0];
     }
 
     it('is listed, with its eye, and opens as a route does', async () => {
@@ -143,8 +156,7 @@ describe('Routes to follow', () => {
     });
 
     it('says nothing of a file when its heights are from the map', async () => {
-      const t = await left();
-      await applyServerTrack(t.id, (c) => c && { ...c, heightsFrom: 'map', mapHeights: [[100, 300]] });
+      const t = await left({ heightsFrom: 'map', mapHeights: [[100, 300]] });
       go(`/routes?id=${t.id}`);
       render(Page, { heights: async () => {} });
       await waitFor(() => expect(nameOf()).toBe('Hex day 2'));
@@ -160,7 +172,7 @@ describe('Routes to follow', () => {
       await waitFor(() => expect(h.goto).toHaveBeenCalled());
       expect(get(hikes).get(t.id)!.deleted).toBe(true);
       expect([...get(hikes).values()].filter((x) => !x.deleted)).toEqual([
-        expect.objectContaining({ trackId: t.id, title: 'Hex day 2', date: '1970-01-01', startedAt: new Date(1_000).toISOString() })
+        expect.objectContaining({ line: expect.objectContaining({ fileId: t.id }), title: 'Hex day 2', date: '1970-01-01', startedAt: new Date(1_000).toISOString() })
       ]);
       expect(get(ownRoutes)).toEqual([]);
     });
@@ -186,7 +198,7 @@ describe('Routes to follow', () => {
   });
 
   it('asks the map for the heights of a route that came without any, and shows them', async () => {
-    const [t] = await addTracks([plan], 'imported');
+    const [t] = await add([plan]);
     const { giveHeights } = await import('$lib/tracks/store');
     const heights = vi.fn(async (id: string) => {
       const size = 2;
@@ -203,7 +215,7 @@ describe('Routes to follow', () => {
   });
 
   it('does not ask the map about a route with heights of its own', async () => {
-    const [t] = await addTracks([climb], 'imported');
+    const [t] = await add([climb]);
     const heights = vi.fn(async () => {});
     go(`/routes?id=${t.id}`);
     render(Page, { heights });
@@ -226,7 +238,7 @@ describe('Routes to follow', () => {
   });
 
   it('says what became of a file opened from another app, also from an open route, and drops it once the hiker moves on', async () => {
-    const [t] = await addTracks([plan], 'imported');
+    const [t] = await add([plan]);
     go(`/routes?id=${t.id}`);
     render(Page);
     await waitFor(() => expect(nameOf()).toBe('Plan'));
@@ -252,7 +264,7 @@ describe('Routes to follow', () => {
 
   describe('a route', () => {
     async function open(t: ParsedTrack = climb) {
-      const [saved] = await addTracks([t], 'imported');
+      const [saved] = await add([t]);
       go(`/routes?id=${saved.id}`);
       render(Page);
       await waitFor(() => expect(nameOf()).toBe(t.name));
@@ -274,7 +286,7 @@ describe('Routes to follow', () => {
 
     it('goes to the map and asks it to show the route, turning it on if it was hidden', async () => {
       const t = await open();
-      await applyServerTrack(t.id, (c) => c && { ...c, visible: false });
+      await applyRoute(t.id, (x) => x && { ...x, visible: false });
       await fireEvent.click(screen.getByRole('button', { name: 'Show on map' }));
       await waitFor(() => expect(h.goto).toHaveBeenCalledWith('/'));
       expect(get(trackRequest)).toEqual({ id: t.id });
@@ -322,8 +334,8 @@ describe('Routes to follow', () => {
 
     it('that cannot be deleted stays open, and says so', async () => {
       const t = await open();
-      const store = await import('$lib/tracks/store');
-      const boom = vi.spyOn(store, 'deleteTrack').mockRejectedValue(new Error('disk full'));
+      const store = await import('$lib/library/routes');
+      const boom = vi.spyOn(store, 'deleteRoute').mockRejectedValue(new Error('disk full'));
       await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       await fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
       expect(await screen.findByText("Couldn't delete the route. Try again.")).toBeTruthy();
@@ -338,9 +350,9 @@ describe('Routes to follow', () => {
 
     it('is deleted once however often the button is pressed', async () => {
       await open();
-      const store = await import('$lib/tracks/store');
+      const store = await import('$lib/library/routes');
       let done = () => {};
-      const slow = vi.spyOn(store, 'deleteTrack').mockImplementation(() => new Promise((ok) => { done = ok; }));
+      const slow = vi.spyOn(store, 'deleteRoute').mockImplementation(() => new Promise((ok) => { done = ok; }));
       await fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
       const yes = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }) as HTMLButtonElement;
       await fireEvent.click(yes);
@@ -365,8 +377,8 @@ describe('Routes to follow', () => {
 
     it('that cannot be renamed says so, and has its saved name back', async () => {
       await open();
-      const store = await import('$lib/tracks/store');
-      const boom = vi.spyOn(store, 'renameTrack').mockRejectedValue(new Error('disk full'));
+      const store = await import('$lib/library/routes');
+      const boom = vi.spyOn(store, 'renameRoute').mockRejectedValue(new Error('disk full'));
       await fireEvent.change(screen.getByLabelText('Route name'), { target: { value: 'Another name' } });
       expect(await screen.findByText("Couldn't rename the route. Try again.")).toBeTruthy();
       expect(nameOf()).toBe('Hex day 2');
@@ -375,7 +387,7 @@ describe('Routes to follow', () => {
 
     it('saved to an account, signed out: shown, followed and exported, but not renamed, deleted or walked', async () => {
       const t = await open();
-      await applyServerTrack(t.id, (c) => c && { ...c, owner: 'u1', uploaded: true, pending: false });
+      await applyRoute(t.id, (x) => x && { ...x, owner: 'u1', uploaded: true, pending: false });
       await waitFor(() => expect(screen.getByText('Sign in to change routes saved to your account.')).toBeTruthy());
       expect((screen.getByLabelText('Route name') as HTMLTextAreaElement).readOnly).toBe(true);
       expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
@@ -413,8 +425,8 @@ describe('Routes to follow', () => {
     });
 
     it('still waiting for its points, says so and offers nothing that needs them', async () => {
-      const [t] = await addTracks([climb], 'imported');
-      await applyServerTrack(t.id, (c) => c && { ...c, segments: [], needsFile: true });
+      await seed([], [lineOf('t1', climb, { source: 'imported', segments: [], needsFile: true })]);
+      const [t] = get(ownRouteRecords);
       render(Page);
       await waitFor(() => expect(rows()).toHaveLength(1));
       expect(rows()[0].textContent).toContain('Downloading…');
@@ -445,7 +457,7 @@ describe('Routes to follow', () => {
         await save();
         await waitFor(() => expect(made()).toHaveLength(1));
         expect(made()[0]).toMatchObject({
-          routeId: null, title: 'Plan', trackId: t.id, visibility: 'FRIENDS', shareConfirmed: true, hideEnds: false, date: today, startedAt: null, finishedAt: null
+          routeId: null, title: 'Plan', line: { fileId: t.id }, visibility: 'FRIENDS', shareConfirmed: true, hideEnds: false, date: today, startedAt: null, finishedAt: null
         });
         await waitFor(() => expect(h.goto).toHaveBeenCalledWith(`/hike?id=${made()[0].id}`, { replaceState: true }));
         // Nothing copied, nothing deleted; only no longer here.
@@ -501,8 +513,8 @@ describe('Routes to follow', () => {
 
       it('that cannot be saved says so, and the route stays', async () => {
         await open();
-        const journal = await import('$lib/journal/store');
-        const boom = vi.spyOn(journal, 'logHike').mockRejectedValue(new Error('disk full'));
+        const routes = await import('$lib/library/routes');
+        const boom = vi.spyOn(routes, 'walkedRoute').mockRejectedValue(new Error('disk full'));
         await fireEvent.click(screen.getByRole('button', { name: 'I walked this' }));
         await save();
         expect(await screen.findByText("Couldn't save the hike. Try again.")).toBeTruthy();

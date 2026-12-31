@@ -8,7 +8,7 @@ import { activeHike, hydrate, journalLoaded } from '../journal/store';
 import { NATIVE } from '../native/flag';
 import { clearTrack, startTrack, stopTrack, trackReady, trackState } from '../track/recorder';
 import { hasLine, trackSummary } from '../track/track';
-import { HikeNotSavedError, saveRecording, type SaveRecordingInput } from '../tracks/save-recording';
+import { saveRecording, type SaveRecordingInput } from '../tracks/save-recording';
 import { fromBefore, hikeOnRecorder } from './recording';
 
 /** The hiker's own track on the recorder, or null. One with no line in it is nothing to keep. */
@@ -38,14 +38,14 @@ export async function emptyRecorder(): Promise<void> {
   if (get(trackState).points.length) await clearTrack();
 }
 
-/** Stops it if it is running and saves it as a hike only the hiker sees. Not filed, it is left as it was. Throws HikeNotSavedError when only its hike could not be saved: the recorder is empty then, and a hike can start. */
+/** Stops it if it is running and saves it as a hike only the hiker sees. Not saved, it is left as it was. */
 export async function saveUnsavedTrack(): Promise<void> {
   const { recording } = get(trackState);
   if (recording) await stopTrack();
   try {
     await saveRecording({ name: '', routeId: null });
   } catch (e) {
-    if (recording && !(e instanceof HikeNotSavedError)) await startTrack().catch((err) => console.warn('track: recording', err));
+    if (recording) await startTrack().catch((err) => console.warn('track: recording', err));
     throw e;
   }
 }

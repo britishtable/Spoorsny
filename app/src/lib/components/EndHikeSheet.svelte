@@ -13,7 +13,6 @@
   import { closeOnBack } from '$lib/native/back';
   import { NATIVE } from '$lib/native/flag';
   import { TrackNotReadError, trackReady, trackState } from '$lib/track/recorder';
-  import { HIKE_LATER } from '$lib/tracks/save-recording';
   import { EndsChoice } from '$lib/hike/ends-choice.svelte';
   import { endsOf } from '$lib/hike/ends-nearby';
   import HideEndsSwitch from './HideEndsSwitch.svelte';
@@ -37,14 +36,7 @@
   let choice = $derived<Visibility>(picked ?? (hike && (hike.shareConfirmed || hike.finishedAt !== null) ? visibilityOf(hike) : $newHikeVisibility));
 
   // svelte-ignore state_referenced_locally
-  let step = $state<'finish' | 'discard' | 'kept' | 'later'>(start);
-  /** Finished, with its recording still to become a hike: told before the hiker goes on. */
-  let done: Awaited<ReturnType<typeof finishAnyHike>> | null = null;
-  function goOn(): void {
-    const was = done;
-    done = null;
-    if (was) onfinished(hikeId, was);
-  }
+  let step = $state<'finish' | 'discard' | 'kept'>(start);
   let line = $derived(step !== 'finish' && hike ? recordingOf(hike) : 'none');
   let busy = $state(false);
   let problem = $state('');
@@ -74,7 +66,7 @@
     const known = recorder === 'read' || (recorder === 'unreadable' && recordingOwner() !== hikeId);
     if (busy) return;
     noLine = NATIVE && known && hike && !over ? withoutLine(hike, track, { earlier: at !== undefined, locked }) : null;
-    hasLine = !!hike && (hike.trackId !== null || (NATIVE && recorder === 'read' && !over && noLine === null));
+    hasLine = !!hike && (hike.line !== null || (NATIVE && recorder === 'read' && !over && noLine === null));
   });
   let dialog = $state<HTMLDialogElement>();
   let title = $state<HTMLElement>();
@@ -86,7 +78,6 @@
     title?.focus();
   }
   function back(): void {
-    if (step === 'later') return goOn();
     if (busy) return;
     if (step === 'discard' && start === 'finish') void to('finish');
     else close();
@@ -124,10 +115,7 @@
       busy = true;
     }
     try {
-      const finished = await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at, routeFirst: canLead ? routeFirst : undefined, ...(canLead ? ends.patch : {}) });
-      if (!finished.hikeLater) return onfinished(hikeId, finished);
-      done = finished;
-      await to('later');
+      onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at, routeFirst: canLead ? routeFirst : undefined, ...(canLead ? ends.patch : {}) }));
     } catch (err) {
       console.warn('hike: finish', err);
       problem = err instanceof TrackNotReadError ? "Spoorsny couldn't read what was recorded for this hike, so it hasn't ended. Close the app and open it again."
@@ -167,7 +155,7 @@
           {/each}
         </div>
         <p class="about">{whoSees(choice, { signedOut: $viewer === null })}{' '}Your default is {SHARE_WITH[$newHikeVisibility]}.</p>
-        {#if canLead}<HideEndsSwitch bind:checked={ends.hidden} {hike} ends={hike?.trackId ? undefined : endsOf(recorded)} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
+        {#if canLead}<HideEndsSwitch bind:checked={ends.hidden} {hike} ends={hike?.line ? undefined : endsOf(recorded)} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
       {/if}
       {#if noLine}<p role="status">{NO_LINE[noLine]}</p>{/if}
       {#if lineFound && canLead}<p role="status">This hike has a line. Check how others see it, then save.</p>{/if}
@@ -176,12 +164,6 @@
       <button type="button" class="ks-btn ks-btn-wide" disabled={busy} onclick={close}>{over ? 'Close' : 'Keep hiking'}</button>
       {#if !locked && !over}<button type="button" class="ks-btn ks-btn-quiet ks-btn-danger ks-btn-wide" disabled={busy} onclick={() => void to('discard')}>Discard this hike</button>{/if}
     </form>
-  {:else if step === 'later'}
-    <div class="step">
-      <h2 id="eh-title" tabindex="-1" bind:this={title}>This hike has ended</h2>
-      <p>{HIKE_LATER}</p>
-      <button type="button" class="ks-btn ks-btn-primary ks-btn-wide" onclick={goOn}>Continue</button>
-    </div>
   {:else if step === 'kept'}
     <div class="step">
       <h2 id="eh-title" tabindex="-1" bind:this={title}>This hike was kept</h2>

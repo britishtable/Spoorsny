@@ -13,7 +13,7 @@ const HUT = 'cape-town/kings-blockhouse';
 
 function hike(id: string, date: string): Hike {
   return {
-    id, routeId: null, title: 'Tokai', description: '', hideEnds: false, trackId: null, date,
+    id, routeId: null, title: 'Tokai', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date,
     notes: '', visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: null, finishedAt: `${date}T10:00:00.000Z`,
     updatedAt: `${date}T10:00:00.000Z`, deleted: false, owner: null, pending: false,
   };

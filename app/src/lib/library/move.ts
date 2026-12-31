@@ -1,5 +1,7 @@
-import type { Hike, HikeLine, MovedHike, OwnRoute } from '$lib/data/types';
+import type { Hike, HikeLine, OwnRoute } from '$lib/data/types';
+import type { MeasuredSummary } from '$lib/hike/summary';
 import type { SavedTrack } from '$lib/tracks/store';
+import { measuredSummary } from './figures';
 import { adoptionOf, library } from './rule';
 
 /**
@@ -8,12 +10,16 @@ import { adoptionOf, library } from './rule';
  * in SQL, by the same rule and to the same ids: moving-cases.test.ts and HikeLinesMigrationTest hold the two together.
  */
 
-/** A hike as it is before the move, with `trackId`. */
-export type OldHike = Hike;
+/** A hike as it is before the move, and in an export file from before it: its line a track apart, its figures in its summary. */
+export interface OldHike extends Omit<Hike, 'line' | 'lineRemoved' | 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn' | 'visible' | 'summary'> {
+  /** The track this hike was walked on. */
+  trackId: string | null;
+  summary?: MeasuredSummary;
+}
 export interface Points { id: string; segments: SavedTrack['segments']; marks: SavedTrack['marks']; mapHeights?: SavedTrack['mapHeights'] }
 export interface Moved {
   /** Every hike, deleted ones too, and one for each recording that had none. */
-  hikes: MovedHike[];
+  hikes: Hike[];
   /** Every line that is no hike's, and the tombstones of tracks. */
   routes: OwnRoute[];
   /** The points of every live track that has them here, whichever it became, under the track's id. */
@@ -28,6 +34,12 @@ function present<T extends object>(of: T): T {
   return Object.fromEntries(Object.entries(of).filter(([, v]) => v !== undefined)) as T;
 }
 
+/** A hike as an export file of version 3 has it: its line under `trackId`, its figures in its summary. */
+export function asOldHike(h: Hike): OldHike {
+  const { line, lineRemoved: _l, distanceM: _d, ascentM: _a, movingS: _m, measuredOn: _on, visible: _v, summary: _s, ...rest } = h;
+  return present({ ...rest, trackId: line?.fileId ?? null, summary: measuredSummary(h) ?? undefined });
+}
+
 /** The mark of a track's figures as the account has it: 0 for those from the map with nothing noted (tracks/sync.ts). */
 const markOf = (t: SavedTrack): number | undefined => t.measuredOn ?? (t.heightsFrom === 'map' ? 0 : undefined);
 
@@ -39,7 +51,11 @@ const lineOf = (t: SavedTrack): HikeLine => present({
   uploaded: t.uploaded, needsFile: t.needsFile, nextTryAt: t.nextTryAt, attempts: t.attempts
 });
 
-type Figures = Pick<MovedHike, 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn'>;
+/** What a hike has of this line, as its own. */
+export const asLine = (t: SavedTrack): Pick<Hike, 'line' | 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn' | 'visible'> =>
+  ({ line: lineOf(t), distanceM: t.distanceM, ascentM: t.ascentM, movingS: t.movingS, measuredOn: markOf(t), visible: t.visible });
+
+type Figures = Pick<Hike, 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn'>;
 
 /** The hike's one set of figures: its summary's, unless its line's were measured better; `summarys` says which. */
 function figuresOf(h: OldHike, t: SavedTrack | null): { figures: Figures; summarys: boolean } {
@@ -54,7 +70,7 @@ function figuresOf(h: OldHike, t: SavedTrack | null): { figures: Figures; summar
   return { figures: { distanceM: t.distanceM, ascentM: t.ascentM, movingS: t.movingS, measuredOn: markOf(t) }, summarys: false };
 }
 
-function hikeOf(h: OldHike, t: SavedTrack | null, removed: SavedTrack | undefined): MovedHike {
+function hikeOf(h: OldHike, t: SavedTrack | null, removed: SavedTrack | undefined): Hike {
   const { trackId: _, summary, ...rest } = h;
   const { figures, summarys } = figuresOf(h, t);
   const pending = h.pending || (t?.pending ?? false) || removed !== undefined;
@@ -84,7 +100,7 @@ const untouched = (h: OldHike, withPhotos: ReadonlySet<string>): boolean =>
  * nothing would say what it is, so an untouched one goes, scrubbed as deleteHike scrubs. Only one no account has: of
  * the others this phone may not have heard all that is in them, and its tombstone would win. The account moves its own.
  */
-function twinOf(h: OldHike): MovedHike {
+function twinOf(h: OldHike): Hike {
   const { plan: _plan, summary: _summary, routeFirst: _routeFirst, syncError: _syncError, ...rest } = h;
   const blank = { title: '', date: null, startedAt: null, finishedAt: null };
   return { ...hikeOf({ ...rest, ...blank, deleted: true }, null, undefined), pending: true };
@@ -95,8 +111,8 @@ const BLANK = {
   startedAt: null, finishedAt: null
 } as const;
 
-/** The hike of a recording that has none, as adoptHike makes it. */
-function madeFor(t: SavedTrack): MovedHike {
+/** The hike of a recording that has none (adoptionOf in rule.ts). */
+function madeFor(t: SavedTrack): Hike {
   const { id, trackId, title, date, startedAt, finishedAt, updatedAt } = adoptionOf(t);
   return hikeOf({
     ...BLANK, id, trackId, title: title.slice(0, TITLE_MAX), date, startedAt, finishedAt, updatedAt, shareConfirmed: true,
@@ -105,7 +121,7 @@ function madeFor(t: SavedTrack): MovedHike {
 }
 
 /** The recording was deleted here, and the account may have made it a hike: that is deleted too. */
-const tombstoneOf = (t: SavedTrack): MovedHike => present({
+const tombstoneOf = (t: SavedTrack): Hike => present({
   ...BLANK, id: t.id, updatedAt: t.updatedAt, deleted: true, owner: t.owner, pending: t.pending, syncError: t.syncError,
   line: null, distanceM: null, ascentM: null, movingS: null, visible: false
 });
@@ -142,7 +158,7 @@ export function moveOf(
   };
   const pointedAt = new Set(hikes.map((h) => removedFrom(h)?.id));
   const taken = new Set(hikes.map((h) => h.id));
-  const moved = (h: OldHike): MovedHike => {
+  const moved = (h: OldHike): Hike => {
     if (h.deleted || lines.has(h.id)) return hikeOf(h, lines.get(h.id) ?? null, removedFrom(h));
     // A live hike the rule leaves out is a twin. One that stays is a hike with no line; a line deleted was the other's.
     return h.owner === null && untouched(h, withPhotos) ? twinOf(h) : hikeOf(h, null, undefined);

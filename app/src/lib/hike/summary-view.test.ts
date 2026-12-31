@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildSummary, type HikeSummary } from './summary';
+import { buildSummary, type MeasuredSummary } from './summary';
 import {
   clockTime, hikeDay, hikeSummaryHref, makeSummary, mapLines, profileLine, routePlan, summaryAfterHideEnds, summaryChips, summariseFinished, withWalked
 } from './summary-view';
 import 'fake-indexeddb/auto';
 import { get } from 'svelte/store';
 import { replaceAll, visibleHikes } from '../journal/store';
-import { addTracks, resetTracksForTests } from '../tracks/store';
+import { measuredSummary } from '../library/figures';
+import { newLine } from '../tracks/measure';
+import { loadTracks, resetTracksForTests } from '../tracks/store';
+import { updateHike } from '../journal/store';
 import { resetRouteLinesForTests } from '../map/route-lines-data';
 import { totalDistanceM, type Point3 } from '../map/profile';
 import { planStats } from '../data/plan';
@@ -26,15 +29,16 @@ const passes = [
 ];
 
 const hike = (over: Partial<Hike> = {}): Hike => ({
-  id: 'h1', routeId: null, title: 'Walk', description: '', hideEnds: false, trackId: 't1', date: '2026-12-21', notes: '',
+  id: 'h1', routeId: null, title: 'Walk', description: '', hideEnds: false, date: '2026-12-21', notes: '',
   visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: new Date(T0).toISOString(),
-  finishedAt: new Date(T0 + 40 * 90_000).toISOString(), updatedAt: '', deleted: false, owner: null, pending: false, ...over
+  finishedAt: new Date(T0 + 40 * 90_000).toISOString(), updatedAt: '', deleted: false, owner: null, pending: false,
+  line: null, distanceM: null, ascentM: null, movingS: null, visible: false, ...over
 });
 
-const built = (hideEnds: boolean): HikeSummary =>
+const built = (hideEnds: boolean): MeasuredSummary =>
   buildSummary({ plan: null, track: { segments }, passes, startedAt: T0, finishedAt: T0 + 40 * 90_000, hideEnds });
 
-const summary = (over: Partial<HikeSummary> = {}): HikeSummary => ({
+const summary = (over: Partial<MeasuredSummary> = {}): MeasuredSummary => ({
   version: 1,
   planned: { distanceM: 5600, ascentM: 350, naismithS: 6132 },
   actual: { distanceM: 5200, ascentM: 320, elapsedS: 7200, movingS: 6000, stoppedS: 1200 },
@@ -154,8 +158,8 @@ describe('summaryAfterHideEnds', () => {
     const next = summaryAfterHideEnds(hike({ hideEnds: true }), kept, here)!;
     expect(next).toMatchObject({ actual: kept.actual, pace: 9, profile: old.profile });
     expect(next.shape).toEqual(built(true).shape);
-    // One terrain, one climb: only heights from newer terrain are read afresh.
-    expect(withWalked(kept, { ...here, terrain: 2 })).toEqual(kept);
+    // One terrain, one climb: only heights from newer terrain are read afresh. The pace and profile are of the line as it is here.
+    expect(withWalked(kept, { ...here, terrain: 2 })).toEqual({ ...kept, pace: old.pace });
     expect(withWalked(kept, { ...here, terrain: 3 }).actual).toEqual({ ...old.actual, terrain: 303 });
   });
 
@@ -188,9 +192,9 @@ describe('making a summary afterwards', () => {
     expect(plan).toMatchObject({ source: 'route', routeIds: ['r1'], label: 'Kloof', shape: 'out-and-back' });
     expect(plan.coords).toEqual(line);
     const s = await makeSummary(hike({ routeId: 'r1' }), track);
-    await replaceAll({ hikes: [hike({ routeId: 'r1', trackId: null })], routeNotes: [] });
+    await replaceAll({ hikes: [hike({ routeId: 'r1', line: null, distanceM: null, ascentM: null, movingS: null, visible: false })], routeNotes: [] });
     await summariseFinished('h1', { passed: [], plan: null });
-    expect(get(visibleHikes)[0].summary!.planned).toEqual(s.planned);
+    expect(measuredSummary(get(visibleHikes)[0])!.planned).toEqual(s.planned);
     expect(s.planned!.distanceM).toBeGreaterThan(2 * 5500);
   });
 
@@ -225,15 +229,16 @@ describe('making a summary afterwards', () => {
 describe('summarising a hike just finished', () => {
   const free = { source: 'free' as const, routeIds: [], label: 'Walk', shape: null, coords: [], regionId: 'cape-town' };
   const stored = async (over: Partial<Hike> = {}) => replaceAll({ hikes: [hike(over)], routeNotes: [] });
-  const summaryOf = () => get(visibleHikes)[0].summary;
+  const summaryOf = () => measuredSummary(get(visibleHikes)[0]);
   afterEach(async () => {
     vi.restoreAllMocks();
     await resetTracksForTests();
   });
 
   it("is built from the hike's track, the passes and the hike's times, and stored on the hike", async () => {
-    const [t] = await addTracks([{ name: 'Walk', segments, marks: [] }], 'recorded');
-    await stored({ trackId: t.id });
+    await stored();
+    await updateHike('h1', {}, newLine('h1', { name: 'Walk', segments, marks: [] }, 'recorded'));
+    await loadTracks();
     await summariseFinished('h1', { passed: passes, plan: free });
     expect(summaryOf()).toEqual(
       buildSummary({ plan: free, track: { segments }, passes, startedAt: T0, finishedAt: track.endedAt, hideEnds: false })
@@ -241,7 +246,7 @@ describe('summarising a hike just finished', () => {
   });
 
   it('without a recording it still has the passes and the time taken', async () => {
-    await stored({ trackId: null });
+    await stored({ line: null, distanceM: null, ascentM: null, movingS: null, visible: false });
     await summariseFinished('h1', { passed: passes, plan: null });
     expect(summaryOf()!.passed.map((p) => p.name)).toEqual(['Gate', 'Breakfast Rock']);
     expect(summaryOf()!.actual).toMatchObject({ distanceM: null, elapsedS: 3600 });
@@ -249,7 +254,7 @@ describe('summarising a hike just finished', () => {
 
   it('a failure is logged, not thrown, and nothing is stored', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await stored({ trackId: null });
+    await stored({ line: null, distanceM: null, ascentM: null, movingS: null, visible: false });
     await expect(summariseFinished('h1', { passed: null as never, plan: null })).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalled();
     expect(summaryOf()).toBeFalsy();

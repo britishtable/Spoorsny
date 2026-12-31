@@ -1,19 +1,20 @@
 import { writable, type Readable } from 'svelte/store';
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb';
-import type { Hike, MovedHike, OwnRoute, RouteNotes } from '../data/types';
-import type { Points } from '../library/move';
+import type { Hike, OwnRoute, RouteNotes } from '../data/types';
+import type { OldHike, Points } from '../library/move';
 import type { OutboxItem } from '../reports/types';
 import { convertJournal } from './convert';
 
 const DB_NAME = 'kaapspoor';
 
 interface KaapSpoorDB extends DBSchema {
-  hikes: { key: string; value: Hike; indexes: { byRoute: string } };
+  /** Hikes as they were before they had their lines. Only the move reads it, and an export when the move has failed. */
+  hikes: { key: string; value: OldHike; indexes: { byRoute: string } };
   routeNotes: { key: string; value: RouteNotes };
   meta: { key: string; value: unknown };
   outbox: { key: string; value: OutboxItem; indexes: { byOwner: string } };
-  /** Hikes that own their lines, routes to follow, and the points of both: filled once by the move (library/move-stores.ts), which leaves `hikes` as it is. */
-  walks: { key: string; value: MovedHike; indexes: { byRoute: string } };
+  /** The hikes, the routes to follow, and the points of the lines of both: filled once by the move (library/move-stores.ts), which leaves `hikes` as it is. */
+  walks: { key: string; value: Hike; indexes: { byRoute: string } };
   ownRoutes: { key: string; value: OwnRoute };
   points: { key: string; value: Points };
 }
@@ -125,12 +126,71 @@ export async function moveTransaction(): Promise<IDBPTransaction<KaapSpoorDB, ty
   return (await db()).transaction(MOVE_STORES, 'readwrite');
 }
 
-export async function putHike(h: Hike): Promise<void> {
-  await (await db()).put('hikes', h);
+let mover: (() => Promise<void> | null) | null = null;
+/** Has everything that reads or writes hikes, routes and points here wait for the move (library/move-stores.ts). */
+export function waitForMove(of: () => Promise<void> | null): void {
+  mover = of;
 }
+/**
+ * What a change of a hike, a route or a line's points waits for first: null once the move has been made. It
+ * rejects when the move could not be. What is written before it is made would be cleared by it.
+ */
+export const beforeWrite = (): Promise<void> | null => mover?.() ?? null;
 
 export async function getAllHikes(): Promise<Hike[]> {
+  await beforeWrite();
+  return (await db()).getAll('walks');
+}
+
+/** The hikes as they were before the move, for an export when it has failed. */
+export async function getOldHikes(): Promise<OldHike[]> {
   return (await db()).getAll('hikes');
+}
+
+export async function getAllOwnRoutes(): Promise<OwnRoute[]> {
+  await beforeWrite();
+  return (await db()).getAll('ownRoutes');
+}
+
+export async function getAllPoints(): Promise<Points[]> {
+  await beforeWrite();
+  return (await db()).getAll('points');
+}
+
+export async function getPoints(id: string): Promise<Points | undefined> {
+  await beforeWrite();
+  return (await db()).get('points', id);
+}
+
+export interface LibraryWrite { hikes?: Hike[]; routes?: OwnRoute[]; routesGone?: string[]; points?: Points[]; pointsGone?: string[] }
+type Ask = (p: Promise<unknown>) => void;
+/** One transaction, all of it or none. One write refused at once leaves those asked for before it to fail with the abort. */
+async function allOrNone(tx: { done: Promise<void>; abort(): void }, write: (ask: Ask) => void): Promise<void> {
+  // An abort is told by what is thrown below.
+  tx.done.catch(() => {});
+  const asked: Promise<unknown>[] = [];
+  try {
+    write((p) => { p.catch(() => {}); asked.push(p); });
+    await Promise.all(asked);
+  } catch (e) {
+    try { tx.abort(); } catch { /* already over */ }
+    throw e;
+  }
+  await tx.done;
+}
+
+/** A hike, its line's points, and a route that became it are written together, or not at all. */
+export async function writeLibrary(w: LibraryWrite): Promise<void> {
+  await beforeWrite();
+  const tx = (await db()).transaction(['walks', 'ownRoutes', 'points'], 'readwrite');
+  const [walks, routes, points] = [tx.objectStore('walks'), tx.objectStore('ownRoutes'), tx.objectStore('points')];
+  await allOrNone(tx, (ask) => {
+    for (const h of w.hikes ?? []) ask(walks.put(h));
+    for (const r of w.routes ?? []) ask(routes.put(r));
+    for (const id of w.routesGone ?? []) ask(routes.delete(id));
+    for (const p of w.points ?? []) ask(points.put(p));
+    for (const id of w.pointsGone ?? []) ask(points.delete(id));
+  });
 }
 
 export async function putRouteNotes(n: RouteNotes): Promise<void> {
@@ -141,17 +201,23 @@ export async function getAllRouteNotes(): Promise<RouteNotes[]> {
   return (await db()).getAll('routeNotes');
 }
 
-export async function replaceAllData(d: { hikes: Hike[]; routeNotes: RouteNotes[] }): Promise<void> {
-  const tx = (await db()).transaction(['hikes', 'routeNotes'], 'readwrite');
-  const hikes = tx.objectStore('hikes');
-  const notes = tx.objectStore('routeNotes');
-  await Promise.all([
-    hikes.clear(),
-    notes.clear(),
-    ...d.hikes.map((h) => hikes.put(h)),
-    ...d.routeNotes.map((n) => notes.put(n)),
-    tx.done
-  ]);
+/** The hikes and the notes are these from now on; routes and points are added, and points of `pointsGone` go. */
+export async function replaceAllData(
+  d: { hikes: Hike[]; routeNotes: RouteNotes[]; routes?: OwnRoute[]; routesGone?: string[]; points?: Points[]; pointsGone?: string[] }
+): Promise<void> {
+  await beforeWrite();
+  const tx = (await db()).transaction(['walks', 'routeNotes', 'ownRoutes', 'points'], 'readwrite');
+  const [hikes, notes, routes, points] = [tx.objectStore('walks'), tx.objectStore('routeNotes'), tx.objectStore('ownRoutes'), tx.objectStore('points')];
+  await allOrNone(tx, (ask) => {
+    ask(hikes.clear());
+    ask(notes.clear());
+    for (const h of d.hikes) ask(hikes.put(h));
+    for (const n of d.routeNotes) ask(notes.put(n));
+    for (const r of d.routes ?? []) ask(routes.put(r));
+    for (const id of d.routesGone ?? []) ask(routes.delete(id));
+    for (const p of d.points ?? []) ask(points.put(p));
+    for (const id of d.pointsGone ?? []) ask(points.delete(id));
+  });
 }
 
 export async function putOutboxItem(item: OutboxItem): Promise<void> {

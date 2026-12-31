@@ -1,5 +1,4 @@
 import { render } from '@testing-library/svelte';
-import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 
@@ -8,19 +7,15 @@ vi.mock('$app/navigation', () => nav);
 
 import Page from './+page.svelte';
 import { hikeOf, trackOf } from '$lib/library/fixtures';
-import { journalLoaded, replaceAll, viewer } from '$lib/journal/store';
-import { applyServerTrack, trackRecords } from '$lib/tracks/store';
+import { journalLoaded, viewer } from '$lib/journal/store';
+import { clearLibrary, seed } from '$lib/library/seed-fixtures';
 
 beforeEach(async () => {
   nav.goto.mockClear();
   viewer.set(null);
   journalLoaded.set(true);
-  for (const t of get(trackRecords)) await applyServerTrack(t.id, () => null);
-  await applyServerTrack('plan', () => trackOf({ id: 'plan', source: 'imported' }));
-  await applyServerTrack('line', () => trackOf({ id: 'line' }));
-  await replaceAll({ routeNotes: [], hikes: [
-    hikeOf({ id: 'newer', trackId: 'line', date: '2026-12-02' }), hikeOf({ id: 'older', trackId: 'line', date: '2026-12-01' })
-  ] });
+  await clearLibrary();
+  await seed([hikeOf({ id: 'older', trackId: 'line', date: '2026-12-01' })], [trackOf({ id: 'plan', source: 'imported' }), trackOf({ id: 'line' })]);
 });
 
 /** The address, past SvelteKit's warning about changing it any other way than its own. */

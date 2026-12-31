@@ -6,9 +6,11 @@ import { Offline, problemDetail, request, stillSignedInAs } from '$lib/sync/erro
 import { decodeTrackFile, encodeTrackFile } from './file';
 import { simplify } from './simplify';
 import { copyOf } from './walked';
-import { applyServerTrack, loadTracks, measure, trackRecords, type SavedTrack } from './store';
+import { applyLine, loadTracks, measure, trackRecords, type SavedTrack } from './store';
 
 /**
+ * Switched off (HIKES_SYNC in sync/sync.ts), all but fetching the points of a line that is still without them.
+ *
  * The device's tracks on the account. A track goes up in two steps: its file (every point, gzipped) to
  * storage through a signed URL, then its record (the figures and a simplified line) to the
  * server, which refuses a live record whose file is not there. Coming back, the record lands
@@ -17,6 +19,9 @@ import { applyServerTrack, loadTracks, measure, trackRecords, type SavedTrack } 
  * Nothing here ever drops a track's points: a record from the server only takes over the
  * figures, and a downloaded file only fills a track that has no points.
  */
+
+/** The one a line is of is a hike or a route now, and is neither made nor deleted here: null, like undefined, leaves it. */
+const applyServerTrack = (id: string, fn: (c: SavedTrack | undefined) => SavedTrack | null | undefined) => applyLine(id, (c) => fn(c) ?? undefined);
 
 type Client = NonNullable<ReturnType<typeof api>>;
 type ServerTrack = components['schemas']['Track'];

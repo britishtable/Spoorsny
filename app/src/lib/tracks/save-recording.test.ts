@@ -8,7 +8,6 @@ let rec: typeof import('$lib/track/recorder');
 let store: typeof import('./store');
 let save: typeof import('./save-recording');
 let journal: typeof import('$lib/journal/store');
-let saving: typeof import('./being-saved');
 let emit: (f: TrackPoint) => void;
 const p = (lat: number, at: number): TrackPoint => ({ lon: 19.32, lat, at, accuracy: 5, alt: 800 });
 const input = (name: string, more: Partial<Parameters<typeof save.saveRecording>[0]> = {}) =>
@@ -39,7 +38,8 @@ beforeEach(async () => {
   store = await import('./store');
   save = await import('./save-recording');
   journal = await import('$lib/journal/store');
-  saving = await import('./being-saved');
+  await store.loadTracks();
+  await journal.hydrate();
   await rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
   await rec.startTrack();
   emit(p(-33.48, 1_000));
@@ -54,14 +54,15 @@ describe('saving a recording as a hike', () => {
     expect(save.defaultTrackName([p(-33.48, Date.UTC(2026, 11, 17, 8))])).toBe('Hike 17 Dec 2026');
   });
 
-  it('files the track with the spots marked during it, then empties the recorder', async () => {
+  it('keeps the line with the spots marked during it, then empties the recorder', async () => {
     const out = await save.saveRecording(input('Morning loop'));
     const [t] = get(store.savedTracks);
     expect(t).toMatchObject({ name: 'Morning loop', source: 'recorded', startedAt: 1_000, endedAt: 60_000 });
     expect(t.segments[0]).toEqual([[19.32, -33.48, 800, 1_000], [19.32, -33.481, 800, 60_000]]);
     expect(t.marks).toEqual([{ lon: 19.32, lat: -33.4805, name: 'Spring' }]);
     expect(get(rec.trackState).points).toEqual([]);
-    expect(out).toEqual({ trackId: t.id, hikeId: expect.any(String) });
+    // The line is the hike's, under the hike's own id.
+    expect(out).toEqual({ hikeId: t.id });
   });
 
   it('files a paused recording as a segment for each stretch: the pause is neither line, distance nor walking', async () => {
@@ -80,7 +81,7 @@ describe('saving a recording as a hike', () => {
     expect(store.trackGpx(t).match(/<trkseg>/g)).toHaveLength(2);
   });
 
-  it('makes the track and a hike pointing at it, dated by the first point in SA time', async () => {
+  it('a saved recording is one hike with its line and its points', async () => {
     await rec.clearTrack();
     await rec.startTrack();
     // 23:30 UTC on 16 Dec is 01:30 on 17 Dec in South Africa.
@@ -90,23 +91,33 @@ describe('saving a recording as a hike', () => {
     await rec.stopTrack();
     const out = await save.saveRecording(input('Morning loop', { routeId: 'r1', hideEnds: true }));
     const [t] = get(store.savedTracks);
-    expect(out).toEqual({ trackId: t.id, hikeId: expect.any(String) });
-    expect(get(journal.hikes).get(out.hikeId)).toMatchObject({
-      routeId: 'r1', title: 'Morning loop', trackId: t.id, visibility: 'FRIENDS', hideEnds: true,
+    const hike = get(journal.hikes).get(out.hikeId)!;
+    expect([...get(journal.hikes).values()]).toEqual([hike]);
+    expect(hike).toMatchObject({
+      id: out.hikeId, routeId: 'r1', title: 'Morning loop', visibility: 'FRIENDS', hideEnds: true, visible: true, pending: true,
+      line: { fileId: out.hikeId, source: 'recorded', startedAt: start, endedAt: start + 3_600_000, uploaded: false },
+      distanceM: t.distanceM, ascentM: t.ascentM, movingS: t.movingS,
+      // 23:30 UTC on the 16th is the 17th in South Africa.
       date: '2026-12-17', startedAt: new Date(start).toISOString(), finishedAt: new Date(start + 3_600_000).toISOString(),
       notes: '', deleted: false
     });
+    // And so it is on the device.
+    const db = await import('$lib/journal/db');
+    expect(await db.getAllHikes()).toEqual([hike]);
+    expect(await db.getAllPoints()).toEqual([{ id: out.hikeId, segments: t.segments, marks: t.marks }]);
+    expect(await db.getAllOwnRoutes()).toEqual([]);
     expect(get(rec.trackState).points).toEqual([]);
   });
 
-  it('with a hike in progress, gives that hike the track and finishes it, making no other', async () => {
+  it('with a hike in progress, gives that hike the line and finishes it, making no other', async () => {
     const started = await journal.startHike('r1');
     const out = await save.saveRecording(input('Morning loop', { routeId: 'r1', activeHikeId: started.id, visibility: 'PUBLIC', hideEnds: true }));
     const [t] = get(store.savedTracks);
-    expect(out).toEqual({ trackId: t.id, hikeId: started.id });
+    expect(out).toEqual({ hikeId: started.id });
+    expect(t.id).toBe(started.id);
     expect([...get(journal.hikes).values()]).toHaveLength(1);
     const h = get(journal.hikes).get(started.id)!;
-    expect(h).toMatchObject({ routeId: 'r1', trackId: t.id, visibility: 'PUBLIC', hideEnds: true, title: '' });
+    expect(h).toMatchObject({ routeId: 'r1', line: { fileId: started.id }, visibility: 'PUBLIC', hideEnds: true, title: '' });
     expect(h.finishedAt).not.toBeNull();
     expect(get(journal.activeHike)).toBeNull();
   });
@@ -117,7 +128,7 @@ describe('saving a recording as a hike', () => {
     const started = await journal.startHike('r1');
     await journal.applyServerHike({ ...get(journal.hikes).get(started.id)!, hideEnds: true });
     await save.saveRecording({ name: '', routeId: 'r1', visibility: 'FRIENDS', activeHikeId: started.id, ...answer });
-    expect(get(journal.hikes).get(started.id)).toMatchObject({ hideEnds: hidden, trackId: get(store.savedTracks)[0].id });
+    expect(get(journal.hikes).get(started.id)).toMatchObject({ hideEnds: hidden, line: { fileId: started.id } });
   });
 
   it("signed out of the account of a hike in progress that hides its ends, logs one of its own as the switch showed", async () => {
@@ -146,7 +157,7 @@ describe('saving a recording as a hike', () => {
     expect(get(journal.hikes).get(next.id)!.finishedAt).toBe(new Date(last).toISOString());
   });
 
-  it('with a hike in progress on no route and untitled, names it after the track', async () => {
+  it('with a hike in progress on no route and untitled, names it after the recording', async () => {
     const started = await journal.startHike('r1');
     await journal.applyServerHike({ ...get(journal.hikes).get(started.id)!, routeId: null });
     await save.saveRecording(input('Morning loop', { activeHikeId: started.id }));
@@ -156,24 +167,12 @@ describe('saving a recording as a hike', () => {
   /** With no hike form filled in: nothing was asked. */
   const unasked = { name: '', routeId: null };
 
-  it('saves a hike only the hiker sees when no hike was asked for', async () => {
-    const { trackId, hikeId } = await save.saveRecording(unasked);
-    expect(hikeId).toBe(trackId);
+  it('a recording kept without the form is a private hike titled by its day', async () => {
+    const { hikeId } = await save.saveRecording(unasked);
     expect([...get(journal.hikes).values()]).toEqual([expect.objectContaining({
-      id: trackId, trackId, routeId: null, title: 'Hike 1 Jan 1970', visibility: 'PRIVATE', shareConfirmed: true, date: '1970-01-01',
-      startedAt: new Date(1_000).toISOString(), finishedAt: new Date(60_000).toISOString()
+      id: hikeId, line: expect.objectContaining({ fileId: hikeId }), routeId: null, title: 'Hike 1 Jan 1970', visibility: 'PRIVATE', shareConfirmed: true,
+      date: '1970-01-01', startedAt: new Date(1_000).toISOString(), finishedAt: new Date(60_000).toISOString()
     })]);
-  });
-
-  it('saves the very hike adoption would have made, and leaves adoption nothing to do', async () => {
-    const [{ adoptionOf }, { adoptRecordings }] = await Promise.all([import('$lib/library/rule'), import('$lib/library/adopt')]);
-    await journal.hydrate();
-    journal.setClockForTests(() => '2026-12-30T10:00:00.000Z');
-    const { trackId } = await save.saveRecording(unasked);
-    const saved = get(journal.hikes).get(trackId);
-    expect(await adoptRecordings(Date.now(), false)).toEqual({ adopted: 0 });
-    journal.hikes.set(new Map());
-    expect(await journal.adoptHike(adoptionOf(get(store.savedTracks)[0]))).toEqual(saved);
   });
 
   it('a hike said to have ended earlier is saved without a line, and what was recorded is a second hike only the hiker sees', async () => {
@@ -183,29 +182,10 @@ describe('saving a recording as a hike', () => {
     claimRecording(started.id);
     await finishAnyHike(started.id, { visibility: 'FRIENDS', at: started.startedAt! });
     const [t] = get(store.savedTracks);
-    expect(get(journal.hikes).get(started.id)).toMatchObject({ trackId: null, visibility: 'FRIENDS', finishedAt: started.startedAt });
+    expect(get(journal.hikes).get(started.id)).toMatchObject({ line: null, visibility: 'FRIENDS', finishedAt: started.startedAt });
     expect([...get(journal.hikes).values()].filter((h) => h.id !== started.id)).toEqual([
-      expect.objectContaining({ id: t.id, trackId: t.id, visibility: 'PRIVATE', routeId: null })
+      expect.objectContaining({ id: t.id, line: expect.objectContaining({ fileId: t.id }), visibility: 'PRIVATE', routeId: null })
     ]);
-  });
-
-  it('says so when the hike nobody asked for could not be saved, with the recording filed for adoption', async () => {
-    const boom = vi.spyOn(journal, 'adoptHike').mockRejectedValue(new Error('disk full'));
-    await expect(save.saveRecording(unasked)).rejects.toBeInstanceOf(save.HikeNotSavedError);
-    expect(get(store.savedTracks)).toHaveLength(1);
-    expect(get(rec.trackState).points).toEqual([]);
-    boom.mockRestore();
-  });
-
-  it.each([true, false])('signed out, tries again at once to give a recording its hike when that could not be saved (with the form: %s)', async (form) => {
-    await journal.hydrate();
-    const boom = vi.spyOn(journal, form ? 'logHike' : 'adoptHike').mockRejectedValueOnce(new Error('disk busy'));
-    await expect(save.saveRecording(form ? input('Mine') : unasked)).rejects.toBeInstanceOf(save.HikeNotSavedError);
-    const [t] = get(store.savedTracks);
-    await vi.waitFor(() => expect([...get(journal.hikes).values()]).toEqual([
-      expect.objectContaining({ id: t.id, trackId: t.id, visibility: 'PRIVATE', finishedAt: new Date(60_000).toISOString() })
-    ]));
-    boom.mockRestore();
   });
 
   it('shares the hike as asked', async () => {
@@ -213,48 +193,74 @@ describe('saving a recording as a hike', () => {
     expect(get(journal.hikes).get(out.hikeId)!.visibility).toBe('PRIVATE');
   });
 
-  it('keeps the track and says so when the hike could not be saved', async () => {
-    const boom = vi.spyOn(journal, 'logHike').mockRejectedValue(new Error('disk full'));
-    await expect(save.saveRecording(input('x'))).rejects.toBeInstanceOf(save.HikeNotSavedError);
-    expect(get(store.savedTracks)).toHaveLength(1);
+  /** The device refuses the write, whatever it is. */
+  async function full() {
+    const { IDBObjectStore } = await import('fake-indexeddb');
+    const put = IDBObjectStore.prototype.put;
+    return vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args) {
+      if (this.name === 'points') throw new DOMException('Full.', 'QuotaExceededError');
+      return put.apply(this, args);
+    });
+  }
+
+  it.each(['on its own', 'of a hike in progress'])('a failed save leaves the recording in the recorder: one %s', async (what) => {
+    const started = what === 'on its own' ? null : await journal.startHike('r1');
+    const boom = await full();
+    await expect(save.saveRecording(input('x', { activeHikeId: started?.id }))).rejects.toThrow('Full.');
+    boom.mockRestore();
+    expect(get(rec.trackState).points).toHaveLength(2);
+    // Nothing of it was kept, in memory or on the device: neither half a hike nor a line without one.
+    const db = await import('$lib/journal/db');
+    expect([...get(journal.hikes).values()]).toEqual(started ? [started] : []);
+    expect(await db.getAllHikes()).toEqual(started ? [started] : []);
+    expect(get(store.savedTracks)).toEqual([]);
+    // Asked again, it is saved once.
+    await save.saveRecording(input('x', { activeHikeId: started?.id }));
+    expect(await db.getAllHikes()).toHaveLength(1);
+    expect(get(rec.trackState).points).toEqual([]);
+  });
+
+  it('one saved that could not be taken off the recorder is not saved twice', async () => {
+    const boom = vi.spyOn(rec, 'clearTrack').mockRejectedValueOnce(new Error('busy'));
+    const first = await save.saveRecording(input('x'));
+    expect(get(rec.trackState).points).toHaveLength(2);
+    expect(await save.saveRecording(input('x'))).toEqual(first);
+    expect(get(journal.hikes).size).toBe(1);
     expect(get(rec.trackState).points).toEqual([]);
     boom.mockRestore();
   });
 
-  it('empties nothing when the track could not be filed', async () => {
-    const boom = vi.spyOn(store, 'addTracks').mockRejectedValue(new Error('disk full'));
-    await expect(save.saveRecording(input('x'))).rejects.toThrow();
-    expect(get(rec.trackState).points).toHaveLength(2);
-    boom.mockRestore();
-  });
-
-  it.each([true, false])('says the track is being saved from before it is filed until all is saved (with the form: %s)', async (form) => {
-    const seen: [string, boolean][] = [];
-    store.trackRecords.subscribe(([t]) => { if (t) seen.push(['track', saving.beingSaved(t.id)]); });
-    journal.hikes.subscribe((all) => { for (const h of all.values()) seen.push(['hike', saving.beingSaved(h.trackId!)]); });
-    const { trackId } = await save.saveRecording(form ? input('x') : unasked);
-    expect(seen).toEqual([['track', true], ['hike', true]]);
-    expect(saving.beingSaved(trackId)).toBe(false);
-  });
-
-  it('no longer says so once saving the track or its hike has failed', async () => {
-    const noHike = vi.spyOn(journal, 'logHike').mockRejectedValue(new Error('disk full'));
-    await expect(save.saveRecording(input('x'))).rejects.toBeInstanceOf(save.HikeNotSavedError);
-    expect(saving.beingSaved(get(store.savedTracks)[0].id)).toBe(false);
-    noHike.mockRestore();
-
-    await rec.startTrack();
-    emit(p(-33.48, 1_000));
-    emit(p(-33.481, 60_000));
-    let during: [string, boolean] | null = null;
-    const noTrack = vi.spyOn(store, 'addTracks').mockImplementation(async (_tracks, _source, ids) => {
-      during = [ids![0], saving.beingSaved(ids![0])];
-      throw new Error('disk full');
+  it('recording still works while the move has failed, and its recording waits', async () => {
+    const db = await import('$lib/journal/db');
+    const move = await import('$lib/library/move-stores');
+    // The old lines cannot be read, so the hikes cannot be moved.
+    const open = indexedDB.open.bind(indexedDB);
+    const spy = vi.spyOn(indexedDB, 'open').mockImplementation((n, v) => {
+      if (n === 'spoorsny-tracks') throw new DOMException('No.', 'UnknownError');
+      return open(n, v);
     });
-    await expect(save.saveRecording(input('x'))).rejects.toThrow('disk full');
-    expect(during).toEqual([expect.any(String), true]);
-    expect(saving.beingSaved(during![0])).toBe(false);
-    noTrack.mockRestore();
+    expect(await move.moveStores()).toBe('failed');
+    await rec.startTrack();
+    emit(p(-33.482, 120_000));
+    await rec.stopTrack();
+    await expect(save.saveRecording(input('x'))).rejects.toBeInstanceOf(move.NotMovedError);
+    expect(get(rec.trackState).points).toHaveLength(3);
+    spy.mockRestore();
+    expect(await move.moveStores()).toBe('done');
+    const { hikeId } = await save.saveRecording(input('x'));
+    expect((await db.getAllHikes()).map((h) => h.id)).toEqual([hikeId]);
+    expect(get(rec.trackState).points).toEqual([]);
+  });
+
+  it('a save asked for before the move is made waits for it, and is not lost to it', async () => {
+    const db = await import('$lib/journal/db');
+    const move = await import('$lib/library/move-stores');
+    // Asked for first of all: it starts the move itself.
+    const { hikeId } = await save.saveRecording(input('x'));
+    expect(get(move.moveState)).toBe('done');
+    expect(await move.moveStores()).toBe('done');
+    expect((await db.getAllHikes()).map((h) => h.id)).toEqual([hikeId]);
+    expect((await db.getAllPoints()).map((x) => x.id)).toEqual([hikeId]);
   });
 
   it('saves nothing from a recording of fewer than two points', async () => {

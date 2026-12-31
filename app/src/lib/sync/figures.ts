@@ -1,4 +1,6 @@
 /**
+ * Not run while hikes do not sync (HIKES_SYNC in sync.ts).
+ *
  * Puts right the figures an older build measured, or read from terrain put right since, once each: a track's
  * own, and those kept with a hike.
  *
@@ -11,10 +13,11 @@
 import { get } from 'svelte/store';
 import { applyServerHike, hikes } from '../journal/store';
 import { asGood, trackOf, withWalked } from '../hike/summary-view';
-import type { HikeSummary } from '../hike/summary';
+import type { MeasuredSummary } from '../hike/summary';
+import { measuredSummary, withSummary } from '../library/figures';
 import { whenArchivesFound } from '../map/tiles';
 import { trackRegion } from '../tracks/layer';
-import { applyServerTrack, figuresMark, loadTracks, measure, oldHeights, repairOf, repairRefused, rereadHeights, trackRecords, wantsMapHeights, type SavedTrack } from '../tracks/store';
+import { applyLine, figuresMark, loadTracks, measure, oldHeights, repairOf, repairRefused, rereadHeights, trackRecords, wantsMapHeights, type SavedTrack } from '../tracks/store';
 import { terrainReader } from '../tracks/terrain-reader';
 import { copyOf } from '../tracks/walked';
 import { stillSignedInAs } from './errors';
@@ -23,7 +26,7 @@ import { stillSignedInAs } from './errors';
 const same = (a: number | null | undefined, b: number | null | undefined, off = 1) =>
 	a == null || b == null ? (a ?? null) === (b ?? null) : Math.abs(a - b) <= off;
 
-const sameFigures = (a: HikeSummary, b: HikeSummary) =>
+const sameFigures = (a: MeasuredSummary, b: MeasuredSummary) =>
 	(['distanceM', 'ascentM', 'elapsedS', 'movingS', 'stoppedS'] as const).every((k) => same(a.actual[k], b.actual[k])) &&
 	same(a.pace, b.pace, 0.011);
 
@@ -57,7 +60,7 @@ export async function repairFigures(me: string): Promise<boolean> {
 		const { segments } = t;
 		const measuredOn = figuresMark(t);
 		const { distanceM, ascentM, movingS } = measure(t);
-		await applyServerTrack(id, (c) => {
+		await applyLine(id, (c) => {
 			if (!settled(c) || c.segments.length !== segments.length || c.terrain !== edition || (c.measuredOn ?? 0) >= measuredOn) return undefined;
 			const said = { ...c, measuredOn };
 			if (same(c.distanceM, distanceM) && same(c.ascentM, ascentM) && same(c.movingS, movingS)) return said;
@@ -70,23 +73,24 @@ export async function repairFigures(me: string): Promise<boolean> {
 		stillSignedInAs(me);
 		// Read now, not when the loop began: the hiker may have changed it since.
 		const h = get(hikes).get(id);
-		if (!h?.summary || h.owner !== me || h.pending || h.deleted || h.syncError) continue;
+		const kept = h && measuredSummary(h);
+		if (!kept || h.owner !== me || h.pending || h.deleted || h.syncError) continue;
 		const track = trackOf(h, get(trackRecords));
 		if (!track || wantsMapHeights(track)) continue;
-		if (asGood(h.summary, track)) continue;
+		if (asGood(kept, track)) continue;
 		if (track.heightsFrom === 'map') {
 			const region = trackRegion(track);
 			const read = region && terrainReader(region);
 			if (!read?.published || read.edition === undefined || track.terrain !== read.edition) continue;
 		}
-		const repairSent = { of: copyOf(h.updatedAt, h.summary.actual.terrain), to: figuresMark(track) };
+		const repairSent = { of: copyOf(h.updatedAt, kept.actual.terrain), to: figuresMark(track) };
 		if (h.repairSent?.of === repairSent.of && h.repairSent.to === repairSent.to) continue;
-		const { actual, pace, profile } = withWalked(h.summary, track);
-		const summary = { ...h.summary, actual, pace, profile };
-		const right = sameFigures(h.summary, summary);
+		const { actual, pace, profile } = withWalked(kept, track);
+		const summary = { ...kept, actual, pace, profile };
+		const right = sameFigures(kept, summary);
 		if (!right) waiting = true;
 		// One already right is not sent only to say so: it is kept here with what it is from.
-		await applyServerHike(right ? { ...h, summary } : { ...h, summary, pending: true, repairSent });
+		await applyServerHike(right ? withSummary(h, summary) : { ...withSummary(h, summary), pending: true, repairSent });
 	}
 	return waiting;
 }

@@ -11,7 +11,7 @@
   import { leaveStore } from '$lib/premium/buy';
   import { BUYING, PLAY_SUBSCRIPTION } from '$lib/premium/store';
   import { concerns } from '$lib/premium/words';
-  import { syncState } from '$lib/sync/sync';
+  import { HIKES_SYNC, syncState } from '$lib/sync/sync';
   import { now } from '$lib/journal/store';
 
   let mode = $state<'signin' | 'create' | 'forgot'>('signin');
@@ -86,14 +86,15 @@
     return relFmt.format(Math.round(hours / 24), 'day');
   }
   const hikesN = (n: number) => `${n} ${n === 1 ? 'hike' : 'hikes'}`;
-  const linesN = (n: number) => `${n} ${n === 1 ? 'hike or route line' : 'hike or route lines'}`;
+  const routesN = (n: number) => `${n} ${n === 1 ? 'route to follow' : 'routes to follow'}`;
   let statusLine = $derived.by(() => {
-    const { pendingCount, errorCount, trackPendingCount, trackErrorCount } = $syncState;
+    const { pendingCount, errorCount, routePendingCount, routeErrorCount } = $syncState;
     const parts: string[] = [];
     if (errorCount > 0) parts.push(`${hikesN(errorCount)} couldn't sync`);
     if (pendingCount > 0) parts.push(`${hikesN(pendingCount)} waiting to sync`);
-    if (trackErrorCount > 0) parts.push(`${linesN(trackErrorCount)} couldn't sync`);
-    if (trackPendingCount > 0) parts.push(`${linesN(trackPendingCount)} waiting to sync`);
+    if (routeErrorCount > 0) parts.push(`${routesN(routeErrorCount)} couldn't sync`);
+    if (routePendingCount > 0) parts.push(`${routesN(routePendingCount)} waiting to sync`);
+    if (!HIKES_SYNC) parts.push('Hikes and routes to follow stay on this device for now');
     return parts.length ? parts.join('. ') : 'All synced';
   });
 
@@ -220,7 +221,7 @@
       </div>
       <div>
         <p class="status" role="status">{statusLine}</p>
-        {#if $syncState.lastSyncedAt}<p class="ks-row-about">Last synced {relative($syncState.lastSyncedAt)}</p>{/if}
+        {#if HIKES_SYNC && $syncState.lastSyncedAt}<p class="ks-row-about">Last synced {relative($syncState.lastSyncedAt)}</p>{/if}
         <p class="ks-row-about">Hikes stay on this device.</p>
       </div>
       {#if BUYING && concerns($premiumAnswer)}

@@ -22,7 +22,7 @@ import PhotoViewer from './PhotoViewer.svelte';
 import * as photos from '$lib/photos/store';
 import { replaceAll, viewer } from '$lib/journal/store';
 
-const hike = { id: 'h1', routeId: null, title: 'Tokai', description: '', hideEnds: false, trackId: null, date: null,
+const hike = { id: 'h1', routeId: null, title: 'Tokai', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: null,
   notes: '', visibility: 'FRIENDS', notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null,
   updatedAt: '2026-12-21T08:00:00.000Z', deleted: false, owner: null, pending: false } as Hike;
 const jpeg = () => new Blob([new Uint8Array([1])], { type: 'image/jpeg' });

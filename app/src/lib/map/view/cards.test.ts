@@ -2,7 +2,8 @@ import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeCard, infoCard, type Card } from '$lib/map/info-card';
 import type { Landmark } from '$lib/map/landmarks';
-import { hikeOf, trackOf } from '$lib/library/fixtures';
+import { trackOf } from '$lib/library/fixtures';
+import { walkOf } from '$lib/library/seed-fixtures';
 import { whatsHere } from '$lib/map/whats-here';
 import { savedTracks } from '$lib/tracks/store';
 import { cardsOn, chosenLine } from './cards';
@@ -89,7 +90,7 @@ const tap = (kind: string, properties: Record<string, unknown>, at = [hut.lon, h
 beforeEach(() => {
   closeCard();
   whatsHere.set(null);
-  own.hikes = [{ hike: hikeOf({ id: 'h1', title: 'Up the kloof', trackId: 'line', date: '2026-12-21' }), line: walked }];
+  own.hikes = [{ hike: walkOf({ id: 'h1', title: 'Up the kloof', date: '2026-12-21' }, walked), line: walked }];
   (savedTracks as unknown as import('svelte/store').Writable<unknown>).set([walked, plan, waiting]);
 });
 
@@ -155,7 +156,7 @@ describe('every card in the one shape', () => {
     expect(JSON.stringify(c)).not.toMatch(/track/i);
   });
   it('a hike on a written route is named as the lists name it, by the route', () => {
-    own.hikes = [{ hike: hikeOf({ id: 'h1', title: '', routeId: 'r1', trackId: 'line', date: '2026-12-21' }), line: walked }];
+    own.hikes = [{ hike: walkOf({ id: 'h1', title: '', routeId: 'r1', date: '2026-12-21' }, walked), line: walked }];
     cards.openTrackCard(walked);
     expect(shown().title).toBe('Skeleton Gorge');
   });

@@ -1,20 +1,26 @@
-import { derived, get, writable, type Readable } from 'svelte/store';
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { derived, get, type Readable } from 'svelte/store';
+import type { Hike, HikeLine, OwnRoute } from '$lib/data/types';
+import { walkedFigures } from '$lib/hike/summary';
+import { applyServerHike, hikeName, hikes, isLocked, journalLoaded, notifyLocalWrite, now, setHikeVisible, viewer } from '$lib/journal/store';
+import type { Points } from '$lib/library/move';
+import { loadPoints, pointsHere, pointsLoaded, resetPointsForTests } from '$lib/library/points';
+import {
+  applyRoute, lineOrder, loadRoutes, LockedLineError, notifyRouteWrite, ownRouteRecords, resetRoutesForTests, routesLoaded, setRouteVisible
+} from '$lib/library/routes';
 import { formatDistance, type Point3 } from '$lib/map/profile';
-import { haversineM } from '$lib/map/snap';
-import { now, viewer } from '$lib/journal/store';
 import { trackSegments, type TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
+import { mapHeightsFor, sound, withMapHeights, type TileReader } from './heights';
+import { measure, timesOf } from './measure';
+import { resetOldTracksForTests } from './old-tracks';
 import { copyOf, figuresMark, walkedTrack, type RepairSent, type Walked } from './walked';
 
-export { figuresMark };
-import { mapHeightsFor, soundHeights, withMapHeights, type TileReader } from './heights';
+export { figuresMark, LockedLineError, measure };
 
 /**
- * The lines kept on this device, of hikes and of routes to follow: imported from GPX files or saved from a
- * recording. One kind of thing whichever way it came: shown on the map, followed, exported,
- * deleted. Signed in, they back up to the account (tracks/sync.ts): the record with its figures
- * and a simplified line, and the full points as a file.
+ * The lines on this device, of hikes and of routes to follow, as one kind of thing: shown on the map, followed,
+ * exported and measured alike. A view: what is said of a line is kept with its hike (journal/store.ts) or its route
+ * (library/routes.ts), and its points apart (library/points.ts).
  */
 export interface SavedTrack extends ParsedTrack {
   id: string;
@@ -78,93 +84,64 @@ export interface SavedTrack extends ParsedTrack {
   attempts?: number;
 }
 
-interface TracksDB extends DBSchema {
-  tracks: { key: string; value: SavedTrack };
-}
-
-/**
- * A track saved before accounts, as v2 wants it: every field kept, waiting for a first sync.
- * Also read on load, so a record the upgrade did not reach is still whole in memory.
- */
-function upgraded(kept: SavedTrack): SavedTrack {
-  const t = sound(kept);
-  if (typeof t.updatedAt === 'string') return t;
-  let movingS: number | null = null;
-  try { movingS = whole(walkedTrack(t.segments ?? []).movingS); } catch { /* a figure, not the track: leave it unknown */ }
-  const at = new Date(Number.isFinite(t.addedAt) ? t.addedAt : Date.now());
-  return { ...t, updatedAt: at.toISOString(), deleted: false, owner: null, pending: true, uploaded: false, movingS };
-}
-
-/**
- * The track with the heights no ground has taken out of those read from the map (heights.ts). One whose terrain
- * is known was read soundly. Its own heights are never touched: a file may be of a walk anywhere.
- */
-function sound(t: SavedTrack): SavedTrack {
-  if (t.heightsFrom !== 'map' || t.terrain !== undefined || !t.segments?.length) return t;
-  const mend = (s: TrackPt[], z: (number | null)[] | undefined) => (z?.length === s.length ? soundHeights(s, z) : z);
-  if (t.mapHeights) {
-    const mapHeights = t.mapHeights.map((z, i) => mend(t.segments[i] ?? [], z)!);
-    return mapHeights.every((z, i) => z === t.mapHeights![i]) ? t : { ...t, mapHeights };
+/** A hike or a route as its line is drawn, followed, exported and measured: made once for the record and the points it has. */
+const views = new WeakMap<object, { points: Points | undefined; view: SavedTrack }>();
+function viewOf(of: Hike | OwnRoute, points: Points | undefined, make: () => Omit<SavedTrack, keyof ParsedTrack | 'mapHeights' | 'needsFile'>, name: string): SavedTrack {
+  let v = views.get(of);
+  if (!v || v.points !== points) {
+    // Points that should be here and are not are waited for, as those still to download are.
+    const view: SavedTrack = { ...make(), name, segments: points?.segments ?? [], marks: points?.marks ?? [], ...(points ? {} : { needsFile: true }) };
+    if (points && view.needsFile) view.needsFile = false;
+    if (points?.mapHeights) view.mapHeights = points.mapHeights;
+    views.set(of, (v = { points, view }));
   }
-  let mended = false;
-  const segments = t.segments.map((s) => {
-    const own = s.map((p) => p[2]);
-    const z = mend(s, own)!;
-    if (z === own) return s;
-    mended = true;
-    return s.map((p, i): TrackPt => [p[0], p[1], z[i], p[3]]);
-  });
-  return mended ? { ...t, segments } : t;
+  return v.view;
 }
 
-let dbp: Promise<IDBPDatabase<TracksDB>> | null = null;
-const db = () =>
-  (dbp ??= openDB<TracksDB>('spoorsny-tracks', 2, {
-    async upgrade(d, oldVersion, _newVersion, tx) {
-      if (oldVersion < 1) d.createObjectStore('tracks', { keyPath: 'id' });
-      if (oldVersion < 2) {
-        // Put back, never delete: each record is rewritten whole with the new fields added.
-        const store = tx.objectStore('tracks');
-        for (const t of await store.getAll()) await store.put(upgraded(t));
-      }
-    }
-  }));
+/** When a hike's line came to be, for the order the lines are in: when it was walked. */
+function walkedAt(h: Hike): number {
+  const at = h.line?.startedAt ?? Date.parse(h.startedAt ?? h.date ?? h.updatedAt);
+  return Number.isFinite(at) ? at : 0;
+}
 
-/** Every record on the device: other accounts' tracks and tombstones too. For sync. */
-const list = writable<SavedTrack[]>([]);
-export const trackRecords: Readable<SavedTrack[]> = { subscribe: list.subscribe };
+const hikeLine = (h: Hike & { line: HikeLine }, points: Points | undefined): SavedTrack => viewOf(h, points, () => ({
+  id: h.line.fileId, source: h.line.source, addedAt: walkedAt(h), startedAt: h.line.startedAt, endedAt: h.line.endedAt, bbox: h.line.bbox,
+  distanceM: h.distanceM ?? 0, ascentM: h.ascentM, movingS: h.movingS, measuredOn: h.measuredOn, repairSent: h.repairSent,
+  heightsFrom: h.line.heightsFrom, terrain: h.line.terrain, visible: h.visible, updatedAt: h.updatedAt, deleted: false, owner: h.owner,
+  pending: h.pending, syncError: h.syncError, uploaded: h.line.uploaded, nextTryAt: h.line.nextTryAt, attempts: h.line.attempts
+}), hikeName(h));
+
+const routeLine = (r: OwnRoute, points: Points | undefined): SavedTrack => viewOf(r, points, () => {
+  // The times are the file's own. None of them is the hiker's walking until they say that they walked it.
+  const { name: _, ...rest } = r;
+  return { ...rest, ...timesOf(points?.segments ?? []), movingS: null };
+}, r.name);
+
+const hasLine = (h: Hike): h is Hike & { line: HikeLine } => !h.deleted && h.line !== null;
+
+/** Whether the device has been read: until then an absent line is not known to be gone. */
+export const tracksLoaded: Readable<boolean> = derived([pointsLoaded, routesLoaded, journalLoaded], (all) => all.every(Boolean));
+
+/** Every live line on the device, a hike's (its id is the hike's `line.fileId`) or a route's, other accounts' too. None until they have been read (loadTracks). */
+export const trackRecords: Readable<SavedTrack[]> = derived(
+  [hikes, ownRouteRecords, pointsHere, pointsLoaded, routesLoaded], ([$hikes, $routes, $points, ...read]) => {
+    if (!read.every(Boolean)) return [];
+    const walked = [...$hikes.values()].filter(hasLine);
+    const owned = new Set(walked.map((h) => h.line.fileId));
+    return [
+      ...walked.map((h) => hikeLine(h, $points.get(h.line.fileId))),
+      ...$routes.filter((r) => !r.deleted && !owned.has(r.id)).map((r) => routeLine(r, $points.get(r.id)))
+    ].sort(lineOrder);
+  }
+);
 /**
- * The tracks to show: live, and on no account, the viewer's, or (signed out) any account's.
- * Signed out, an account's tracks stay in use but read-only (trackLocked); only while another
+ * The lines to show: those on no account, the viewer's, or (signed out) any account's.
+ * Signed out, an account's lines stay in use but read-only (isLocked); only while another
  * account is signed in are they hidden.
  */
-export const savedTracks: Readable<SavedTrack[]> = derived([list, viewer], ([$l, $v]) =>
-  $l.filter((t) => !t.deleted && (t.owner === null || $v === null || t.owner === $v))
+export const savedTracks: Readable<SavedTrack[]> = derived([trackRecords, viewer], ([$l, $v]) =>
+  $l.filter((t) => t.owner === null || $v === null || t.owner === $v)
 );
-
-/** Changing or deleting a track saved to an account other than the viewer's (signed out: any account). */
-export class LockedTrackError extends Error {
-  constructor() {
-    super('Sign in to change hikes and routes saved to your account.');
-    this.name = 'LockedTrackError';
-  }
-}
-
-/** A track saved to an account can be changed only by that account: anyone may hold the phone. */
-export function trackLocked(t: SavedTrack, viewer: string | null): boolean {
-  return t.owner !== null && t.owner !== viewer;
-}
-
-const listeners = new Set<() => void>();
-/** Called after every change made on this device that should sync. */
-export function onTrackWrite(fn: () => void): () => void {
-  listeners.add(fn);
-  return () => { listeners.delete(fn); };
-}
-const notify = () => { for (const fn of [...listeners]) fn(); };
-const loadedFlag = writable(false);
-/** Whether the device has been read: until then an absent track is not known to be gone. */
-export const tracksLoaded: Readable<boolean> = { subscribe: loadedFlag.subscribe };
 
 /** A segment as the map's line maths wants it: [lon, lat] or [lon, lat, height]. */
 export const segmentCoords = (segment: TrackPt[], heights?: (number | null)[]): Point3[] =>
@@ -173,176 +150,89 @@ export const segmentCoords = (segment: TrackPt[], heights?: (number | null)[]): 
     return z === null ? [p[0], p[1]] : [p[0], p[1], z];
   });
 
-type Points = Pick<SavedTrack, 'segments' | 'mapHeights'>;
-const measured = new WeakMap<object, Walked & { of: Points['mapHeights'] }>();
+type Line = Pick<SavedTrack, 'segments' | 'mapHeights'>;
+const measured = new WeakMap<object, Walked & { of: Line['mapHeights'] }>();
 /** The track measured (walked.ts), once for the points it has. */
-export function walkedOf(t: Points): Walked {
+export function walkedOf(t: Line): Walked {
   let m = measured.get(t.segments);
   if (!m || m.of !== t.mapHeights) measured.set(t.segments, (m = { ...walkedTrack(t.segments, t.mapHeights), of: t.mapHeights }));
   return m;
 }
 
 /** Every point of the track, stretch by stretch, at its height: the map's where a recording has them, else its own, cleaned. */
-export const profileStretches = (t: Points): Point3[][] =>
+export const profileStretches = (t: Line): Point3[][] =>
   t.segments.map((s, i) => segmentCoords(s, walkedOf(t).stretches[i].heights));
 
 /** The line walked, stretch by stretch, as its distance and climb are read from it. */
-export const walkedStretches = (t: Points): Point3[][] => walkedOf(t).stretches.map((s) => s.line);
+export const walkedStretches = (t: Line): Point3[][] => walkedOf(t).stretches.map((s) => s.line);
 
-// Newest first; tracks of one file share a time and keep the file's order.
-const order = (a: SavedTrack & { seq?: number }, b: SavedTrack & { seq?: number }) =>
-  b.addedAt - a.addedAt || (a.seq ?? 0) - (b.seq ?? 0);
+/** Reads the lines from the device. Safe to call from every page that shows them; the hikes themselves are the journal's (hydrate). */
+export const loadTracks = (): Promise<void> => Promise.all([loadRoutes(), loadPoints()]).then(() => undefined);
 
-/** Every record as it is on the device now, newest first. Changes nothing in memory. */
-export async function readTracks(): Promise<SavedTrack[]> {
-  const opening = db();
-  try {
-    return (await (await opening).getAll('tracks')).map(upgraded).sort(order);
-  } catch (e) {
-    // A failure is not kept: the next to ask opens the database again.
-    if (dbp === opening) dbp = null;
-    throw e;
-  }
-}
+/** What of a line is kept apart, with its points: the same object while they are the same. */
+const pointsIn = (t: SavedTrack, before: Points | undefined): Points =>
+  before && before.segments === t.segments && before.marks === t.marks && before.mapHeights === t.mapHeights ? before
+    : { id: t.id, segments: t.segments, marks: t.marks, ...(t.mapHeights ? { mapHeights: t.mapHeights } : {}) };
 
-let loading: Promise<void> | null = null;
-/** Reads the saved tracks from the device. Safe to call from every page that shows them. */
-export function loadTracks(): Promise<void> {
-  if (loading) return loading;
-  const reading = (async () => {
-    list.set(await readTracks());
-    loadedFlag.set(true);
-  })();
-  loading = reading;
-  // Nor is a failure kept here: the next to ask reads the device again.
-  reading.catch(() => { if (loading === reading) loading = null; });
-  return reading;
-}
-
-const whole = (n: number | null) => (n === null ? null : Math.round(n));
-
-export function measure(
-  t: Pick<ParsedTrack, 'segments'> & { mapHeights?: (number | null)[][] }
-): Pick<SavedTrack, 'distanceM' | 'ascentM' | 'startedAt' | 'endedAt' | 'bbox' | 'movingS'> {
-  const { distanceM, ascentM, movingS } = walkedTrack(t.segments, t.mapHeights);
-  let startedAt: number | null = null;
-  let endedAt: number | null = null;
-  const bbox: SavedTrack['bbox'] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const segment of t.segments) {
-    for (const [lon, lat, , time] of segment) {
-      bbox[0] = Math.min(bbox[0], lon);
-      bbox[1] = Math.min(bbox[1], lat);
-      bbox[2] = Math.max(bbox[2], lon);
-      bbox[3] = Math.max(bbox[3], lat);
-      if (time !== null) {
-        startedAt = startedAt === null ? time : Math.min(startedAt, time);
-        endedAt = endedAt === null ? time : Math.max(endedAt, time);
-      }
-    }
-  }
-  return {
-    distanceM, ascentM: whole(ascentM), startedAt, endedAt, bbox, movingS: whole(movingS)
+/** The hike with its line as `t` has it. Figures measured better are measured in its summary too: its pace and profile are of the same line. */
+function withLine(h: Hike & { line: HikeLine }, t: SavedTrack): Hike {
+  const { heightsFrom, terrain, uploaded, needsFile, nextTryAt, attempts, startedAt, endedAt, bbox } = t;
+  const next: Hike = {
+    ...h, line: { ...h.line, heightsFrom, terrain, uploaded, needsFile, nextTryAt, attempts, startedAt, endedAt, bbox },
+    distanceM: t.distanceM, ascentM: t.ascentM, movingS: t.movingS, measuredOn: t.measuredOn, repairSent: t.repairSent,
+    owner: t.owner, pending: t.pending, syncError: t.syncError, visible: t.visible, updatedAt: t.updatedAt
   };
-}
-
-/** Saves tracks read from one file, or one made from a recording. `ids` are for a caller that must know them first. */
-export async function addTracks(parsed: ParsedTrack[], source: SavedTrack['source'], ids: string[] = []): Promise<SavedTrack[]> {
-  await loadTracks();
-  const addedAt = Date.now();
-  const updatedAt = now();
-  const owner = get(viewer);
-  const saved = parsed.map((t, seq): SavedTrack & { seq: number } => ({
-    ...t,
-    id: ids[seq] ?? crypto.randomUUID(),
-    source,
-    addedAt,
-    seq,
-    ...measure(t),
-    visible: true,
-    updatedAt,
-    deleted: false,
-    owner,
-    pending: true,
-    uploaded: false
-  }));
-  const d = await db();
-  const tx = d.transaction('tracks', 'readwrite');
-  await Promise.all([...saved.map((t) => tx.store.put(t)), tx.done]);
-  list.update((all) => [...all, ...saved].sort(order));
-  notify();
-  return saved;
-}
-
-/**
- * Puts back a track from an export file under its own id, on no account and waiting to sync
- * like any new track. False, and nothing written, when the phone already has a record with
- * that id (a tombstone or another account's track included).
- */
-export async function restoreTrack(
-  id: string, parsed: ParsedTrack, source: SavedTrack['source'], addedAt: number
-): Promise<boolean> {
-  const out = await mutate(id, (current) => current !== undefined ? undefined : {
-    ...parsed,
-    id,
-    source,
-    addedAt,
-    ...measure(parsed),
-    visible: true,
-    updatedAt: now(),
-    deleted: false,
-    owner: null,
-    pending: true,
-    uploaded: false
-  });
-  if (out) notify();
-  return !!out;
-}
-
-/**
- * Reads a track and writes what `fn` makes of it, in one transaction, so a sync write and a
- * local edit can never overwrite each other with a stale copy. `fn` returns the new record,
- * null to remove it, or undefined to leave it as it is.
- */
-async function mutate(
-  id: string,
-  fn: (current: SavedTrack | undefined) => SavedTrack | null | undefined
-): Promise<SavedTrack | null | undefined> {
-  await loadTracks();
-  const tx = (await db()).transaction('tracks', 'readwrite');
-  const current = await tx.store.get(id);
-  const made = fn(current === undefined ? undefined : upgraded(current));
-  const next = made ? sound(made) : made;
-  if (next === null) await tx.store.delete(id);
-  else if (next !== undefined) await tx.store.put(next);
-  await tx.done;
-  if (next === null) list.update((all) => all.filter((x) => x.id !== id));
-  else if (next !== undefined) {
-    list.update((all) => (all.some((x) => x.id === id) ? all.map((x) => (x.id === id ? next : x)) : [...all, next].sort(order)));
+  if (h.summary && t.measuredOn !== h.measuredOn && t.segments.length) {
+    const { actual, pace, profile } = walkedFigures(t, h.summary.actual.elapsedS);
+    next.summary = { ...h.summary, actual: { elapsedS: actual.elapsedS, stoppedS: actual.stoppedS }, pace, profile };
   }
   return next;
 }
 
-/** A change that stays on this device: whether it is drawn, say. */
-async function change(id: string, patch: Partial<SavedTrack>): Promise<void> {
-  await mutate(id, (t) => t && { ...t, ...patch });
+function withRoute(r: OwnRoute, t: SavedTrack): OwnRoute {
+  const { name, distanceM, ascentM, bbox, heightsFrom, terrain, measuredOn, repairSent, visible, updatedAt, owner, pending, uploaded, needsFile, syncError, nextTryAt, attempts } = t;
+  return { ...r, name, distanceM, ascentM, bbox, heightsFrom, terrain, measuredOn, repairSent, visible, updatedAt, owner, pending, uploaded, needsFile, syncError, nextTryAt, attempts };
 }
 
-/** A change to sync: stamped, waiting, and the viewer's if it was on no account. */
-async function edit(id: string, fn: (t: SavedTrack) => SavedTrack | null | undefined): Promise<void> {
-  const out = await mutate(id, (t) => {
-    if (!t || t.deleted) return undefined;
-    if (trackLocked(t, get(viewer))) throw new LockedTrackError();
+/** The hike whose line this is; undefined when it is a route's, or nobody's. */
+export const hikeOfLine = (id: string): Hike | undefined => [...get(hikes).values()].find((h) => hasLine(h) && h.line.fileId === id);
+
+/**
+ * Writes what `fn` makes of a line, to the hike or the route it is of: no stamp, no listeners. Undefined leaves it as
+ * it is. `fn` is given the line as it is at the moment of writing, so a stale copy never undoes a change made meanwhile.
+ */
+export async function applyLine(id: string, fn: (current: SavedTrack) => SavedTrack | undefined): Promise<SavedTrack | undefined> {
+  await loadTracks();
+  const current = get(trackRecords).find((t) => t.id === id);
+  const made = current && fn(current);
+  if (!made) return undefined;
+  const next = sound(made);
+  const before = get(pointsHere).get(id);
+  // Those still to download are no points at all.
+  const now = before || next.segments.length ? pointsIn(next, before) : undefined;
+  const points = now === before ? undefined : now;
+  const hike = hikeOfLine(id);
+  if (hike && hasLine(hike)) await applyServerHike(withLine(hike, next), { points });
+  else await applyRoute(id, (r) => r && withRoute(r, next), points);
+  return next;
+}
+
+/**
+ * A change of the line itself, that syncs. A route is stamped with it. A hike is not: its words may have been changed
+ * on another phone since, and this must never take their place. Figures measured better are taken whatever the time.
+ */
+async function edit(id: string, fn: (t: SavedTrack) => SavedTrack | undefined): Promise<void> {
+  const ofHike = hikeOfLine(id) !== undefined;
+  const out = await applyLine(id, (t) => {
+    if (isLocked(t, get(viewer))) throw new LockedLineError();
     const next = fn(t);
-    if (!next) return next;
-    const stamped: SavedTrack = { ...next, owner: next.owner ?? get(viewer), updatedAt: now(), pending: true };
-    delete stamped.syncError;
-    return stamped;
+    if (!next) return undefined;
+    const owner = next.owner ?? get(viewer);
+    if (ofHike) return { ...next, owner, pending: next.pending || !next.syncError };
+    return { ...next, owner, updatedAt: now(), pending: true, syncError: undefined };
   });
-  if (out !== undefined) notify();
+  if (out) (ofHike ? notifyLocalWrite : notifyRouteWrite)();
 }
-
-/** Writes a sync result as `fn` makes it of the current record: no stamp, no listeners. */
-export const applyServerTrack = mutate;
 
 /**
  * Whether a track should take the map's heights: one that came without any, and a phone's
@@ -361,11 +251,11 @@ export function wantsMapHeights(t: SavedTrack): boolean {
  * the map's have been put right since.
  */
 export async function giveHeights(id: string, read: TileReader): Promise<void> {
-  if (await rereadHeights(id, read)) notify();
-  const t = await (await db()).get('tracks', id);
-  if (!t || !wantsMapHeights(t) || t.deleted || t.needsFile || t.segments.length === 0) return;
+  if (await rereadHeights(id, read)) (hikeOfLine(id) ? notifyLocalWrite : notifyRouteWrite)();
+  const t = get(trackRecords).find((x) => x.id === id);
+  if (!t || !wantsMapHeights(t) || t.needsFile || t.segments.length === 0) return;
   // Read-only here: don't read the terrain for a change that would be refused.
-  if (trackLocked(upgraded(t), get(viewer))) throw new LockedTrackError();
+  if (isLocked(t, get(viewer))) throw new LockedLineError();
   if (t.ascentM !== null && t.source === 'recorded') {
     // The recording keeps its own heights: the map's go beside them, for the profile and climb.
     const mapHeights = await mapHeightsFor(t, read).catch(() => null);
@@ -385,8 +275,8 @@ async function give(id: string, t: SavedTrack, read: TileReader, made: (c: Saved
   const from = { heightsFrom: 'map', terrain: read.edition } as const;
   const measuredOn = figuresMark(from);
   const heights = (c: SavedTrack) => { const { mapHeights, segments } = made(c); return mapHeights ? { mapHeights } : { segments: segments! }; };
-  const kept = await mutate(id, (c) =>
-    c && !c.deleted && fits(c) && c.measuredOn !== undefined && c.measuredOn >= measuredOn ? { ...c, ...heights(c), ...from } : undefined);
+  const kept = await applyLine(id, (c) =>
+    fits(c) && c.measuredOn !== undefined && c.measuredOn >= measuredOn ? { ...c, ...heights(c), ...from } : undefined);
   if (!kept) await edit(id, (c) => (fits(c) ? { ...c, ...made(c), ...from, measuredOn } : undefined));
 }
 
@@ -413,8 +303,8 @@ const noTerrain = new Set<string>();
  */
 export async function rereadHeights(id: string, read: TileReader): Promise<boolean> {
   await loadTracks();
-  const t = get(list).find((x) => x.id === id);
-  if (!t || !oldHeights(t, read.edition) || t.deleted || t.needsFile || !t.segments.length || trackLocked(t, get(viewer))) return false;
+  const t = get(trackRecords).find((x) => x.id === id);
+  if (!t || !oldHeights(t, read.edition) || t.needsFile || !t.segments.length || isLocked(t, get(viewer))) return false;
   const asked = `${id} ${read.edition}`;
   if (noTerrain.has(asked)) return false;
   const beside = t.mapHeights !== undefined;
@@ -432,45 +322,24 @@ export async function rereadHeights(id: string, read: TileReader): Promise<boole
     return false;
   }
   let sends = false;
-  await mutate(id, (c) => {
-    if (!c || c.deleted || !oldHeights(c, read.edition) || c.segments.length !== t.segments.length) return undefined;
+  await applyLine(id, (c) => {
+    if (!oldHeights(c, read.edition) || c.segments.length !== t.segments.length) return undefined;
     const points = mapHeights ? { segments: c.segments, mapHeights } : { segments: filled!.segments };
     const own = { ...c, ...points, terrain: read.edition };
     const measuredOn = figuresMark(own);
     if (!read.published || (c.measuredOn ?? 0) >= measuredOn || repairRefused(c, measuredOn)) return own;
     const figures = measure(points);
-    const changed = !!filled || (['distanceM', 'ascentM', 'movingS'] as const).some((k) => Math.round(c[k] ?? -1) !== Math.round(figures[k] ?? -1));
+    const changed = !!filled || (hikeOfLine(id) ? (['distanceM', 'ascentM', 'movingS'] as const) : (['distanceM', 'ascentM'] as const)).some((k) => Math.round(c[k] ?? -1) !== Math.round(figures[k] ?? -1));
     sends = changed && !c.syncError;
     return { ...own, ...figures, measuredOn, pending: c.pending || sends, uploaded: filled ? false : c.uploaded, ...(sends && !c.pending && { repairSent: repairOf(c, measuredOn) }) };
   });
   return sends;
 }
 
-export async function renameTrack(id: string, name: string): Promise<void> {
-  const clean = name.trim();
-  if (clean) await edit(id, (t) => ({ ...t, name: clean }));
-}
-
-export const setTrackVisible = (id: string, visible: boolean): Promise<void> => change(id, { visible });
-
-/**
- * A track that never reached an account goes at once. One that did becomes a tombstone, its
- * points dropped, until the server confirms; only then is the record removed. `unseenOf` is the
- * account of a track that may not have come down yet: with no record of it here a tombstone is
- * written in its place, which the server takes and which keeps the track out when it arrives.
- */
-export async function deleteTrack(id: string, unseenOf: string | null = null): Promise<void> {
-  if (unseenOf !== null) {
-    const written = await mutate(id, (t) => t ? undefined : {
-      id, name: '', source: 'recorded', addedAt: Date.now(), segments: [], marks: [], ...measure({ segments: [] }),
-      visible: false, updatedAt: now(), deleted: true, owner: unseenOf, pending: true, uploaded: false
-    });
-    if (written) return notify();
-  }
-  await edit(id, (t) =>
-    t.owner === null && !t.uploaded
-      ? null
-      : { ...t, deleted: true, segments: [], marks: [], needsFile: false, uploaded: false });
+/** Puts a line on this device's map or takes it off: the hike's or the route's. */
+export async function setTrackVisible(id: string, visible: boolean): Promise<void> {
+  const hike = hikeOfLine(id);
+  await (hike ? setHikeVisible(hike.id, visible) : setRouteVisible(id, visible));
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -535,13 +404,13 @@ function takenMs(t: SavedTrack): number {
  * A track's distance and climb: read afresh from the points where they are here, as it may have been measured by
  * an older build, unless the account has them measured as well or better: every device then says the same.
  */
-export const figuresOf = (t: SavedTrack): Pick<SavedTrack, 'distanceM' | 'ascentM'> =>
+export const lineFigures = (t: SavedTrack): Pick<SavedTrack, 'distanceM' | 'ascentM'> =>
   t.segments.length && (t.measuredOn ?? 0) < figuresMark(t) ? walkedOf(t) : t;
 
 /** A track's figures, each said short: climb and time only where the file has them. */
 export function trackFacts(t: SavedTrack): { source: string; distance: string; climb: string | null; time: string | null } {
   const ms = takenMs(t);
-  const { distanceM, ascentM } = figuresOf(t);
+  const { distanceM, ascentM } = lineFigures(t);
   return {
     source: t.source === 'imported' ? 'Imported' : 'Recorded',
     distance: formatDistance(distanceM),
@@ -550,15 +419,10 @@ export function trackFacts(t: SavedTrack): { source: string; distance: string; c
   };
 }
 
-/** Closes the database and forgets what was read, as an app restart would. */
+/** Forgets what was read, as an app restart would. */
 export async function resetTracksForTests(): Promise<void> {
-  const p = dbp;
-  dbp = null;
-  loading = null;
-  list.set([]);
-  loadedFlag.set(false);
+  resetRoutesForTests();
+  resetPointsForTests();
   noTerrain.clear();
-  if (p) {
-    try { (await p).close(); } catch { /* the open had failed */ }
-  }
+  await resetOldTracksForTests();
 }

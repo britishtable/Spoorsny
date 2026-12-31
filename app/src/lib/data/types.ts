@@ -280,48 +280,6 @@ export const REVIEW_SAFETY_NOTE_MAX = 1000;
 
 export type Visibility = 'PRIVATE' | 'FRIENDS' | 'PUBLIC';
 
-/** One walk of a route. Many per route; the journal's unit from v3 on. */
-export interface Hike {
-  id: string; // crypto.randomUUID()
-  routeId: string | null; // null: a hike off the written routes (it then has a title or a track)
-  title: string; // '' when the route names it
-  description: string;
-  hideEnds: boolean; // hide the track's start and end from others
-  /** The hiker turned hiding the ends off, and the server has not heard: it shows hidden ends for nothing less. This phone's own. */
-  showEndsChosen?: true;
-  /** The hiker turned hiding the ends on, and the server has not said that they are hidden: a newer copy that shows them is hidden again (sync/sync.ts). This phone's own. */
-  hideEndsChosen?: true;
-  trackId: string | null; // the account track this hike was walked on
-  date: string | null; // YYYY-MM-DD; null = date not recorded
-  notes: string;
-  visibility: Visibility;
-  /**
-   * The hiker chose `visibility` knowing that a hike logged by hand is shown as they choose. Without it such a hike is
-   * theirs alone, whatever `visibility` says: those from before 26 December 2026 were said to be. See `visibilityOf`.
-   */
-  shareConfirmed?: boolean;
-  /** The picture of the hike's map comes before its photos where others see it. Absent: never chosen here, nor said by the server. */
-  routeFirst?: boolean;
-  /** The server's last answer said nothing of `routeFirst`, as one from before it does: to be sent again (sync/sync.ts). This phone's own. */
-  routeFirstWaiting?: true;
-  /** As a track's (tracks/store.ts): the last putting right of its summary's figures sent, for which copy; kept on this device. */
-  repairSent?: RepairSent;
-  notesVisibility: Visibility; // always PRIVATE: notes are never shared; kept for old exports
-  plan?: JournalPlan;
-  review?: Review;
-  summary?: HikeSummary; // what a finished hike came to, built once at Finish
-  startedAt: string | null; // ISO instant
-  finishedAt: string | null;
-  updatedAt: string; // ISO instant, LWW key
-  deleted: boolean;
-  // local sync state, never sent or exported
-  owner: string | null; // user id this hike is synced to; null = never synced
-  pending: boolean; // has local changes the server has not accepted
-  syncError?: string; // server 400/409 detail; cleared by the next edit
-  /** The account keeps a picture of this hike's map as friends get it now. Absent: the server has not said (hike/map-picture.ts). */
-  mapPictureCurrent?: boolean;
-}
-
 /** The line of a hike: what is known of it without its points, which are kept apart under `fileId`. */
 export interface HikeLine {
   /** The id its file has on the account and its points have here. For a line from before hikes had their own, the old track's. */
@@ -346,23 +304,57 @@ export interface HikeLine {
   attempts?: number;
 }
 
-/** A hike's summary without the figures, which are the hike's own. */
-export type MovedSummary = Omit<HikeSummary, 'actual'> & { actual: Pick<HikeSummary['actual'], 'elapsedS' | 'stoppedS'> };
-
-/** A hike that owns its line: what `Hike` becomes once the move has run (library/move.ts). */
-export interface MovedHike extends Omit<Hike, 'trackId' | 'summary'> {
+/** One walk, its line with it: the journal's unit. Many per route. A hike as it was before it had its line is library/move.ts's OldHike. */
+export interface Hike {
+  id: string; // crypto.randomUUID()
+  routeId: string | null; // null: a hike off the written routes (it then has a title or a line)
+  title: string; // '' when the route names it
+  description: string;
+  hideEnds: boolean; // hide the line's start and end from others
+  /** The hiker turned hiding the ends off, and the server has not heard: it shows hidden ends for nothing less. This phone's own. */
+  showEndsChosen?: true;
+  /** The hiker turned hiding the ends on, and the server has not said that they are hidden: a newer copy that shows them is hidden again (sync/sync.ts). This phone's own. */
+  hideEndsChosen?: true;
+  date: string | null; // YYYY-MM-DD; null = date not recorded
+  notes: string;
+  visibility: Visibility;
+  /**
+   * The hiker chose `visibility` knowing that a hike logged by hand is shown as they choose. Without it such a hike is
+   * theirs alone, whatever `visibility` says: those from before 26 December 2026 were said to be. See `visibilityOf`.
+   */
+  shareConfirmed?: boolean;
+  /** The picture of the hike's map comes before its photos where others see it. Absent: never chosen here, nor said by the server. */
+  routeFirst?: boolean;
+  /** The server's last answer said nothing of `routeFirst`, as one from before it does: to be sent again (sync/sync.ts). This phone's own. */
+  routeFirstWaiting?: true;
+  /** The last putting right of its figures that was sent, for which copy. While the account still has that copy, it refused it: not sent again. This phone's own. */
+  repairSent?: RepairSent;
+  notesVisibility: Visibility; // always PRIVATE: notes are never shared; kept for old exports
+  plan?: JournalPlan;
+  review?: Review;
+  summary?: HikeSummary; // what a finished hike came to, built once at Finish
+  /** Its line, without the points, which are kept apart (library/points.ts). Null for a hike with none. */
   line: HikeLine | null;
   /** The hiker deleted the line, and the server has not heard. This phone's own. */
   lineRemoved?: true;
-  /** The hike's one set of figures. Null where not known. */
+  /** The hike's one set of figures: its line's, or for a hike with none what was known when it was finished. Null where not known. */
   distanceM: number | null;
   ascentM: number | null;
   movingS: number | null;
-  /** What the figures were measured on and how (figuresMark in tracks/walked.ts). Absent: not known, the least. */
+  /** What the figures were measured on and how (figuresMark in tracks/walked.ts); only a greater one replaces them. Absent: not known, the least. */
   measuredOn?: number;
-  /** Whether it is drawn on the map: this device's own, never synced. */
+  /** Whether its line is drawn on the map. This phone's own, never sent. */
   visible: boolean;
-  summary?: MovedSummary;
+  startedAt: string | null; // ISO instant
+  finishedAt: string | null;
+  updatedAt: string; // ISO instant, LWW key
+  deleted: boolean;
+  // local sync state, never sent or exported
+  owner: string | null; // user id this hike is synced to; null = never synced
+  pending: boolean; // has local changes the server has not accepted
+  syncError?: string; // server 400/409 detail; cleared by the next edit
+  /** The account keeps a picture of this hike's map as friends get it now. Absent: the server has not said (hike/map-picture.ts). */
+  mapPictureCurrent?: boolean;
 }
 
 /** A line to follow, that is no hike's. Its points are kept apart, under its id. */
@@ -377,7 +369,7 @@ export interface OwnRoute {
   ascentM: number | null;
   /** [west, south, east, north] */
   bbox: [number, number, number, number];
-  /** These as a hike's line has them (HikeLine), and the mark of its figures (MovedHike). */
+  /** These as a hike's line has them (HikeLine), and the mark of its figures (Hike). */
   heightsFrom?: 'map';
   terrain?: number;
   measuredOn?: number;

@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import { get } from 'svelte/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { importOpened, openedTrack } from './opened';
-import { deleteTrack, loadTracks, savedTracks } from './store';
+import { deleteRoute } from '$lib/library/routes';
+import { loadTracks, savedTracks } from './store';
 
 const GPX = `<gpx><trk><name>From WhatsApp</name><trkseg><trkpt lat="-33.9" lon="18.4"/><trkpt lat="-33.91" lon="18.4"/></trkseg></trk></gpx>`;
 const TWO = `<gpx><trk><name>A</name><trkseg><trkpt lat="1" lon="1"/><trkpt lat="1.1" lon="1"/></trkseg></trk><trk><name>B</name><trkseg><trkpt lat="2" lon="2"/><trkpt lat="2.1" lon="2"/></trkseg></trk></gpx>`;
@@ -10,7 +11,7 @@ const TWO = `<gpx><trk><name>A</name><trkseg><trkpt lat="1" lon="1"/><trkpt lat=
 beforeEach(async () => {
   openedTrack.set(null);
   await loadTracks();
-  for (const t of get(savedTracks)) await deleteTrack(t.id);
+  for (const t of get(savedTracks)) await deleteRoute(t.id);
 });
 
 describe('a file opened from another app', () => {

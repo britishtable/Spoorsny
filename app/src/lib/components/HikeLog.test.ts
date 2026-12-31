@@ -33,16 +33,20 @@ import {
 } from '../journal/store';
 import { resetRouteLinesForTests } from '../map/route-lines-data';
 import type { Hike } from '../data/types';
-import { trackOf } from '../library/fixtures';
-import { applyServerTrack, trackRecords } from '../tracks/store';
+import { hikeOf, trackOf } from '../library/fixtures';
+import { seed, walkOf } from '../library/seed-fixtures';
+import { trackRecords } from '../tracks/store';
 import { livePosition, setSource, startLive, stopLive } from '../position/live';
 import { webSource } from '../position/source';
 
 const stored = (id: string, over: Partial<Hike> = {}): Hike => ({
-  id, routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null, date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+  id, routeId: 'r1', title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
   startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false,
   owner: null, pending: false, ...over
 });
+
+/** The same with a recorded line. */
+const withLine = (over: Partial<Hike>): Hike => ({ ...stored('h1'), ...walkOf({ id: 'h1', routeId: 'r1', title: '', date: '2026-07-21', ...over }, trackOf({ id: 't1' })) });
 
 /** Start hike opens the sheet; its Start starts. */
 async function startViaSheet(open = 'Start hike'): Promise<void> {
@@ -208,7 +212,7 @@ describe('HikeLog', () => {
 
   it('a hike here with a line can show the route first; one logged by hand cannot', async () => {
     const walked = { startedAt: '2026-07-21T06:00:00.000Z', finishedAt: '2026-07-21T10:00:00.000Z', visibility: 'FRIENDS' as const };
-    await replaceAll({ hikes: [stored('h1', { ...walked, trackId: 't1' })], routeNotes: [] });
+    await replaceAll({ hikes: [withLine(walked)], routeNotes: [] });
     render(HikeLog, { routeId: 'r1' });
     const lead = () => screen.queryByRole('switch', { name: 'Show the route first' }) as HTMLInputElement | null;
     await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
@@ -230,7 +234,7 @@ describe('HikeLog', () => {
   });
 
   it('ends hidden on another phone while a hike is being edited stay hidden, unless turned off here', async () => {
-    const shared = stored('h1', { startedAt: '2026-07-21T06:00:00.000Z', finishedAt: '2026-07-21T10:00:00.000Z', visibility: 'FRIENDS', trackId: 't1' });
+    const shared = withLine({ startedAt: '2026-07-21T06:00:00.000Z', finishedAt: '2026-07-21T10:00:00.000Z', visibility: 'FRIENDS' });
     await replaceAll({ hikes: [shared], routeNotes: [] });
     render(HikeLog, { routeId: 'r1' });
     const hide = () => screen.getByRole('switch', { name: 'Hide where it starts and ends' }) as HTMLInputElement;
@@ -294,8 +298,7 @@ describe('HikeLog', () => {
   });
 
   it("delete takes the hike's line with it, and says so", async () => {
-    await applyServerTrack('t1', () => trackOf({ id: 't1' }));
-    await logHike({ routeId: 'r1', date: '2026-07-21', notes: '', trackId: 't1' });
+    await seed([hikeOf({ id: 'h1', routeId: 'r1', date: '2026-07-21', trackId: 't1' })], [trackOf({ id: 't1' })]);
     render(HikeLog, { routeId: 'r1' });
     const opener = screen.getByRole<HTMLButtonElement>('button', { name: 'Delete' });
     await waitFor(() => expect(opener.disabled).toBe(false));
@@ -309,7 +312,7 @@ describe('HikeLog', () => {
   it('shows the sync error and no pending copy', async () => {
     await replaceAll({
       hikes: [{
-        id: 'h1', routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null, date: '2026-07-21', notes: '', visibility: 'PRIVATE',
+        id: 'h1', routeId: 'r1', title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: '2026-07-21', notes: '', visibility: 'PRIVATE',
         notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null, updatedAt: 'x',
         deleted: false, owner: null, pending: true, syncError: 'Too long'
       }],

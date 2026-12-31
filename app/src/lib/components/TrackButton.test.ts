@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import TrackButton from './TrackButton.svelte';
 import { QUIET_MS } from '$lib/tap-again.svelte';
-import { HikeNotSavedError } from '$lib/tracks/save-recording';
 import { hikes, replaceAll, startHike, viewer } from '$lib/journal/store';
 
 const pt = (lat: number, at: number) => ({ lon: 19.32, lat, at, accuracy: 5 });
@@ -248,25 +247,5 @@ describe('TrackButton', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     expect(await screen.findByText("Couldn't save the hike. Try again.")).toBeTruthy();
     expect(screen.getByLabelText('Hike name')).toBeTruthy();
-  });
-
-  it('says when the hike was not saved, until a new recording starts or the points change', async () => {
-    const onsave = vi.fn(async () => { throw new HikeNotSavedError('t1', new Error('disk full')); });
-    const onstart = vi.fn();
-    const points = [pt(-33.48, 0), pt(-33.48018, 1000)];
-    const view = render(TrackButton, { ...base, onsave, onstart, recording: false, points });
-    const sayIt = async () => {
-      await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-      return screen.findByText("What you recorded is kept, but its hike couldn't be saved yet. It will show in Hikes later, for only you to see.");
-    };
-    await sayIt();
-    expect(screen.queryByLabelText('Hike name')).toBeNull();
-    await fireEvent.click(screen.getByRole('button', { name: /^Resume recording/ }));
-    expect(onstart).toHaveBeenCalled();
-    expect(screen.queryByText(/its hike couldn't be saved/)).toBeNull();
-    await sayIt();
-    await view.rerender({ points: [...points, pt(-33.4803, 2000)] });
-    expect(screen.queryByText(/its hike couldn't be saved/)).toBeNull();
   });
 });

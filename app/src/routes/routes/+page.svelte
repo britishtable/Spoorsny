@@ -11,6 +11,7 @@
   import EmptyState from '$lib/components/EmptyState.svelte';
   import HideEndsSwitch from '$lib/components/HideEndsSwitch.svelte';
   import LineRow from '$lib/components/LineRow.svelte';
+  import MoveFailed from '$lib/components/MoveFailed.svelte';
   import RouteFirstSwitch from '$lib/components/RouteFirstSwitch.svelte';
   import RouteProfile from '$lib/components/RouteProfile.svelte';
   import { defaultHikeVisibility, session } from '$lib/account/session';
@@ -20,17 +21,17 @@
   import { endsOf } from '$lib/hike/ends-nearby';
   import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { saDate } from '$lib/journal/sa-date';
-  import { HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, journalLoaded, logHike, SHARE_WITH, viewer } from '$lib/journal/store';
+  import { HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, journalLoaded, SHARE_WITH, viewer } from '$lib/journal/store';
   import { exportLine, followLine, showLine } from '$lib/library/line-actions';
   import { routeRowOf } from '$lib/library/list';
   import { routeHref } from '$lib/library/pages';
-  import { ownRoutes, setOnMap, unreadRecordings } from '$lib/library/store';
+  import { moveState } from '$lib/library/move-stores';
+  import { addRoutes, deleteRoute, renameRoute, timesOn, walkedRoute } from '$lib/library/routes';
+  import { ownRoutes, setOnMap } from '$lib/library/store';
   import { GpxError, parseGpx } from '$lib/tracks/gpx';
   import { trackOnMap, trackRegion } from '$lib/tracks/layer';
   import { openedTrack } from '$lib/tracks/opened';
-  import {
-    addTracks, deleteTrack, figuresOf, giveHeights, loadTracks, renameTrack, trackLocked, walkedStretches, wantsMapHeights, type SavedTrack
-  } from '$lib/tracks/store';
+  import { giveHeights, lineFigures, loadTracks, walkedStretches, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
   import { terrainReader } from '$lib/tracks/terrain-reader';
 
   let { heights = heightsFromMap }: { heights?: (id: string) => Promise<void> } = $props();
@@ -67,7 +68,7 @@
   let none = $derived($ownRoutes.length === 0);
   let fileInput = $state<HTMLInputElement | null>(null);
   // Saved to an account and signed out: shown and used, but not changed.
-  let locked = $derived(open ? trackLocked(open, $viewer) : false);
+  let locked = $derived(open ? isLocked(open, $viewer) : false);
   // Its segments end to end for the profile. The ground between two is not counted: it shows as a step.
   let stretches = $derived(open ? walkedStretches(open) : []);
   // Anywhere on the country map, in a region or not.
@@ -91,10 +92,7 @@
   // It follows the account's default until the hiker chooses: that may still be on its way when the form opens.
   $effect(() => { if (walking && !fPicked && !saving) fWho = $defaultHikeVisibility; });
   /** The file's own times, when it is a recording of the day asked: the hike's too. Of another day they are of another walk. */
-  let times = $derived.by(() => {
-    if (!open || open.startedAt === null || open.endedAt === null || saDate(open.startedAt) !== fDay) return null;
-    return { startedAt: new Date(open.startedAt).toISOString(), finishedAt: new Date(open.endedAt).toISOString() };
-  });
+  let times = $derived(open ? timesOn(open, fDay) : null);
   async function openForm() {
     if (!open) return;
     today = saDate(Date.now());
@@ -125,8 +123,8 @@
     problem = null;
     leaving = open;
     try {
-      const hike = await logHike({
-        routeId: null, trackId: open.id, date: fDay, title: fTitle.trim(), description: fDescription, notes: '', visibility: fWho, ...times,
+      const hike = await walkedRoute(open.id, fDay, fWho, {
+        title: fTitle.trim(), description: fDescription,
         ...(fWho === 'PRIVATE' ? {} : { ...fEnds.patch, ...(fRouteFirst ? { routeFirst: true } : {}) })
       });
       // In place of the route's address, which is no longer one: Back is to the list. Saved, whatever comes of going there.
@@ -177,7 +175,7 @@
     note = null;
     busy = true;
     try {
-      const saved = await addTracks(parseGpx(await file.text(), file.name), 'imported');
+      const saved = await addRoutes(parseGpx(await file.text(), file.name));
       if (saved.length === 1) await goto(routeHref(base, saved[0].id));
       else note = `Imported ${saved.length} routes.`;
     } catch (err) {
@@ -220,7 +218,7 @@
     const was = open.name;
     problem = null;
     try {
-      await renameTrack(open.id, field.value.replace(/\s+/g, ' '));
+      await renameRoute(open.id, field.value.replace(/\s+/g, ' '));
     } catch {
       problem = "Couldn't rename the route. Try again.";
       field.value = was;
@@ -245,7 +243,7 @@
     deleting = true;
     problem = null;
     try {
-      await deleteTrack(open.id);
+      await deleteRoute(open.id);
     } catch {
       problem = "Couldn't delete the route. Try again.";
       return;
@@ -291,7 +289,7 @@
     {#if waiting}
       <!-- No points yet: no profile to draw. -->
     {:else if open.ascentM !== null}
-      <div class="profile"><RouteProfile {stretches} climbM={figuresOf(open).ascentM} /></div>
+      <div class="profile"><RouteProfile {stretches} climbM={lineFigures(open).ascentM} /></div>
       {#if open.heightsFrom === 'map' && open.source === 'imported'}<p class="note">Heights read from the map: the file had none.</p>{/if}
     {:else if reading === open.id}
       <p class="note">Reading heights from the map…</p>
@@ -338,7 +336,9 @@
     </div>
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     {#if note}<p class="note" role="status">{note}</p>{/if}
-    {#if !ready}
+    {#if $moveState === 'failed'}
+      <MoveFailed />
+    {:else if !ready}
       <p class="ks-muted" role="status">Loading…</p>
     {:else if none}
       <EmptyState text="No routes to follow yet. A route to follow is a line you mean to walk: a GPX file from a friend, a guidebook or a route planner."
@@ -352,9 +352,6 @@
         {/each}
       </ul>
     {/if}
-    {#if ready && $unreadRecordings > 0}
-      <p class="note unread">{$unreadRecordings} {$unreadRecordings === 1 ? 'recording' : 'recordings'} could not be read.</p>
-    {/if}
   {/if}
 </div>
 
@@ -365,7 +362,6 @@
   .line { margin: 0.2rem 0 0.9rem; font-variant-numeric: tabular-nums; }
   .note { margin: 0.5rem 0; line-height: 1.4; }
   .hint { margin: 0; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
-  .unread { margin-top: 1.25rem; font-size: var(--ks-text-sm); }
   .import { display: inline-block; position: relative; flex: none; }
   .import[hidden] { display: none; }
   .import input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }

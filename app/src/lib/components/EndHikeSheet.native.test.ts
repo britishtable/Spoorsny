@@ -16,10 +16,11 @@ vi.mock('../track/recorder', async () => {
     clearTrack: async () => h.track.set({ recording: false, points: [], problem: null })
   };
 });
-vi.mock('../tracks/store', async (original) => ({
-  ...(await original<typeof import('../tracks/store')>()),
-  addTracks: async () => { if (h.fail) throw new Error('full'); return [{ id: 't1' }]; }
-}));
+vi.mock('../journal/db', async (original) => {
+  const db = await original<typeof import('../journal/db')>();
+  // With a line in it: a recording's own save, not the hike's.
+  return { ...db, writeLibrary: async (w: Parameters<typeof db.writeLibrary>[0]) => { if (h.fail && w.points?.length) throw new Error('full'); return db.writeLibrary(w); } };
+});
 vi.mock('../tracks/layer', () => ({ trackRegion: () => null }));
 vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: () => {} }));
 
@@ -28,6 +29,8 @@ import * as journal from '../journal/store';
 import { hikes, replaceAll, startHike } from '../journal/store';
 import { claimRecording } from '../hike/recording';
 import { TrackNotReadError } from '../track/recorder';
+
+const LINE = expect.objectContaining({ source: 'recorded' });
 
 /** The End hike sheet of the app, over `points` recorded, each a minute after the last. */
 async function open(points: number, { own = false, recording = true, locked = false, at = undefined as string | undefined } = {}) {
@@ -93,8 +96,8 @@ describe('ending a hike that is saved with no line', () => {
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
     const all = get(hikes);
     expect(all.get(id)!.finishedAt).not.toBeNull();
-    expect(all.get(id)!.trackId).toBeNull();
-    expect([...all.values()].filter((h) => h.id !== id)).toEqual([expect.objectContaining({ trackId: 't1', visibility: 'PRIVATE' })]);
+    expect(all.get(id)!.line).toBeNull();
+    expect([...all.values()].filter((h) => h.id !== id)).toEqual([expect.objectContaining({ line: LINE, visibility: 'PRIVATE' })]);
   });
 
   it('signed out, one that ended before now has its recording as a separate hike too', async () => {
@@ -138,7 +141,7 @@ describe('ending a hike that is saved with no line', () => {
     expect(onfinished).not.toHaveBeenCalled();
     await fireEvent.click(await screen.findByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
-    expect(get(hikes).get(id)).toMatchObject({ trackId: 't1', hideEnds: true });
+    expect(get(hikes).get(id)).toMatchObject({ line: { source: 'recorded' }, hideEnds: true });
   });
 
   it('tapped before then, one that only the hiker will see is saved without another question', async () => {
@@ -149,7 +152,7 @@ describe('ending a hike that is saved with no line', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     read();
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
-    expect(get(hikes).get(id)!.trackId).toBe('t1');
+    expect(get(hikes).get(id)!.line).toEqual(LINE);
   });
 
   it('with a recorder that cannot be read, keeps the hike going and says so', async () => {
@@ -175,38 +178,6 @@ describe('ending a hike that is saved with no line', () => {
   });
 });
 
-describe('a recording kept whose own hike could not be saved', () => {
-  const LATER = "What you recorded is kept, but its hike couldn't be saved yet. It will show in Hikes later, for only you to see.";
-  beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
-
-  it('is told once the hike has ended, before its page opens', async () => {
-    const full = vi.spyOn(journal, 'adoptHike').mockRejectedValue(new Error('full'));
-    const { id, onfinished } = await open(2, { own: true, at: new Date().toISOString() });
-    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    expect(await screen.findByText(LATER)).toBeTruthy();
-    expect(get(hikes).get(id)!.finishedAt).not.toBeNull();
-    expect(onfinished).not.toHaveBeenCalled();
-    await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(onfinished).toHaveBeenCalledTimes(1);
-    expect(onfinished.mock.calls[0][0]).toBe(id);
-    full.mockRestore();
-  });
-
-  it('is told after a second try too, when the first could not end the hike either', async () => {
-    const full = vi.spyOn(journal, 'updateHike').mockRejectedValue(new Error('full'));
-    const finish = vi.spyOn(journal, 'finishHike').mockRejectedValueOnce(new Error('full'));
-    const { onfinished } = await open(2, { own: true });
-    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    expect((await screen.findByRole('alert')).textContent).toBe("Couldn't end the hike. It's still going: try again.");
-    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
-    expect(await screen.findByText(LATER)).toBeTruthy();
-    await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(onfinished).toHaveBeenCalledTimes(1);
-    full.mockRestore();
-    finish.mockRestore();
-  });
-});
-
 describe('Hide where it starts and ends', () => {
   const hide = () => screen.queryByRole('switch', { name: 'Hide where it starts and ends' }) as HTMLInputElement | null;
 
@@ -217,7 +188,7 @@ describe('Hide where it starts and ends', () => {
     if (on) await fireEvent.click(hide()!);
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
-    expect(get(hikes).get(id)).toMatchObject({ trackId: 't1', hideEnds: on });
+    expect(get(hikes).get(id)).toMatchObject({ line: { source: 'recorded' }, hideEnds: on });
   });
 
   it.each([[false], [true]])('of one that hides them, is on, and shows them only when turned off: %s', async (off) => {
@@ -229,7 +200,7 @@ describe('Hide where it starts and ends', () => {
     if (off) await fireEvent.click(hide()!);
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
-    expect(get(hikes).get(id)).toMatchObject({ trackId: 't1', hideEnds: !off });
+    expect(get(hikes).get(id)).toMatchObject({ line: { source: 'recorded' }, hideEnds: !off });
     expect(get(hikes).get(id)!.showEndsChosen).toBe(off ? true : undefined);
   });
 });
@@ -244,7 +215,7 @@ describe('Show the route first', () => {
     await fireEvent.click(lead()!);
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
-    expect(get(hikes).get(id)).toMatchObject({ trackId: 't1', routeFirst: true });
+    expect(get(hikes).get(id)).toMatchObject({ line: { source: 'recorded' }, routeFirst: true });
   });
 
   it('is not asked of one that only the hiker will see, nor sent for it', async () => {

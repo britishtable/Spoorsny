@@ -5,20 +5,25 @@ import {
   hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer, routeNotes,
   logHike, updateHike, deleteHike, startHike, finishHike, setRouteNotes,
   setReview, canReview, newHikeVisibility, visibilityOf, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate, walkedHikes,
-  isForgotten, FORGOTTEN_AFTER_MS, setSummary
+  isForgotten, FORGOTTEN_AFTER_MS, setSummary, setHikeVisible, removeLine
 } from './store';
-import { getAllHikes } from './db';
+import { getAllHikes, getAllPoints } from './db';
 import type { Hike } from '../data/types';
-import type { HikeSummary } from '../hike/summary';
+import type { MeasuredSummary } from '../hike/summary';
+import { figuresOf, measuredSummary } from '../library/figures';
+import { trackOf } from '../library/fixtures';
+import { loadPoints, pointsHere } from '../library/points';
+import { walkOf } from '../library/seed-fixtures';
+import { newLine } from '../tracks/measure';
 
 // Passthrough mock: real behaviour by default; one test forces a write failure.
 vi.mock('./db', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./db')>();
-  return { ...actual, putHike: vi.fn(actual.putHike) };
+  return { ...actual, writeLibrary: vi.fn(actual.writeLibrary) };
 });
 
 const hike = (id: string, over: Partial<Hike> = {}): Hike => ({
-  id, routeId: 'r1', title: '', description: '', hideEnds: false, trackId: null,
+  id, routeId: 'r1', title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false,
   date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
   startedAt: null, finishedAt: null, updatedAt: '2026-01-01T00:00:00.000Z',
   deleted: false, owner: null, pending: false, ...over
@@ -51,7 +56,7 @@ describe('hike store', () => {
     expect(h.updatedAt).toBe('2026-05-05T10:00:00.000Z');
     expect(h.visibility).toBe('FRIENDS');
     // The ends are shown unless the hiker turns hiding on.
-    expect(h).toMatchObject({ title: '', description: '', hideEnds: false, trackId: null });
+    expect(h).toMatchObject({ title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false });
     expect(get(hikes).get(h.id)).toEqual(h);
     expect(await getAllHikes()).toEqual([h]);
   });
@@ -88,13 +93,13 @@ describe('hike store', () => {
     expect(started.hideEnds).toBe(false);
   });
 
-  it('logHike keeps a hike with no route, its title, description, hidden ends and track', async () => {
+  it('logHike keeps a hike with no route, its title, description, and hidden ends', async () => {
     const h = await logHike({
       routeId: null, date: '2026-05-05', notes: '', title: 'Kloof walk', description: 'Up the stream',
-      hideEnds: true, trackId: 't1'
+      hideEnds: true
     });
     expect(get(hikes).get(h.id)).toMatchObject({
-      routeId: null, title: 'Kloof walk', description: 'Up the stream', hideEnds: true, trackId: 't1'
+      routeId: null, title: 'Kloof walk', description: 'Up the stream', hideEnds: true
     });
   });
 
@@ -246,7 +251,7 @@ describe('hike store', () => {
 
   it('a failed write rolls back', async () => {
     const db = await import('./db');
-    vi.mocked(db.putHike).mockRejectedValueOnce(new Error('disk full'));
+    vi.mocked(db.writeLibrary).mockRejectedValueOnce(new Error('disk full'));
     await expect(logHike({ routeId: 'r1', date: null, notes: '' })).rejects.toThrow('disk full');
     expect(get(hikes).size).toBe(0);
   });
@@ -254,7 +259,7 @@ describe('hike store', () => {
   it('a failed edit restores the previous hike, and does not clobber a newer write', async () => {
     const h = await logHike({ routeId: 'r1', date: null, notes: 'first' });
     const db = await import('./db');
-    vi.mocked(db.putHike).mockImplementationOnce(
+    vi.mocked(db.writeLibrary).mockImplementationOnce(
       () => new Promise((_, reject) => setTimeout(() => reject(new Error('slow fail')), 20))
     );
     const older = updateHike(h.id, { notes: 'older' });
@@ -283,6 +288,94 @@ describe('hike store', () => {
     await hydrate();
     expect(get(hikes).get('s')?.pending).toBe(false);
     expect(get(hikes).get('s')?.updatedAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+});
+
+describe('a hike and its line', () => {
+  const line = trackOf({ id: 'h1', uploaded: true, measuredOn: 203, heightsFrom: 'map', visible: true });
+  const points = { id: 'h1', segments: line.segments, marks: line.marks };
+  const walk = (over: Partial<Hike> = {}) => walkOf({ id: 'h1', notes: 'n', ...over }, line);
+
+  it('a hike is read from the walks store', async () => {
+    await applyServerHike(walk(), { points });
+    hikes.set(new Map());
+    await hydrate();
+    expect(get(hikes).get('h1')).toEqual(walk());
+    expect(figuresOf(get(hikes).get('h1')!)).toEqual({ distanceM: 924, ascentM: 20, movingS: 7200, mark: 203 });
+    expect(await getAllPoints()).toEqual([points]);
+  });
+
+  it('logHike takes a line with it, and its points, in one write', async () => {
+    const h = await logHike({ id: 'new', routeId: null, date: null, notes: '' }, newLine('new', line, 'recorded'));
+    expect(h).toMatchObject({ line: { fileId: 'new', source: 'recorded', uploaded: false }, movingS: expect.any(Number), visible: true });
+    expect(await getAllHikes()).toEqual([h]);
+    expect(await getAllPoints()).toEqual([{ ...points, id: 'new' }]);
+  });
+
+  it('deleting a hike deletes its points', async () => {
+    await loadPoints();
+    await applyServerHike(walk({ shareConfirmed: true }), { points });
+    expect(get(pointsHere).has('h1')).toBe(true);
+    await deleteHike('h1');
+    expect(get(hikes).get('h1')).toMatchObject({ deleted: true, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, pending: true });
+    expect(get(hikes).get('h1')).not.toHaveProperty('measuredOn');
+    expect(await getAllPoints()).toEqual([]);
+    expect(get(pointsHere).has('h1')).toBe(false);
+  });
+
+  it('a delete the account made takes the points here too, and one that fails takes nothing', async () => {
+    const db = await import('./db');
+    await applyServerHike(walk(), { points });
+    vi.mocked(db.writeLibrary).mockRejectedValueOnce(new Error('disk full'));
+    await expect(deleteHike('h1')).rejects.toThrow('disk full');
+    expect(get(hikes).get('h1')).toEqual(walk());
+    expect(get(pointsHere).get('h1')).toEqual(points);
+    await applyServerHike({ ...hike('h1'), deleted: true });
+    expect(await getAllPoints()).toEqual([]);
+  });
+
+  it('removing a line leaves the hike and says so to the account', async () => {
+    await applyServerHike(walk(), { points });
+    const fn = vi.fn();
+    const off = onLocalWrite(fn);
+    setClockForTests(() => '2026-12-31T10:00:00.000Z');
+    await removeLine('h1');
+    off();
+    const h = get(hikes).get('h1')!;
+    // What it came to stays, measured on nothing that is left.
+    expect(h).toMatchObject({
+      title: 'A walk', notes: 'n', line: null, lineRemoved: true, visible: false, distanceM: 924, ascentM: 20, movingS: 7200,
+      pending: true, updatedAt: '2026-12-31T10:00:00.000Z', deleted: false
+    });
+    expect(h).not.toHaveProperty('measuredOn');
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(await getAllHikes()).toEqual([h]);
+    expect(await getAllPoints()).toEqual([]);
+    await removeLine('h1');
+    expect(get(hikes).get('h1')).toBe(h);
+  });
+
+  it('putting it on the map is this phone’s own: no stamp, nothing to send', async () => {
+    await applyServerHike(walk(), { points });
+    const fn = vi.fn();
+    const off = onLocalWrite(fn);
+    await setHikeVisible('h1', false);
+    off();
+    expect(get(hikes).get('h1')).toEqual(walk({ visible: false }));
+    expect(await getAllHikes()).toEqual([walk({ visible: false })]);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('a summary measured less well than the hike leaves its figures', async () => {
+    await applyServerHike(walk(), { points });
+    const worse: MeasuredSummary = {
+      version: 1, planned: null, pace: null, passed: [], shape: [], routeLine: null, profile: null,
+      actual: { distanceM: 999, ascentM: 99, elapsedS: 7200, movingS: 6000, stoppedS: 1200, terrain: 103 }
+    };
+    await setSummary('h1', worse);
+    expect(get(hikes).get('h1')).toMatchObject({ distanceM: 924, ascentM: 20, movingS: 7200, measuredOn: 203 });
+    await setSummary('h1', { ...worse, actual: { ...worse.actual, terrain: 303 } });
+    expect(get(hikes).get('h1')).toMatchObject({ distanceM: 999, ascentM: 99, movingS: 6000, measuredOn: 303 });
   });
 });
 
@@ -368,7 +461,7 @@ describe('localDate', () => {
 });
 
 describe('setSummary', () => {
-  const summary: HikeSummary = {
+  const summary: MeasuredSummary = {
     version: 1, planned: null, pace: null, passed: [], shape: [], routeLine: null, profile: null,
     actual: { distanceM: 5120, ascentM: 310, elapsedS: 7200, movingS: 6100, stoppedS: 1100 }
   };
@@ -380,7 +473,12 @@ describe('setSummary', () => {
     const off = onLocalWrite(fn);
     const out = await setSummary('h1', summary);
     off();
-    expect(out).toEqual(hike('h1', { summary, pending: true, updatedAt: '2026-05-05T10:00:00.000Z' }));
+    // The figures are the hike's own, and in one place.
+    expect(out).toEqual(hike('h1', {
+      summary: { ...summary, actual: { elapsedS: 7200, stoppedS: 1100 } }, distanceM: 5120, ascentM: 310, movingS: 6100,
+      pending: true, updatedAt: '2026-05-05T10:00:00.000Z', measuredOn: undefined
+    }));
+    expect(measuredSummary(out)).toEqual(summary);
     expect(get(hikes).get('h1')).toBe(out);
     expect(await getAllHikes()).toEqual([out]);
     expect(fn).toHaveBeenCalledTimes(1);
@@ -388,7 +486,7 @@ describe('setSummary', () => {
 
   it("works on an account's hike signed out, as finishing it does", async () => {
     await applyServerHike(hike('h1', { owner: 'user-a' }));
-    expect(await setSummary('h1', summary)).toMatchObject({ summary, owner: 'user-a' });
+    expect(await setSummary('h1', summary)).toMatchObject({ distanceM: 5120, owner: 'user-a' });
   });
 
   it('leaves a deleted hike alone', async () => {
@@ -398,7 +496,8 @@ describe('setSummary', () => {
   });
 
   it('deleting the hike drops it', async () => {
-    await applyServerHike(hike('h1', { summary }));
+    await applyServerHike(hike('h1'));
+    await setSummary('h1', summary);
     await deleteHike('h1');
     expect(get(hikes).get('h1')).not.toHaveProperty('summary');
   });
@@ -418,7 +517,7 @@ describe('the hikes walked, on a clock behind South Africa', () => {
   });
   const walked = async (over: Partial<Hike>) => {
     await applyServerHike({
-      id: 'h', routeId: null, title: 'Walk', description: '', hideEnds: false, trackId: null, date: null, notes: '', visibility: 'PRIVATE',
+      id: 'h', routeId: null, title: 'Walk', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: null, notes: '', visibility: 'PRIVATE',
       notesVisibility: 'PRIVATE', startedAt: null, finishedAt: null, updatedAt: '2026-12-21T22:00:00.000Z', deleted: false, owner: null, pending: false, ...over
     });
     return get(walkedHikes).some((h) => h.id === 'h');

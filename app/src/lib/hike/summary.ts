@@ -19,7 +19,8 @@ import { figuresMark, walkedTrack } from '../tracks/walked';
 import type { Pass } from './ahead';
 import type { HikePlan } from './plan';
 
-export interface HikeSummary {
+/** A finished hike as it is measured and drawn: its summary with the figures in it. */
+export interface MeasuredSummary {
   version: 1;
   /** Null for a free walk. */
   planned: { distanceM: number; ascentM: number; naismithS: number } | null;
@@ -28,8 +29,7 @@ export interface HikeSummary {
     distanceM: number | null; ascentM: number | null; elapsedS: number; movingS: number | null; stoppedS: number | null;
     /**
      * What these, the pace and the profile were measured on and how (figuresMark in tracks/walked.ts); absent on
-     * those from before it was said. Kept in here so that an older app, which makes
-     * `actual` anew when it measures, drops it with the figures it was for.
+     * those from before it was said.
      */
     terrain?: number;
   };
@@ -49,6 +49,9 @@ export interface HikeSummary {
   routeLine: [number, number][] | null;
   profile: { distanceM: number; elevationM: number }[] | null;
 }
+
+/** What is kept of it with the hike: how far, how high and how long moving are the hike's own (library/figures.ts puts them back). */
+export type HikeSummary = Omit<MeasuredSummary, 'actual'> & { actual: Pick<MeasuredSummary['actual'], 'elapsedS' | 'stoppedS'> };
 
 const MAX_LINE_POINTS = 300;
 const MAX_PROFILE_POINTS = 200;
@@ -91,7 +94,7 @@ function profileOf(lines: Point3[][]): HikeSummary['profile'] {
  * What the whole recording comes to, for the hiker's own eyes: nothing is left out of it for hidden
  * ends. All the time of the hike not spent moving is stopped, the recorder's pauses with it.
  */
-export function walkedFigures(track: SummaryTrack, elapsedS: number): Pick<HikeSummary, 'actual' | 'pace' | 'profile'> {
+export function walkedFigures(track: SummaryTrack, elapsedS: number): Pick<MeasuredSummary, 'actual' | 'pace' | 'profile'> {
   const walk = walkedTrack(track.segments, track.mapHeights);
   const distanceM = Math.round(walk.distanceM);
   const ascentM = walk.ascentM === null ? null : Math.round(walk.ascentM);
@@ -121,7 +124,7 @@ export function buildSummary(input: {
   startedAt: number;
   finishedAt: number;
   hideEnds: boolean;
-}): HikeSummary {
+}): MeasuredSummary {
   const { plan, track, passes, startedAt, finishedAt, hideEnds } = input;
   const elapsedS = Math.max(0, Math.round((finishedAt - startedAt) / 1000));
   const planned = plannedOf(plan);
