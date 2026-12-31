@@ -70,11 +70,13 @@ export function fakeAccount() {
 	const confirms: { user: string; reportId: string; answer: string }[] = [];
 	/** Calls to an address of before hikes had their lines, that no build of now makes. */
 	const oldCalls: string[] = [];
-	/** Ids of hikes answered 400, as if what is written in them could not be kept, those of hikes and routes answered 500, and of routes answered what cannot be read. */
+	/** Ids of hikes answered 400, as if what is written in them could not be kept, those of hikes and routes answered as `net.failWith` says (routes always 500), and of routes answered what cannot be read. */
 	const refuse = new Set<string>();
 	const fail = new Set<string>();
 	const garble = new Set<string>();
 	const net = {
+		/** What those in `fail` are answered. */
+		failWith: 500,
 		down: false, r2Down: false, r2Put: 200, r2Get: 200,
 		/** The person's address is confirmed: else no file may go up. */
 		verified: true,
@@ -328,7 +330,7 @@ export function fakeAccount() {
 			const body = (await req.json()) as HikeWrite;
 			hikePuts.push({ user, id: m[1], body });
 			log.push(`hike:${m[1]}`);
-			if (fail.has(m[1])) throw new Refused(500, 'Internal Server Error');
+			if (fail.has(m[1])) throw new Refused(net.failWith, 'Internal Server Error');
 			return json(putHike(user, m[1], body));
 		}
 		if (p === '/api/v2/hikes' && method === 'GET') {

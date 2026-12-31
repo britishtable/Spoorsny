@@ -44,8 +44,8 @@ export function backedOff(attempts = 0): { attempts: number; nextTryAt: number }
 	return { attempts: attempts + 1, nextTryAt: Date.now() + Math.min(BACKOFF_MS * 2 ** attempts, MAX_BACKOFF_MS) };
 }
 
-/** What became of a file: `refused` with the account's reason, `failed` to be tried after a wait (`held`: for what), `unreached` where only storage is out of reach. */
-export type Sent = { is: 'uploaded' | 'unreached' } | { is: 'failed'; held?: HikeLine['held'] } | { is: 'refused'; why: string };
+/** What became of a file: `refused` with the account's reason, `failed` to be tried after a wait (`held`: for what), as where only storage is out of reach: asking for the link counted towards the uploads of an hour. */
+export type Sent = { is: 'uploaded' } | { is: 'failed'; held?: HikeLine['held'] } | { is: 'refused'; why: string };
 
 /** Puts a line's file in storage, by the link `sign` gives for its size. Throws with no signal, and once signed out. */
 export async function sendFile(
@@ -66,7 +66,7 @@ export async function sendFile(
 	try {
 		return { is: (await fetch(url, { method: 'PUT', headers: headers ?? {}, body })).ok ? 'uploaded' : 'failed' };
 	} catch {
-		return { is: 'unreached' };
+		return { is: 'failed' };
 	}
 }
 
@@ -106,7 +106,6 @@ export async function uploadLine(hike: Hike): Promise<'uploaded' | 'later' | 're
 	const { source, heightsFrom, terrain } = line;
 	const sent = await sendFile(me, { ...points, name: hikeName(hike), source, heightsFrom, terrain }, (bytes) =>
 		client.POST('/api/v2/hikes/{id}/line/upload', { params: { path: { id: hike.id } }, body: { bytes, fileId } }));
-	if (sent.is === 'unreached') return 'later';
 	if (sent.is === 'failed') {
 		await change(hike.id, fileId, (h) => {
 			const { held: _h, ...line } = h.line;

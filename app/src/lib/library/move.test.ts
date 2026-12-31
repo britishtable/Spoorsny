@@ -107,6 +107,13 @@ describe('one set of figures', () => {
     const h = only(moveOf([hikeOf({ id: 'h', summary })], []));
     expect(h.summary).toEqual({ ...summary, actual: { elapsedS: 9000, stoppedS: 3000 } });
   });
+  it('a climb or a moving time that the summary lacks stays the line’s, and nothing is filled where the line’s figures win', () => {
+    const move = (actual: Partial<MeasuredSummary['actual']>) =>
+      only(moveOf([hikeOf({ id: 'h', trackId: 't', summary: summaryOf(actual) })], [trackOf({ id: 't', measuredOn: 103 })]));
+    expect(move({ terrain: 203, ascentM: null })).toMatchObject({ distanceM: 5000, ascentM: 20, movingS: 6000, measuredOn: 203 });
+    expect(move({ terrain: 203, movingS: null })).toMatchObject({ distanceM: 5000, ascentM: 300, movingS: 7200, measuredOn: 203 });
+    expect(move({ terrain: 3, ascentM: null })).toMatchObject({ ...TRACKS, measuredOn: 103 });
+  });
   it('a repair already sent is remembered only with the figures it was of', () => {
     const repairSent = { of: 'x', to: 203 };
     const move = (hikeMark: number) => only(moveOf(

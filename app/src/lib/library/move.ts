@@ -71,7 +71,8 @@ function figuresOf(h: OldHike, t: SavedTrack | null): { figures: Figures; summar
   if (!t) return { figures: own, summarys: false };
   // No mark is less than any, 0 too.
   if (own.distanceM !== null && (actual!.terrain ?? -1) >= (markOf(t) ?? -1)) {
-    return { figures: { ...own, measuredOn: actual!.terrain }, summarys: true };
+    // A climb or moving time that the summary lacks stays the line's: null is not a better one.
+    return { figures: { distanceM: own.distanceM, ascentM: own.ascentM ?? t.ascentM, movingS: own.movingS ?? t.movingS, measuredOn: actual!.terrain }, summarys: true };
   }
   return { figures: { distanceM: t.distanceM, ascentM: t.ascentM, movingS: t.movingS, measuredOn: markOf(t) }, summarys: false };
 }

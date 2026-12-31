@@ -241,8 +241,9 @@ export async function pullRoutes(me: string): Promise<boolean> {
 	if (!client) return false;
 	await loadRoutes();
 	const key = `routeCursor:${me}`;
-	// The account's count of route changes carries on from that of the tracks they were.
-	let since = (await getMeta<number>(key)) ?? (await getMeta<number>(`trackCursor:${me}`)) ?? 0;
+	// From the first at first, not from where the tracks they were had been read to: the account counted no change when
+	// it made routes of them, so one this phone never had, or let go of, would stay unheard of.
+	let since = (await getMeta<number>(key)) ?? 0;
 	let waiting = false;
 	for (;;) {
 		const res = await request(() => client.GET('/api/v2/routes', { params: { query: { since, limit: PAGE } } }));

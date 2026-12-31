@@ -288,6 +288,7 @@ async function localWriteHike(hike: Hike, w?: With): Promise<Hike> {
   const owner = hike.owner ?? get(viewer);
   const stamped: Hike = { ...hike, owner, updatedAt: now(), pending: true };
   delete stamped.syncError;
+  delete stamped.nextTryAt;
   // As the server has it: hidden ends are shown only when the hiker chose that, never by an old copy.
   const stored = get(hikes).get(hike.id);
   if (stored?.hideEnds && !stamped.showEndsChosen) stamped.hideEnds = true;

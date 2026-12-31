@@ -356,6 +356,9 @@ export interface Hike {
   visible: boolean;
   startedAt: string | null; // ISO instant
   finishedAt: string | null;
+  /** Not sent before this time (ms), after the account failed to answer for it, and how often in a row it has. This phone's own. */
+  nextTryAt?: number;
+  attempts?: number;
   updatedAt: string; // ISO instant, LWW key
   deleted: boolean;
   // local sync state, never sent or exported

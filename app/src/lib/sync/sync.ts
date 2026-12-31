@@ -286,7 +286,7 @@ async function uploadLines(me: string): Promise<boolean> {
 
 /** What an answer to `sent` settles of the hike as it is now, which was changed meanwhile and goes again. */
 function heard(current: Hike, sent: Hike, s: ServerHike): Hike {
-	const next = { ...current };
+	const { nextTryAt: _n, attempts: _a, ...next } = current;
 	if (sent.lineRemoved && !next.line) delete next.lineRemoved;
 	if (next.line?.untaken && s.line?.fileId === next.line.fileId) {
 		next.line = { ...next.line };
@@ -302,9 +302,11 @@ function unsent(h: Hike & { line: HikeLine }, refused?: string): Hike {
 	return { ...h, line: { ...line, uploaded: false, ...backedOff(line.attempts), ...(refused && { refused }) } };
 }
 
-async function push(client: Client, me: string): Promise<void> {
+/** Sends each hike of `me` (or of no account) that waits to and is due. One the server fails waits, and holds back no other. True when one did. */
+async function push(client: Client, me: string): Promise<boolean> {
+	let failed = false;
 	const queue = [...get(hikes).values()].filter((h) =>
-		(h.pending || (h.routeFirstWaiting && !h.deleted && !h.syncError)) && (h.owner === null || h.owner === me));
+		(h.pending || (h.routeFirstWaiting && !h.deleted && !h.syncError)) && (h.owner === null || h.owner === me) && (h.nextTryAt ?? 0) <= Date.now());
 	const again = new Set<string>();
 	const sendAgain = (id: string) => {
 		if (again.has(id)) return;
@@ -338,12 +340,19 @@ async function push(client: Client, me: string): Promise<void> {
 			if (current === sent) sendAgain(sent.id);
 		} else if (status === 400 || status === 409) {
 			// Keep the data; the next edit, sign-in or app start re-queues it.
-			if (current === sent) await applyServerHike({ ...current, pending: false, syncError: problemDetail(res.error) });
+			if (current === sent) {
+				const { nextTryAt: _n, attempts: _a, ...rest } = current;
+				await applyServerHike({ ...rest, pending: false, syncError: problemDetail(res.error) });
+			}
+		} else if (status === 401) {
+			throw new Error(`PUT ${status}`); // the session has already decided
 		} else {
-			// 401: the session has already decided. Anything else: try again on the next trigger.
-			throw new Error(`PUT ${status}`);
+			failed = true;
+			// Changed meanwhile, it is another thing to send, and goes with the next run.
+			if (current === sent) await applyServerHike({ ...current, ...backedOff(current.attempts) });
 		}
 	}
+	return failed;
 }
 
 /**
@@ -409,7 +418,7 @@ async function runOnce(): Promise<void> {
 		// once the rest has run.
 		const linesFailed = await uploadLines(me);
 		stillSignedInAs(me);
-		await push(client, me);
+		let hikesFailed = await push(client, me);
 		// After the hikes, as a hike that took a route's line takes the route away. A failure here never holds back the rest.
 		let routesFailed = false;
 		const routePhase = async (fn: () => Promise<boolean | void>): Promise<boolean | void> => {
@@ -451,7 +460,7 @@ async function runOnce(): Promise<void> {
 		// After the hikes: a report may name a hike the server must already hold.
 		await flushOutbox(client, me);
 		stillSignedInAs(me);
-		if (await pull(client, me)) await push(client, me);
+		if ((await pull(client, me)) && (await push(client, me))) hikesFailed = true;
 		// After the hikes: one that took a route's line on another phone is then here when the route goes.
 		let allHeard = false;
 		const routesWait = await routePhase(async () => {
@@ -468,16 +477,16 @@ async function runOnce(): Promise<void> {
 		await pullNotes(client, me);
 		// Last, and only in a run that heard all there is of hikes and routes: one cut short leaves them to the next.
 		if (allHeard) await dropLoosePoints();
-		if (linesFailed || routesFailed || visitsFailed || photosFailed) {
+		if (linesFailed || hikesFailed || routesFailed || visitsFailed || photosFailed) {
 			setStatus(me, 'error');
 			return;
 		}
 		// Only now is what is here what the account has: figures an older build got wrong are put right on both.
 		if (await repairFigures(me)) {
 			await uploadLines(me);
-			await push(client, me);
+			hikesFailed = await push(client, me);
 			await routePhase(() => pushRoutes(me));
-			if (routesFailed) {
+			if (hikesFailed || routesFailed) {
 				setStatus(me, 'error');
 				return;
 			}
@@ -504,7 +513,8 @@ export function requeueRefused(me: string): Promise<void> {
 	);
 	const hikesDone = Promise.all(refused.map((h) => {
 		const line = h.line && { ...h.line };
-		delete line?.nextTryAt;
+		// More uploads are no nearer for it.
+		if (line?.held !== 'too-many') delete line?.nextTryAt;
 		return applyServerHike({ ...h, line, pending: h.pending || h.syncError !== undefined });
 	}));
 	// At app start the routes may not be read yet.

@@ -33,6 +33,7 @@ const write = (over: Partial<HikeWrite> = {}): HikeWrite => ({
 	routeId: 'r1', title: '', description: '', hideEnds: false, date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
 	startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false, plan: null, review: null, shareConfirmed: false, ...over
 });
+const climbing: ParsedTrack = { name: 'Plan', marks: [], segments: [[[19.3, -33.4, 100, null], [19.3, -33.401, 150, null]]] };
 const NO_FIGURES = { distanceM: null, ascentM: null, movingS: null, figuresMark: null };
 
 const teardowns: (() => void)[] = [];
@@ -410,6 +411,42 @@ describe('sync engine', () => {
 		expect(get(hikes).get('h1')!.syncError).toBeUndefined();
 		await syncNow();
 		expect(server.hikePuts).toHaveLength(2);
+	});
+
+	it.each([500, 429, 413])('a hike the server answers %s waits; the other hikes and all the rest still go, and the run ends in error', async (code) => {
+		await signInAs('a');
+		vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-18T13:00:00Z'));
+		server.putHike('user-a', 'theirs', write({ title: 'From elsewhere' }));
+		await replaceAll({ hikes: [local('bad'), local('good')], routeNotes: [] });
+		const [route] = await addRoutes([climbing]);
+		server.fail.add('bad');
+		server.net.failWith = code;
+		await syncNow();
+		expect(hike('bad')).toMatchObject({ pending: true, attempts: 1, nextTryAt: Date.now() + 30_000 });
+		expect(hike('bad')).not.toHaveProperty('syncError');
+		expect(hike('good').pending).toBe(false);
+		expect(hike('theirs').title).toBe('From elsewhere');
+		expect(server.route(route.id)).toBeDefined();
+		expect(server.log).toEqual(expect.arrayContaining(['visits:get', 'photos:get']));
+		expect(get(syncState)).toMatchObject({ status: 'error', pendingCount: 1, errorCount: 0 });
+		// Nothing of the wait leaves this phone.
+		expect(serialize({ hikes: [hike('bad')], routeNotes: [] })).not.toMatch(/nextTryAt|attempts/);
+		// Not asked again before its time, and what else there is goes on.
+		const puts = () => server.hikePuts.filter((p) => p.id === 'bad').length;
+		await syncNow();
+		expect([puts(), get(syncState).status]).toEqual([1, 'idle']);
+		vi.mocked(Date.now).mockReturnValue(Date.now() + 31_000);
+		await syncNow();
+		expect(puts()).toBe(2);
+		expect(hike('bad')).toMatchObject({ attempts: 2, nextTryAt: Date.now() + 60_000 });
+		// The hiker's own change is sent at once.
+		server.fail.clear();
+		await updateHike('bad', { notes: 'again' });
+		await syncNow();
+		expect(server.hike('bad')).toMatchObject({ notes: 'again' });
+		expect(hike('bad')).toMatchObject({ pending: false });
+		expect(hike('bad')).not.toHaveProperty('attempts');
+		expect(hike('bad')).not.toHaveProperty('nextTryAt');
 	});
 
 	it('edit during an in-flight push stays pending', async () => {
@@ -1678,13 +1715,28 @@ describe('the line of a hike', () => {
 		expect(get(syncState)).toMatchObject({ errorCount: 1 });
 	});
 
-	it('storage out of reach, and the account not: the hike goes, and its file with the next sync', async () => {
+	it('a line held for too many uploads keeps its wait when the hike it is of was refused', async () => {
+		const h = await record();
+		server.refuse.add(h.id);
+		server.net.uploadsAnHour = 0;
+		await syncNow();
+		const { nextTryAt } = hike(h.id).line!;
+		expect(hike(h.id)).toMatchObject({ syncError: 'That route does not exist.', line: { held: 'too-many' } });
+		await requeueRefused('user-a');
+		expect(hike(h.id)).toMatchObject({ pending: true, line: { held: 'too-many', nextTryAt } });
+	});
+
+	it('storage out of reach, and the account not: the hike goes, and its file after a wait', async () => {
 		const h = await record();
 		server.net.r2Down = true;
 		await syncNow();
 		expect(server.hike(h.id)).toMatchObject({ line: null });
-		expect(hike(h.id).line!.nextTryAt).toBeUndefined();
+		expect(hike(h.id).line).toMatchObject({ attempts: 1, nextTryAt: expect.any(Number) });
+		// Each try counts towards the uploads of an hour: not one with every sync.
+		await syncNow();
+		expect(uploads()).toHaveLength(1);
 		server.net.r2Down = false;
+		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
 		await syncNow();
 		expect(server.hike(h.id)!.line!.fileId).toBe(h.id);
 	});
@@ -1810,9 +1862,9 @@ describe('points that nothing here uses', () => {
 		await replaceAll({ hikes: [...get(hikes).values(), walkOf({ id: 'b', owner: 'user-b', pending: true }, trackOf({ id: 'of-b', owner: 'user-b' }))], routeNotes: [] });
 		await putPoints(points('left'));
 		server.fail.add(waits.id);
-		// That one's failure ends the run, and nothing is swept.
+		// That one's failure holds nothing back, and it keeps its points.
 		await syncNow();
-		expect(await kept()).toContain('left');
+		expect(await kept()).toEqual([route.id, refused.id, unsent.id, waits.id, 'theirs', 'of-b'].sort());
 		server.fail.clear();
 		await syncNow();
 		expect(await kept()).toEqual([route.id, refused.id, unsent.id, waits.id, 'theirs', 'of-b'].sort());

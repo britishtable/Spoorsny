@@ -339,7 +339,7 @@ const fileOf = (version: 3 | 4, d: Exporting, own: object): string => JSON.strin
 
 /** What this phone alone keeps of a hike, in either version. */
 function lessOwn<H extends Hike | OldHike>(h: H) {
-  const { owner: _o, pending: _p, syncError: _s, mapPictureCurrent: _m, routeFirstWaiting: _w, repairSent: _r, showEndsChosen: _e, hideEndsChosen: _h, ...rest } = h;
+  const { owner: _o, pending: _p, syncError: _s, mapPictureCurrent: _m, routeFirstWaiting: _w, repairSent: _r, showEndsChosen: _e, hideEndsChosen: _h, nextTryAt: _n, attempts: _a, ...rest } = h;
   return rest;
 }
 

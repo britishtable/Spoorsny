@@ -281,14 +281,14 @@ describe('routes to follow sync', () => {
 		expect(server.routeGets.map((g) => g.since)).toEqual([0, 2, 3]);
 	});
 
-	it("a route's cursor carries on from the track cursor", async () => {
+	it('the first read of the routes is of all there are, however far the old lines had been read', async () => {
 		await elsewhere({ name: 'Heard of before' });
 		await elsewhere({ name: 'New' });
 		await setMeta('trackCursor:user-a', 1);
 		await signInAs('a');
 		await syncNow();
-		expect(server.routeGets[0].since).toBe(1);
-		expect(get(ownRouteRecords).map((r) => r.name)).toEqual(['New']);
+		expect(server.routeGets[0].since).toBe(0);
+		expect(get(ownRouteRecords).map((r) => r.name).sort()).toEqual(['Heard of before', 'New']);
 		expect(await getMeta('routeCursor:user-a')).toBe(2);
 		await syncNow();
 		expect(server.routeGets.at(-1)!.since).toBe(2);
@@ -351,8 +351,12 @@ describe('routes to follow sync', () => {
 		await syncNow();
 		expect(status()).toBe('idle');
 		expect(server.log).toContain('photos:get');
-		expect(route(id)).toMatchObject(way === 'down' ? { needsFile: true } : { pending: true, uploaded: false });
+		// One that could not go up waits, as each try counts towards the uploads of an hour.
+		expect(route(id)).toMatchObject(way === 'down' ? { needsFile: true } : { pending: true, uploaded: false, attempts: 1, nextTryAt: Date.now() + 30_000 });
 		server.net.r2Down = false;
+		await syncNow();
+		expect(route(id)!.uploaded).toBe(way === 'down');
+		ahead = 31_000;
 		await syncNow();
 		expect(route(id)).toMatchObject({ pending: false, uploaded: true });
 		expect(points(id)!.segments).toEqual(climb.segments);
