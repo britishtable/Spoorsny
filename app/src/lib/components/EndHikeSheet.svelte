@@ -7,6 +7,7 @@
   import { base } from '$app/paths';
   import type { Visibility } from '$lib/data/types';
   import { whoSees } from '$lib/friends/own-hikes';
+  import { notMoved } from '$lib/hike/not-moved';
   import { recordingOf, recordingOwner, withoutLine } from '$lib/hike/recording';
   import { discardHike, finishAnyHike, HikeFinishedError, leaveHike } from '$lib/hike/session.svelte';
   import { hikes, isLocked, newHikeVisibility, SHARE_WITH, viewer, visibilityOf } from '$lib/journal/store';
@@ -118,10 +119,10 @@
       onfinished(hikeId, await finishAnyHike(hikeId, { visibility: locked ? 'PRIVATE' : choice, at, routeFirst: canLead ? routeFirst : undefined, ...(canLead ? ends.patch : {}) }));
     } catch (err) {
       console.warn('hike: finish', err);
-      problem = err instanceof TrackNotReadError ? "Spoorsny couldn't read what was recorded for this hike, so it hasn't ended. Close the app and open it again."
+      problem = notMoved(err) ?? (err instanceof TrackNotReadError ? "Spoorsny couldn't read what was recorded for this hike, so it hasn't ended. Close the app and open it again."
         : !(err instanceof HikeFinishedError) ? "Couldn't end the hike. It's still going: try again."
         : err.unsaved === 'recording' ? "The hike has ended, but its recording couldn't be saved. Try again, or close this and save it from the map."
-        : "The hike has ended, but who can see it couldn't be saved. Try again.";
+        : "The hike has ended, but who can see it couldn't be saved. Try again.");
       busy = false;
     }
   }
@@ -135,7 +136,7 @@
       await to('kept');
     } catch (err) {
       console.warn('hike: discard', err);
-      problem = "Couldn't discard the hike. It's still going: try again.";
+      problem = notMoved(err) ?? "Couldn't discard the hike. It's still going: try again.";
       busy = false;
     }
   }

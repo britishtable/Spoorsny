@@ -11,6 +11,7 @@ vi.mock('$lib/hike/unsaved-track', async () => {
   return { unsavedTrack: h.track, saveUnsavedTrack: h.save, clearUnsavedTrack: h.clear };
 });
 import { QUIET_MS, RESET_MS } from '$lib/tap-again.svelte';
+import { NotMovedError } from '$lib/library/move-stores';
 import UnsavedTrack from './UnsavedTrack.svelte';
 
 const show = (running = false) => {
@@ -58,6 +59,13 @@ describe('UnsavedTrack', () => {
     render(UnsavedTrack, { onready: vi.fn(), oncancel: vi.fn(), underWay: true });
     await tap('Save');
     expect((await screen.findByRole('alert')).textContent).toBe("Couldn't save it, so recording hasn't started. Try again.");
+  });
+  it('says where to finish the update when that is why it cannot be saved', async () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+    h.save.mockRejectedValueOnce(new NotMovedError());
+    show();
+    await tap('Save');
+    expect((await screen.findByRole('alert')).textContent).toBe('The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again. Your recording is kept.');
   });
   it('Cancel changes nothing', async () => {
     const { onready, oncancel } = show();

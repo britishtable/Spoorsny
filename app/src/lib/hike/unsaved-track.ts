@@ -4,6 +4,7 @@
  * them ended (home, it may be) would be shown in the middle of a hike's line.
  */
 import { derived, get, type Readable } from 'svelte/store';
+import { beforeWrite } from '../journal/db';
 import { activeHike, hydrate, journalLoaded } from '../journal/store';
 import { NATIVE } from '../native/flag';
 import { clearTrack, startTrack, stopTrack, trackReady, trackState } from '../track/recorder';
@@ -25,10 +26,12 @@ export class UnsavedTrackError extends Error {
   }
 }
 
-/** An empty recorder for a hike about to start, or UnsavedTrackError; TrackNotReadError when it can't be known. With a hike under way it does nothing: that start is refused. */
+/** An empty recorder for a hike about to start, or UnsavedTrackError; TrackNotReadError when it can't be known. Without the hikes nothing is thrown away: whose the recording is cannot be told. With a hike under way it does nothing: that start is refused. */
 export async function emptyRecorder(): Promise<void> {
   if (!NATIVE) return;
+  await beforeWrite();
   if (!get(journalLoaded)) await hydrate();
+  if (!get(journalLoaded)) throw new Error('The hikes have not been read.');
   if (get(activeHike)) return;
   await trackReady();
   if (get(unsavedTrack)) throw new UnsavedTrackError();

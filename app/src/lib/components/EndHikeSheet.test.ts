@@ -23,6 +23,8 @@ import EndHikeSheet from './EndHikeSheet.svelte';
 import * as journal from '../journal/store';
 import { finishHike, hikes, newHikeVisibility, replaceAll, startHike, updateHike } from '../journal/store';
 import { claimRecording, recordingOwner } from '../hike/recording';
+import { waitForMove } from '../journal/db';
+import { NotMovedError } from '../library/move-stores';
 
 const now = (id: string) => get(hikes).get(id)!;
 async function open(over: Record<string, unknown> = {}) {
@@ -84,6 +86,22 @@ describe('finishing', () => {
     newHikeVisibility.set('PUBLIC');
     await new Promise((r) => setTimeout(r));
     expect(checked()).toBe('FRIENDS');
+  });
+
+  it.each([[[], ''], [[{ at: 1 }, { at: 2 }], ' Your recording is kept.']])('says where to finish the update when that is why it cannot be ended or discarded (%#)', async (points, kept) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    h.track = { recording: false, points, problem: null };
+    const s = await open();
+    waitForMove(() => Promise.reject(new NotMovedError()));
+    try {
+      const said = `The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again.${kept}`;
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      expect((await screen.findByRole('alert')).textContent).toBe(said);
+      await fireEvent.click(screen.getByRole('button', { name: 'Discard this hike' }));
+      await fireEvent.click(await screen.findByRole('button', { name: 'Discard hike' }));
+      expect((await screen.findByRole('alert')).textContent).toBe(said);
+      expect(now(s.id)).toMatchObject({ finishedAt: null, deleted: false });
+    } finally { waitForMove(() => null); }
   });
 
   it('one that could not be saved is still going, and says so', async () => {

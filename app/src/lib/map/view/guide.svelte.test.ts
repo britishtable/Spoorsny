@@ -5,6 +5,7 @@ import { guidance } from '$lib/map/guidance';
 import type { Point3 } from '$lib/map/profile';
 import { currentRegion, regionById } from '$lib/map/region';
 import { UnsavedTrackError } from '$lib/hike/unsaved-track';
+import { NotMovedError } from '$lib/library/move-stores';
 import { TrackNotReadError } from '$lib/track/recorder';
 import { guideOn, type GuideData } from './guide.svelte';
 import type { MapHost } from './host';
@@ -217,6 +218,15 @@ describe('guidance and hiking mode', () => {
     flushSync();
     expect(await guide.info!.hike!()).toBe("Couldn't start the hike on this device.");
     expect(logged).toHaveBeenCalledWith(expect.any(String), why);
+  });
+
+  it('says where to finish the update when that is why the hike cannot start', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    h.begin.mockRejectedValue(new NotMovedError());
+    const guide = start();
+    guide.followDay('d2', 'Day 2');
+    flushSync();
+    expect(await guide.info!.hike!()).toBe('The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again.');
   });
 
   it('says why when the hike cannot start, and keeps guiding', async () => {

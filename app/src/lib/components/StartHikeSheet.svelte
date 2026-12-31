@@ -9,6 +9,7 @@
   import type { JournalPlan, RouteEntry } from '../data/types';
   import { hikeCandidates, archiveTileFetch } from '../hike/notables';
   import { joinableRoutes, planFor, type StartChoice } from '../hike/plan';
+  import { notMoved } from '../hike/not-moved';
   import { beginHike } from '../hike/session.svelte';
   import { inferShape } from '../hike/shape';
   import { emptyRecorder, UnsavedTrackError } from '../hike/unsaved-track';
@@ -153,8 +154,8 @@
       await goto(`${base}/?hike=${encodeURIComponent(id)}`);
     } catch (e) {
       if (e instanceof UnsavedTrackError) unsaved = true;
-      else problem = e instanceof ActiveHikeError ? "You're already on a hike."
-        : e instanceof TrackNotReadError ? e.message : "Couldn't start the hike on this device.";
+      else problem = notMoved(e) ?? (e instanceof ActiveHikeError ? "You're already on a hike."
+        : e instanceof TrackNotReadError ? e.message : "Couldn't start the hike on this device.");
     } finally {
       busy = false;
     }

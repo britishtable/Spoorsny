@@ -10,6 +10,7 @@
   import { defaultTrackName, type SaveRecordingInput } from '$lib/tracks/save-recording';
   import { endsWords } from '$lib/tracks/hide-ends';
   import { loadTracks } from '$lib/tracks/store';
+  import { notMoved } from '$lib/hike/not-moved';
   import { EndsChoice } from '$lib/hike/ends-choice.svelte';
   import { endsOf, othersHideNow } from '$lib/hike/ends-nearby';
   import { activeHike, isLocked, SHARE_WITH, viewer } from '$lib/journal/store';
@@ -58,7 +59,7 @@
   const ends = new EndsChoice(() => current?.hideEnds ?? false);
   let place = $derived(line && naming ? endsOf({ segments: [[points[0], points[points.length - 1]].map((p) => [p.lon, p.lat, null, null])] }) : null);
   let saving = $state(false);
-  let saveFailed = $state(false);
+  let saveFailed = $state('');
   $effect(() => {
     if (hike) naming = false;
   });
@@ -68,19 +69,19 @@
     ends.reset();
     // To say whether the other hikes hide this place.
     void loadTracks().catch(() => {});
-    saveFailed = false;
+    saveFailed = '';
     naming = true;
   }
   async function save(e: SubmitEvent) {
     e.preventDefault();
     if (saving || !onsave) return;
     saving = true;
-    saveFailed = false;
+    saveFailed = '';
     try {
       await onsave({ name, visibility, ...(visibility !== 'PRIVATE' ? { hideEnds: ends.hidden, ...ends.patch } : {}) });
       naming = false;
-    } catch {
-      saveFailed = true;
+    } catch (err) {
+      saveFailed = notMoved(err, true) ?? "Couldn't save the hike. Try again.";
     } finally {
       saving = false;
     }
@@ -110,7 +111,7 @@
         <label class="check"><input type="checkbox" aria-describedby="track-ends-note" bind:checked={ends.hidden} /> Hide where it starts and ends</label>
         <p class="shown" id="track-ends-note">{endsWords(ends.hidden, $othersHideNow(place, current?.id ?? null))}</p>
       {/if}
-      {#if saveFailed}<p class="problem" role="alert">Couldn't save the hike. Try again.</p>{/if}
+      {#if saveFailed}<p class="problem" role="alert">{saveFailed}</p>{/if}
       <div class="row">
         <button type="button" class="small" onclick={() => (naming = false)}>Cancel</button>
         <button type="submit" class="small go" disabled={saving}>{saving ? 'Saving…' : 'Save hike'}</button>

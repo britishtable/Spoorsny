@@ -432,6 +432,22 @@ describe("a track of the hiker's own on the recorder as a hike starts", () => {
     expect(get(journal.hikes).get(id)).toMatchObject({ line: { source: 'recorded' }, finishedAt: expect.any(String) });
   });
 
+  it('a hike does not start, and the recorder keeps every point, while the hikes cannot be read', async () => {
+    const id = await begin();
+    emit(p(-34, 0));
+    emit(p(-34.001, 10));
+    // The app opened again on an update that could not be finished: whose the recording is cannot be told.
+    const db = await import('$lib/journal/db');
+    db.waitForMove(() => Promise.reject(new Error('not moved')));
+    journal.hikes.set(new Map());
+    journal.journalLoaded.set(false);
+    const [stop, clear] = [vi.spyOn(rec, 'stopTrack'), vi.spyOn(rec, 'clearTrack')];
+    await expect(begin()).rejects.toThrow('not moved');
+    expect(get(rec.trackState)).toMatchObject({ recording: true });
+    expect(get(rec.trackState).points).toHaveLength(2);
+    expect([stop.mock.calls.length, clear.mock.calls.length, recording.recordingOwner()]).toEqual([0, 0, id]);
+  });
+
   it('is left alone by a hike that does not record', async () => {
     await ownTrack();
     await hiking.beginHike(free, { routeId: null, record: false, candidates: [] });

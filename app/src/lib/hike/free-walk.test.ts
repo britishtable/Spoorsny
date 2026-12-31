@@ -13,6 +13,7 @@ import { currentRegion, regionById } from '../map/region';
 import { FREE_WALK_LABEL, startFreeWalk } from './free-walk';
 import { TrackNotReadError } from '../track/recorder';
 import { UnsavedTrackError } from './unsaved-track';
+import { NotMovedError } from '../library/move-stores';
 
 const bench = { name: 'Bench', kind: 'viewpoint', lon: 18.421, lat: -33.981, text: '', sources: [] };
 
@@ -55,6 +56,12 @@ describe('startFreeWalk', () => {
     expect(await startFreeWalk(async () => [])).toEqual({
       error: "Spoorsny couldn't read its recorder, so nothing has started. Close the app and open it again."
     });
+  });
+
+  it('says where to finish the update when that is why it cannot start', async () => {
+    f.beginHike.mockRejectedValue(new NotMovedError());
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    expect(await startFreeWalk(async () => [])).toEqual({ error: 'The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again.' });
   });
 
   it('says so when a hike is already open', async () => {

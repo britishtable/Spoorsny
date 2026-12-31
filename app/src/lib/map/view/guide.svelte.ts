@@ -6,6 +6,7 @@ import type { GeoJSONSource } from 'maplibre-gl';
 import { archiveTileFetch, hikeCandidates } from '$lib/hike/notables';
 import { planForLine } from '$lib/hike/plan';
 import { paceKeeper, wholePace } from '$lib/hike/pace';
+import { notMoved } from '$lib/hike/not-moved';
 import { beginHike, hikeSession } from '$lib/hike/session.svelte';
 import { emptyRecorder, UnsavedTrackError } from '$lib/hike/unsaved-track';
 import { ActiveHikeError } from '$lib/journal/store';
@@ -100,8 +101,8 @@ async function hikeFromGuidance(
   } catch (e) {
     if (e instanceof UnsavedTrackError) return { unsaved: true };
     console.error('hike: could not start from the guidance', e);
-    return e instanceof ActiveHikeError ? "You're already on a hike."
-      : e instanceof TrackNotReadError ? e.message : "Couldn't start the hike on this device.";
+    return notMoved(e) ?? (e instanceof ActiveHikeError ? "You're already on a hike."
+      : e instanceof TrackNotReadError ? e.message : "Couldn't start the hike on this device.");
   }
   guidance.set(null);
   try {

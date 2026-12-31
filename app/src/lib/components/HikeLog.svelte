@@ -24,6 +24,8 @@
   import StartHikeSheet from './StartHikeSheet.svelte';
   import { resumeRecording, type finishAnyHike } from '../hike/session.svelte';
   import { claimRecording, hikeOnRecorder, recordingPaused } from '../hike/recording';
+  import { notMoved } from '../hike/not-moved';
+  import { moveState } from '../library/move-stores';
   import { emptyRecorder, UnsavedTrackError } from '../hike/unsaved-track';
   import { hikeSummaryHref, summariseFinished } from '../hike/summary-view';
   import { NATIVE } from '../native/flag';
@@ -185,8 +187,8 @@
       if (hasLocation && v === visit) liveToken = startLive();
       if (NATIVE && recording) await record(hike.id);
     } catch (e) {
-      error = e instanceof ActiveHikeError ? "You're already on a hike."
-        : e instanceof UnsavedTrackError || e instanceof TrackNotReadError ? e.message : "Couldn't start the hike on this device.";
+      error = notMoved(e) ?? (e instanceof ActiveHikeError ? "You're already on a hike."
+        : e instanceof UnsavedTrackError || e instanceof TrackNotReadError ? e.message : "Couldn't start the hike on this device.");
     }
   }
   function onFinished(id: string, done: Awaited<ReturnType<typeof finishAnyHike>>): void {
@@ -294,9 +296,9 @@
       }
       closeForm();
     } catch (e) {
-      error = e instanceof ReviewNotAllowedError
+      error = notMoved(e) ?? (e instanceof ReviewNotAllowedError
         ? "This hike has a review, so its date can't be in the future. Pick another date or remove the review."
-        : "Couldn't save that on this device. Your entry is still here.";
+        : "Couldn't save that on this device. Your entry is still here.");
     }
   }
 
@@ -485,6 +487,8 @@
     <!-- None yet: Log a past hike is the one way on, and its form opens in its place. -->
     {#if formFor === 'new'}
       {@render hikeForm()}
+    {:else if $moveState === 'failed'}
+      <EmptyState text="The hikes here can't be shown yet. Open Hikes and choose Try again." />
     {:else}
       <EmptyState text="You haven't logged this route yet." action={formFor === null ? { label: 'Log a past hike', run: openNew } : undefined} />
     {/if}

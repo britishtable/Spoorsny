@@ -5,6 +5,7 @@ import 'fake-indexeddb/auto';
 import TrackButton from './TrackButton.svelte';
 import { QUIET_MS } from '$lib/tap-again.svelte';
 import { hikes, replaceAll, startHike, viewer } from '$lib/journal/store';
+import { NotMovedError } from '$lib/library/move-stores';
 
 const pt = (lat: number, at: number) => ({ lon: 19.32, lat, at, accuracy: 5 });
 const base = { problem: null, onstart: vi.fn(), onstop: vi.fn(), onexport: vi.fn(), onclear: vi.fn() };
@@ -238,6 +239,14 @@ describe('TrackButton', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     await view.rerender({ recording: false, points: [] });
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
+  it('says where to finish the update when that is why it cannot be saved', async () => {
+    const onsave = vi.fn(async () => { throw new NotMovedError(); });
+    render(TrackButton, { ...base, onsave, recording: false, points: [pt(-33.48, 0), pt(-33.48018, 1000)] });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again. Your recording is kept.');
   });
 
   it('says so when nothing could be saved, and keeps the name form open', async () => {

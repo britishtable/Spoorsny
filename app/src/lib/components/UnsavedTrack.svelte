@@ -2,6 +2,7 @@
   /** Asked before a hike that records starts, or before one under way begins to record, when the hiker's own recording is still on the recorder. */
   import { onMount } from 'svelte';
   import { clearUnsavedTrack, saveUnsavedTrack, unsavedTrack } from '$lib/hike/unsaved-track';
+  import { notMoved } from '$lib/hike/not-moved';
   import { closeOnBack } from '$lib/native/back';
   import { tapAgain } from '$lib/tap-again.svelte';
 
@@ -42,7 +43,7 @@
       onready();
     } catch (e) {
       console.warn('track: unsaved', e);
-      problem = `Couldn't ${what} it, so ${underWay ? 'recording' : 'the hike'} hasn't started. Try again.`;
+      problem = notMoved(e, true) ?? `Couldn't ${what} it, so ${underWay ? 'recording' : 'the hike'} hasn't started. Try again.`;
     } finally {
       busy = null;
     }

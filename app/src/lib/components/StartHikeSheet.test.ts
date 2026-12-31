@@ -38,6 +38,7 @@ vi.mock('$lib/hike/unsaved-track', async () => {
 
 import StartHikeSheet from './StartHikeSheet.svelte';
 import { ActiveHikeError, replaceAll, startHike } from '../journal/store';
+import { NotMovedError } from '../library/move-stores';
 
 // Skeleton Gorge goes up; Nursery Ravine starts beside it and tops out 300 m from its top.
 const skeleton: Point3[] = [[18.432, -33.987, 100], [18.425, -33.982, 500], [18.418, -33.978, 700]];
@@ -251,6 +252,14 @@ describe('StartHikeSheet', () => {
     await fireEvent.click(start());
     await waitFor(() => expect(h.begin).toHaveBeenCalled());
     expect(plan().shape).toBe('one-way');
+  });
+
+  it('says where to finish the update when that is why it cannot start', async () => {
+    h.begin.mockRejectedValue(new NotMovedError());
+    show();
+    await fireEvent.click(hikingMode());
+    await fireEvent.click(start());
+    expect(text(await screen.findByRole('alert'))).toBe('The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again.');
   });
 
   it('says so, and does not navigate, when a hike is already open', async () => {

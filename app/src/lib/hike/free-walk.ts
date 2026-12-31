@@ -9,6 +9,7 @@ import { currentRegion, isInRegion, regionAt, regionById } from '../map/region';
 import { livePosition } from '../position/live';
 import { hikeCandidates } from './notables';
 import type { HikePlan } from './plan';
+import { notMoved } from './not-moved';
 import { beginHike } from './session.svelte';
 import { UnsavedTrackError } from './unsaved-track';
 import { TrackNotReadError } from '../track/recorder';
@@ -46,6 +47,6 @@ export async function startFreeWalk(
   } catch (e) {
     if (e instanceof UnsavedTrackError) return { unsaved: true };
     console.error('hike: could not start a free walk', e);
-    return { error: e instanceof ActiveHikeError ? "You're already on a hike." : e instanceof TrackNotReadError ? e.message : "Couldn't start the walk on this device." };
+    return { error: notMoved(e) ?? (e instanceof ActiveHikeError ? "You're already on a hike." : e instanceof TrackNotReadError ? e.message : "Couldn't start the walk on this device.") };
   }
 }

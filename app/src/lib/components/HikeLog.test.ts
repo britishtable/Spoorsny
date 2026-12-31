@@ -36,6 +36,9 @@ import type { Hike } from '../data/types';
 import { hikeOf, trackOf } from '../library/fixtures';
 import { seed, walkOf } from '../library/seed-fixtures';
 import { trackRecords } from '../tracks/store';
+import { waitForMove } from '../journal/db';
+import { failMove, movedAgain } from '../library/failed-move-fixture';
+import { moveStores, NotMovedError } from '../library/move-stores';
 import { livePosition, setSource, startLive, stopLive } from '../position/live';
 import { webSource } from '../position/source';
 
@@ -283,6 +286,19 @@ describe('HikeLog', () => {
     expect(screen.queryByText('Hike ended. Nice one.')).toBeNull();
   });
 
+  it('says where to finish the update when that is why a hike cannot be started or logged', async () => {
+    render(HikeLog, { routeId: 'r1' });
+    waitForMove(() => Promise.reject(new NotMovedError()));
+    try {
+      await startViaSheet();
+      expect((await screen.findByRole('alert')).textContent).toBe('The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again.');
+      await fireEvent.click(screen.getByRole('button', { name: 'Log a past hike' }));
+      await fireEvent.click(screen.getByLabelText("I don't remember the date"));
+      await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+      expect((await screen.findByRole('alert')).textContent).toBe('The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again.');
+    } finally { waitForMove(() => null); }
+  });
+
   it('delete asks inline, Keep keeps, Delete removes', async () => {
     await logHike({ routeId: 'r1', date: '2026-07-21', notes: 'x' });
     render(HikeLog, { routeId: 'r1' });
@@ -301,7 +317,6 @@ describe('HikeLog', () => {
     await seed([hikeOf({ id: 'h1', routeId: 'r1', date: '2026-07-21', trackId: 't1' })], [trackOf({ id: 't1' })]);
     render(HikeLog, { routeId: 'r1' });
     const opener = screen.getByRole<HTMLButtonElement>('button', { name: 'Delete' });
-    await waitFor(() => expect(opener.disabled).toBe(false));
     await fireEvent.click(opener);
     const box = screen.getByRole('alertdialog', { name: 'Delete this hike? Its line is deleted too.' });
     await fireEvent.click(within(box).getByRole('button', { name: 'Delete' }));
@@ -947,5 +962,18 @@ describe('HikeLog: description and photos', () => {
     render(HikeLog, { routeId: 'r1' });
     const sections = await screen.findAllByRole('heading', { name: 'Photos' });
     expect(sections).toHaveLength(1);
+  });
+});
+
+describe('while the update could not be finished', () => {
+  it('does not say the route was never logged, but where to try again; then the hikes here are listed', async () => {
+    await failMove([hikeOf({ id: 'h1', routeId: 'r1', date: '2026-07-21' })]);
+    render(HikeLog, { routeId: 'r1' });
+    expect(screen.getByText("The hikes here can't be shown yet. Open Hikes and choose Try again.")).toBeTruthy();
+    expect(screen.queryByText("You haven't logged this route yet.")).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Log a past hike' })).toBeNull();
+    await movedAgain(moveStores);
+    expect(await screen.findByText('21 Jul 2026')).toBeTruthy();
+    expect(screen.queryByText(/can't be shown yet/)).toBeNull();
   });
 });

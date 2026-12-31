@@ -230,6 +230,40 @@ describe('saving a recording as a hike', () => {
     boom.mockRestore();
   });
 
+  it('one saved as the app was closed, before the recorder was emptied, is cleared and not saved again', async () => {
+    const boom = vi.spyOn(rec, 'clearTrack').mockRejectedValueOnce(new Error('closed'));
+    // The lone point is no part of the line, so the line ends before the recording does.
+    await rec.startTrack();
+    emit(p(-33.6, 240_000));
+    await rec.stopTrack();
+    const first = await save.saveRecording(input('Morning loop'));
+    boom.mockRestore();
+    await rec.flushTrack();
+    // The app opened again.
+    await vi.dynamicImportSettled();
+    vi.resetModules();
+    rec = await import('$lib/track/recorder');
+    save = await import('./save-recording');
+    journal = await import('$lib/journal/store');
+    await rec.initTrack({ async start(onFix) { emit = onFix; return async () => {}; } });
+    expect(get(rec.trackState).points).toHaveLength(3);
+    expect(await save.saveRecording({ name: '', routeId: null })).toEqual(first);
+    expect([...get(journal.hikes).values()]).toMatchObject([{ id: first.hikeId, title: 'Morning loop' }]);
+    const db = await import('$lib/journal/db');
+    expect([(await db.getAllHikes()).length, (await db.getAllPoints()).length]).toEqual([1, 1]);
+    expect(get(rec.trackState).points).toEqual([]);
+  });
+
+  it('one like a hike that was deleted is saved', async () => {
+    const boom = vi.spyOn(rec, 'clearTrack').mockRejectedValueOnce(new Error('busy'));
+    const first = await save.saveRecording(input('x'));
+    boom.mockRestore();
+    await journal.deleteHike(first.hikeId);
+    const again = await save.saveRecording(input('x'));
+    expect(again.hikeId).not.toBe(first.hikeId);
+    expect(get(journal.hikes).get(again.hikeId)).toMatchObject({ deleted: false, title: 'x' });
+  });
+
   it('recording still works while the move has failed, and its recording waits', async () => {
     const db = await import('$lib/journal/db');
     const move = await import('$lib/library/move-stores');

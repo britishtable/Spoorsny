@@ -5,7 +5,8 @@ import { beforeWrite } from '$lib/journal/db';
 import { hikes, hydrate, isLocked, journalLoaded, logHike, updateHike, viewer } from '$lib/journal/store';
 import { saDate } from '$lib/journal/sa-date';
 import type { Visibility } from '$lib/data/types';
-import { newLine } from './measure';
+import { newLine, timesOf } from './measure';
+import type { ParsedTrack } from './gpx';
 import { fromRecording, giveHeights } from './store';
 
 /** "Hike 17 Dec 2026": the day the recording began, in South Africa. */
@@ -41,8 +42,12 @@ export interface SaveRecordingInput {
   endedAt?: number;
 }
 
-/** Saved, and still on the recorder, which could not be emptied: saved again, it would be the same walk twice. */
-let left: { points: TrackPoint[]; hikeId: string } | null = null;
+/** The hike that has this line already: it was saved, and the recorder could not be emptied, or the app was closed before it was. */
+function savedAs(line: ParsedTrack): string | undefined {
+  const { startedAt, endedAt } = timesOf(line.segments);
+  return [...get(hikes).values()].find((h) =>
+    !h.deleted && h.line?.source === 'recorded' && startedAt !== null && h.line.startedAt === startedAt && h.line.endedAt === endedAt)?.id;
+}
 
 /**
  * Saves the finished recording, with the spots marked while it ran, as a hike with its line, in one write (or, with
@@ -53,11 +58,9 @@ export async function saveRecording(input: SaveRecordingInput): Promise<{ hikeId
   await flushTrack();
   const points = get(trackState).points;
   if (!hasLine(points)) throw new Error('nothing recorded');
-  const hikeId = left?.points === points ? left.hikeId : await save(input, points);
-  left = { points, hikeId };
+  const hikeId = await save(input, points);
   try {
     await clearTrack();
-    left = null;
   } catch (e) {
     console.warn('track: saved, and still on the recorder', e);
   }
@@ -75,6 +78,9 @@ async function save(input: SaveRecordingInput, points: TrackPoint[]): Promise<st
   const marks = get(waypoints).filter((w) => w.at >= from && w.at <= to);
   const name = input.name.trim() || defaultTrackName(points);
   const recorded = fromRecording(points, marks, name);
+  // Saved again, it would be the same walk twice.
+  const already = savedAs(recorded);
+  if (already) return already;
   const lead = input.routeFirst === undefined ? {} : { routeFirst: input.routeFirst };
   const active = input.visibility !== undefined && input.activeHikeId ? get(hikes).get(input.activeHikeId) : undefined;
   if (active && !active.deleted && active.finishedAt === null && !active.line && !isLocked(active, get(viewer))) {

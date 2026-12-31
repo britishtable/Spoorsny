@@ -1,3 +1,4 @@
+import { notMoved } from '$lib/hike/not-moved';
 import { writable } from 'svelte/store';
 import { base } from '$app/paths';
 import { routeHref } from '$lib/library/pages';
@@ -28,7 +29,7 @@ export async function importOpened(file: OpenedFile, go: (path: string) => unkno
     if (saved.length === 1) to = routeHref(base, saved[0].id);
     openedTrack.set(saved.length === 1 ? {} : { note: `Imported ${saved.length} routes.` });
   } catch (e) {
-    openedTrack.set({ problem: e instanceof GpxError ? e.message : "Couldn't import that file. Try again." });
+    openedTrack.set({ problem: e instanceof GpxError ? e.message : notMoved(e, false) ?? "Couldn't import that file. Try again." });
   }
   await go(to);
 }

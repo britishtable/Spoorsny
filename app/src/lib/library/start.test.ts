@@ -99,7 +99,7 @@ describe('before the move is made', () => {
   it('nothing is written where it failed: not a file opened, a hike, or an import', async () => {
     moveOf.mockImplementation(() => { throw new Error('no'); });
     await importOpened({ name: 'plan.gpx', text: GPX }, () => {});
-    expect(get(openedTrack)).toEqual({ problem: "Couldn't import that file. Try again." });
+    expect(get(openedTrack)).toEqual({ problem: "The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again." });
     await expect(logHike({ routeId: 'r1', date: null, notes: '' })).rejects.toBeInstanceOf(NotMovedError);
     await expect(replaceAll({ hikes: [], routeNotes: [] })).rejects.toBeInstanceOf(NotMovedError);
     const raw = await openDB('kaapspoor');
