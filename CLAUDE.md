@@ -14,7 +14,7 @@ https://spoorsny.app); "KaapSpoor" is the old name and survives in the folder, t
 | `data/` | JSON, GeoJSON | Route content from Mountain Meanders (CC BY-SA 2.5 ZA) |
 | `tools/` | Python, Node, shell + GDAL | Scraper, geocoding, route lines, tile building |
 | `games/` | Vite, Svelte 5, TypeScript, MapLibre GL | Web-only games, separate from the app; see Games below |
-| `neon.ts` | Neon config | Branch policy for the Neon database |
+| `neon.ts` | Neon config | The services switched on for the Neon project (its sign-in, a private `uploads` bucket, realtime); the server uses only the database |
 
 ## Commands
 

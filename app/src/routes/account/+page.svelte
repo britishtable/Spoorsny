@@ -268,7 +268,7 @@
     {#if deleting}
       <form class="gone" onsubmit={confirmDelete} novalidate>
         <h2>Delete your account?</h2>
-        <p class="note">This removes your account and every hike saved to it, and it can't be undone. The hikes on this device stay here.</p>
+        <p class="note">This removes your account and every hike and route to follow saved to it, and it can't be undone. What's on this device stays here.</p>
         {#if $premiumAnswer?.source === 'PLAY' && $premiumAnswer.state && $premiumAnswer.willRenew}
           <div class="verify">
             <p class="note">Your Premium is billed by Google Play. We'll ask Google Play to cancel it when your account is deleted. To be certain you aren't charged again, cancel it first.</p>
@@ -295,7 +295,7 @@
       <p class="hint foot"><a href="{base}/privacy">Privacy policy</a></p>
     {/if}
   {:else}
-    {#if deleted}<p class="done" role="status">Your account has been deleted. The hikes on this device are still here.</p>{/if}
+    {#if deleted}<p class="done" role="status">Your account has been deleted. What's on this device is still here.</p>{/if}
     {#if mode === 'forgot'}
     <form onsubmit={sendLink} novalidate>
       <h2>Reset your password</h2>

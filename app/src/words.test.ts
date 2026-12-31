@@ -10,11 +10,18 @@ import { describe, expect, it } from 'vitest';
  */
 const SRC = import.meta.dirname;
 
-/** Strings that say track and are right to, each with why. */
+/** What says track and is right to, each with why. */
 const ALLOWED: Record<string, string> = {
   'Jeep or farm track': 'a road on the ground, as OpenStreetMap maps it',
   'Farm gates and stiles on paths and tracks, outside town.': 'roads on the ground',
-  'Follows paths and tracks mapped in OpenStreetMap': 'roads on the ground'
+  'Follows paths and tracks mapped in OpenStreetMap': 'roads on the ground',
+  'There are no adverts and no tracking.': 'following people about, which the privacy page says we do not do'
+};
+
+/** Track in any of its forms, or in the name of a file that is handed to the hiker, once what is allowed is left out. */
+const saysTrack = (text: string, name: boolean) => {
+  const rest = Object.keys(ALLOWED).reduce((t, allowed) => t.replace(allowed, ''), text);
+  return /track[^/]*\.(gpx|json|zip|png|jpe?g)$/i.test(rest) || (!name && /\btrack(s|ed|er|ers|ing)?\b/i.test(rest));
 };
 
 /** A name in the code: one word, or several joined (my-tracks-marks, spoorsny-tracks), with no capital first. */
@@ -58,6 +65,15 @@ function wordsOf(file: string): Said[] {
   return out;
 }
 
+/** Every string of a Java file, its comments passed over. */
+function javaStrings(source: string): { text: string; line: number }[] {
+  const tokens = /\/\*[\s\S]*?\*\/|\/\/.*|'(?:\\.|[^'\\])+'|"""([\s\S]*?)"""|"((?:\\.|[^"\\\n])*)"/g;
+  return [...source.matchAll(tokens)].flatMap((m) => {
+    const text = m[1] ?? m[2];
+    return text ? [{ text: text.replace(/\s+/g, ' ').trim(), line: source.slice(0, m.index).split('\n').length }] : [];
+  });
+}
+
 const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
   .map((f) => join(SRC, f))
   .filter((f) => /\.(svelte|ts)$/.test(f) && !/(\.test|\.d|\bfixtures|\bfake-account)\.ts$/.test(f));
@@ -70,13 +86,36 @@ describe('the words a hiker reads', () => {
 
   it('never call a walk or a route a track', () => {
     const found = files.flatMap((f) => wordsOf(f)
-      .filter(({ text, name }) => !name && /\btracks?\b/i.test(text) && !(text in ALLOWED))
+      .filter(({ text, name }) => saysTrack(text, name))
       .map(({ text, line }) => `${relative(SRC, f)}:${line}: ${text}`));
     expect(found).toEqual([]);
   });
 
   it('allow nothing that is no longer said', () => {
-    const said = new Set(files.flatMap((f) => wordsOf(f).map(({ text }) => text)));
-    expect(Object.keys(ALLOWED).filter((text) => !said.has(text))).toEqual([]);
+    const said = files.flatMap((f) => wordsOf(f).map(({ text }) => text));
+    expect(Object.keys(ALLOWED).filter((allowed) => !said.some((text) => text.includes(allowed)))).toEqual([]);
+  });
+
+  // The app shows the server's refusals as they are; the emails are in the same code. The recorder's notifications
+  // and problems are in the Android shell's.
+  it.each([
+    ['the server', '../../server/src/main/java', 500],
+    ['the Android shell', '../android/app/src/main/java', 50]
+  ])('are the same in what %s says', (_, dir, atLeast) => {
+    const root = join(SRC, dir);
+    const said = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.java'))
+      .flatMap((f) => javaStrings(readFileSync(join(root, f), 'utf8')).map((s) => ({ ...s, f })));
+    // Were the strings not found, nothing would be wrong with them.
+    expect(said.length).toBeGreaterThan(atLeast);
+    expect(said.filter(({ text }) => saysTrack(text, isName(text))).map(({ f, line, text }) => `${f}:${line}: ${text}`)).toEqual([]);
+  });
+
+  it("are the same in the Android shell's own labels", () => {
+    const main = join(SRC, '../android/app/src/main');
+    const strings = [...readFileSync(join(main, 'res/values/strings.xml'), 'utf8').matchAll(/<string [^>]*>([^<]*)</g)];
+    const labels = [...readFileSync(join(main, 'AndroidManifest.xml'), 'utf8').matchAll(/android:label="([^"]*)"/g)];
+    const said = [...strings, ...labels].map((m) => m[1]);
+    expect(said).toContain('Import into Spoorsny');
+    expect(said.filter((text) => saysTrack(text, false))).toEqual([]);
   });
 }, 60_000);

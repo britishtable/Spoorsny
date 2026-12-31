@@ -38,7 +38,9 @@ you can trust in the field, with patchy signal, harsh sun, one free hand and a b
   has one, the full route write-up.
 - **Drawn route lines with elevation profiles**: distance, climb and a scrubbable profile from
   Copernicus elevation data. The first routes are drawn from the descriptions and from walking them.
-- **Trail journal**: mark routes to-do or done on the device; export, import and merge your journal.
+- **Hikes**: a walk is one record, with its date, notes, photos and the line recorded on the phone or
+  imported from a GPX file. Kept on the device, and on your account if you sign in; export, import and merge them.
+- **Routes to follow**: lines you mean to walk, imported from GPX files. "I walked this" makes one a hike.
 
 ## Product decisions
 
@@ -116,7 +118,7 @@ Production configuration is documented in [`server/README.md`](server/README.md)
 | 3 | Conditions: wind, fire danger and closures, tides, sunset vs. finish time |
 | 4 | Premium: route planner, stats, time estimates, GPX export |
 | 5 | Check-in: expected-return alerts with graded escalation |
-| 6 | Completion lists and opt-in GPS tracks to map unmapped routes |
+| 6 | Completion lists and opt-in recorded lines to map unmapped routes |
 
 Coverage started with Cape Town and now spans 24 regions across South Africa.
 

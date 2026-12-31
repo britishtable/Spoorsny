@@ -102,6 +102,13 @@ or the managed provider's equivalent role). The alternative is to have an admini
 extension in the database beforehand, after which the statement is a no-op and the application role
 needs no extra privilege.
 
+## Hikes and routes to follow
+
+A walk is one record: a row of `hike`, which has its own line (`line`, its figures, and `file_id` for the file with
+all its points). `own_route` holds the lines no hike owns, the routes to follow, seen only by their owner. The app syncs
+the two at `/api/v2/hikes` and `/api/v2/routes`. The addresses from before, `/api/v1/hikes` and `/api/v1/tracks`,
+answer 410 and tell the app to update. Files in storage are still under `tracks/<user>/<file_id>.json.gz`.
+
 ## Hosting
 
 The server runs on Fly.io (app `spoorsny-api`, Frankfurt, one 512 MB machine; `fly.toml`) against a

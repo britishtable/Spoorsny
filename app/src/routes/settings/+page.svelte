@@ -312,7 +312,7 @@
     </section>
     <section>
       <p class="ks-row-title">Import</p>
-      <p class="ks-row-about">Merge adds the file's hikes and notes to the ones here. Replace removes the ones here first, and asks before it does.</p>
+      <p class="ks-row-about">Merge adds the file's hikes, routes to follow and notes to the ones here. Replace removes the hikes and notes here first, and asks before it does.</p>
       <label class="file">
         <input type="file" accept="application/json" aria-label="Import file" onchange={onFile} />
         <span class="ks-btn ks-btn-small">Choose file</span>

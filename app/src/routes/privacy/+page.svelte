@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '29 December 2026';
+  const UPDATED = '31 December 2026';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -21,7 +21,7 @@
   <p>You can use everything except syncing, friends, reviews and reports without an account. What you
     log, write or record then stays on your device:</p>
   <ul>
-    <li>Your recordings, hikes, routes to follow, route notes and settings are kept on your
+    <li>Hikes with the lines you recorded, routes to follow, route notes and settings are kept on your
       device only. On Android they are left out of the phone's cloud backup.</li>
     <li>If you open a friend's invite link before signing in, your browser or phone keeps the link
       for up to an hour, so it can finish once you've signed in. It isn't sent to us until then.</li>
@@ -94,9 +94,10 @@
       version of the app, stays yours alone until you choose again. Your notes are always private.
       The description is the part other people read. Your notes on a hike and your notes on a route
       are never shown to anyone.</li>
-    <li><strong>Your routes to follow, the lines of your hikes and any saved recording still to become
-      a hike.</strong> When you're signed in, they are kept with your account, so a new phone gets them
-      back. Only you can see your routes to follow and such a recording. A hike's line is shown to the people you share that hike with, with at least 300
+    <li><strong>The lines of your hikes, and your routes to follow.</strong> A recording is kept as the
+      line of its hike, or with your routes to follow if it has no hike. Routes to follow are a list of
+      their own. When you're signed in, both are kept with your account, so a new phone gets them
+      back. Only you can see your routes to follow. A hike's line is shown to the people you share that hike with, with at least 300
       metres around where it starts and ends left off, if you turn that on. The files are stored with
       Cloudflare and deleted when you delete them or your account.</li>
     <li><strong>Your photos.</strong> When you add a photo to a hike, the app makes a smaller copy of it
@@ -256,15 +257,15 @@
 
   <h2>Seeing, correcting and deleting your data</h2>
   <ul>
-    <li><strong>See or export:</strong> Settings has "Export my data", which saves your hikes,
-      notes, comments and the hikes you've said well done on as a file, and "Export photos", which saves your photos and
+    <li><strong>See or export:</strong> Settings has "Export my data", which saves your hikes with their
+      lines, routes to follow, notes, comments and the hikes you've said well done on as a file, and "Export photos", which saves your photos and
       your profile picture. For a copy of what the server holds, write to us.</li>
     <li><strong>Correct:</strong> write to us to change your display name or email address.</li>
     <li><strong>Delete:</strong> on the <a href="{base}/account">account page</a>, sign in and choose
       "Delete account". This works on the website as well as in the app. Your account, every
-      hike saved to it, your profile picture and the places you've ticked are removed. You choose whether your reviews and reports are removed too; if
+      hike and route to follow saved to it, your profile picture and the places you've ticked are removed. You choose whether your reviews and reports are removed too; if
       you leave them, they stay for other hikers under the name "Former member", with nothing
-      linking them to you except what you wrote in them. Hikes on your device are not touched.
+      linking them to you except what you wrote in them. Hikes and routes to follow on your device are not touched.
       Deleting your account also removes your friendships, requests, blocks and invite links, your
       comments and reactions, and those on your hikes.
       Reports you made about other people are kept, but are no longer linked to you. Reports others
@@ -287,7 +288,9 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
-    <li>{UPDATED}: "Hide where it starts and ends" is now off for a new hike unless you turn it on. Hikes you already have
+    <li>{UPDATED}: A recording is now kept as part of its hike, and routes to follow are a list of
+      their own. Who can see them hasn't changed.</li>
+    <li>29 December 2026: "Hide where it starts and ends" is now off for a new hike unless you turn it on. Hikes you already have
       stay as they are. Friends see the whole time a hike took, whether or not its ends are hidden.</li>
     <li>28 December 2026: The website now counts visits, without cookies.</li>
     <li>28 December 2026: We now keep a picture of the map of each hike with a line.</li>

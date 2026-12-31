@@ -25,7 +25,7 @@ describe('privacy policy', () => {
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toContain("The places you've been. When you end a hike with a line, we tick the described places its line passes within about 50 metres (100 for peaks and viewpoints). You can also tick a place yourself, with a date, a few words and photos, and remove any tick. Your ticks are kept with your account. For now only you can see them and the photos you add to them: a friend who opens your hike isn't told which places it ticked. If friends are ever to see the places you've been, this page will say so before that happens.");
 		expect(text).toContain("The places you've been are kept with your account, and only you can see them.");
-		expect(text).toMatch(/Your account, every hike saved to it, your profile picture and the places you've ticked are removed/);
+		expect(text).toMatch(/Your account, every hike and route to follow saved to it, your profile picture and the places you've ticked are removed/);
 	});
 	it('covers profiles and profile pictures, and still says only you see your places', () => {
 		const { container } = render(Page);
@@ -152,7 +152,7 @@ describe('privacy policy', () => {
 	it('dates the change that let friends see hikes', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain('Last updated 29 December 2026');
+		expect(text).toContain('Last updated 31 December 2026');
 		expect(text).toContain('24 December 2026: Friends can now see the hikes you share with them.');
 	});
 
@@ -171,6 +171,15 @@ describe('privacy policy', () => {
 		expect(text).toContain('28 December 2026: We now keep a picture of the map of each hike with a line.');
 	});
 
+	it('says that a recording is kept as part of its hike, and routes to follow as a list of their own', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain('A recording is kept as the line of its hike, or with your routes to follow if it has no hike. Routes to follow are a list of their own.');
+		expect(text).toContain('Only you can see your routes to follow.');
+		expect(text).toContain("31 December 2026: A recording is now kept as part of its hike, and routes to follow are a list of their own. Who can see them hasn't changed.");
+		expect(text).toContain('29 December 2026: "Hide where it starts and ends" is now off for a new hike');
+	});
+
 	it('says how photos are kept, and who sees them', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
@@ -178,7 +187,7 @@ describe('privacy policy', () => {
 		// What is kept with each photo, and that the device's copies are the device's.
 		expect(text).toMatch(/the time it was taken, its description, its pin/);
 		expect(text).toMatch(/copies on your phone or in your browser stay there until you delete them there/);
-		expect(text.indexOf('Your photos.')).toBeGreaterThan(text.indexOf('Your routes to follow, the lines of your hikes and any saved recording still to become a hike.'));
+		expect(text.indexOf('Your photos.')).toBeGreaterThan(text.indexOf('The lines of your hikes, and your routes to follow.'));
 	});
 	it('says what a Premium subscription keeps, and what each company that handles it is told', () => {
 		const { container } = render(Page);
