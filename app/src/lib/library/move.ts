@@ -73,12 +73,19 @@ function hikeOf(h: OldHike, t: SavedTrack | null, removed: SavedTrack | undefine
 }
 
 /**
+ * Whether the hiker has done nothing with a hike that was made for them. One device may have made it, and listed it,
+ * before their own hike of the walk came from another. Its title was made with it, and says nothing.
+ */
+const untouched = (h: OldHike, withPhotos: ReadonlySet<string>): boolean =>
+  h.notes === '' && h.description === '' && !h.review && h.visibility === 'PRIVATE' && !withPhotos.has(h.id);
+
+/**
  * A hike made for a recording that another hike has: the same walk twice. The rule never lists it, and after the move
- * nothing would say what it is, so it goes, scrubbed as deleteHike scrubs.
+ * nothing would say what it is, so an untouched one goes, scrubbed as deleteHike scrubs.
  */
 function twinOf(h: OldHike): MovedHike {
-  const { plan: _plan, review: _review, summary: _summary, routeFirst: _routeFirst, syncError: _syncError, ...rest } = h;
-  const blank = { title: '', description: '', notes: '', date: null, startedAt: null, finishedAt: null };
+  const { plan: _plan, summary: _summary, routeFirst: _routeFirst, syncError: _syncError, ...rest } = h;
+  const blank = { title: '', date: null, startedAt: null, finishedAt: null };
   return { ...hikeOf({ ...rest, ...blank, deleted: true }, null, undefined), pending: true };
 }
 
@@ -110,8 +117,10 @@ const routeOf = (t: SavedTrack): OwnRoute => present({
 
 const pointsOf = ({ id, segments, marks, mapHeights }: SavedTrack): Points => present({ id, segments, marks, mapHeights });
 
-/** `tombstones`: ids of deleted hikes not among `hikes`. */
-export function moveOf(hikes: OldHike[], tracks: SavedTrack[], tombstones: ReadonlySet<string> = new Set()): Moved {
+/** `tombstones`: ids of deleted hikes not among `hikes`. `withPhotos`: ids of hikes that have a photo on this phone. */
+export function moveOf(
+  hikes: OldHike[], tracks: SavedTrack[], tombstones: ReadonlySet<string> = new Set(), withPhotos: ReadonlySet<string> = new Set()
+): Moved {
   const lib = library(hikes, tracks, tombstones);
   const lines = new Map(lib.hikes.map(({ hike, line }) => [hike.id, line]));
   const owned = new Set([...lines.values()].map((t) => t?.id));
@@ -130,8 +139,9 @@ export function moveOf(hikes: OldHike[], tracks: SavedTrack[], tombstones: Reado
 
   return {
     hikes: [
-      // A live hike the rule leaves out is a twin.
-      ...hikes.map((h) => (h.deleted || lines.has(h.id) ? hikeOf(h, lines.get(h.id) ?? null, removedFrom(h)) : twinOf(h))),
+      // A live hike the rule leaves out is a twin. One the hiker has used stays, as a hike with no line.
+      ...hikes.map((h) => (!h.deleted && !lines.has(h.id) && untouched(h, withPhotos)
+        ? twinOf(h) : hikeOf(h, lines.get(h.id) ?? null, removedFrom(h)))),
       ...tracks.filter((t) => making.has(t.id)).map(madeFor),
       ...[...waiting.values()].filter((t) => t.source === 'recorded' && !pointedAt.has(t.id) && !taken.has(t.id)).map(tombstoneOf)
     ],

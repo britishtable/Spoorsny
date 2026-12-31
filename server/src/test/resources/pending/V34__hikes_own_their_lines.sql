@@ -77,17 +77,24 @@ union
 select hike_id from line_of;
 
 -- A hike made for a recording that another live hike of theirs points at, the track live or not, is the same walk twice.
--- The app never lists it, by the two track ids; those go, so it is deleted, and scrubbed as HikeService does.
+-- The app never lists it, by the two track ids; those go, so it is deleted, and scrubbed as HikeService does. Only one
+-- the hiker has done nothing with: a device may have made it, and listed it, before their own hike came from another.
+-- One with anything in it stays, as a hike with no line. Its title was made with it, and says nothing.
 create temporary table twin_hike on commit drop as
 select h.id, h.user_id
 from hike h
 where h.deleted_at is null and h.track_id = h.id
-  and exists (select 1 from hike o where o.user_id = h.user_id and o.track_id = h.id and o.id <> h.id and o.deleted_at is null);
+  and exists (select 1 from hike o where o.user_id = h.user_id and o.track_id = h.id and o.id <> h.id and o.deleted_at is null)
+  and h.notes = '' and h.description = '' and h.visibility = 'PRIVATE'
+  and num_nonnulls(h.review_difficulty, h.review_enjoyment, h.review_safety, h.review_safety_note, h.review_navigation,
+                   h.review_water, h.review_note) = 0
+  and not exists (select 1 from photo p where p.hike_id = h.id and p.deleted_at is null)
+  and not exists (select 1 from comment c where c.target_type = 'HIKE' and c.target_id = h.id)
+  and not exists (select 1 from reaction r where r.target_type = 'HIKE' and r.target_id = h.id);
 
 update hike h
-set deleted_at = now(), received_at = now(), title = '', description = '', notes = '', hiked_on = null, started_at = null,
-    finished_at = null, plan = null, summary = null, route_first = false, review_difficulty = null, review_enjoyment = null,
-    review_safety = null, review_safety_note = null, review_navigation = null, review_water = null, review_note = null
+set deleted_at = now(), received_at = now(), title = '', hiked_on = null, started_at = null, finished_at = null, plan = null,
+    summary = null, route_first = false
 from twin_hike w
 where w.id = h.id;
 

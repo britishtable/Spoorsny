@@ -302,7 +302,7 @@ class HikeLinesMigrationTest {
 
     /** A hike as the app makes one for a recording: under the recording's id. */
     private void made(UUID owner, UUID recording) {
-        jdbc.update("update hike set id = ?, notes = 'n', description = 'd', plan = '{}', review_note = 'r', review_enjoyment = 3, route_first = true,"
+        jdbc.update("update hike set id = ?, visibility = 'PRIVATE', plan = '{}', route_first = true,"
                 + " started_at = now(), finished_at = now() where id = ?", recording, hike(owner, recording, summary(203)));
     }
 
@@ -343,14 +343,52 @@ class HikeLinesMigrationTest {
         }
         assertThat(jdbc.queryForObject("select count(*) from hike where user_id = ? and deleted_at is null", Integer.class, owner)).isEqualTo(4);
         assertThat(jdbc.queryForObject("select file_id from hike where id = ?", UUID.class, own.get(0))).isEqualTo(live);
-        assertThat(jdbc.queryForMap("select file_id, notes, deleted_at from hike where id = ?", alone))
-                .containsEntry("file_id", alone).containsEntry("notes", "n").containsEntry("deleted_at", null);
+        assertThat(jdbc.queryForMap("select file_id, title, deleted_at from hike where id = ?", alone))
+                .containsEntry("file_id", alone).containsEntry("title", "A walk").containsEntry("deleted_at", null);
         assertThat(jdbc.queryForObject("select hike_revision from app_user where id = ?", Long.class, owner))
                 .isEqualTo(jdbc.queryForObject("select max(revision) from hike where user_id = ?", Long.class, owner));
         assertThat(jdbc.queryForList("select revision from visit where hike_id = ? and deleted_at is not null order by revision", Long.class, live))
                 .containsExactly(11L, 12L);
         assertThat(jdbc.queryForObject("select revision from visit where hike_id = ? and deleted_at is null", Long.class, own.get(0))).isEqualTo(5);
         assertThat(jdbc.queryForObject("select visit_revision from app_user where id = ?", Long.class, owner)).isEqualTo(12);
+    }
+
+    @Test
+    void aTwinWithWordsOrAPhotoIsKept() {
+        UUID owner = person();
+        String photo = "insert into photo (id, user_id, hike_id, width, height, full_bytes, thumb_bytes, client_updated_at, deleted_at, revision,"
+                + " received_at) select gen_random_uuid(), user_id, id, 1, 1, 1, 1, now(), %s, 1, now() from hike where id = ?";
+        String said = "insert into %s select gen_random_uuid(), user_id, 'HIKE', id, user_id, 'WELL_DONE', now() from hike where id = ?";
+        Map<String, String> used = Map.of(
+                "notes", "update hike set notes = 'n' where id = ?",
+                "description", "update hike set description = 'd' where id = ?",
+                "review", "update hike set review_note = 'w' where id = ?",
+                "friends", "update hike set visibility = 'FRIENDS' where id = ?",
+                "photo", photo.formatted("null"),
+                "reaction", said.formatted("reaction (id, user_id, target_type, target_id, target_user_id, kind, created_at)"),
+                "comment", said.formatted("comment (id, user_id, target_type, target_id, target_user_id, body, created_at)"));
+        Map<String, UUID> twins = new HashMap<>();
+        used.forEach((what, sql) -> {
+            twins.put(what, twin(owner));
+            jdbc.update(sql, twins.get(what));
+        });
+        UUID photoGone = twin(owner);
+        jdbc.update(photo.formatted("now()"), photoGone);
+        migrate();
+        twins.forEach((what, id) -> {
+            assertThat(jdbc.queryForObject("select deleted_at is null and title = 'A walk' and file_id is null and line is null and distance_m = 5000"
+                    + " and figures_mark is null from hike where id = ?", Boolean.class, id)).as(what).isTrue();
+            assertThat(revision(id)).as(what).isGreaterThan(40);
+        });
+        assertThat(jdbc.queryForObject("select deleted_at is not null from hike where id = ?", Boolean.class, photoGone)).isTrue();
+    }
+
+    /** A hike made for a recording that the hiker's own hike has too. */
+    private UUID twin(UUID owner) {
+        UUID recording = track(owner, "RECORDED", WALK, null);
+        made(owner, recording);
+        hike(owner, recording, null);
+        return recording;
     }
 
     @Test

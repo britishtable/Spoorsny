@@ -4,7 +4,7 @@ import type { HikeSummary } from '$lib/hike/summary';
 import { saDate } from '$lib/journal/sa-date';
 import { HIKE_TITLE_MAX } from '$lib/journal/store';
 import { CASES, hikeOf, trackOf } from './fixtures';
-import { moveOf, type Moved } from './move';
+import { moveOf, type Moved, type OldHike } from './move';
 
 const byId = <T extends { id: string }>(items: T[]): T[] => [...items].sort((a, b) => (a.id < b.id ? -1 : 1));
 const lineOf = (h: MovedHike) => ({ id: h.id, line: h.line?.fileId ?? null });
@@ -124,7 +124,7 @@ describe('a hike made for a recording', () => {
 
 describe('a hike made for a recording that another hike has is deleted by the move', () => {
   const twin = hikeOf({
-    id: 't', trackId: 't', routeId: 'r', owner: 'me', notes: 'n', description: 'd', summary: summaryOf(), plan: { reversed: false }, routeFirst: true,
+    id: 't', trackId: 't', routeId: 'r', owner: 'me', summary: summaryOf({ terrain: 203 }), plan: { reversed: false }, routeFirst: true,
     startedAt: '2026-12-01T08:00:00.000Z', finishedAt: '2026-12-01T10:00:00.000Z', syncError: 'No.'
   });
   const own = hikeOf({ id: 'own', trackId: 't', owner: 'me' });
@@ -146,7 +146,22 @@ describe('a hike made for a recording that another hike has is deleted by the mo
     expect(points.map((p) => p.id)).toEqual(line ? ['t'] : []);
   });
   it('but not once that other hike is itself deleted', () => {
-    expect(only(moveOf([twin, { ...own, deleted: true }], [trackOf({ id: 't' })]))).toMatchObject({ id: 't', notes: 'n', line: { fileId: 't' } });
+    expect(only(moveOf([twin, { ...own, deleted: true }], [trackOf({ id: 't' })]))).toMatchObject({ id: 't', title: 'A walk', line: { fileId: 't' } });
+  });
+  // Another device may have made it, and the hiker have used it, before their own hike came from the first.
+  const kept = { id: 't', deleted: false, line: null, ...SUMMARYS, visible: false, pending: false };
+  it.each([
+    ['notes', { notes: 'Windy.' }], ['a description', { description: 'Up the kloof.' }], ['a review', { review: { enjoyment: 4 } as OldHike['review'] }],
+    ['someone else to see it', { visibility: 'FRIENDS' as const }]
+  ])('a twin with words in it is kept and listed, without a line: %s', (_, written) => {
+    const { hikes } = moveOf([{ ...twin, ...written }, own], [trackOf({ id: 't' })]);
+    expect(hikes).toMatchObject([{ ...kept, ...written }, { id: 'own', line: { fileId: 't' } }]);
+    expect(hikes[0].measuredOn).toBeUndefined();
+  });
+  it('a twin with a photo is kept', () => {
+    const move = (withPhotos: string[]) => moveOf([twin, own], [trackOf({ id: 't' })], new Set(), new Set(withPhotos)).hikes[0];
+    expect(move(['t'])).toMatchObject(kept);
+    expect(move(['own']).deleted).toBe(true);
   });
 });
 
