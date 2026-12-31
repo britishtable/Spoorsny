@@ -1366,6 +1366,17 @@
               }
             ]
           },
+          "part" : {
+            "description" : "Where on its recording the hike starts and ends. The line, its times and box, the hike's figures and its start and finish are of this part alone, and the file has the whole recording. The line's times and the hike's must be inside it, or the write is a 400. Always there; null when neither end was ever moved",
+            "oneOf" : [
+              {
+                "$ref" : "#/components/schemas/LinePart"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
           "source" : {
             "enum" : [
               "IMPORTED",
@@ -1433,6 +1444,17 @@
                   "type" : "array"
                 },
                 "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "part" : {
+            "description" : "Where on its recording the hike starts and ends. The line, its times and box, the hike's figures and its start and finish are of this part alone, and the file has the whole recording. The line's times and the hike's must be inside it, or the write is a 400. For the file the hike has, the later movedAt is taken, with all that is of the part, even from a write older than what is stored. An earlier one, or none, leaves all of that as it is stored, and the rest of the write is taken",
+            "oneOf" : [
+              {
+                "$ref" : "#/components/schemas/LinePart"
               },
               {
                 "type" : "null"
@@ -1620,7 +1642,7 @@
             "type" : "boolean"
           },
           "line" : {
-            "description" : "Taken once its file is on the account: until then everything else is saved, the stored line stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none. 409 when another hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it",
+            "description" : "Taken once its file is on the account: until then everything else is saved, the stored line stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none; with a part, the hike's start and finish too. A hike with a part keeps it, and its line, figures, start and finish, from a write with no line. 409 when another hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it",
             "oneOf" : [
               {
                 "$ref" : "#/components/schemas/HikeLineWrite"
@@ -1631,7 +1653,7 @@
             ]
           },
           "lineRemoved" : {
-            "description" : "The hiker deleted the line. Taken even from a write older than what is stored, which then changes nothing else. Not together with a line",
+            "description" : "The hiker deleted the line, and with it its part. Taken even from a write older than what is stored, which then changes nothing else. Not together with a line",
             "type" : "boolean"
           },
           "movingS" : {
@@ -1660,6 +1682,14 @@
               {
                 "type" : "null"
               }
+            ]
+          },
+          "removedFileId" : {
+            "description" : "With lineRemoved: the fileId of the line that was deleted. When the hike has another by now, that one stays. Omitted, whichever it has goes",
+            "format" : "uuid",
+            "type" : [
+              "string",
+              "null"
             ]
           },
           "review" : {
@@ -1743,6 +1773,33 @@
         "required" : [
           "expiresAt",
           "token"
+        ],
+        "type" : "object"
+      },
+      "LinePart" : {
+        "properties" : {
+          "from" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "movedAt" : {
+            "description" : "When the hiker last moved either. Taken as now when it is later than that",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "movedAt"
         ],
         "type" : "object"
       },

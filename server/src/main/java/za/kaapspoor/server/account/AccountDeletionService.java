@@ -142,6 +142,7 @@ public class AccountDeletionService {
         jdbc.update("delete from own_route where user_id = ?", userId);
         // Writing the line takes its zones off the hike (V34's trigger).
         jdbc.update("update hike set line = null, line_bbox = null, line_source = null, line_started_at = null, line_ended_at = null,"
+                + " part_from = null, part_to = null, part_moved_at = null,"
                 + " distance_m = null, ascent_m = null, moving_s = null, figures_mark = null, file_id = null, file_bytes = 0"
                 + " where user_id = ?", userId);
         jdbc.update("delete from hide_zone where user_id = ?", userId);

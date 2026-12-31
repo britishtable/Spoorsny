@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 import org.hibernate.annotations.Formula;
@@ -99,6 +100,17 @@ public class Hike {
     @Column(name = "line_bbox", columnDefinition = "double precision[]")
     private double[] lineBbox;
 
+    /** Where on its recording the hike starts and ends; a null one is the recording's own end. All that is said of the line is of this part. */
+    @Column(name = "part_from")
+    private Instant partFrom;
+
+    @Column(name = "part_to")
+    private Instant partTo;
+
+    /** When the hiker last moved either; null when they never did. */
+    @Column(name = "part_moved_at")
+    private Instant partMovedAt;
+
     /** The geography itself is written by the service with SQL, and only when the line changes: a trigger gives it its zones. */
     @Formula("ST_AsText(CAST(line AS geometry))")
     private String lineWkt;
@@ -158,6 +170,9 @@ public class Hike {
     public Instant getLineStartedAt() { return lineStartedAt; }
     public Instant getLineEndedAt() { return lineEndedAt; }
     public double[] getLineBbox() { return lineBbox; }
+    public Instant getPartFrom() { return partFrom; }
+    public Instant getPartTo() { return partTo; }
+    public Instant getPartMovedAt() { return partMovedAt; }
     public String getLineWkt() { return lineWkt; }
     public Double getDistanceM() { return distanceM; }
     public Integer getAscentM() { return ascentM; }
@@ -179,8 +194,10 @@ public class Hike {
      * Hidden ends are shown again only by a write that says the hiker chose it: a phone sends its whole copy
      * of a hike before it hears what another phone changed, so false alone may only be out of date. The
      * summary that comes with such a write was made with the ends in it, and is not taken either.
+     *
+     * @param keepsTimes the start and finish stay: the hike's are of a part of its recording that the write does not know of
      */
-    void apply(HikeDtos.HikeWrite w, Instant effectiveUpdatedAt, long revision, Instant now) {
+    void apply(HikeDtos.HikeWrite w, Instant effectiveUpdatedAt, long revision, Instant now, boolean keepsTimes) {
         boolean staysHidden = this.hideEnds && Boolean.FALSE.equals(w.hideEnds())
                 && !Boolean.TRUE.equals(w.showEndsChosen());
         this.routeId = w.routeId();
@@ -197,8 +214,9 @@ public class Hike {
         this.notesVisibility = Visibility.PRIVATE;
         // Off unless the hiker turns it on. A write that does not say keeps what is stored: false in a new hike.
         this.hideEnds = w.hideEnds() == null || staysHidden ? this.hideEnds : w.hideEnds();
-        this.startedAt = w.startedAt();
-        this.finishedAt = w.finishedAt();
+        if (!keepsTimes) {
+            takeTimes(w);
+        }
         this.clientUpdatedAt = effectiveUpdatedAt;
         received(revision, now);
         if (w.deleted()) {
@@ -242,14 +260,28 @@ public class Hike {
         this.movingS = null;
     }
 
-    void takeLine(HikeDtos.HikeLineWrite line, String wkt, long fileBytes) {
+    void takeTimes(HikeDtos.HikeWrite w) {
+        this.startedAt = w.startedAt();
+        this.finishedAt = w.finishedAt();
+    }
+
+    /** @param movedAt when its part was last moved, no later than now; null when the line has none */
+    void takeLine(HikeDtos.HikeLineWrite line, String wkt, long fileBytes, Instant movedAt) {
         this.fileId = line.fileId();
         this.fileBytes = fileBytes;
         this.lineSource = line.source();
-        this.lineStartedAt = line.startedAt();
-        this.lineEndedAt = line.endedAt();
+        this.lineStartedAt = ms(line.startedAt());
+        this.lineEndedAt = ms(line.endedAt());
+        this.partFrom = line.part() == null ? null : ms(line.part().from());
+        this.partTo = line.part() == null ? null : ms(line.part().to());
+        this.partMovedAt = movedAt;
         this.lineBbox = line.bbox() == null ? null : OwnRouteLines.fromList(line.bbox());
         this.lineWkt = wkt;
+    }
+
+    /** As the app keeps times, and as a line's are compared with its part's. */
+    static Instant ms(Instant t) {
+        return t == null ? null : t.truncatedTo(ChronoUnit.MILLIS);
     }
 
     /** The figures stay, for the hike's page to show, with no mark: they are no better than those of any line it gets. */
@@ -260,6 +292,9 @@ public class Hike {
         this.lineStartedAt = null;
         this.lineEndedAt = null;
         this.lineBbox = null;
+        this.partFrom = null;
+        this.partTo = null;
+        this.partMovedAt = null;
         this.lineWkt = null;
         this.figuresMark = null;
     }

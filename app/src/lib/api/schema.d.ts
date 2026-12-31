@@ -1692,6 +1692,8 @@ export interface components {
             /** Format: uuid */
             fileId: string;
             line: number[][][] | null;
+            /** @description Where on its recording the hike starts and ends. The line, its times and box, the hike's figures and its start and finish are of this part alone, and the file has the whole recording. The line's times and the hike's must be inside it, or the write is a 400. Always there; null when neither end was ever moved */
+            part?: components["schemas"]["LinePart"] | null;
             /** @enum {string} */
             source: "IMPORTED" | "RECORDED";
             /** Format: date-time */
@@ -1704,6 +1706,8 @@ export interface components {
             /** Format: uuid */
             fileId: string;
             line?: number[][][] | null;
+            /** @description Where on its recording the hike starts and ends. The line, its times and box, the hike's figures and its start and finish are of this part alone, and the file has the whole recording. The line's times and the hike's must be inside it, or the write is a 400. For the file the hike has, the later movedAt is taken, with all that is of the part, even from a write older than what is stored. An earlier one, or none, leaves all of that as it is stored, and the rest of the write is taken */
+            part?: components["schemas"]["LinePart"] | null;
             /** @enum {string} */
             source: "IMPORTED" | "RECORDED";
             /** Format: date-time */
@@ -1767,9 +1771,9 @@ export interface components {
             finishedAt?: string | null;
             /** @description Others don't see where the hike's line starts and ends. True is taken. From a write older than what is stored it is taken only with a line that the write gives the hike: otherwise the answer shows the ends, and the app sends the hiding again as a new edit. False is taken for a new hike, and for one stored as true only with showEndsChosen; otherwise the stored true stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is false in a new hike */
             hideEnds?: boolean;
-            /** @description Taken once its file is on the account: until then everything else is saved, the stored line stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none. 409 when another hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it */
+            /** @description Taken once its file is on the account: until then everything else is saved, the stored line stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none; with a part, the hike's start and finish too. A hike with a part keeps it, and its line, figures, start and finish, from a write with no line. 409 when another hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it */
             line?: components["schemas"]["HikeLineWrite"] | null;
-            /** @description The hiker deleted the line. Taken even from a write older than what is stored, which then changes nothing else. Not together with a line */
+            /** @description The hiker deleted the line, and with it its part. Taken even from a write older than what is stored, which then changes nothing else. Not together with a line */
             lineRemoved?: boolean;
             /** Format: int32 */
             movingS?: number | null;
@@ -1777,6 +1781,11 @@ export interface components {
             /** @enum {string} */
             notesVisibility?: "PRIVATE" | "FRIENDS" | "PUBLIC";
             plan?: components["schemas"]["HikePlan"] | null;
+            /**
+             * Format: uuid
+             * @description With lineRemoved: the fileId of the line that was deleted. When the hike has another by now, that one stays. Omitted, whichever it has goes
+             */
+            removedFileId?: string | null;
             review?: components["schemas"]["Review"] | null;
             /** @description The hike's map picture leads its photos. Omitted, from an older app, it keeps the stored one */
             routeFirst?: boolean;
@@ -1802,6 +1811,17 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             token: string;
+        };
+        LinePart: {
+            /** Format: date-time */
+            from?: string | null;
+            /**
+             * Format: date-time
+             * @description When the hiker last moved either. Taken as now when it is later than that
+             */
+            movedAt: string;
+            /** Format: date-time */
+            to?: string | null;
         };
         LineUploadRequest: {
             /**

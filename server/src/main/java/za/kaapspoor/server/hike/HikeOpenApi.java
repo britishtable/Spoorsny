@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * OpenAPI 3.1 cannot say "a $ref or null" through annotations (a sibling type next to a $ref is
- * ignored by the client generator), so the nullable plan, review and line are spelled out as oneOf
+ * ignored by the client generator), so the nullable plan, review, line and part are spelled out as oneOf
  * [Ref, null]; and so are a line's nullable arrays, as oneOf [array, null].
  */
 @Configuration(proxyBeanMethods = false)
@@ -31,6 +31,8 @@ class HikeOpenApi {
             }
             nullable(openApi, "Hike", "line", "HikeLine");
             nullable(openApi, "HikeWrite", "line", "HikeLineWrite");
+            nullable(openApi, "HikeLine", "part", "LinePart");
+            nullable(openApi, "HikeLineWrite", "part", "LinePart");
             for (String name : new String[] {"HikeLine", "HikeLineWrite"}) {
                 for (String property : new String[] {"bbox", "line"}) {
                     Schema<?> line = openApi.getComponents().getSchemas().get(name);

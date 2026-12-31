@@ -10,6 +10,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -57,6 +58,7 @@ public class HikeService {
     private static final Set<String> LINE_SOURCES = Set.of("IMPORTED", "RECORDED");
 
     private static final String LINE_TAKEN = "Another hike has that line.";
+    private static final String OUTSIDE_PART = "A hike's line must be inside the part of its recording that is the hike.";
     private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
     private final HikeRepository hikes;
@@ -124,44 +126,105 @@ public class HikeService {
         }
         Hike hike = found.orElseGet(() -> new Hike(id, userId));
         UUID fileBefore = hike.getFileId();
-        OptionalLong file = w.deleted() || w.line() == null ? OptionalLong.empty() : fileFor(hike, w.line(), now);
-        hike.apply(w, effective, nextRevision(userId), now);
+        Bundle bundle = w.deleted() ? Bundle.AS_BEFORE : bundleOf(hike, w, now);
+        OptionalLong file = w.deleted() || w.line() == null || bundle == Bundle.STAYS ? OptionalLong.empty() : fileFor(hike, w.line(), now);
+        if (bundle == Bundle.GIVEN && file.isEmpty()) {
+            bundle = withoutItsLine(hike);
+        }
+        boolean removed = removesLineOf(hike, w);
+        hike.apply(w, effective, nextRevision(userId), now, bundle == Bundle.STAYS);
         if (file.isPresent()) {
-            hike.takeLine(w.line(), OwnRouteLines.toWkt(lineOf(w.line())), file.getAsLong());
-        } else if (removesLine(w)) {
+            takeLine(hike, w.line(), file.getAsLong(), now);
+        } else if (removed) {
             hike.removeLine();
         }
-        // Another line than the one measured before, if any was, has its own figures, whatever their mark, or none.
-        boolean newFile = file.isPresent() && !w.line().fileId().equals(fileBefore);
-        if (!w.deleted() && (newFile || hasFigures(w) && ofItsLine(w, hike) && mark(w.figuresMark()) >= mark(hike.getFiguresMark()))) {
+        // Another line than the one measured before, if any was, or another part of it, has its own figures, whatever
+        // their mark, or none.
+        if (!w.deleted() && (bundle == Bundle.GIVEN || bundle == Bundle.AS_BEFORE && hasFigures(w) && ofItsLine(w, hike)
+                && mark(w.figuresMark()) >= mark(hike.getFiguresMark()))) {
             hike.takeFigures(w);
         }
         return save(hike, fileBefore, file.isPresent());
     }
 
     /**
-     * A write older than the stored hike changes nothing in it but three things: a line the hiker deleted goes, as a
+     * What becomes of a hike's line, its times and box, its part, its figures, and the hike's own start and finish. They
+     * go together: all of them are of one part of one recording.
+     */
+    private enum Bundle {
+        /** The write's are taken, whatever its figures' mark, even from a write older than the hike. */
+        GIVEN,
+        /** As for a hike with no part: a newer write's are taken, and the figures by their mark. */
+        AS_BEFORE,
+        /** The stored ones stay, whatever the write says of them; the rest of it is taken. */
+        STAYS
+    }
+
+    /**
+     * The one place where this is decided, for a write that is not a deletion. The part has a last write of its own,
+     * movedAt, apart from the hike's: a trim made offline outlives a title changed elsewhere, and an app that knows nothing
+     * of parts, which sends the whole line or none, cannot undo one. Whether another file is there to be taken is asked
+     * after this: see {@link #withoutItsLine}.
+     */
+    private static Bundle bundleOf(Hike stored, HikeWrite w, Instant now) {
+        if (w.line() == null) {
+            return removesLineOf(stored, w) ? Bundle.AS_BEFORE : withoutItsLine(stored);
+        }
+        if (!w.line().fileId().equals(stored.getFileId())) {
+            return Bundle.GIVEN;
+        }
+        Instant before = Hike.ms(stored.getPartMovedAt());
+        Instant moved = movedAt(w.line(), now);
+        if (Objects.equals(before, moved)) {
+            return Bundle.AS_BEFORE;
+        }
+        return moved != null && (before == null || moved.isAfter(before)) ? Bundle.GIVEN : Bundle.STAYS;
+    }
+
+    /** The write brings no line that can be taken: then its times and figures may be of more than the stored part. */
+    private static Bundle withoutItsLine(Hike stored) {
+        return stored.getPartMovedAt() == null ? Bundle.AS_BEFORE : Bundle.STAYS;
+    }
+
+    /** When the line's part was last moved, no later than now; null when it says nothing of one. */
+    private static Instant movedAt(HikeLineWrite line, Instant now) {
+        return line.part() == null ? null : Hike.ms(min(line.part().movedAt(), now));
+    }
+
+    private static void takeLine(Hike hike, HikeLineWrite line, long fileBytes, Instant now) {
+        hike.takeLine(line, OwnRouteLines.toWkt(lineOf(line)), fileBytes, movedAt(line, now));
+    }
+
+    /**
+     * A write older than the stored hike changes nothing in it but four things: a line the hiker deleted goes, as a
      * deleted hike does; a hike with no line gets the write's, with its figures, for its file may have come up after
-     * another device's edit; and better figures are taken, unless they are of another line than the hike's. A line given
-     * so has its ends hidden if the write asks for it, since it is that write that lets others see the line; such a
-     * write never shows ends that are hidden.
+     * another device's edit; a part of the hike's recording moved later than the stored one is taken, with all that is of it;
+     * and better figures are taken, unless they are of another line or part than the hike's. A line given
+     * to a hike with none has its ends hidden if the write asks for it, since it is that write that lets others see the
+     * line; such a write never shows ends that are hidden.
      */
     private HikeDtos.Hike olderWrite(Hike stored, HikeWrite w, Instant now) {
         UUID file = stored.getFileId();
-        OptionalLong given = file != null || w.line() == null || heldByAnother(stored.getUserId(), stored.getId(), w.line().fileId())
-                ? OptionalLong.empty() : fileFor(stored, w.line(), now);
+        Bundle bundle = bundleOf(stored, w, now);
+        boolean mayTake = bundle == Bundle.GIVEN && (w.line().fileId().equals(file)
+                || file == null && !heldByAnother(stored.getUserId(), stored.getId(), w.line().fileId()));
+        OptionalLong given = mayTake ? fileFor(stored, w.line(), now) : OptionalLong.empty();
         if (given.isPresent()) {
-            stored.takeLine(w.line(), OwnRouteLines.toWkt(lineOf(w.line())), given.getAsLong());
+            takeLine(stored, w.line(), given.getAsLong(), now);
             stored.takeFigures(w);
-            if (Boolean.TRUE.equals(w.hideEnds())) {
+            // The hike's own times are of the part, and may lie outside it if they are not taken with it.
+            if (w.line().part() != null) {
+                stored.takeTimes(w);
+            }
+            if (file == null && Boolean.TRUE.equals(w.hideEnds())) {
                 stored.hideEnds();
             }
         } else if (removesLine(w)) {
-            if (file == null) {
+            if (!removesLineOf(stored, w)) {
                 return answer(stored);
             }
             stored.removeLine();
-        } else if (hasFigures(w) && ofItsLine(w, stored) && mark(w.figuresMark()) > mark(stored.getFiguresMark())) {
+        } else if (bundle != Bundle.STAYS && hasFigures(w) && ofItsLine(w, stored) && mark(w.figuresMark()) > mark(stored.getFiguresMark())) {
             stored.takeFigures(w);
         } else {
             return answer(stored);
@@ -254,12 +317,21 @@ public class HikeService {
         return Boolean.TRUE.equals(w.lineRemoved());
     }
 
+    /** It takes off the line the hike has: not when it names another, which the hike had before. */
+    private static boolean removesLineOf(Hike hike, HikeWrite w) {
+        return removesLine(w) && hike.getFileId() != null && (w.removedFileId() == null || w.removedFileId().equals(hike.getFileId()));
+    }
+
     private static boolean hasFigures(HikeWrite w) {
         return w.distanceM() != null || w.ascentM() != null || w.movingS() != null;
     }
 
     /** False when the write's figures are of another line than the one the hike has on the account. */
     private static boolean ofItsLine(HikeWrite w, Hike hike) {
+        if (removesLine(w)) {
+            // Still on the hike: what the write removed was another.
+            return hike.getFileId() == null;
+        }
         return w.line() == null || hike.getFileId() == null || hike.getFileId().equals(w.line().fileId());
     }
 
@@ -418,10 +490,31 @@ public class HikeService {
         if (line.startedAt() != null && line.endedAt() != null && line.endedAt().isBefore(line.startedAt())) {
             throw new BadRequestException("A line cannot end before it starts.");
         }
+        validatePart(w, line);
         if (line.bbox() != null && line.bbox().contains(null)) {
             throw new BadRequestException("bbox must be [west, south, east, north].");
         }
         OwnRouteLines.check(line.bbox() == null ? null : OwnRouteLines.fromList(line.bbox()), OwnRouteLines.fromLists(line.line()));
+    }
+
+    /** The database checks the line's times too (V35), and nothing checks the hike's but this. */
+    private static void validatePart(HikeWrite w, HikeLineWrite line) {
+        HikeDtos.LinePart part = line.part();
+        if (part == null) {
+            return;
+        }
+        Instant from = Hike.ms(part.from());
+        Instant to = Hike.ms(part.to());
+        if (part.movedAt() == null || before(to, from) || from != null && from.equals(to)
+                || before(line.startedAt(), from) || before(w.startedAt(), from)
+                || before(to, line.endedAt()) || before(to, w.finishedAt())) {
+            throw new BadRequestException(OUTSIDE_PART);
+        }
+    }
+
+    /** To the millisecond. False when either is not known: an end that is not moved bounds nothing. */
+    private static boolean before(Instant a, Instant b) {
+        return a != null && b != null && Hike.ms(a).isBefore(Hike.ms(b));
     }
 
     private boolean tooBig(Map<String, Object> summary) {
@@ -485,6 +578,7 @@ public class HikeService {
     private static HikeLine toLineDto(Hike h) {
         return h.getFileId() == null ? null : new HikeLine(h.getFileId(), h.getLineSource(), h.getLineStartedAt(), h.getLineEndedAt(),
                 h.getLineBbox() == null ? null : Arrays.stream(h.getLineBbox()).boxed().toList(),
-                OwnRouteLines.toLists(OwnRouteLines.fromWkt(h.getLineWkt())), h.getFileBytes());
+                OwnRouteLines.toLists(OwnRouteLines.fromWkt(h.getLineWkt())), h.getFileBytes(),
+                h.getPartMovedAt() == null ? null : new HikeDtos.LinePart(h.getPartFrom(), h.getPartTo(), h.getPartMovedAt()));
     }
 }

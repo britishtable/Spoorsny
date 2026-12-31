@@ -62,12 +62,13 @@ public class SharedHikeService {
     /**
      * The whole hike's figures, the very ones its owner reads. Distance and climb are the line's to give, so there are
      * none for a hike with no line on the account. The time is from start to finish, never the time spent moving: that of
-     * the summary the owner's phone made, else worked out. There is none for a hike with no times and no line.
+     * the summary the owner's phone made, else worked out. A hike that is a part of its recording always has it worked out:
+     * the summary may be of the whole. There is none for a hike with no times and no line.
      */
     private static final String WHOLE_FIGURES = "case when h.file_id is not null then h.distance_m end as distance_m,"
             + " case when h.file_id is not null then h.ascent_m end as ascent_m,"
             + " case when h.file_id is not null or h.finished_at is not null then coalesce("
-            + "nullif(round(" + ownersFigure("elapsedS", Integer.MAX_VALUE) + "), 0), "
+            + "case when h.part_moved_at is null then nullif(round(" + ownersFigure("elapsedS", Integer.MAX_VALUE) + "), 0) end, "
             + "case when coalesce(h.finished_at, h.line_ended_at) >= coalesce(h.started_at, h.line_started_at) then least(" + Integer.MAX_VALUE
             + ", round(extract(epoch from coalesce(h.finished_at, h.line_ended_at) - coalesce(h.started_at, h.line_started_at)))) end"
             + ")::integer end as elapsed_s";
@@ -149,7 +150,8 @@ public class SharedHikeService {
      * The live photos of some hikes, as :me gets them. Anyone but the owner is not given a photo an admin
      * has hidden or one they reported themselves, and gets a pin only when it is shown to lie outside the hidden
      * ends: with no line, or no zones for it, there is nothing to measure against, so no
-     * pin is sent. With :whole false the owner is given what a friend would be.
+     * pin is sent. Nor is one that is off the line of a hike that is a part of its recording: it may be on what was cut
+     * away. With :whole false the owner is given what a friend would be.
      */
     private static final String PHOTOS = """
             select p.id, p.hike_id, p.description, p.taken_at, p.width, p.height,
@@ -157,6 +159,7 @@ public class SharedHikeService {
               case when p.pin is null then false
                    when %s then true
                    when h.line is null then false
+                   when h.part_moved_at is not null and not ST_DWithin(p.pin, h.line, 50) then false
                    when not h.hide_ends then true
                    when %s then true
                    else false end as pinned
