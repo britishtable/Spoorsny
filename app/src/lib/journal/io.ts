@@ -216,8 +216,8 @@ function withFile(stored: Stored, brought: Brought, routeNotes: RouteNotes[], mo
   const place = ({ id, line }: Hike) => (line && local.get(id)?.line?.fileId === line.fileId ? 0 : id === line?.fileId ? 2 : 1);
   const inOrder = (all: Hike[]) => [...all].sort((a, b) => place(a) - place(b));
 
-  // A hike gives up the line it has here only for one that the file brings the points of and that is nobody else's
-  // here: what it has may be nowhere else. One that keeps its line may be the one another was to have it from.
+  // A hike gives up the line it has here only for one that the file brings the points of, or that has its points here
+  // where its own has none, and that is nobody else's here: what it has may be nowhere else. One that keeps its line may be the one another was to have it from.
   let ordered = inOrder(merged.hikes);
   for (let settling = true; settling;) {
     settling = false;
@@ -228,7 +228,8 @@ function withFile(stored: Stored, brought: Brought, routeNotes: RouteNotes[], mo
       if (h.deleted || !h.line || !own?.line || own.line.fileId === h.line.fileId) return h;
       const { fileId } = h.line;
       const route = routes.get(fileId);
-      if (brought.read.has(fileId) && holder.get(fileId) === h.id && (!route || route.deleted)) return h;
+      const drawn = brought.read.has(fileId) || (here.has(fileId) && !here.has(own.line.fileId));
+      if (drawn && holder.get(fileId) === h.id && (!route || route.deleted)) return h;
       settling = true;
       return withOwnLine(h, own);
     }));
@@ -387,7 +388,7 @@ function isReview(x: unknown): boolean {
 }
 
 /** Version 2 hikes always had a route and none of the fields after it. */
-function v3Fields(h: Record<string, unknown>, version: 2 | 3): Pick<OldHike, 'routeId' | 'title' | 'description' | 'hideEnds' | 'trackId'> | null {
+function v3Fields(h: Record<string, unknown>, version: 2 | 3, bare: boolean): Pick<OldHike, 'routeId' | 'title' | 'description' | 'hideEnds' | 'trackId'> | null {
   if (version === 2) {
     if (typeof h.routeId !== 'string') return null;
     return { routeId: h.routeId, title: '', description: '', hideEnds: true, trackId: null };
@@ -397,17 +398,18 @@ function v3Fields(h: Record<string, unknown>, version: 2 | 3): Pick<OldHike, 'ro
     typeof h.hideEnds !== 'boolean' || !isStrOrNull(h.trackId)
   ) return null;
   // What the server asks of a hike: a route, a title or a track.
-  if (h.routeId === null && h.title.trim() === '' && h.trackId === null) return null;
+  if (!bare && h.routeId === null && h.title.trim() === '' && h.trackId === null) return null;
   return {
     routeId: h.routeId as string | null, title: h.title, description: h.description,
     hideEnds: h.hideEnds, trackId: h.trackId as string | null
   };
 }
 
-function toHike(x: unknown, version: 2 | 3): OldHike | null {
+/** `bare`: one with no route, title or track is taken too. */
+function toHike(x: unknown, version: 2 | 3, bare = false): OldHike | null {
   if (typeof x !== 'object' || x === null) return null;
   const h = x as Record<string, unknown>;
-  const fields = v3Fields(h, version);
+  const fields = v3Fields(h, version, bare);
   if (
     fields === null || typeof h.id !== 'string' ||
     !isDateOrNull(h.date) || typeof h.notes !== 'string' ||
@@ -457,7 +459,7 @@ function toLine(x: unknown): HikeLine | null | undefined {
   if (typeof x !== 'object') return undefined;
   const { fileId, source, startedAt, endedAt, bbox, heightsFrom, terrain } = x as Record<string, unknown>;
   const isNumOrNull = (v: unknown) => v === null || typeof v === 'number';
-  // One that no Date can hold makes the line one that cannot be read (parse): what is known of it is that it is there.
+  // One that no Date can hold is left blank: the points are none the worse for it.
   const time = (v: unknown) => (typeof v === 'number' && isTime(v) ? v : null);
   if (
     typeof fileId !== 'string' || !fileId || (source !== 'recorded' && source !== 'imported') || !isNumOrNull(startedAt) || !isNumOrNull(endedAt) ||
@@ -478,8 +480,8 @@ function toWalk(x: unknown): Hike | null {
   const h = x as Record<string, unknown>;
   const line = toLine(h.line);
   if (line === undefined || ![h.distanceM, h.ascentM, h.movingS, h.measuredOn].every(isNum) || !isStr(h.gpx)) return null;
-  // All else is as it was in version 3.
-  const old = toHike({ ...h, trackId: line?.fileId ?? null }, 3);
+  // All else is as it was in version 3, but a hike that had only its line may have lost it.
+  const old = toHike({ ...h, trackId: line?.fileId ?? null }, 3, true);
   if (!old) return null;
   const { trackId: _, summary, ...rest } = old;
   const figure = (v: unknown) => (v ?? null) as number | null;
@@ -513,12 +515,9 @@ export function parse(json: string): OldData | FileData {
     }
     const hikes = whole(obj.hikes.map(toWalk));
     const gpx = new Map<string, string>();
-    (obj.hikes as { gpx?: string | null; line: Pick<HikeLine, 'startedAt' | 'endedAt'> | null }[]).forEach((x, i) => {
+    (obj.hikes as { gpx?: string | null }[]).forEach((x, i) => {
       const { line } = hikes[i];
-      if (!line || !x.line) return;
-      // Counted with the GPX that cannot be read.
-      if (![x.line.startedAt, x.line.endedAt].every((t) => t === null || isTime(t))) gpx.set(line.fileId, '');
-      else if (typeof x.gpx === 'string') gpx.set(line.fileId, x.gpx);
+      if (line && typeof x.gpx === 'string') gpx.set(line.fileId, x.gpx);
     });
     return { hikes, routeNotes, gpx, routes: Array.isArray(obj.routes) ? obj.routes : [] };
   }

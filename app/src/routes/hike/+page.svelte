@@ -16,7 +16,7 @@
   import { session, verified } from '$lib/account/session';
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
-  import { canReview, hikeName, isLocked, journalLoaded, localDate, setSummary, viewer, visibleHikes } from '$lib/journal/store';
+  import { canReview, hikeName, isLocked, journalLoaded, journalUnreadable, localDate, setSummary, viewer, visibleHikes } from '$lib/journal/store';
   import MoveFailed from '$lib/components/MoveFailed.svelte';
   import { measuredSummary } from '$lib/library/figures';
   import { linesReady } from '$lib/library/lines-ready';
@@ -186,7 +186,7 @@
     {#if $moveState === 'failed'}
       <h1>Hike</h1>
       <MoveFailed />
-    {:else if id === null || (id && !$journalLoaded)}
+    {:else if id === null || (id && !$journalLoaded && !$journalUnreadable)}
       <p class="ks-muted" role="status">Loading…</p>
     {:else if deletedId === id}
       <h1>Hike deleted</h1>

@@ -4,7 +4,8 @@ import { hasLine, type TrackPoint } from '$lib/track/track';
 import { beforeWrite } from '$lib/journal/db';
 import { hikes, hydrate, isLocked, journalLoaded, logHike, updateHike, viewer } from '$lib/journal/store';
 import { saDate } from '$lib/journal/sa-date';
-import type { Visibility } from '$lib/data/types';
+import type { Hike, Visibility } from '$lib/data/types';
+import { changeHike } from '$lib/hike/change-hike';
 import { newLine, timesOf } from './measure';
 import type { ParsedTrack } from './gpx';
 import { fromRecording, giveHeights } from './store';
@@ -43,10 +44,10 @@ export interface SaveRecordingInput {
 }
 
 /** The hike that has this line already: it was saved, and the recorder could not be emptied, or the app was closed before it was. */
-function savedAs(line: ParsedTrack): string | undefined {
+function savedAs(line: ParsedTrack): Hike | undefined {
   const { startedAt, endedAt } = timesOf(line.segments);
   return [...get(hikes).values()].find((h) =>
-    !h.deleted && h.line?.source === 'recorded' && startedAt !== null && h.line.startedAt === startedAt && h.line.endedAt === endedAt)?.id;
+    !h.deleted && h.line?.source === 'recorded' && startedAt !== null && h.line.startedAt === startedAt && h.line.endedAt === endedAt);
 }
 
 /**
@@ -78,17 +79,28 @@ async function save(input: SaveRecordingInput, points: TrackPoint[]): Promise<st
   const marks = get(waypoints).filter((w) => w.at >= from && w.at <= to);
   const name = input.name.trim() || defaultTrackName(points);
   const recorded = fromRecording(points, marks, name);
+  const ends = {
+    ...(input.hideEnds === undefined ? {} : { hideEnds: input.hideEnds }), ...(input.showEndsChosen ? { showEndsChosen: true as const } : {})
+  };
   // Saved again, it would be the same walk twice.
   const already = savedAs(recorded);
-  if (already) return already;
   const lead = input.routeFirst === undefined ? {} : { routeFirst: input.routeFirst };
+  if (already) {
+    // What the hiker answered this time is what they want; with no form there is no answer.
+    if (input.visibility !== undefined && !isLocked(already, get(viewer))) {
+      await changeHike(already, {
+        visibility: input.visibility, ...lead, ...ends, ...(input.name.trim() ? { title: input.name.trim() } : {})
+      });
+    }
+    return already.id;
+  }
   const active = input.visibility !== undefined && input.activeHikeId ? get(hikes).get(input.activeHikeId) : undefined;
   if (active && !active.deleted && active.finishedAt === null && !active.line && !isLocked(active, get(viewer))) {
     // Never finished before it began: the recording may have started first.
     const end = Math.max(to, input.endedAt ?? to, active.startedAt === null ? to : Date.parse(active.startedAt));
     await updateHike(active.id, {
       finishedAt: new Date(end).toISOString(), visibility: input.visibility, ...lead,
-      ...(input.hideEnds === undefined ? {} : { hideEnds: input.hideEnds }), ...(input.showEndsChosen ? { showEndsChosen: true as const } : {}),
+      ...ends,
       ...(active.routeId === null && !active.title.trim() ? { title: name } : {})
     }, newLine(active.id, recorded, 'recorded'));
     return active.id;

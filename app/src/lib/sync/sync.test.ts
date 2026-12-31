@@ -12,7 +12,7 @@ import { addRoutes, ownRouteRecords, walkedRoute } from '$lib/library/routes';
 import { clearLibrary, walkOf } from '$lib/library/seed-fixtures';
 import { configureSession, signIn, signOut } from '$lib/account/session';
 import {
-	deleteHike, hikes, visibleHikes, replaceAll, logHike, updateHike, removeLine, setHikeVisible, setReview, setSummary, setClockForTests
+	deleteHike, hikes, journalLoaded, visibleHikes, replaceAll, logHike, updateHike, removeLine, setHikeVisible, setReview, setSummary, setClockForTests
 } from '$lib/journal/store';
 import { getAllPoints, getMeta, setMeta, getOutboxFor, resetDbForTests } from '$lib/journal/db';
 import { fileReport, answerReport, pendingOutbox, hydrateOutbox } from '$lib/reports/outbox';
@@ -1531,6 +1531,18 @@ describe('the line of a hike', () => {
 		expect(made.leftOut).toBe(0);
 		expect(JSON.parse(made.json).hikes[0].gpx).toContain('<trkpt');
 		expect(server.log.filter((l) => l.startsWith('file:'))).toHaveLength(3);
+	});
+
+	it('an export waits for the hikes to be read, and there is none where they cannot be', async () => {
+		const h = await record();
+		hikes.set(new Map());
+		journalLoaded.set(false);
+		expect(JSON.parse((await exportAll()).json).hikes.map((x: Hike) => x.id)).toEqual([h.id]);
+		journalLoaded.set(false);
+		vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(() => { throw new Error('no'); });
+		await expect(exportAll()).rejects.toThrow('no');
+		vi.mocked(IDBObjectStore.prototype.getAll).mockRestore();
+		journalLoaded.set(true);
 	});
 
 	/** The account gives this phone's recording's line to another hike that the phone has not heard of. */

@@ -16,6 +16,8 @@ export const hikes = writable<Map<string, Hike>>(new Map());
 export const routeNotes = writable<Map<string, RouteNotes>>(new Map());
 /** True once the hikes have been read from the device: until then, a hike not found may yet be. */
 export const journalLoaded = writable(false);
+/** The last try at reading them failed: there is nothing to wait for, and nothing is known of what is there. */
+export const journalUnreadable = writable(false);
 /** The signed-in user id. Set by the account flow; null when signed out. */
 export const viewer = writable<string | null>(null);
 /**
@@ -215,20 +217,41 @@ export function notesByRoute(list: RouteNotes[]): Map<string, RouteNotes> {
 }
 
 /**
+ * What was read or written, with what memory has changed since it was as in `before`: that is newer, and on its way to
+ * the device or there. `onDevice` says that it was there already, and so is in `read`.
+ */
+function withChanges<T>(read: Map<string, T>, before: Map<string, T>, memory: Map<string, T>, onDevice: (id: string, v: T) => boolean = () => false): Map<string, T> {
+  const next = new Map(read);
+  for (const [id, v] of memory) if (before.get(id) !== v && !onDevice(id, v)) next.set(id, v);
+  return next;
+}
+/** How often all has been replaced: what was read before that is of no use. */
+let replaced = 0;
+
+/**
  * Reads the hikes and the notes into memory. Waits for the hikes to have been given their lines (library/move-stores.ts);
  * where that could not be, there are none to read, and it is no failure. They are then not said to be loaded:
- * nothing is known of them, and the pages say why (MoveFailed.svelte).
+ * nothing is known of them, and the pages say why (MoveFailed.svelte). Nor are they where reading them fails.
  */
 export async function hydrate(): Promise<void> {
   let moved = true;
   try {
-    const [, n] = await Promise.all([Promise.resolve(beforeWrite()).catch(() => { moved = false; }), getAllRouteNotes()]);
-    routeNotes.set(notesByRoute(n));
-    if (moved) hikes.set(new Map((await getAllHikes()).map((x) => [x.id, x])));
-  } finally {
-    // Read or not, there is nothing more to wait for.
-    if (moved) journalLoaded.set(true);
+    for (let read = -1; read !== replaced;) {
+      read = replaced;
+      const [hikesBefore, notesBefore] = [get(hikes), get(routeNotes)];
+      const [, n] = await Promise.all([Promise.resolve(beforeWrite()).catch(() => { moved = false; }), getAllRouteNotes()]);
+      const h = moved ? await getAllHikes() : [];
+      if (read !== replaced) continue;
+      routeNotes.update((now) => withChanges(notesByRoute(n), notesBefore, now));
+      if (moved) hikes.update((now) => withChanges(new Map(h.map((x) => [x.id, x])), hikesBefore, now));
+    }
+  } catch (e) {
+    if (moved) journalUnreadable.set(true);
+    throw e;
   }
+  if (!moved) return;
+  journalUnreadable.set(false);
+  journalLoaded.set(true);
 }
 
 /**
@@ -238,11 +261,20 @@ export async function hydrate(): Promise<void> {
 export async function replaceAll(to: Replacement | ((stored: Stored) => Replacement)): Promise<Replacement> {
   const waiting = beforeWrite();
   if (waiting) await waiting;
-  const d = await replaceAllData(typeof to === 'function' ? to : () => to);
+  const [hikesBefore, notesBefore] = [get(hikes), get(routeNotes)];
+  let was: Stored | undefined;
+  const d = await replaceAllData((stored) => {
+    was = stored;
+    return typeof to === 'function' ? to(stored) : to;
+  });
+  replaced++;
   for (const id of d.pointsGone) followPoints(id, null);
   for (const p of d.points ?? []) followPoints(p.id, p);
-  hikes.set(new Map(d.hikes.map((x) => [x.id, x])));
-  routeNotes.set(notesByRoute(d.routeNotes));
+  // A change made meanwhile that was not on the device to be replaced is written after this.
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const [hikesWere, notesWere] = [new Map(was!.hikes.map((x) => [x.id, x])), notesByRoute(was!.routeNotes)];
+  hikes.update((now) => withChanges(new Map(d.hikes.map((x) => [x.id, x])), hikesBefore, now, (id, h) => same(h, hikesWere.get(id))));
+  routeNotes.update((now) => withChanges(notesByRoute(d.routeNotes), notesBefore, now, (id, n) => same(n, notesWere.get(id))));
   // An import is a local write: imported pending hikes should sync too.
   notifyLocalWrite();
   return d;

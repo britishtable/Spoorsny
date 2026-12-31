@@ -5,8 +5,9 @@ import {
   hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer, routeNotes,
   logHike, updateHike, deleteHike, startHike, finishHike, setRouteNotes,
   setReview, canReview, newHikeVisibility, visibilityOf, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate, walkedHikes,
-  isForgotten, FORGOTTEN_AFTER_MS, setSummary, setHikeVisible, removeLine
+  isForgotten, FORGOTTEN_AFTER_MS, setSummary, setHikeVisible, removeLine, journalLoaded, journalUnreadable
 } from './store';
+import * as db from './db';
 import { getAllHikes, getAllPoints } from './db';
 import type { Hike } from '../data/types';
 import type { MeasuredSummary } from '../hike/summary';
@@ -19,7 +20,7 @@ import { newLine } from '../tracks/measure';
 // Passthrough mock: real behaviour by default; one test forces a write failure.
 vi.mock('./db', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./db')>();
-  return { ...actual, writeLibrary: vi.fn(actual.writeLibrary) };
+  return { ...actual, writeLibrary: vi.fn(actual.writeLibrary), getAllHikes: vi.fn(actual.getAllHikes), replaceAllData: vi.fn(actual.replaceAllData) };
 });
 
 const hike = (id: string, over: Partial<Hike> = {}): Hike => ({
@@ -288,6 +289,74 @@ describe('hike store', () => {
     await hydrate();
     expect(get(hikes).get('s')?.pending).toBe(false);
     expect(get(hikes).get('s')?.updatedAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+});
+
+describe('what is changed while the device is being read or replaced', () => {
+  const real = vi.importActual<typeof import('./db')>('./db');
+  it('the hikes are not said to be read where reading them failed', async () => {
+    journalLoaded.set(false);
+    vi.mocked(db.getAllHikes).mockRejectedValueOnce(new Error('no'));
+    await expect(hydrate()).rejects.toThrow('no');
+    expect([get(journalLoaded), get(journalUnreadable)]).toEqual([false, true]);
+    await hydrate();
+    expect([get(journalLoaded), get(journalUnreadable)]).toEqual([true, false]);
+  });
+
+  it('stays, in what was read', async () => {
+    await replaceAll({ hikes: [hike('a'), hike('b')], routeNotes: [] });
+    const { getAllHikes: read } = await real;
+    vi.mocked(db.getAllHikes).mockImplementationOnce(async () => {
+      const was = await read();
+      await updateHike('a', { notes: 'meanwhile' });
+      await setRouteNotes('r1', 'gate code');
+      return was;
+    });
+    // The rest is as the device has it.
+    hikes.set(new Map([...get(hikes)].filter(([id]) => id === 'a')));
+    await hydrate();
+    expect([...get(hikes).values()].map((h) => [h.id, h.notes])).toEqual([['a', 'meanwhile'], ['b', '']]);
+    expect(get(routeNotes).get('r1')?.notes).toBe('gate code');
+  });
+
+  it('an import made while the device was being read is what counts', async () => {
+    await replaceAll({ hikes: [hike('old')], routeNotes: [] });
+    hikes.set(new Map());
+    const { getAllHikes: read } = await real;
+    vi.mocked(db.getAllHikes).mockImplementationOnce(async () => {
+      const was = await read();
+      await replaceAll({ hikes: [hike('new')], routeNotes: [] });
+      return was;
+    });
+    await hydrate();
+    expect([...get(hikes).keys()]).toEqual(['new']);
+  });
+
+  it('stays, on the device and in memory, when all else is replaced', async () => {
+    await replaceAll({ hikes: [hike('a'), hike('b')], routeNotes: [] });
+    const { replaceAllData: replace } = await real;
+    let writing: Promise<unknown> | undefined;
+    vi.mocked(db.replaceAllData).mockImplementationOnce((make) => replace((stored) => {
+      const made = make(stored);
+      writing = Promise.all([updateHike('a', { notes: 'meanwhile' }), logHike({ id: 'c', routeId: 'r1', date: null, notes: '' })]);
+      return made;
+    }));
+    await replaceAll((stored) => ({ hikes: stored.hikes.map((h) => ({ ...h, title: 'File' })), routeNotes: [] }));
+    await writing;
+    const now = () => [...get(hikes).values()].map((h) => [h.id, h.title, h.notes]).sort();
+    expect(now()).toEqual([['a', '', 'meanwhile'], ['b', 'File', ''], ['c', '', '']]);
+    expect((await getAllHikes()).map((h) => [h.id, h.title, h.notes]).sort()).toEqual(now());
+  });
+
+  it('a change the replacing read is not put back by it', async () => {
+    await replaceAll({ hikes: [hike('a')], routeNotes: [] });
+    const { replaceAllData: replace } = await real;
+    vi.mocked(db.replaceAllData).mockImplementationOnce(async (make) => {
+      await updateHike('a', { notes: 'just before' });
+      return replace(make);
+    });
+    await replaceAll((stored) => ({ hikes: stored.hikes.map((h) => ({ ...h, title: 'File' })), routeNotes: [] }));
+    expect(get(hikes).get('a')).toMatchObject({ title: 'File', notes: 'just before' });
   });
 });
 

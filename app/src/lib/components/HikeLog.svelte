@@ -37,7 +37,7 @@
   import { isRole } from '../data/segments';
   import { assemble, resolvePlan, type PlanSegment } from '../data/plan';
   import type { RouteEntry, RouteIndexEntry } from '../data/types';
-  import { HIKE_DESCRIPTION_MAX } from '../journal/store';
+  import { HIKE_DESCRIPTION_MAX, journalLoaded, journalUnreadable } from '../journal/store';
   import { savedTracks } from '../tracks/store';
   import HikePhotos from './HikePhotos.svelte';
   import SharedLine from './SharedLine.svelte';
@@ -490,6 +490,10 @@
       {@render hikeForm()}
     {:else if $moveState === 'failed'}
       <EmptyState text="The hikes here can't be shown yet. Open Hikes and choose Try again." />
+    {:else if $journalUnreadable}
+      <EmptyState text="The hikes here couldn't be read. Close Spoorsny and open it again." />
+    {:else if !$journalLoaded}
+      <p class="hint" role="status">Loading…</p>
     {:else}
       <EmptyState text="You haven't logged this route yet." action={formFor === null ? { label: 'Log a past hike', run: openNew } : undefined} />
     {/if}

@@ -254,6 +254,31 @@ describe('saving a recording as a hike', () => {
     expect(get(rec.trackState).points).toEqual([]);
   });
 
+  it('saved again with the form filled in, the hike is as the form says; without one it is left alone', async () => {
+    const boom = vi.spyOn(rec, 'clearTrack').mockRejectedValue(new Error('busy'));
+    const { hikeId } = await save.saveRecording(input('Morning loop'));
+    const { newSummary } = { newSummary: { version: 1, planned: null, pace: 1, passed: [], shape: [[[19.32, -33.48], [19.32, -33.481]]], routeLine: null, profile: null,
+      actual: { distanceM: 111, ascentM: 0, elapsedS: 59, movingS: 59, stoppedS: 0 } } } as unknown as { newSummary: Parameters<typeof journal.setSummary>[1] };
+    await journal.setSummary(hikeId, newSummary);
+    const before = get(journal.hikes).get(hikeId);
+    expect(await save.saveRecording({ name: 'Not asked', routeId: null })).toEqual({ hikeId });
+    expect(get(journal.hikes).get(hikeId)).toBe(before);
+
+    expect(await save.saveRecording(input(' ', { visibility: 'PRIVATE', hideEnds: true, routeFirst: true }))).toEqual({ hikeId });
+    expect(get(journal.hikes).get(hikeId)).toMatchObject({ title: 'Morning loop', visibility: 'PRIVATE', hideEnds: true, routeFirst: true, pending: true });
+    // The ends are out of what it came to as well.
+    expect(get(journal.hikes).get(hikeId)!.summary!.shape).not.toEqual(newSummary.shape);
+    await save.saveRecording(input('Evening loop', { hideEnds: false, showEndsChosen: true }));
+    expect(get(journal.hikes).get(hikeId)).toMatchObject({ title: 'Evening loop', visibility: 'FRIENDS', hideEnds: false });
+
+    // Saved to an account signed out of since, it is not to be changed.
+    await journal.applyServerHike({ ...get(journal.hikes).get(hikeId)!, owner: 'someone' });
+    expect(await save.saveRecording(input('Nobody’s', { visibility: 'PRIVATE' }))).toEqual({ hikeId });
+    expect(get(journal.hikes).get(hikeId)).toMatchObject({ title: 'Evening loop', visibility: 'FRIENDS' });
+    expect(get(journal.hikes).size).toBe(1);
+    boom.mockRestore();
+  });
+
   it('one like a hike that was deleted is saved', async () => {
     const boom = vi.spyOn(rec, 'clearTrack').mockRejectedValueOnce(new Error('busy'));
     const first = await save.saveRecording(input('x'));

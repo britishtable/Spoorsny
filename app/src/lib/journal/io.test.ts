@@ -389,12 +389,17 @@ describe('a version 4 file', () => {
     const good = JSON.parse(file([walkOf({ id: '1', title: '' }, line)], [line]));
     expect(parse(JSON.stringify(good)).hikes).toHaveLength(1);
     const bad = [
-      { line: null }, { line: 'x' }, { line: { ...good.hikes[0].line, fileId: '' } }, { line: { ...good.hikes[0].line, source: 'drawn' } },
+      { line: 'x' }, { line: { ...good.hikes[0].line, fileId: '' } }, { line: { ...good.hikes[0].line, source: 'drawn' } },
       { line: { ...good.hikes[0].line, bbox: [1, 2] } }, { line: { ...good.hikes[0].line, startedAt: 'noon' } }, { distanceM: 'far' }, { measuredOn: 'x' }, { gpx: 7 }
     ];
     for (const over of bad) {
       expect(() => parse(JSON.stringify({ ...good, hikes: [{ ...good.hikes[0], ...over }] })), JSON.stringify(over)).toThrow('The file contains a malformed hike.');
     }
+  });
+
+  it('takes a hike with no route, name or line, as one whose line was deleted is, and the rest of the file with it', () => {
+    const json = file([walkOf({ id: '1', title: ' ', routeId: null, line: null, notes: 'windy' }), walkOf({ id: '2', title: 'Kloof' })]);
+    expect(parse(json).hikes).toMatchObject([{ id: '1', notes: 'windy', line: null }, { id: '2', title: 'Kloof' }]);
   });
 
   it('keeps a hike’s summary, without a second set of figures', () => {
@@ -604,6 +609,17 @@ describe('import of a file', () => {
       expect(line(a)[0].segments).toEqual(trackOf().segments);
     });
 
+    it('whose points are here takes it where its own are not and the hike that has them is going', async () => {
+      const a = await load();
+      await a.seed([hikeOf({ id: 'h1', trackId: 't1', updatedAt: HERE }), hikeOf({ id: 'h2', trackId: 't2', updatedAt: HERE })],
+        [trackOf({ id: 't1', segments: [], needsFile: true, uploaded: true }), trackOf({ id: 't2' })]);
+      await a.io.importFile(withLine({ updatedAt: LATE }, { id: 't2' }, false), mode);
+      // Merged, the other hike stays, and so does its line.
+      expect(a.live()).toEqual(mode === 'merge' ? [['h1', 't1'], ['h2', 't2']] : [['h1', 't2']]);
+      expect(line(a, 't2')[0].segments).toEqual(trackOf().segments);
+      expect((await (await import('./db')).getAllPoints()).map((p) => p.id)).toEqual(['t2']);
+    });
+
     it('that it brings takes it', async () => {
       const a = await phone();
       await a.io.importFile(withLine({ updatedAt: LATE }, { id: 't2', segments: OTHER }), mode);
@@ -639,12 +655,13 @@ describe('import of a file', () => {
     expect(b.own('h1')!.line!.bbox).toEqual([18.4, -34, 18.41, -34]);
   });
 
-  it.each(['startedAt', 'endedAt'])('a line whose %s is no time there can be is one that cannot be read', async (key) => {
+  it.each(['startedAt', 'endedAt'])('a line whose %s is no time there can be is taken without that time', async (key) => {
     const json = JSON.parse(withLine({ updatedAt: LATE }));
     json.hikes[0].line[key] = 1e300;
     const a = await load();
-    expect(await a.io.importFile(JSON.stringify(json), 'merge')).toEqual({ skipped: 1 });
-    expect(a.own('h1')).toMatchObject({ title: 'File', line: { fileId: 't1', [key]: null, needsFile: true } });
+    expect(await a.io.importFile(JSON.stringify(json), 'merge')).toEqual({ skipped: 0 });
+    expect(a.own('h1')).toMatchObject({ title: 'File', line: { fileId: 't1', [key]: null, needsFile: false } });
+    expect(line(a)[0].segments).toEqual(trackOf().segments);
     const b = await phone();
     await b.io.importFile(JSON.stringify(json), 'merge');
     expect(line(b)).toMatchObject([{ segments: trackOf().segments, startedAt: trackOf().startedAt, endedAt: trackOf().endedAt }]);

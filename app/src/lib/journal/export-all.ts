@@ -12,9 +12,9 @@ import { readTracks } from '$lib/tracks/old-tracks';
 import { hikeOfLine, loadTracks, trackRecords } from '$lib/tracks/store';
 import { loadLandmarkIndex } from '$lib/visits/landmark-index';
 import { loadVisits, visitRecords } from '$lib/visits/store';
-import { getOldHikes } from './db';
+import { beforeWrite, getOldHikes } from './db';
 import { collectLines, exportableHikes, exportableNotes, exportableVisits, serialize, serializeOld, type ExportedWords } from './io';
-import { hikes, routeNotes, viewer } from './store';
+import { hikes, hydrate, journalLoaded, routeNotes, viewer } from './store';
 
 /** The export file and what is missing from it. */
 export interface Exported {
@@ -36,7 +36,11 @@ export const PREMIUM_LEFT_OUT = "What we keep about your Premium couldn't be dow
 export async function exportAll(): Promise<Exported> {
   const me = get(session)?.id ?? null;
   const client = api();
-  const old = get(moveState) === 'failed' ? await Promise.all([getOldHikes(), readTracks()]) : null;
+  // One asked for as the app starts waits for the hikes to be given their lines, and to be read: one without them would pass for the whole.
+  await Promise.resolve(beforeWrite()).catch(() => {});
+  const failed = get(moveState) === 'failed';
+  if (!get(journalLoaded)) await hydrate().catch((e) => { if (!failed) throw e; });
+  const old = failed ? await Promise.all([getOldHikes(), readTracks()]) : null;
   if (!old) await loadTracks();
   // What is downloaded is kept with its hike, which there is not until the move is made.
   const ensure = me && client && !old

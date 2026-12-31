@@ -29,7 +29,7 @@ vi.mock('$lib/api/config', () => ({ apiBaseUrl: () => cfg.url }));
 import HikeLog from './HikeLog.svelte';
 import { configureSession, restoreSession } from '../account/session';
 import {
-  activeHike, applyServerHike, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility
+  activeHike, applyServerHike, journalLoaded, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility
 } from '../journal/store';
 import { resetRouteLinesForTests } from '../map/route-lines-data';
 import type { Hike } from '../data/types';
@@ -58,7 +58,7 @@ async function startViaSheet(open = 'Start hike'): Promise<void> {
   await fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
 }
 
-beforeEach(async () => { cfg.url = 'http://srv'; await replaceAll({ hikes: [], routeNotes: [] }); });
+beforeEach(async () => { cfg.url = 'http://srv'; journalLoaded.set(true); await replaceAll({ hikes: [], routeNotes: [] }); });
 afterEach(() => { setClockForTests(null); });
 
 describe('HikeLog', () => {
@@ -495,6 +495,8 @@ describe('HikeLog', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
     const id = get(visibleHikes)[0].id;
     await screen.findByRole('button', { name: 'Review the route' });
+    // What the hike came to is kept a moment after it ends: written while all is replaced, it would stay.
+    await waitFor(() => expect(get(visibleHikes)[0].summary).toBeDefined());
     viewer.set(null);
     await replaceAll({ hikes: [{ ...get(visibleHikes)[0], id, owner: 'u1' }], routeNotes: [] });
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Review the route' })).toBeNull());
@@ -984,6 +986,20 @@ describe('HikeLog: description and photos', () => {
     const sections = await screen.findAllByRole('heading', { name: 'Photos' });
     expect(sections).toHaveLength(1);
   });
+});
+
+it('does not say the route was never logged while the hikes are still being read', async () => {
+  journalLoaded.set(false);
+  try {
+    render(HikeLog, { routeId: 'r1' });
+    expect(screen.getByRole('status').textContent).toBe('Loading…');
+    expect(screen.queryByText("You haven't logged this route yet.")).toBeNull();
+    journalLoaded.set(true);
+    expect(await screen.findByText("You haven't logged this route yet.")).toBeTruthy();
+    expect(screen.queryByText('Loading…')).toBeNull();
+  } finally {
+    journalLoaded.set(true);
+  }
 });
 
 describe('while the update could not be finished', () => {
