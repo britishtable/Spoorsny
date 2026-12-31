@@ -87,7 +87,7 @@ function kept(walks: Walk[]) {
     const { start, end } = times(w);
     const [lon, lat] = w.at!;
     const points = Array.from({ length: 24 }, (_, i) => [
-      lon + 0.012 * Math.sin(i / 5), lat - i * 0.0006, 300 + i * 20, start + ((end - start) * i) / 23
+      lon + 0.012 * Math.sin(i / 5), lat - i * 0.0006, 300 + i * 20, Math.round(start + ((end - start) * i) / 23)
     ]);
     return {
       id: `line-${w.id}`, name: w.title, source: 'recorded', segments: [points], addedAt: end,
@@ -244,6 +244,56 @@ test("a hike's file goes up before its record", { tag: '@core' }, async ({ page 
   expect(hikePuts[0]).toMatchObject({ title: 'Platteklip Gorge', distanceM: 6200, ascentM: 690, figuresMark: 3 });
   // The phone has heard that it is kept.
   await expect.poll(async () => (await stored(page, 'walks'))[0], { timeout: 10_000 }).toMatchObject({ pending: false, line: { uploaded: true } });
+});
+
+test('an export brings back a hike with its line on an emptied device', { tag: '@core' }, async ({ page }) => {
+  await page.goto('hikes');
+  await expect(page.getByText(/^No hikes yet\./)).toBeVisible();
+  const { lines, hikes } = kept(WALKS.slice(0, 1));
+  await keepLines(page, [...lines, { id: 'plan', name: 'A plan' }], hikes);
+  const says = /Platteklip Gorge.*21 Dec 2026 · 6\.2 km · 690 m · 3 h.*Cape Town · Friends/s;
+  await expect(rows(page)).toHaveText([says]);
+  const before = await stored(page, 'points');
+  expect(before).toHaveLength(2);
+
+  await page.goto('settings', { waitUntil: 'networkidle' });
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export my data' }).click();
+  const file = await (await download).path();
+
+  // Every database of the app's, gone, from an address where none is open.
+  await page.goto('robots.txt');
+  await page.evaluate(async () => {
+    for (const { name } of await indexedDB.databases()) {
+      await new Promise<void>((ok, no) => {
+        const gone = indexedDB.deleteDatabase(name!);
+        gone.onsuccess = () => ok();
+        gone.onerror = gone.onblocked = () => no(new Error(`${name} is still there.`));
+      });
+    }
+  });
+  await page.goto('hikes');
+  await expect(page.getByText(/^No hikes yet\./)).toBeVisible();
+  await page.goto('routes');
+  await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
+
+  await page.goto('settings', { waitUntil: 'networkidle' });
+  await page.getByLabel('Import file').setInputFiles(file);
+  await page.getByRole('button', { name: 'Apply import' }).click();
+  // Nothing is said when it is done: the file is then no longer waiting to be applied.
+  await expect(page.getByRole('button', { name: 'Apply import' })).toBeDisabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  await page.goto('hikes');
+  await expect(rows(page)).toHaveText([says]);
+  await expect(rows(page).locator('svg.shape:not(.none) path')).toHaveAttribute('d', /^M/);
+  await page.goto('routes');
+  await expect(page.getByTestId('route-row')).toHaveText([/A plan/]);
+  // Every point, with its height and its time.
+  expect(await stored(page, 'points')).toEqual(before);
+  await page.goto('hikes');
+  await page.getByRole('button', { name: 'Show these on the map' }).click();
+  await expect.poll(() => linesOnMap(page), { timeout: 30_000 }).toEqual(['Platteklip Gorge']);
 });
 
 test('grouping by area folds regions with counts, and by date gives months with totals', { tag: '@core' }, async ({ page }) => {

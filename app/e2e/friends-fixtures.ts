@@ -1,4 +1,4 @@
-import type { Page, Request } from '@playwright/test';
+import { expect, type Page, type Request } from '@playwright/test';
 
 /**
  * A signed-in reader and a server for the Friends pages. The built site calls an address that reaches
@@ -50,7 +50,10 @@ function byDefault(method: string, path: string): Answer {
   return { status: 404, json: { detail: 'Not found' } };
 }
 
-/** Answers every request to the API; returns the list of those made, as "GET /api/v1/friends". */
+/** The addresses of before a hike had its line, which the server has retired: this version must call none. */
+const RETIRED = /^(\w+ \/api\/v1\/tracks(\/.*)?|GET \/api\/v1\/hikes|PUT \/api\/v1\/hikes\/[^/]+)$/;
+
+/** Answers every request to the API, and fails the test at one to a retired address, whatever the spec would answer; returns the list of those made, as "GET /api/v1/friends". */
 export async function serveApi(page: Page, handler: Handler = () => undefined): Promise<string[]> {
   const calls: string[] = [];
   await page.route(/\/api\/v[12]\//, async (route) => {
@@ -58,7 +61,13 @@ export async function serveApi(page: Page, handler: Handler = () => undefined): 
     const url = new URL(request.url());
     const method = request.method();
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-    calls.push(`${method} ${url.pathname}`);
+    const call = `${method} ${url.pathname}`;
+    calls.push(call);
+    if (RETIRED.test(call)) {
+      // Soft: thrown here it would be lost in the page's request. The test fails for it at its end.
+      expect.soft(call, 'a call to a retired address').toBe('none');
+      return route.fulfill({ status: 410, json: { detail: 'This version of the app can no longer sync. Update the app.' }, headers: CORS });
+    }
     let body: unknown = null;
     try { body = request.postDataJSON(); } catch { /* no body, or not JSON */ }
     const answer = handler({ method, path: url.pathname, query: url.searchParams, body, request }) ?? byDefault(method, url.pathname);
@@ -87,7 +96,7 @@ export function listed(id: string, title: string, over: Record<string, unknown> 
 export function ownHike(id: string, title: string, over: Record<string, unknown> = {}) {
   return {
     id, routeId: null, title, description: '', hideEnds: true, line: null, date: '2026-07-14', notes: '', visibility: 'FRIENDS',
-    notesVisibility: 'PRIVATE', plan: null, review: null, startedAt: '2026-07-14T05:00:00Z', finishedAt: '2026-07-14T09:10:00Z',
+    shareConfirmed: true, notesVisibility: 'PRIVATE', plan: null, review: null, startedAt: '2026-07-14T05:00:00Z', finishedAt: '2026-07-14T09:10:00Z',
     updatedAt: '2026-07-14T09:10:00Z', deleted: false, summary: null,
     distanceM: null, ascentM: null, movingS: null, figuresMark: null, revision: 1, ...over
   };

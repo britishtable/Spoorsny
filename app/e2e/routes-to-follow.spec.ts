@@ -150,7 +150,8 @@ test.describe('Routes to follow', () => {
     // The account is told in one write of the hike, with the line it has: no file goes up again.
     await expect.poll(() => [...hikes.values()].map((h) => h.line), { timeout: 20_000 }).toMatchObject([{ fileId: id, source: 'IMPORTED' }]);
     expect(routes.get(id)?.deleted).toBe(true);
-    expect(log.filter((l) => /^(link|file):/.test(l))).toHaveLength(2);
+    const told = [`link:${id}`, `file:${id}`, `route:${id}`, `hike:${[...hikes.keys()][0]}`];
+    expect(log).toEqual(told);
     expect(hikePuts[0].line).toMatchObject({ fileId: id });
 
     // One hike, its points where they were, and no route: here now, and after what the account says of it.
@@ -161,6 +162,8 @@ test.describe('Routes to follow', () => {
     expect((await stored<{ line: unknown }>(page, 'walks')).map((h) => h.line)).toMatchObject([{ fileId: id }]);
     expect((await stored(page, 'points')).map((p) => p.id)).toEqual([id]);
     expect((await stored(page, 'ownRoutes')).filter((r) => !r.deleted)).toEqual([]);
+    // And nothing more was sent for it by the pages opened since.
+    expect(log).toEqual(told);
   });
 
   test("/tracks forwards to Routes to follow, and a hike's old track address opens the hike", { tag: '@core' }, async ({ page }) => {
