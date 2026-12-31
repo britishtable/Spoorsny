@@ -538,6 +538,102 @@
         }
       ],
       "checked": "2026-12-15"
+    },
+    {
+      "osmWay": 33967566,
+      "name": "Orange Kloof Trail",
+      "text": "Orange Kloof is a restricted area: a permit from Table Mountain National Park is needed to walk here, and a party is at most 12 people. OpenStreetMap marks this path as open to walkers by permit only.",
+      "checked": "2026-12-31",
+      "sources": [
+        {
+          "title": "Dingaan's Ridge (Mountain Meanders)",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/orange-kloof/dinganes-ridge"
+        },
+        {
+          "title": "OpenStreetMap way 33967566",
+          "url": "https://www.openstreetmap.org/way/33967566"
+        }
+      ]
+    },
+    {
+      "osmWay": 33967661,
+      "name": "Orange Kloof Trail",
+      "text": "Orange Kloof is a restricted area: a permit from Table Mountain National Park is needed to walk here, and a party is at most 12 people. OpenStreetMap marks this path as open to walkers by permit only.",
+      "checked": "2026-12-31",
+      "sources": [
+        {
+          "title": "Dingaan's Ridge (Mountain Meanders)",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/orange-kloof/dinganes-ridge"
+        },
+        {
+          "title": "OpenStreetMap way 33967661",
+          "url": "https://www.openstreetmap.org/way/33967661"
+        }
+      ]
+    },
+    {
+      "osmWay": 484767894,
+      "name": "Intake Ravine",
+      "text": "Orange Kloof is a restricted area: a permit from Table Mountain National Park is needed to walk here, and a party is at most 12 people. OpenStreetMap marks this path as open to walkers by permit only.",
+      "checked": "2026-12-31",
+      "sources": [
+        {
+          "title": "Dingaan's Ridge (Mountain Meanders)",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/orange-kloof/dinganes-ridge"
+        },
+        {
+          "title": "OpenStreetMap way 484767894",
+          "url": "https://www.openstreetmap.org/way/484767894"
+        }
+      ]
+    },
+    {
+      "osmWay": 950005835,
+      "name": "Dingaans Ridge",
+      "text": "Orange Kloof is a restricted area: a permit from Table Mountain National Park is needed to walk here, and a party is at most 12 people. OpenStreetMap marks this path as open to walkers by permit only.",
+      "checked": "2026-12-31",
+      "sources": [
+        {
+          "title": "Dingaan's Ridge (Mountain Meanders)",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/orange-kloof/dinganes-ridge"
+        },
+        {
+          "title": "OpenStreetMap way 950005835",
+          "url": "https://www.openstreetmap.org/way/950005835"
+        }
+      ]
+    },
+    {
+      "osmWay": 950006916,
+      "name": "Frustratiion Ravine",
+      "text": "Orange Kloof is a restricted area: a permit from Table Mountain National Park is needed to walk here, and a party is at most 12 people. OpenStreetMap marks this path as open to walkers by permit only.",
+      "checked": "2026-12-31",
+      "sources": [
+        {
+          "title": "Dingaan's Ridge (Mountain Meanders)",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/orange-kloof/dinganes-ridge"
+        },
+        {
+          "title": "OpenStreetMap way 950006916",
+          "url": "https://www.openstreetmap.org/way/950006916"
+        }
+      ]
+    },
+    {
+      "osmWay": 950007986,
+      "name": "Frustration Buttress",
+      "text": "Orange Kloof is a restricted area: a permit from Table Mountain National Park is needed to walk here, and a party is at most 12 people. OpenStreetMap marks this path as open to walkers by permit only.",
+      "checked": "2026-12-31",
+      "sources": [
+        {
+          "title": "Dingaan's Ridge (Mountain Meanders)",
+          "url": "https://sites.google.com/site/mountainmeanderswiki/Home/Table-Mountain/orange-kloof/dinganes-ridge"
+        },
+        {
+          "title": "OpenStreetMap way 950007986",
+          "url": "https://www.openstreetmap.org/way/950007986"
+        }
+      ]
     }
   ]
 }

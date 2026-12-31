@@ -392,3 +392,9 @@ test('a scramble drawn only in part says what its line leaves out', { tag: '@cor
   await expect(page.getByRole('heading', { level: 1, name: 'Ledges' })).toBeVisible();
   await expect(page.getByTestId('not-drawn')).toContainText('the top pitch (about 5 m of rock, usually roped)');
 });
+
+test('a route in Orange Kloof is drawn, and says a permit is needed', { tag: '@core' }, async ({ page }) => {
+  await page.goto('route/table-mountain--orange-kloof--dinganes-ridge');
+  await expect(page.getByRole('heading', { level: 1, name: "Dingaan's Ridge" })).toBeVisible();
+  await expect(page.getByText('a permit from Table Mountain National Park is needed to walk here').first()).toBeVisible();
+});
