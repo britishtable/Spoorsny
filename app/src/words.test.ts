@@ -20,12 +20,13 @@ const ALLOWED: Record<string, string> = {
 
 /** Track in any of its forms, or in the name of a file that is handed to the hiker, once what is allowed is left out. */
 const saysTrack = (text: string, name: boolean) => {
-  const rest = Object.keys(ALLOWED).reduce((t, allowed) => t.replace(allowed, ''), text);
+  const rest = Object.keys(ALLOWED).reduce((t, allowed) => t.replace(new RegExp(`${allowed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`), ''), text);
   return /track[^/]*\.(gpx|json|zip|png|jpe?g)$/i.test(rest) || (!name && /\btrack(s|ed|er|ers|ing)?\b/i.test(rest));
 };
 
-/** A name in the code: one word, or several joined (my-tracks-marks, spoorsny-tracks), with no capital first. */
-const isName = (text: string) => /^[^\sA-Z]\S*$/.test(text);
+/** A name in the code: one word, or several joined (my-tracks-marks, spoorsny-tracks), with no capital first. A space at either end, as in
+ *  n + ' tracks', or a sentence's mark at the end says it is read. */
+const isName = (text: string) => /^[^\sA-Z]\S*$/.test(text) && !/[.,!?]$/.test(text);
 
 /** Where a string is a name in the code whatever it says. */
 const CODE_ATTRIBUTES = /^(class|id|for|href|src|type|role|style|data-.*|aria-(describedby|labelledby|controls))$/;
@@ -38,13 +39,12 @@ const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null &&
 const isLog = (n: Node) => n.type === 'CallExpression' && isNode(n.callee) && isNode(n.callee.object) && n.callee.object.name === 'console';
 
 /** Every text and string in the file that may be read by a hiker, a template's with … where a value goes. */
-function wordsOf(file: string): Said[] {
-  const raw = readFileSync(file, 'utf8');
+function wordsOf(file: string, raw = readFileSync(file, 'utf8')): Said[] {
   const source = file.endsWith('.svelte') ? raw : `<script lang="ts">${raw}</script>`;
   const out: Said[] = [];
   const say = (raw: string, at: Node, spoken: boolean) => {
     const text = raw.replace(/\s+/g, ' ').trim();
-    out.push({ text, line: source.slice(0, at.start).split('\n').length, name: !spoken && isName(text) });
+    out.push({ text, line: source.slice(0, at.start).split('\n').length, name: !spoken && isName(raw) });
   };
   // `spoken`: one word may well be read, as either side of n === 1 ? 'line' : 'lines' is.
   const walk = (n: Node, spoken = false): void => {
@@ -66,11 +66,11 @@ function wordsOf(file: string): Said[] {
 }
 
 /** Every string of a Java file, its comments passed over. */
-function javaStrings(source: string): { text: string; line: number }[] {
+function javaStrings(source: string): Said[] {
   const tokens = /\/\*[\s\S]*?\*\/|\/\/.*|'(?:\\.|[^'\\])+'|"""([\s\S]*?)"""|"((?:\\.|[^"\\\n])*)"/g;
   return [...source.matchAll(tokens)].flatMap((m) => {
     const text = m[1] ?? m[2];
-    return text ? [{ text: text.replace(/\s+/g, ' ').trim(), line: source.slice(0, m.index).split('\n').length }] : [];
+    return text ? [{ text: text.replace(/\s+/g, ' ').trim(), line: source.slice(0, m.index).split('\n').length, name: isName(text) }] : [];
   });
 }
 
@@ -82,6 +82,17 @@ describe('the words a hiker reads', () => {
   it('say neither "My tracks" nor "Your hikes", in the comments either', () => {
     const found = files.flatMap((f) => (readFileSync(f, 'utf8').match(/My\s+tracks|Your\s+hikes/g) ?? []).map((m) => `${relative(SRC, f)}: ${m}`));
     expect(found).toEqual([]);
+  });
+
+  it('are found where they are joined to a number, end a sentence, or only begin as an allowed one does', () => {
+    const flagged = (code: string) => wordsOf('seeded.ts', code).filter(({ text, name }) => saysTrack(text, name)).map(({ text }) => text);
+    expect(flagged("const a = n + ' tracks';")).toEqual(['tracks']);
+    expect(flagged("const a = 'tracks ' + n;")).toEqual(['tracks']);
+    expect(flagged('const a = `${n} tracks`;')).toEqual(['… tracks']);
+    for (const end of ['.', ',', '!', '?']) expect(flagged(`const a = 'track${end}';`)).toEqual([`track${end}`]);
+    expect(flagged("const a = 'Jeep or farm trackers';")).toEqual(['Jeep or farm trackers']);
+    expect(flagged("const a = ['my-tracks-marks', 'track', 'Jeep or farm track'];")).toEqual([]);
+    expect(javaStrings('x = n + " tracks";').filter(({ text, name }) => saysTrack(text, name))).toHaveLength(1);
   });
 
   it('never call a walk or a route a track', () => {
@@ -107,7 +118,7 @@ describe('the words a hiker reads', () => {
       .flatMap((f) => javaStrings(readFileSync(join(root, f), 'utf8')).map((s) => ({ ...s, f })));
     // Were the strings not found, nothing would be wrong with them.
     expect(said.length).toBeGreaterThan(atLeast);
-    expect(said.filter(({ text }) => saysTrack(text, isName(text))).map(({ f, line, text }) => `${f}:${line}: ${text}`)).toEqual([]);
+    expect(said.filter(({ text, name }) => saysTrack(text, name)).map(({ f, line, text }) => `${f}:${line}: ${text}`)).toEqual([]);
   });
 
   it("are the same in the Android shell's own labels", () => {

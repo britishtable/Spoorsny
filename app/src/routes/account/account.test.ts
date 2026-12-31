@@ -131,6 +131,7 @@ describe('account page', () => {
 		render(Page);
 		await signInOnPage();
 		expect((await screen.findByText(/confirm your email address/i)).textContent).toMatch(/friends, reviews and reports/i);
+		expect(screen.getByText(/Until then your hikes sync without their lines, and photos, routes to follow, friends, reviews and reports wait\./)).toBeTruthy();
 		await fireEvent.click(screen.getByRole('button', { name: 'Send the link again' }));
 		await waitFor(() => expect(paths).toContain('/api/v1/me/email-verification'));
 		expect(await screen.findByText(/sent a new link/i)).toBeTruthy();

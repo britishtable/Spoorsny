@@ -259,7 +259,7 @@
     </div>
     {#if $verified === false}
       <div class="verify">
-        <p class="note">Confirm your email address with the link we emailed you. Until then your hikes sync as usual, but friends, reviews and reports wait.</p>
+        <p class="note">Confirm your email address with the link we emailed you. Until then your hikes sync without their lines, and photos, routes to follow, friends, reviews and reports wait.</p>
         {#if resent}<p class="hint" role="status">We've sent a new link. Check your spam folder if it doesn't arrive.</p>{/if}
         {#if resendError}<p class="err" role="alert">{resendError}</p>{/if}
         <button class="ks-btn ks-btn-wide" type="button" onclick={resend}>Send the link again</button>

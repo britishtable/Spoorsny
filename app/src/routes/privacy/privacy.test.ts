@@ -176,6 +176,8 @@ describe('privacy policy', () => {
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toContain('A recording is kept as the line of its hike, or with your routes to follow if it has no hike. Routes to follow are a list of their own.');
 		expect(text).toContain('Only you can see your routes to follow.');
+		expect(text).toContain("Once you're signed in and have confirmed your email address, both are kept with your account, so a new phone gets them back.");
+		expect(text).toContain('Hikes with their lines, unsaved recordings, routes to follow, route notes and settings are kept on your device only.');
 		expect(text).toContain("31 December 2026: A recording is now kept as part of its hike, and routes to follow are a list of their own. Who can see them hasn't changed.");
 		expect(text).toContain('29 December 2026: "Hide where it starts and ends" is now off for a new hike');
 	});

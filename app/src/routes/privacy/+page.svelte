@@ -21,8 +21,8 @@
   <p>You can use everything except syncing, friends, reviews and reports without an account. What you
     log, write or record then stays on your device:</p>
   <ul>
-    <li>Hikes with the lines you recorded, routes to follow, route notes and settings are kept on your
-      device only. On Android they are left out of the phone's cloud backup.</li>
+    <li>Hikes with their lines, unsaved recordings, routes to follow, route notes and settings are kept
+      on your device only. On Android they are left out of the phone's cloud backup.</li>
     <li>If you open a friend's invite link before signing in, your browser or phone keeps the link
       for up to an hour, so it can finish once you've signed in. It isn't sent to us until then.</li>
     <li>Your position is used on the device to show where you are and to record a hike. It is not
@@ -96,8 +96,8 @@
       are never shown to anyone.</li>
     <li><strong>The lines of your hikes, and your routes to follow.</strong> A recording is kept as the
       line of its hike, or with your routes to follow if it has no hike. Routes to follow are a list of
-      their own. When you're signed in, both are kept with your account, so a new phone gets them
-      back. Only you can see your routes to follow. A hike's line is shown to the people you share that hike with, with at least 300
+      their own. Once you're signed in and have confirmed your email address, both are kept with your
+      account, so a new phone gets them back. Only you can see your routes to follow. A hike's line is shown to the people you share that hike with, with at least 300
       metres around where it starts and ends left off, if you turn that on. The files are stored with
       Cloudflare and deleted when you delete them or your account.</li>
     <li><strong>Your photos.</strong> When you add a photo to a hike, the app makes a smaller copy of it
