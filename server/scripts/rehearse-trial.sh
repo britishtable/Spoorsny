@@ -64,6 +64,9 @@ export LIVE_HOST="$live" TRIAL_DATABASE_URL="$at/copy"
 "$here/trial-migration.sh" 2>&1 | tee "$out" || fail "the trial did not say yes"
 no_password
 echo "(The password is nowhere in that.)"
+# The seed has one of each.
+grep -qE '^ +1  shared hikes that would show others a line' "$out" || fail "it did not count the shared hike that would gain a line"
+grep -qE '^ +1  hikes with better figures of their own that lack' "$out" || fail "it did not count the hike whose figures have a gap"
 
 step "Run again on the same database"
 refused "already migrated" "it stands at V34, not V33" LIVE_HOST="$live" TRIAL_DATABASE_URL="$at/copy"
@@ -97,6 +100,7 @@ can_say_no 4 "update hike set file_bytes = file_bytes + 1 where title = 'With fr
 can_say_no 5 "update hike set file_id = null where title = 'With friends'"
 can_say_no 6 "update hike set distance_m = 3001, ascent_m = 21, moving_s = 7201, figures_mark = 103 where title = 'With friends'"
 can_say_no 6 "update hike set moving_s = moving_s + 1 where title = 'One walk'"
+can_say_no 6 "update hike set ascent_m = null where title = 'No climb'"
 can_say_no 6 "update hike set line_started_at = null where title = 'With friends'"
 
 printf '\nThe rehearsal went as it should.\n'

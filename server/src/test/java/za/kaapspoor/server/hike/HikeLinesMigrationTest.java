@@ -405,6 +405,13 @@ class HikeLinesMigrationTest {
         expected.add(new Seen("no summary", hike(owner, track(owner, "RECORDED", WALK, 3), null), "924 20 7200 3"));
         expected.add(new Seen("a summary with no figures", hike(owner, track(owner, "RECORDED", WALK, 3),
                 "{\"actual\":{\"distanceM\":null,\"ascentM\":null,\"movingS\":null,\"elapsedS\":9,\"stoppedS\":null,\"terrain\":203}}"), "924 20 7200 3"));
+        // A figure the winning set lacks is the track's: a climb or time that was known is not lost.
+        String part = "{\"actual\":{\"distanceM\":5000,\"ascentM\":%s,\"movingS\":%s,\"terrain\":%d}}";
+        expected.add(new Seen("no climb", hike(owner, track(owner, "RECORDED", WALK, 103), part.formatted("null", "6000", 203)), "5000 20 6000 203"));
+        expected.add(new Seen("no moving time", hike(owner, track(owner, "RECORDED", WALK, null), part.formatted("300", "null", 203)), "5000 300 7200 203"));
+        expected.add(new Seen("a distance alone", hike(owner, track(owner, "RECORDED", WALK, 203), part.formatted("null", "-5", 203)), "5000 20 7200 203"));
+        expected.add(new Seen("a lesser distance alone", hike(owner, track(owner, "RECORDED", WALK, 103), part.formatted("null", "null", 3)), "924 20 7200 103"));
+        expected.add(new Seen("no climb and no line", hike(owner, null, part.formatted("null", "6000", 203)), "5000 null 6000 null"));
         expected.add(new Seen("no line", hike(owner, null, summary(203)), "5000 300 6000 null"));
         expected.add(new Seen("nothing", hike(owner, null, null), "null null null null"));
         // The server never looked inside a summary: whatever an app put there, the move goes on.

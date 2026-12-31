@@ -76,7 +76,8 @@ select case when ok then 'yes  ' else 'no   ' end || what from (values
         '4. the files'' sizes recorded in the database are the same'),
     (5, not exists (select 1 from hike where line is not null and file_id is null),
         '5. no hike has a line and no file'),
-    -- The figures are the track's, unless the hike's own summary had ones measured as well or better: then those, all three.
+    -- The figures are the track's, unless the hike's own summary had ones measured as well or better: then those, and the
+    -- track's climb or moving time where the summary has none.
     (6, not exists (
         select 1
         from hike h join trial.track t on t.id = h.file_id left join trial.hike b on b.id = h.id,
@@ -86,7 +87,7 @@ select case when ok then 'yes  ' else 'no   ' end || what from (values
         where (h.line_started_at, h.line_ended_at) is distinct from (t.started_at, t.ended_at)
            or (h.distance_m, h.ascent_m, h.moving_s, h.figures_mark) is distinct from
               (case when f.distance_m is not null and coalesce(f.mark, -1) >= coalesce(t.terrain, -1)
-                    then row (f.distance_m, round(f.ascent_m)::integer, round(f.moving_s)::integer, f.mark::integer)
+                    then row (f.distance_m, coalesce(round(f.ascent_m)::integer, t.ascent_m), coalesce(round(f.moving_s)::integer, t.moving_s), f.mark::integer)
                     else row (t.distance_m, t.ascent_m, t.moving_s, t.terrain) end)),
         '6. every moved line has its times, distance, climb and moving time')
 ) as c (i, ok, what) order by i;

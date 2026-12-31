@@ -130,6 +130,14 @@ Then read the counts, before you say yes to anything more:
 - **Duplicate hikes** are ones an older app made for a recording, beside the hiker's own hike of the same walk. They
   were never listed once both were there. Empty ones are deleted. **One with something in it is kept, and will show
   as a second hike of that walk**, with no line. If that number isn't 0, look at how many and whose before deciding.
+- **"Shared hikes that would show others a line they do not show now"** (in the counts before). These lost the link
+  to their recording, and the change gives it back. **If this is not 0, stop and ask: those hikes' lines would become
+  visible to the people they are shared with.** The privacy policy says of this release "Who can see them hasn't
+  changed", which would then not be true.
+- **"Hikes with better figures of their own that lack a climb or moving time"** (in the counts before). The change
+  fills the gap from the track, so nothing is lost on the account, and check 6 proves it. If it is 0, there is nothing
+  to do. **If it is not 0, ask before going on:** the phone's own move leaves the gap, and the next time such a hike is
+  edited there the phone sends the gap to the account.
 - **"It took … ms"** is how long the site's accounts are away on top of the server's start. Fly waits 90 seconds for
   the server to answer. If it took more than 30,000, stop and ask: the server may need longer.
 
@@ -170,10 +178,18 @@ unset TRIAL_DATABASE_URL
 Pushing `main` would normally start two things side by side: **Deploy server** and **Deploy app**, which publishes the
 site. Here the site is held back, so that the server can be looked at first.
 
-**In the minutes between the two, hikes don't sync.** The old site and app are told "This version of the app can no
-longer sync. Update it and nothing is lost."; an app from before this release shows only that syncing failed. What people
-write stays on their own device, waiting, and nothing written is lost. Don't start until you have time to see step 5
-through.
+**From here until each has the new version, the old site and the old app don't sync, and not only hikes.** The server
+tells them "This version of the app can no longer sync. Update it and nothing is lost."; an app from before this release
+shows only that syncing failed.
+
+- A device with a hike, or a change to one, still to be sent **sends nothing at all**: not its reports, photos or
+  "Been here" ticks either, as each sync stops at that hike.
+- One with no hike waiting still sends reports, photos and ticks, but not notes on routes.
+- Either way it **receives nothing** from the account until it is updated.
+
+What people write stays on their own device, waiting, and nothing is lost. The site is updated by step 4, but an
+Android phone only when it gets the new app. **So the new Android build follows the server the same day**, to every phone
+that has the app, not only yours. Don't start until you have time to see step 5 through.
 
 ### 3.1 Hold the site back. Ask before running
 
@@ -299,7 +315,8 @@ gh workflow run server-deploy.yml --ref main
 
 ## 5. The phone, straight after. Ask before running
 
-Until it has the new app, the phone can't sync hikes. Plug it in, unlock it, then:
+Until it has the new app, a phone receives nothing from the account, and with a hike waiting it sends nothing either (step 3).
+This installs it on your phone. Anyone else with the app needs the new build the same day. Plug it in, unlock it, then:
 
 ```sh
 cd app && npm run android; cd ..

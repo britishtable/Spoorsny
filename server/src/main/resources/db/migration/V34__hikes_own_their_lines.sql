@@ -125,9 +125,9 @@ create function pg_temp.figure(of jsonb, most integer) returns numeric language 
 $$;
 
 -- One set of figures: the summary's, unless the line's were measured better. No mark is less than any. Those of a
--- hike with no line have none.
+-- hike with no line have none. A climb or moving time that the summary lacks stays the line's: null is not a better one.
 update hike h
-set distance_m = s.distance_m, ascent_m = round(s.ascent_m), moving_s = round(s.moving_s),
+set distance_m = s.distance_m, ascent_m = coalesce(round(s.ascent_m), h.ascent_m), moving_s = coalesce(round(s.moving_s), h.moving_s),
     figures_mark = case when h.file_id is not null then s.mark end
 from (select id,
              pg_temp.figure(summary -> 'actual' -> 'distanceM', 5000000) as distance_m,
