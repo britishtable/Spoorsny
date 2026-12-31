@@ -81,7 +81,8 @@ const untouched = (h: OldHike, withPhotos: ReadonlySet<string>): boolean =>
 
 /**
  * A hike made for a recording that another hike has: the same walk twice. The rule never lists it, and after the move
- * nothing would say what it is, so an untouched one goes, scrubbed as deleteHike scrubs.
+ * nothing would say what it is, so an untouched one goes, scrubbed as deleteHike scrubs. Only one no account has: of
+ * the others this phone may not have heard all that is in them, and its tombstone would win. The account moves its own.
  */
 function twinOf(h: OldHike): MovedHike {
   const { plan: _plan, summary: _summary, routeFirst: _routeFirst, syncError: _syncError, ...rest } = h;
@@ -117,7 +118,11 @@ const routeOf = (t: SavedTrack): OwnRoute => present({
 
 const pointsOf = ({ id, segments, marks, mapHeights }: SavedTrack): Points => present({ id, segments, marks, mapHeights });
 
-/** `tombstones`: ids of deleted hikes not among `hikes`. `withPhotos`: ids of hikes that have a photo on this phone. */
+/**
+ * `tombstones`: ids of deleted hikes not among `hikes`. `withPhotos`: ids of hikes that have a live photo on this phone.
+ * Always give these where there are photos to ask about: left out, no hike is taken to have one, and a hike made
+ * twice whose only content is a photo is deleted.
+ */
 export function moveOf(
   hikes: OldHike[], tracks: SavedTrack[], tombstones: ReadonlySet<string> = new Set(), withPhotos: ReadonlySet<string> = new Set()
 ): Moved {
@@ -136,12 +141,15 @@ export function moveOf(
   };
   const pointedAt = new Set(hikes.map((h) => removedFrom(h)?.id));
   const taken = new Set(hikes.map((h) => h.id));
+  const moved = (h: OldHike): MovedHike => {
+    if (h.deleted || lines.has(h.id)) return hikeOf(h, lines.get(h.id) ?? null, removedFrom(h));
+    // A live hike the rule leaves out is a twin. One that stays is a hike with no line; a line deleted was the other's.
+    return h.owner === null && untouched(h, withPhotos) ? twinOf(h) : hikeOf(h, null, undefined);
+  };
 
   return {
     hikes: [
-      // A live hike the rule leaves out is a twin. One the hiker has used stays, as a hike with no line.
-      ...hikes.map((h) => (!h.deleted && !lines.has(h.id) && untouched(h, withPhotos)
-        ? twinOf(h) : hikeOf(h, lines.get(h.id) ?? null, removedFrom(h)))),
+      ...hikes.map(moved),
       ...tracks.filter((t) => making.has(t.id)).map(madeFor),
       ...[...waiting.values()].filter((t) => t.source === 'recorded' && !pointedAt.has(t.id) && !taken.has(t.id)).map(tombstoneOf)
     ],

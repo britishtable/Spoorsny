@@ -122,34 +122,43 @@ describe('a hike made for a recording', () => {
   });
 });
 
-describe('a hike made for a recording that another hike has is deleted by the move', () => {
+describe('a hike made for a recording that another hike has', () => {
   const twin = hikeOf({
-    id: 't', trackId: 't', routeId: 'r', owner: 'me', summary: summaryOf({ terrain: 203 }), plan: { reversed: false }, routeFirst: true,
+    id: 't', trackId: 't', routeId: 'r', summary: summaryOf({ terrain: 203 }), plan: { reversed: false }, routeFirst: true,
     startedAt: '2026-12-01T08:00:00.000Z', finishedAt: '2026-12-01T10:00:00.000Z', syncError: 'No.'
   });
   const own = hikeOf({ id: 'own', trackId: 't', owner: 'me' });
   const gone = trackOf({ id: 't', deleted: true, segments: [] });
+  const kept = { id: 't', deleted: false, line: null, ...SUMMARYS, visible: false, pending: false };
   it.each([
     ['with the track here', [trackOf({ id: 't', visible: true })], 't'], ['with it deleted', [gone], null],
     ['with its deletion waiting to sync', [{ ...gone, pending: true }], null], ['with it missing', [], null]
-  ])('%s', (_, tracks, line) => {
+  ])('an empty twin that was never synced is deleted by the move: %s', (_, tracks, line) => {
     const { hikes, points } = moveOf([twin, own], tracks);
     expect(hikes.map(lineOf)).toEqual([{ id: 't', line: null }, { id: 'own', line }]);
     // As deleteHike leaves one, its clock as it was: a tombstone wins by being one.
     expect(hikes[0]).toEqual({
       id: 't', routeId: 'r', title: '', description: '', hideEnds: false, date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
-      startedAt: null, finishedAt: null, updatedAt: twin.updatedAt, deleted: true, owner: 'me', pending: true,
+      startedAt: null, finishedAt: null, updatedAt: twin.updatedAt, deleted: true, owner: null, pending: true,
       line: null, distanceM: null, ascentM: null, movingS: null, visible: false
     });
     expect(hikes[1].deleted).toBe(false);
     // The line's points are kept once, for the other hike.
     expect(points.map((p) => p.id)).toEqual(line ? ['t'] : []);
   });
-  it('but not once that other hike is itself deleted', () => {
+  it.each([
+    ['with the track here', [trackOf({ id: 't' })]], ['with its deletion waiting to sync', [{ ...gone, pending: true }]]
+  ])('an empty twin already on the account is left for the account to decide: %s', (_, tracks) => {
+    const [left] = moveOf([{ ...twin, owner: 'me' }, own], tracks).hikes;
+    expect(left).toMatchObject({ ...kept, owner: 'me', title: 'A walk', syncError: 'No.', updatedAt: twin.updatedAt });
+    expect(left.lineRemoved).toBeUndefined();
+    // A change of the hiker's that was waiting still is.
+    expect(moveOf([{ ...twin, owner: 'me', pending: true }, own], tracks).hikes[0]).toMatchObject({ deleted: false, pending: true });
+  });
+  it('is not deleted once that other hike is itself deleted', () => {
     expect(only(moveOf([twin, { ...own, deleted: true }], [trackOf({ id: 't' })]))).toMatchObject({ id: 't', title: 'A walk', line: { fileId: 't' } });
   });
   // Another device may have made it, and the hiker have used it, before their own hike came from the first.
-  const kept = { id: 't', deleted: false, line: null, ...SUMMARYS, visible: false, pending: false };
   it.each([
     ['notes', { notes: 'Windy.' }], ['a description', { description: 'Up the kloof.' }], ['a review', { review: { enjoyment: 4 } as OldHike['review'] }],
     ['someone else to see it', { visibility: 'FRIENDS' as const }]
