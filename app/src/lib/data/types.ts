@@ -280,6 +280,11 @@ export const REVIEW_SAFETY_NOTE_MAX = 1000;
 
 export type Visibility = 'PRIVATE' | 'FRIENDS' | 'PUBLIC';
 
+/** Where on its recording a hike starts and ends, in ms. Null: at the recording's own end. */
+export interface PartEnds { from: number | null; to: number | null }
+/** `movedAt`: when the hiker set them (ms), which alone decides between two sets. */
+export interface LinePart extends PartEnds { movedAt: number }
+
 /** The line of a hike: what is known of it without its points, which are kept apart under `fileId`. */
 export interface HikeLine {
   /** The id its file has on the account and its points have here. For a line from before hikes had their own, the old track's. */
@@ -311,6 +316,10 @@ export interface HikeLine {
   nextTryAt?: number;
   /** Failed uploads in a row, for the backoff. */
   attempts?: number;
+  /** The part of its recording that is the hike. Absent: all of it, and never said otherwise. startedAt, endedAt and bbox are the part's. */
+  part?: LinePart;
+  /** The marks were moved, and the account has not said that it has them. This phone's own. */
+  partWaiting?: true;
 }
 
 /** One walk, its line with it: the journal's unit. Many per route. A hike as it was before it had its line is library/move.ts's OldHike. */

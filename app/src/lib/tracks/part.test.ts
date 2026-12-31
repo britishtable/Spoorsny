@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import type { TrackPt } from './gpx';
+import { canMovePart, cutTo, endsAt, placeNear, placesAt, placesOf, samePart, type Cuttable } from './part';
+
+const T0 = Date.parse('2026-12-01T06:00:00Z');
+const min = (n: number) => T0 + n * 60_000;
+const pt = (n: number): TrackPt => [18.4 + n * 0.001, -33.95, 100 + n, min(n)];
+const untimed = (n: number): TrackPt => [18.4 + n * 0.001, -33.95, 100 + n, null];
+const line = { segments: [[pt(0), pt(1), pt(2)], [pt(5), pt(6), pt(7)]], mapHeights: [[1, 2, 3], [4, 5, 6]] };
+const cut = (segments: TrackPt[][], from: number | null, to: number | null) => cutTo({ segments }, { from, to }).segments;
+
+describe('the part of a line', () => {
+  it('keeps the points from one mark to the other, with their heights', () => {
+    const got = cutTo(line, { from: min(1), to: min(6) });
+    expect(got.segments).toEqual([[pt(1), pt(2)], [pt(5), pt(6)]]);
+    expect(got.mapHeights).toEqual([[2, 3], [4, 5]]);
+  });
+
+  it('a mark between two points keeps only what is inside it', () => {
+    expect(cut(line.segments, null, min(6) + 30_000).at(-1)!.at(-1)).toEqual(pt(6));
+    expect(cut(line.segments, min(1) - 1, null)[0][0]).toEqual(pt(1));
+  });
+
+  it('a mark a millisecond inside a point leaves it out', () => {
+    expect(cut([[pt(0), pt(1), pt(2), pt(3), pt(4)]], min(1) + 1, min(4) - 1)).toEqual([[pt(2), pt(3)]]);
+  });
+
+  it('a stretch left with one point goes, with its heights', () => {
+    const got = cutTo(line, { from: null, to: min(5) });
+    expect(got.segments).toEqual([[pt(0), pt(1), pt(2)]]);
+    expect(got.mapHeights).toEqual([[1, 2, 3]]);
+  });
+
+  it('a stretch wholly outside goes, and the heights of the other stay with it', () => {
+    const got = cutTo(line, { from: min(5), to: null });
+    expect(got.segments).toEqual([[pt(5), pt(6), pt(7)]]);
+    expect(got.mapHeights).toEqual([[4, 5, 6]]);
+  });
+
+  it('with no marks it is the very same line', () => {
+    expect(cutTo(line, undefined)).toBe(line);
+    expect(cutTo(line, null)).toBe(line);
+    expect(cutTo(line, { from: null, to: null })).toBe(line);
+  });
+
+  it('marks that cut nothing give the very same line', () => {
+    expect(cutTo(line, { from: min(0), to: min(7) })).toBe(line);
+  });
+
+  it('cut twice the same, it is measured once', () => {
+    const first = cutTo(line, { from: min(1), to: min(6) });
+    const again = cutTo({ ...line }, { from: min(1), to: min(6) });
+    expect(again.segments).toBe(first.segments);
+    expect(again.mapHeights).toBe(first.mapHeights);
+  });
+
+  it('other marks, or other heights, are not answered with the cut before', () => {
+    cutTo(line, { from: min(1), to: min(6) });
+    expect(cutTo(line, { from: min(1), to: min(7) }).segments).toEqual([[pt(1), pt(2)], [pt(5), pt(6), pt(7)]]);
+    const before = cutTo(line, { from: min(1), to: min(6) });
+    const reread = cutTo({ ...line, mapHeights: [[10, 20, 30], [40, 50, 60]] }, { from: min(1), to: min(6) });
+    expect(reread.mapHeights).toEqual([[20, 30], [40, 50]]);
+    expect(reread.segments).toBe(before.segments);
+  });
+
+  it('times that go back never let a later point in', () => {
+    expect(cut([[pt(0), pt(1), pt(9), pt(2), pt(3)]], null, min(3))).toEqual([[pt(0), pt(1)]]);
+    expect(cut([[pt(3), pt(1), pt(4), pt(5)]], min(2), null)).toEqual([[pt(4), pt(5)]]);
+  });
+
+  it('times that go back in another stretch cut there too', () => {
+    expect(cut([[pt(0), pt(1)], [pt(9), pt(10)], [pt(2), pt(3)]], null, min(3))).toEqual([[pt(0), pt(1)]]);
+    expect(cut([[pt(3), pt(4)], [pt(0), pt(1)], [pt(5), pt(6)]], min(2), null)).toEqual([[pt(5), pt(6)]]);
+  });
+
+  it('a part with no point in it is empty, not the whole line', () => {
+    const got = cutTo(line, { from: min(3), to: min(4) });
+    expect(got.segments).toEqual([]);
+    expect(got.mapHeights).toEqual([]);
+    expect(cut(line.segments, min(8), null)).toEqual([]);
+    expect(cut(line.segments, null, min(-1))).toEqual([]);
+  });
+
+  it('a start after the finish leaves nothing', () => {
+    expect(cut(line.segments, min(6), min(1))).toEqual([]);
+    expect(cut([[pt(0), untimed(1), untimed(2), pt(3)]], min(2), min(1))).toEqual([]);
+  });
+
+  it('a mark that is no time leaves nothing', () => {
+    expect(cut(line.segments, NaN, null)).toEqual([]);
+    expect(cut(line.segments, null, NaN)).toEqual([]);
+  });
+
+  it('a line with no points is given back as it is', () => {
+    const none: Cuttable = { segments: [], mapHeights: [] };
+    expect(cutTo(none, { from: min(1), to: min(2) })).toBe(none);
+    expect(cut([[]], min(1), null)).toEqual([[]]);
+  });
+
+  it('a point with no time stays between two that are in the part', () => {
+    expect(cut([[pt(0), pt(1), untimed(2), pt(3), pt(4)]], min(1), min(3))).toEqual([[pt(1), untimed(2), pt(3)]]);
+  });
+
+  it('a point with no time beside a mark goes: nothing says that it was inside', () => {
+    expect(cut([[pt(0), untimed(1), pt(2), pt(3), untimed(4), pt(5)]], min(2), min(3))).toEqual([[pt(2), pt(3)]]);
+    expect(cut([[untimed(0), pt(1), pt(2)], [untimed(3), pt(9)]], min(1), min(4))).toEqual([[pt(1), pt(2)]]);
+  });
+
+  it('and stays at an end that has no mark', () => {
+    expect(cut([[untimed(0), pt(1), pt(2), pt(3), untimed(4)]], min(2), null)).toEqual([[pt(2), pt(3), untimed(4)]]);
+    expect(cut([[untimed(0), pt(1), pt(2), pt(3), untimed(4)]], null, min(2))).toEqual([[untimed(0), pt(1), pt(2)]]);
+  });
+
+  it('a line with no times and a mark is empty, not whole', () => {
+    expect(cut([[untimed(0), untimed(1), untimed(2)]], min(1), null)).toEqual([]);
+    expect(cut([[untimed(0), untimed(1), untimed(2)]], null, min(1))).toEqual([]);
+  });
+
+  it('a line without heights of the map gets none', () => {
+    expect('mapHeights' in cutTo({ segments: line.segments }, { from: min(1), to: min(6) })).toBe(false);
+  });
+
+  it('heights that do not fit the points are not known, and never another point\'s', () => {
+    const ends = { from: min(1), to: min(6) };
+    const heights = (mapHeights: (number | null)[][]) => cutTo({ segments: line.segments, mapHeights }, ends).mapHeights;
+    expect(heights([[1, 2], [4, 5, 6]])).toEqual([[null, null], [4, 5]]);
+    expect(heights([[4, 5, 6]])).toEqual([[null, null], [null, null]]);
+    expect(heights([])).toEqual([[null, null], [null, null]]);
+  });
+
+  it('changes nothing in what it is given, and keeps the rest of it', () => {
+    const given = { ...structuredClone(line), name: 'Lion\'s Head' };
+    const before = structuredClone(given);
+    const got = cutTo(given, { from: min(1), to: min(5) });
+    expect(given).toEqual(before);
+    expect(got).toEqual({ name: 'Lion\'s Head', segments: [[pt(1), pt(2)]], mapHeights: [[2, 3]] });
+  });
+});
+
+describe('two parts', () => {
+  it('are the same when both their ends are, and none is the whole', () => {
+    expect(samePart(undefined, { from: null, to: null })).toBe(true);
+    expect(samePart(null, undefined)).toBe(true);
+    expect(samePart({ from: 1, to: 2 }, { from: 1, to: 2 })).toBe(true);
+    expect(samePart({ from: 1, to: 2 }, { from: 1, to: null })).toBe(false);
+    expect(samePart({ from: 0, to: null }, undefined)).toBe(false);
+  });
+});
+
+describe('moving the ends', () => {
+  it('is offered only where every point has a time and none goes back', () => {
+    expect(canMovePart(line.segments)).toBe(true);
+    expect(canMovePart([[pt(0), untimed(1), pt(2)]])).toBe(false);
+    expect(canMovePart([[pt(0), pt(2), pt(1)]])).toBe(false);
+    expect(canMovePart([[pt(5), pt(6)], [pt(0), pt(1)]])).toBe(false);
+    expect(canMovePart([[pt(0), pt(1)]])).toBe(false);
+    expect(canMovePart([])).toBe(false);
+  });
+
+  it('has a place for each point, as far along as was walked, gaps left out', () => {
+    const places = placesOf(line.segments);
+    expect(places.map((p) => p.time)).toEqual([0, 1, 2, 5, 6, 7].map(min));
+    expect(places[3].at).toEqual([pt(5)[0], pt(5)[1]]);
+    expect(places[0].alongM).toBe(0);
+    const step = places[1].alongM;
+    expect(step).toBeGreaterThan(80);
+    [0, 1, 2, 2, 3, 4].forEach((steps, i) => expect(places[i].alongM).toBeCloseTo(steps * step, 3));
+  });
+
+  it("marks at the recording's own ends are none", () => {
+    const places = placesOf(line.segments);
+    expect(endsAt(places, 0, 5)).toEqual({ from: null, to: null });
+    expect(endsAt(places, 1, 4)).toEqual({ from: min(1), to: min(6) });
+    expect(placesAt(places, endsAt(places, 1, 4))).toEqual({ first: 1, last: 4 });
+  });
+
+  it('the places of no part are the first and the last', () => {
+    expect(placesAt(placesOf(line.segments), undefined)).toEqual({ first: 0, last: 5 });
+  });
+
+  it('the places of an empty part are one place, never the whole', () => {
+    const places = placesOf(line.segments);
+    expect(placesAt(places, { from: min(3), to: min(4) })).toEqual({ first: 3, last: 3 });
+    expect(placesAt(places, { from: min(9), to: null })).toEqual({ first: 5, last: 5 });
+    expect(placesAt(places, { from: null, to: min(-1) })).toEqual({ first: 0, last: 0 });
+  });
+
+  it('on a way out and back, the nearest place is the one on the leg the handle is on', () => {
+    const back = [5, 4, 3, 2, 1, 0].map((n, i): TrackPt => [pt(n)[0], pt(n)[1], 100, min(6 + i)]);
+    const places = placesOf([[...[0, 1, 2, 3, 4, 5].map(pt), ...back]]);
+    expect(placeNear(places, [18.402, -33.95], 9)).toBe(9);
+    expect(placeNear(places, [18.402, -33.95], 1)).toBe(2);
+  });
+});
