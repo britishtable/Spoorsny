@@ -19,7 +19,6 @@
   import { canReview, hikeName, isLocked, journalLoaded, journalUnreadable, localDate, setSummary, viewer, visibleHikes } from '$lib/journal/store';
   import HikesUnread from '$lib/components/HikesUnread.svelte';
   import MoveFailed from '$lib/components/MoveFailed.svelte';
-  import { measuredSummary } from '$lib/library/figures';
   import { linesReady } from '$lib/library/lines-ready';
   import { moveState } from '$lib/library/move-stores';
   import { ownHikes } from '$lib/library/store';
@@ -28,7 +27,7 @@
   import { trackRegion } from '$lib/tracks/layer';
   import { terrainReader } from '$lib/tracks/terrain-reader';
   import {
-    clockTime, hikeDay, makeSummary, mapLines, profileLine, routeTitle, summaryChips, trackOf, withWalked
+    clockTime, hikeDay, makeSummary, mapLines, profileLine, routeTitle, summaryChips, summaryNow, trackOf, withWalked
   } from '$lib/hike/summary-view';
   import HikeActions from './HikeActions.svelte';
 
@@ -71,8 +70,8 @@
     return () => { gone = true; };
   });
   let track = $derived(saved && ground?.of === saved.segments ? { ...saved, mapHeights: ground.heights, heightsFrom: 'map' as const, terrain: ground.terrain } : saved);
-  let kept = $derived(hike && measuredSummary(hike));
-  // The figures are the whole recording's, read from it where it is here.
+  let kept = $derived(hike && summaryNow(hike, track));
+  // The figures are of all of the hike's part of the recording, read from it where it is here.
   let summary = $derived(kept && track ? withWalked(kept, track) : kept);
 
   // The route's name, read once per route; the hike's own until then, or with no route.
@@ -111,7 +110,7 @@
   // A hike that hides its ends is pictured as the server cuts it. Asked for as the page opens, so what the
   // picture will leave out is said before it is shared; and again when the sign-in or what is synced changes.
   let hides = $derived(!!hike && !!summary && hidesEnds(hike, summary));
-  let askFor = $derived(hides ? `${hike!.id} ${hike!.pending} ${hike!.line?.uploaded} ${$session?.id}` : null);
+  let askFor = $derived(hides ? `${hike!.id} ${hike!.pending} ${hike!.line?.uploaded} ${hike!.line?.partWaiting} ${$session?.id}` : null);
   let cut = $state.raw<Cut | null>(null);
   let asking: Promise<Cut> | null = null;
   function askCut(): Promise<Cut> {

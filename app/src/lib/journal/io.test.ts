@@ -6,8 +6,10 @@ import {
   collectLines, exportableHikes, exportableNotes, exportableVisits, merge, parse, replaceEffect, serialize, serializeOld, type OldData
 } from './io';
 import type { Visit } from '../visits/store';
-import type { SavedTrack } from '../tracks/store';
-import type { Hike } from '../data/types';
+import type { SavedTrack, WholeLine } from '../tracks/store';
+import { min, trimmed, twelve } from '../hike/fixtures/twelve';
+import type { Hike, LinePart } from '../data/types';
+import { cutTo } from '../tracks/part';
 import { measure } from '../tracks/measure';
 import type { MeasuredSummary } from '../hike/summary';
 import type { OldHike } from '../library/move';
@@ -22,6 +24,9 @@ const BASE = {
 /** A hike as an export file has it, and as this app keeps it. */
 const o = (id: string, over: Partial<OldHike> = {}): OldHike => hikeOf({ id, ...BASE, ...over });
 const h = (id: string, over: Partial<Hike> = {}): Hike => walkOf({ id, ...BASE, ...over });
+
+/** These lines as the store has them whole. */
+const wholes = (...lines: SavedTrack[]): WholeLine[] => lines.map((t) => ({ ...t, whole: true }));
 
 /** A file from before version 4, read. */
 const parseOld = (json: string): OldData => {
@@ -339,13 +344,13 @@ describe('merge', () => {
   });
 });
 
-describe('a version 4 file', () => {
-  const file = (hikes: Hike[], lines: SavedTrack[] = []) => serialize({ hikes, routeNotes: [], lines });
+describe('a file as written now', () => {
+  const file = (hikes: Hike[], lines: SavedTrack[] = []) => serialize({ hikes, routeNotes: [], lines: wholes(...lines) });
 
   it('has each hike with its figures, its line and the whole of its GPX, and the routes apart', () => {
     const line = trackOf({ id: 't1', heightsFrom: 'map', terrain: 2, measuredOn: 201 });
     const raw = JSON.parse(file([walkOf({ id: '1', title: 'Up' }, line)], [line, trackOf({ id: 'r1', name: 'Plan', source: 'imported', addedAt: 5 })]));
-    expect(raw.version).toBe(4);
+    expect(raw.version).toBe(5);
     expect(raw).not.toHaveProperty('tracks');
     expect(raw.hikes[0]).toMatchObject({ id: '1', title: 'Up', distanceM: 924, ascentM: 20, movingS: 7200, measuredOn: 201 });
     expect(raw.hikes[0].line).toEqual({
@@ -428,7 +433,7 @@ describe('import of a file', () => {
     const own = (id: string) => get(journal.hikes).get(id);
     const live = () => [...get(journal.hikes).values()].filter((x) => !x.deleted).map((x) => [x.id, x.line?.fileId ?? null]).sort();
     const routeIds = () => get(routes.ownRouteRecords).filter((r) => !r.deleted).map((r) => r.id).sort();
-    const file = async (hikes = [...get(journal.hikes).values()]) => io.serialize({ hikes, routeNotes: [], lines: (await io.collectLines(get(lines.trackRecords), get(journal.viewer), null)).lines });
+    const file = async (hikes = [...get(journal.hikes).values()]) => io.serialize({ hikes, routeNotes: [], lines: (await io.collectLines(get(lines.wholeLines), get(journal.viewer), null)).lines });
     return { lines, journal, routes, io, seed, own, live, routeIds, file, measuredSummary };
   };
   /** An export of version 3 with these hikes and these lines in it. */
@@ -473,7 +478,7 @@ describe('import of a file', () => {
   /** A version 4 file of one hike, `h1`, with the line `t1`. */
   const withLine = (over: Partial<Hike> = {}, line: Partial<SavedTrack> = {}, gpx = true): string => {
     const t = trackOf({ id: 't1', ...line });
-    return serialize({ hikes: [walkOf({ id: 'h1', title: 'File', ...over }, t)], routeNotes: [], lines: gpx ? [t] : [] });
+    return serialize({ hikes: [walkOf({ id: 'h1', title: 'File', ...over }, t)], routeNotes: [], lines: gpx ? wholes(t) : [] });
   };
   const [EARLY, HERE, LATE] = ['2026-01-01T00:00:00.000Z', '2026-06-01T00:00:00.000Z', '2026-07-01T00:00:00.000Z'];
   const OTHER: SavedTrack['segments'] = [[[18.4, -34, 90, 1000], [18.42, -34, 95, 2000], [18.43, -34, 99, 3000]]];
@@ -538,7 +543,7 @@ describe('import of a file', () => {
     const a = await load();
     await a.seed([hikeOf({ id: 'mine', trackId: 't1' })], [trackOf({ id: 't1' }), imported('r1', { owner: 'u2' })]);
     await a.io.importFile(withLine({}, { segments: OTHER }), 'merge');
-    await a.io.importFile(serialize({ hikes: [walkOf({ id: 'h2', title: 'W' }, imported('r1'))], routeNotes: [], lines: [imported('r1', { segments: OTHER })] }), 'merge');
+    await a.io.importFile(serialize({ hikes: [walkOf({ id: 'h2', title: 'W' }, imported('r1'))], routeNotes: [], lines: wholes(imported('r1', { segments: OTHER })) }), 'merge');
     expect([a.live(), a.routeIds()]).toEqual([[['h1', null], ['h2', null], ['mine', 't1']], ['r1']]);
     for (const id of ['t1', 'r1']) expect(line(a, id)[0].segments).toEqual(trackOf().segments);
   });
@@ -554,7 +559,7 @@ describe('import of a file', () => {
   it('of two hikes with one line in the file, the one made for the recording gives way', async () => {
     const a = await load();
     const t = trackOf({ id: 't1' });
-    await a.io.importFile(serialize({ hikes: [walkOf({ id: 't1' }, t), walkOf({ id: 'own' }, t)], routeNotes: [], lines: [t] }), 'merge');
+    await a.io.importFile(serialize({ hikes: [walkOf({ id: 't1' }, t), walkOf({ id: 'own' }, t)], routeNotes: [], lines: wholes(t) }), 'merge');
     expect(a.live()).toEqual([['own', 't1'], ['t1', null]]);
   });
 
@@ -593,7 +598,7 @@ describe('import of a file', () => {
         const [t2, r1] = [trackOf({ id: 't2', segments: OTHER }), imported('r1', { segments: OTHER })];
         await a.io.importFile(serialize({
           hikes: [walkOf({ id: 'h1', title: 'File', updatedAt: LATE }, t2), walkOf({ id: 'h2', updatedAt: HERE }, trackOf({ id: 't2' })), walkOf({ id: 'h3', title: 'File', updatedAt: LATE }, r1)],
-          routeNotes: [], lines: gpx ? [r1] : []
+          routeNotes: [], lines: gpx ? wholes(r1) : []
         }), mode);
         expect([a.live(), a.routeIds()]).toEqual([[['h1', 't1'], ['h2', 't2'], ['h3', 't3']], ['r1']]);
         expect([a.own('h1')!.title, a.own('h3')!.title]).toEqual(['File', 'File']);
@@ -632,9 +637,126 @@ describe('import of a file', () => {
       await a.seed([hikeOf({ id: 'h1', trackId: 't1', updatedAt: HERE }), hikeOf({ id: 'h2', trackId: 't2', updatedAt: HERE })], [trackOf({ id: 't1' }), trackOf({ id: 't2' })]);
       // h2 cannot have t9, so it still has the t2 that the file gives h1.
       const t2 = trackOf({ id: 't2', segments: OTHER });
-      await a.io.importFile(serialize({ hikes: [walkOf({ id: 'h1', updatedAt: LATE }, t2), walkOf({ id: 'h2', updatedAt: LATE }, trackOf({ id: 't9' }))], routeNotes: [], lines: [t2] }), mode);
+      await a.io.importFile(serialize({ hikes: [walkOf({ id: 'h1', updatedAt: LATE }, t2), walkOf({ id: 'h2', updatedAt: LATE }, trackOf({ id: 't9' }))], routeNotes: [], lines: wholes(t2) }), mode);
       expect(a.live()).toEqual([['h1', 't1'], ['h2', 't2']]);
       for (const id of ['t1', 't2']) expect(line(a, id)[0].segments).toEqual(trackOf().segments);
+    });
+  });
+
+  describe('with a part of its recording', () => {
+    const PART = { from: null, to: min(7), movedAt: 5 };
+    /** A phone with a hike of twelve points, `part` of them the hike. */
+    const walked = async (part?: LinePart, over: Partial<Hike> = {}) => {
+      const a = await load();
+      await a.seed([hikeOf({ id: 'h1', trackId: 't1', title: 'Up', updatedAt: HERE, startedAt: new Date(min(0)).toISOString(), finishedAt: new Date(min(11)).toISOString() })],
+        [trackOf({ id: 't1', segments: twelve().segments, ...measure(twelve()) })]);
+      const h = a.own('h1')!;
+      const { distanceM, ascentM, movingS } = a.lines.measure(cutTo(twelve(), part));
+      await a.journal.applyServerHike({ ...(part ? trimmed(h, part) : h), distanceM, ascentM, movingS, ...over });
+      return a;
+    };
+    const shown = (a: Awaited<ReturnType<typeof load>>) => line(a)[0].segments.flat().length;
+    const stored = async () => (await (await import('./db')).getAllPoints())[0].segments.flat().length;
+
+    it('the file has the whole recording and its marks, and reads back the same', async () => {
+      const a = await walked(PART);
+      const [was, file] = [a.own('h1')!, await a.file()];
+      const raw = JSON.parse(file);
+      expect(raw.version).toBe(5);
+      expect(raw.hikes[0].gpx.match(/<trkpt/g)).toHaveLength(12);
+      expect(raw.hikes[0].line).toMatchObject({ part: PART, endedAt: min(7) });
+      expect(raw.hikes[0].line).not.toHaveProperty('partWaiting');
+      const b = await load();
+      expect(await b.io.importFile(file, 'merge')).toEqual({ skipped: 0 });
+      const { distanceM, ascentM, movingS, startedAt, finishedAt } = was;
+      expect(b.own('h1')).toMatchObject({
+        distanceM, ascentM, movingS, startedAt, finishedAt, line: { part: PART, startedAt: min(0), endedAt: min(7), bbox: was.line!.bbox, partWaiting: true }
+      });
+      expect([shown(b), await stored()]).toEqual([8, 12]);
+      const again = await load(false);
+      expect([shown(again), again.own('h1')!.line!.part]).toEqual([8, PART]);
+    });
+
+    it('a part that makes no sense is refused with its hike, and never read as the whole', async () => {
+      const good = JSON.parse(await (await walked(PART)).file());
+      const b = await load();
+      for (const part of ['x', 7, [], {}, { from: null }, { from: null, to: 'noon', movedAt: 1 }, { from: null, to: min(7) }, { from: null, to: min(7), movedAt: 'x' },
+        { from: min(7), to: min(3), movedAt: 1 }, { from: null, to: 9e15, movedAt: 1 }, { from: null, to: min(7), movedAt: 9e15 }]) {
+        const bad = JSON.stringify({ ...good, hikes: [{ ...good.hikes[0], line: { ...good.hikes[0].line, part } }] });
+        await expect(b.io.importFile(bad, 'merge'), JSON.stringify(part)).rejects.toThrow('The file contains a malformed hike.');
+      }
+      expect(b.live()).toEqual([]);
+    });
+
+    it('a version 4 file reads as it did', async () => {
+      const file = JSON.parse(await (await walked()).file());
+      const b = await load();
+      await b.io.importFile(JSON.stringify({ ...file, version: 4 }), 'merge');
+      expect(b.own('h1')!.line).not.toHaveProperty('part');
+      expect(shown(b)).toBe(12);
+    });
+
+    it('of two sets of marks of one hike the later is taken, with all that goes with it, whichever hike is the later', async () => {
+      const [inFile, here] = [{ from: null, to: min(7), movedAt: 5 }, { from: null, to: min(4), movedAt: 9 }];
+      const file = async (part: LinePart | undefined, updatedAt: string) => (await walked(part, { updatedAt, title: 'File' })).file();
+      const get4 = (a: Awaited<ReturnType<typeof load>>) => { const x = a.own('h1')!; return [x.title, shown(a), x.finishedAt, Math.round(x.distanceM! / 100), x.line!.endedAt, x.line!.part?.movedAt]; };
+      const at = (n: number) => new Date(min(n)).toISOString();
+      for (const [updatedAt, title] of [[EARLY, 'Up'], [LATE, 'File']]) {
+        const older = await file(inFile, updatedAt);
+        const a = await walked(here);
+        await a.io.importFile(older, 'merge');
+        expect(get4(a), updatedAt).toEqual([title, 5, at(4), 4, min(4), 9]);
+        const newer = await file(here, updatedAt);
+        const b = await walked(inFile);
+        await b.io.importFile(newer, 'merge');
+        expect(get4(b), updatedAt).toEqual([title, 5, at(4), 4, min(4), 9]);
+        // A file from before there were marks undoes none.
+        const none = await file(undefined, updatedAt);
+        const c = await walked(inFile);
+        await c.io.importFile(none, 'merge');
+        expect(get4(c), updatedAt).toEqual([title, 8, at(7), 7, min(7), 5]);
+        expect(await stored()).toBe(12);
+      }
+    });
+
+    it('Replace takes the file’s marks, or that it has none', async () => {
+      for (const part of [PART, undefined]) {
+        const file = await (await walked(part)).file();
+        const a = await walked({ from: null, to: min(4), movedAt: 9 });
+        await a.io.importFile(file, 'replace');
+        expect([shown(a), a.own('h1')!.line!.part, a.own('h1')!.line!.endedAt]).toEqual([part ? 8 : 12, { from: null, to: part?.to ?? null, movedAt: expect.any(Number) }, part ? min(7) : min(11)]);
+        // Later than the marks that were here, or the account would bring those back.
+        expect(a.own('h1')!.line).toMatchObject({ partWaiting: true });
+        expect(a.own('h1')!.line!.part!.movedAt).toBeGreaterThan(9);
+      }
+    });
+
+    it('marks at the same ends keep the later time they were moved', async () => {
+      const whole = { from: null, to: null, movedAt: 9 };
+      for (const [inFile, here, mode] of [[PART, { ...PART, movedAt: 9 }, 'replace'], [undefined, whole, 'replace'], [undefined, whole, 'merge']] as const) {
+        const file = await (await walked(inFile, { updatedAt: LATE })).file();
+        const a = await walked(here);
+        await a.io.importFile(file, mode);
+        expect(a.own('h1')!.line!.part, mode).toEqual(here);
+      }
+    });
+
+    it('better figures of another part are not taken for this one’s', async () => {
+      const file = await (await walked(undefined, { measuredOn: 301 })).file();
+      const a = await walked(PART);
+      const { distanceM } = a.own('h1')!;
+      await a.io.importFile(file, 'merge');
+      expect(a.own('h1')).toMatchObject({ distanceM });
+    });
+
+    it('a file from before hikes had lines leaves the marks of the hike here', async () => {
+      const json = await holding([hikeOf({ id: 'h1', trackId: 't1', title: 'Old', updatedAt: LATE, startedAt: new Date(min(0)).toISOString(), finishedAt: new Date(min(11)).toISOString() })],
+        [trackOf({ id: 't1', segments: twelve().segments })]);
+      const a = await walked(PART);
+      const { distanceM } = a.own('h1')!;
+      await a.io.importFile(json, 'merge');
+      expect(a.own('h1')).toMatchObject({ title: 'Old', distanceM, finishedAt: new Date(min(7)).toISOString(), line: { part: PART, endedAt: min(7) } });
+      expect([shown(a), await stored()]).toEqual([8, 12]);
     });
   });
 

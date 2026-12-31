@@ -14,15 +14,17 @@ import { walkedFigures } from '../hike/summary';
 import { same, sameFigures } from '../library/figures';
 import { whenArchivesFound } from '../map/tiles';
 import { trackRegion } from '../tracks/layer';
+import { cutTo, samePart } from '../tracks/part';
 import {
-	applyLine, figuresMark, hikeOfLine, loadTracks, measure, oldHeights, repairOf, repairRefused, rereadHeights, trackRecords, wantsMapHeights, type SavedTrack
+	applyLine, figuresMark, hikeOfLine, loadTracks, measureLine, oldHeights, repairOf, repairRefused, rereadHeights, wantsMapHeights, wholeLine, wholeLines, type WholeLine
 } from '../tracks/store';
 import { terrainReader } from '../tracks/terrain-reader';
 import { stillSignedInAs } from './errors';
 
-/** Whether the pace and the stops kept with a hike are those of its line. */
-function paceIsRight(kept: HikeSummary, t: SavedTrack): boolean {
-	const { actual, pace } = walkedFigures(t, kept.actual.elapsedS);
+/** Whether the pace and the stops kept with a hike are those of its line. Of another part they are made again as they are read (summaryNow). */
+function paceIsRight(kept: HikeSummary, t: WholeLine): boolean {
+	if (!samePart(kept.part, t.part)) return true;
+	const { actual, pace } = walkedFigures(cutTo(t, t.part), kept.actual.elapsedS);
 	return same(actual.stoppedS, kept.actual.stoppedS) && same(pace, kept.pace, 0.011);
 }
 
@@ -32,13 +34,13 @@ export async function repairFigures(me: string): Promise<boolean> {
 	let waiting = false;
 	// Which copy of a region is on the phone must be known first.
 	await whenArchivesFound();
-	for (const { id } of get(trackRecords)) {
+	for (const { id } of get(wholeLines)) {
 		stillSignedInAs(me);
 		// Read now, not when the loop began: the hiker may have changed it since.
-		const now = () => get(trackRecords).find((x) => x.id === id);
+		const now = () => wholeLine(id);
 		// A line that is to have the map's heights is measured when it gets them.
-		const settled = (t: SavedTrack | undefined): t is SavedTrack =>
-			!!t && (t.heightsFrom === 'map' || (hikeOfLine(id) !== undefined && !wantsMapHeights(t))) && t.owner === me && !t.pending && !t.needsFile && t.segments.length > 0;
+		const settled = (t: WholeLine | undefined): t is WholeLine =>
+			!!t && (t.heightsFrom === 'map' || (hikeOfLine(id) !== undefined && !wantsMapHeights(t))) && t.owner === me && !t.pending && !t.needsFile && cutTo(t, t.part).segments.length > 0;
 		let t = now();
 		if (!settled(t)) continue;
 		if (t.heightsFrom === 'map') {
@@ -58,10 +60,10 @@ export async function repairFigures(me: string): Promise<boolean> {
 		const measuredOn = figuresMark(t);
 		if ((t.measuredOn ?? 0) >= measuredOn || repairRefused(t, measuredOn)) continue;
 		stillSignedInAs(me);
-		const { segments, terrain } = t;
-		const { distanceM, ascentM, movingS } = measure(t);
+		const { segments, terrain, part } = t;
+		const { distanceM, ascentM, movingS } = measureLine(t);
 		await applyLine(id, (c) => {
-			if (!settled(c) || c.segments.length !== segments.length || c.terrain !== terrain || (c.measuredOn ?? 0) >= measuredOn) return undefined;
+			if (!settled(c) || c.segments.length !== segments.length || !samePart(c.part, part) || c.terrain !== terrain || (c.measuredOn ?? 0) >= measuredOn) return undefined;
 			const said = { ...c, measuredOn };
 			const kept = hikeOfLine(id)?.summary;
 			// A route says nothing of moving: nobody has walked it yet.

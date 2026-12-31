@@ -160,6 +160,12 @@ describe('every card in the one shape', () => {
     cards.openTrackCard(walked);
     expect(shown().title).toBe('Skeleton Gorge');
   });
+  it('takes the time its page says, from its start to its finish', () => {
+    const hike = walkOf({ id: 'h1', startedAt: '2026-12-21T06:00:00Z', finishedAt: '2026-12-21T08:30:00Z', date: '2026-12-21' }, walked);
+    own.hikes = [{ hike, line: walked }];
+    cards.openTrackCard(walked);
+    expect(chips(shown())).toContainEqual(['Time', '2 h 30']);
+  });
   it('a recording still without its hike: its own name and day in South Africa, and no page', () => {
     cards.openTrackCard(waiting);
     const c = shown();

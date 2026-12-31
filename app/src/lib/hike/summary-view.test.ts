@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildSummary, type MeasuredSummary } from './summary';
 import {
-  clockTime, hikeDay, hikeSummaryHref, makeSummary, mapLines, profileLine, routePlan, summaryAfterHideEnds, summaryChips, summariseFinished, withWalked
+  clockTime, hikeDay, hikeSummaryHref, makeSummary, mapLines, profileLine, routePlan, summaryAfterHideEnds, summaryChips, summariseFinished, summaryNow, withWalked
 } from './summary-view';
 import 'fake-indexeddb/auto';
 import { get } from 'svelte/store';
 import { replaceAll, visibleHikes } from '../journal/store';
-import { measuredSummary } from '../library/figures';
+import { measuredSummary, withSummary } from '../library/figures';
+import { trackOf as lineOf } from '../library/fixtures';
+import { walkOf } from '../library/seed-fixtures';
+import { cutTo } from '../tracks/part';
+import { min, point, trimmed, twelve } from './fixtures/twelve';
 import { newLine } from '../tracks/measure';
 import { loadTracks, resetTracksForTests } from '../tracks/store';
 import { updateHike } from '../journal/store';
@@ -165,6 +169,71 @@ describe('summaryAfterHideEnds', () => {
 
   it('turned off without the track: left as it is', () => {
     expect(summaryAfterHideEnds(hike({ hideEnds: false }), summary(), null)).toBeNull();
+  });
+});
+
+describe('the summary of a part of the recording', () => {
+  const part = { from: null, to: min(7), movedAt: 1 };
+  const at = (n: number) => ({ id: String(n), name: `Place ${n}`, kind: 'peak', at: min(n), alongM: n * 100 });
+  /** A hike summarised whole, and trimmed since on another phone. */
+  const stale = (over: Partial<Hike> = {}): Hike => {
+    const s = buildSummary({ plan: null, track: twelve(), passes: [at(3), at(9), at(5)], startedAt: min(0), finishedAt: min(11), hideEnds: false });
+    s.passed[2].at = null;
+    s.routeLine = [[18.4, -33.9], [18.5, -33.9]];
+    const line = lineOf({ id: 'h1', segments: twelve().segments, distanceM: 700, ascentM: 70, movingS: 420 });
+    const h = trimmed(withSummary(walkOf({ id: 'h1', ...over }, line), s), part);
+    return { ...h, distanceM: 700, ascentM: 70, movingS: 420 };
+  };
+  const eight = { ...cutTo(twelve(), part), startedAt: min(0), endedAt: min(7) };
+  const north = (s: MeasuredSummary) => Math.max(...s.shape.flat().map((p) => p[1]));
+
+  it('the shape, profile and places passed are of the part', () => {
+    const now = summaryNow(stale(), eight)!;
+    expect(now.passed).toEqual([{ name: 'Place 3', kind: 'peak', at: min(3) }]);
+    expect(north(now)).toBeCloseTo(point(7)[1], 4);
+    expect(now.profile!.at(-1)!.distanceM).toBe(700);
+    expect(now.actual).toMatchObject({ elapsedS: 420, distanceM: 700, ascentM: 70, movingS: 420, stoppedS: 0 });
+    expect(now.part).toEqual({ from: null, to: min(7) });
+    expect(now.planned).toEqual(stale().summary!.planned);
+  });
+
+  it('a summary of another part gives no shape where the points are not here', () => {
+    const now = summaryNow(stale({ routeId: 'r1' }), null)!;
+    expect(now).toMatchObject({ shape: [], profile: null, passed: [], routeLine: [[18.4, -33.9], [18.5, -33.9]], part: { from: null, to: min(7) } });
+    expect(now.actual).toMatchObject({ elapsedS: 420, distanceM: 700, stoppedS: 0 });
+    expect(summaryNow(stale({ routeId: null }), null)!.routeLine).toBeNull();
+    // Trimmed, and then the whole again: what is kept is of the part.
+    const h = stale();
+    const widened: Hike = { ...h, summary: { ...h.summary!, part: { from: null, to: min(7) } }, line: { ...h.line!, part: { from: null, to: null, movedAt: 2 } } };
+    expect(summaryNow(widened, null)).toMatchObject({ shape: [], profile: null });
+    expect(summaryNow(widened, null)).not.toHaveProperty('part');
+  });
+
+  it('a summary of this part is left as it is', () => {
+    const h = stale();
+    const own = { ...h, summary: { ...h.summary!, part: { from: null, to: min(7) } } };
+    expect(summaryNow(own, eight)).toBe(measuredSummary(own));
+    expect(summaryNow(own, null)).toBe(measuredSummary(own));
+    const whole = { ...h, line: { ...h.line!, part: undefined } };
+    expect(summaryNow(whole, null)).toBe(measuredSummary(whole));
+    expect(summaryNow({ ...h, summary: undefined }, eight)).toBeNull();
+  });
+
+  it('hiding the ends of a part keeps which part it is of', () => {
+    const h = stale({ hideEnds: false });
+    const now = summaryNow(h, eight)!;
+    for (const t of [eight, null]) expect(summaryAfterHideEnds({ ...h, hideEnds: true }, now, t)!.part).toEqual({ from: null, to: min(7) });
+  });
+
+  it('one made afterwards, or on finishing, says which part it is of and has no place outside it', async () => {
+    const h = { ...stale(), summary: undefined };
+    expect((await makeSummary(h, eight)).part).toEqual({ from: null, to: min(7) });
+    await replaceAll({ hikes: [h], routeNotes: [], points: [{ id: 'h1', segments: twelve().segments, marks: [] }] });
+    await summariseFinished('h1', { passed: [at(3), at(9)], plan: null });
+    const [{ summary: made }] = get(visibleHikes);
+    expect(made).toMatchObject({ part: { from: null, to: min(7) }, passed: [{ name: 'Place 3' }], actual: { elapsedS: 420 } });
+    expect(north(made as MeasuredSummary)).toBeCloseTo(point(7)[1], 4);
+    await resetTracksForTests();
   });
 });
 

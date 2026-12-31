@@ -8,6 +8,7 @@ import { withSummary } from '../library/figures';
 import type { Points } from '../library/move';
 import { followPoints, pointsHere } from '../library/points';
 import type { TakenLine } from '../tracks/measure';
+import { samePart } from '../tracks/part';
 import { beforeWrite, getAllHikes, getAllRouteNotes, putRouteNotes, replaceAllData, writeLibrary, type Replacement, type Stored } from './db';
 import { currentRouteId } from '../data/former-ids';
 import { saDate } from './sa-date';
@@ -389,7 +390,7 @@ export async function logHike(input: {
  */
 export async function updateHike(
   id: string,
-  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'showEndsChosen' | 'finishedAt' | 'routeFirst'>>,
+  patch: Partial<Pick<Hike, 'date' | 'notes' | 'visibility' | 'plan' | 'title' | 'description' | 'hideEnds' | 'showEndsChosen' | 'startedAt' | 'finishedAt' | 'routeFirst'>>,
   line?: TakenLine
 ): Promise<void> {
   const waiting = beforeWrite();
@@ -418,7 +419,10 @@ export async function deleteHike(id: string): Promise<void> {
   await localWriteHike(scrubbed(requireEditable(id)));
 }
 
-/** Takes the line away from a hike and leaves the rest: it keeps the figures it shows, measured on nothing now. */
+/**
+ * Takes the line away from a hike and leaves the rest: it keeps the figures and the time it shows, measured on nothing
+ * now, and nothing that is drawn of the line.
+ */
 export async function removeLine(id: string): Promise<void> {
   const waiting = beforeWrite();
   if (waiting) await waiting;
@@ -427,6 +431,11 @@ export async function removeLine(id: string): Promise<void> {
   const next: Hike = { ...h, line: null, lineRemoved: true, visible: false };
   delete next.measuredOn;
   delete next.repairSent;
+  if (h.summary) {
+    const { part, ...summary } = h.summary;
+    // Of another part than the hike was, a place passed may have been outside it.
+    next.summary = { ...summary, shape: [], profile: null, passed: samePart(part, h.line.part) ? summary.passed : [] };
+  }
   await localWriteHike(next, { pointsGone: h.line.fileId });
 }
 

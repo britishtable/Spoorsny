@@ -1,25 +1,27 @@
 /**
  * What the hike summary page needs beyond the summary itself: its figures as chips, its times and
  * day as the hiker reads them, its line and profile as the map and the profile draw them, a
- * summary made afterwards for a hike that has none, and one put right when its ends are hidden
- * or shown again.
+ * summary made afterwards for a hike that has none, and one put right when its ends are moved,
+ * hidden or shown again.
  */
 import { get } from 'svelte/store';
 import { base } from '$app/paths';
 import { currentRouteId } from '../data/former-ids';
 import { assemble, planSegments, resolvePlan } from '../data/plan';
-import type { Coords, Hike, RouteIndexEntry } from '../data/types';
+import type { Coords, Hike, PartEnds, RouteIndexEntry } from '../data/types';
 import { hikes, setSummary } from '../journal/store';
+import { measuredSummary } from '../library/figures';
 import type { Chip } from '../map/info-card';
 import { formatDistance, type Point3 } from '../map/profile';
 import { regionAt } from '../map/region';
 import { loadRouteLines } from '../map/route-lines-data';
 import { formatDuration } from '../map/trip-progress';
+import { samePart } from '../tracks/part';
 import { figuresMark, loadTracks, trackRecords, type SavedTrack } from '../tracks/store';
 import type { Pass } from './ahead';
 import { planFor, type HikePlan } from './plan';
 import { inferShape } from './shape';
-import { buildSummary, walkedFigures, type HikeSummary, type MeasuredSummary } from './summary';
+import { buildSummary, paceOf, walkedFigures, type HikeSummary, type MeasuredSummary } from './summary';
 
 /** The time moving against a steady walking pace, Naismith's rule: 5 km an hour and an hour more for each 600 m up. */
 function paceWords(pace: number): string {
@@ -112,7 +114,7 @@ export function trackOf(hike: Hike, tracks: SavedTrack[]): SavedTrack | null {
 type TrackTimes = Pick<SavedTrack, 'segments' | 'startedAt' | 'endedAt'> & Partial<Pick<SavedTrack, 'mapHeights' | 'heightsFrom' | 'terrain'>>;
 
 /** When the hike started and finished, else when its track did. */
-function timesOf(hike: Hike, track: TrackTimes | null): { startedAt: number; finishedAt: number } {
+function timesOf(hike: Hike, track: Pick<TrackTimes, 'startedAt' | 'endedAt'> | null): { startedAt: number; finishedAt: number } {
   const ms = (iso: string | null, fallback: number | null) => {
     const t = iso === null ? NaN : Date.parse(iso);
     return Number.isNaN(t) ? (fallback ?? 0) : t;
@@ -188,15 +190,62 @@ export function withWalked(s: MeasuredSummary, track: TrackTimes): MeasuredSumma
   return { ...s, actual: { ...s.actual, stoppedS: fresh.actual.stoppedS }, pace: fresh.pace, profile: fresh.profile };
 }
 
+/** The summary, saying which part of the recording it is of. */
+function ofPart(s: MeasuredSummary, part: PartEnds | undefined): MeasuredSummary {
+  const { part: _, ...rest } = s;
+  return samePart(part, null) ? rest : { ...rest, part: { from: part!.from, to: part!.to } };
+}
+
+/** Whether something at this time was in the part. */
+const during = (at: number, part: PartEnds | undefined): boolean => at >= (part?.from ?? -Infinity) && at <= (part?.to ?? Infinity);
+
 /** A summary for a hike finished without one, from its track: no places passed are known. */
 export async function makeSummary(hike: Hike, track: TrackTimes): Promise<MeasuredSummary> {
-  return buildSummary({
+  return ofPart(buildSummary({
     plan: await routePlan(hike),
     track,
     passes: [],
     ...timesOf(hike, track),
     hideEnds: hike.hideEnds
+  }), hike.line?.part);
+}
+
+/**
+ * The hike's summary for the part it is now; made again from `track` (the part) or, where that is null, without shape,
+ * profile and places passed. The very same one when it is of this part. A place passed outside the part goes, and one
+ * whose time was hidden, as nothing says where it was passed. The figures are the hike's own, which are the part's already.
+ * A line of the hiker's own that was followed goes where the track is not here: it may be of the very walk that was cut.
+ */
+export function summaryNow(hike: Hike, track: TrackTimes | null): MeasuredSummary | null {
+  const s = measuredSummary(hike);
+  const part = hike.line?.part;
+  if (!s || samePart(s.part, part)) return s;
+  if (!track || track.segments.reduce((n, x) => n + x.length, 0) < 2) {
+    const { startedAt, finishedAt } = timesOf(hike, hike.line);
+    const elapsedS = Math.max(0, Math.round((finishedAt - startedAt) / 1000));
+    const { distanceM, ascentM } = s.actual;
+    const movingS = s.actual.movingS === null ? null : Math.min(elapsedS, s.actual.movingS);
+    return ofPart({
+      ...s, shape: [], profile: null, passed: [], routeLine: hike.routeId === null ? null : s.routeLine,
+      actual: { ...s.actual, elapsedS, movingS, stoppedS: movingS === null ? null : elapsedS - movingS },
+      pace: distanceM === null ? null : paceOf(distanceM, ascentM, movingS ?? elapsedS)
+    }, part);
+  }
+  const passed = s.passed.filter((p): p is typeof p & { at: number } => p.at !== null && during(p.at, part));
+  const fresh = buildSummary({
+    plan: null,
+    track,
+    passes: passed.map((p, i) => ({ id: String(i), name: p.name, kind: p.kind, at: p.at, alongM: 0 })),
+    ...timesOf(hike, track),
+    hideEnds: hike.hideEnds
   });
+  return ofPart({
+    ...fresh,
+    planned: s.planned,
+    // Those measured as well as they would be now, or better, stay (withWalked).
+    ...(asGood(s, track) ? { actual: { ...s.actual, elapsedS: fresh.actual.elapsedS, stoppedS: fresh.actual.stoppedS } } : {}),
+    routeLine: hike.hideEnds && hike.routeId === null ? null : s.routeLine
+  }, part);
 }
 
 /**
@@ -210,13 +259,14 @@ export async function summariseFinished(hikeId: string, done: { passed: Pass[]; 
     if (!hike || hike.deleted) return;
     await loadTracks();
     const track = trackOf(hike, get(trackRecords));
-    await setSummary(hikeId, buildSummary({
+    const part = hike.line?.part;
+    await setSummary(hikeId, ofPart(buildSummary({
       plan: done.plan ?? (await routePlan(hike)),
       track,
-      passes: done.passed,
+      passes: part ? done.passed.filter((p) => during(p.at, part)) : done.passed,
       ...timesOf(hike, track),
       hideEnds: hike.hideEnds
-    }));
+    }), part));
   } catch (e) {
     console.warn('hike: summary', e);
   }
@@ -227,7 +277,8 @@ export async function summariseFinished(hikeId: string, done: { passed: Pass[]; 
  * it is. With the track here the line and profile are built again; the plan and its line stay as
  * they were made, but a line of the hiker's own (a hike on no route) goes when the ends are hidden.
  * A place's time hidden once stays hidden: only one hidden now is taken away. Without the track,
- * hiding the ends clears everything that could show them; showing them again changes nothing.
+ * hiding the ends clears everything that could show them; showing them again changes nothing. It is of the part that
+ * `old` is of: give it one that is of the hike's part now (summaryNow).
  */
 export function summaryAfterHideEnds(hike: Hike, old: MeasuredSummary, track: TrackTimes | null): MeasuredSummary | null {
   const routeLine = hike.hideEnds && hike.routeId === null ? null : old.routeLine;
@@ -244,7 +295,7 @@ export function summaryAfterHideEnds(hike: Hike, old: MeasuredSummary, track: Tr
     hideEnds: hike.hideEnds
   });
   let k = 0;
-  return {
+  return ofPart({
     ...fresh,
     planned: old.planned,
     // The figures and profile are the whole walk's, ends hidden or not.
@@ -253,5 +304,5 @@ export function summaryAfterHideEnds(hike: Hike, old: MeasuredSummary, track: Tr
       : { actual: { ...fresh.actual, elapsedS: old.actual.elapsedS } }),
     routeLine,
     passed: old.passed.map((p) => (p.at === null ? p : { ...p, at: fresh.passed[k++].at }))
-  };
+  }, old.part);
 }

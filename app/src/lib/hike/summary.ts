@@ -10,6 +10,7 @@
  * (how far, how long, the profile) are the whole walk's. A summary is for the hiker's own screen: beside the line
  * others are shown, whole figures say how much was cut, so what is shared is made in share-picture.ts.
  */
+import type { PartEnds } from '../data/types';
 import { cumulativeDistanceM, totalAscentM, totalDistanceM, type Point3 } from '../map/profile';
 import { naismithS } from '../map/trip-progress';
 import type { TrackPt } from '../tracks/gpx';
@@ -48,6 +49,11 @@ export interface MeasuredSummary {
    */
   routeLine: [number, number][] | null;
   profile: { distanceM: number; elevationM: number }[] | null;
+  /**
+   * The part of the recording that all this is of; absent for the whole. Where the hike's is another by now, the shape,
+   * the profile and the places passed are not the hike's: read a summary through summaryNow (summary-view.ts).
+   */
+  part?: PartEnds;
 }
 
 /** What is kept of it with the hike: how far, how high and how long moving are the hike's own (library/figures.ts puts them back). */
@@ -90,8 +96,14 @@ function profileOf(lines: Point3[][]): HikeSummary['profile'] {
   return picked.map((p) => ({ distanceM: Math.round(p.distanceM), elevationM: Math.round(p.elevationM) }));
 }
 
+/** Time moving (or, where that is not known, all the time) over Naismith's time for this distance and climb; null where that is none. */
+export function paceOf(distanceM: number, ascentM: number | null, seconds: number): number | null {
+  const expected = naismithS(distanceM, ascentM ?? 0);
+  return expected > 0 ? Math.round((seconds / expected) * 100) / 100 : null;
+}
+
 /**
- * What the whole recording comes to, for the hiker's own eyes: nothing is left out of it for hidden
+ * What all of a line comes to, for the hiker's own eyes: nothing is left out of it for hidden
  * ends. All the time of the hike not spent moving is stopped, the recorder's pauses with it.
  */
 export function walkedFigures(track: SummaryTrack, elapsedS: number): Pick<MeasuredSummary, 'actual' | 'pace' | 'profile'> {
@@ -99,11 +111,10 @@ export function walkedFigures(track: SummaryTrack, elapsedS: number): Pick<Measu
   const distanceM = Math.round(walk.distanceM);
   const ascentM = walk.ascentM === null ? null : Math.round(walk.ascentM);
   const movingS = walk.movingS === null ? null : Math.min(elapsedS, Math.round(walk.movingS));
-  const expected = naismithS(distanceM, ascentM ?? 0);
   return {
     actual: { distanceM, ascentM, elapsedS, movingS, stoppedS: movingS === null ? null : elapsedS - movingS,
       terrain: figuresMark(track) },
-    pace: expected > 0 ? Math.round(((movingS ?? elapsedS) / expected) * 100) / 100 : null,
+    pace: paceOf(distanceM, ascentM, movingS ?? elapsedS),
     profile: profileOf(walk.stretches.map((s) => s.line))
   };
 }

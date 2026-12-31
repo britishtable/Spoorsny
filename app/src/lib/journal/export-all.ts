@@ -9,7 +9,7 @@ import { downloadRouteFile } from '$lib/library/routes-sync';
 import { NATIVE } from '$lib/native/flag';
 import { premiumRecord } from '$lib/premium/record';
 import { readTracks } from '$lib/tracks/old-tracks';
-import { hikeOfLine, loadTracks, trackRecords } from '$lib/tracks/store';
+import { hikeOfLine, loadTracks, wholeLine, wholeLines } from '$lib/tracks/store';
 import { loadLandmarkIndex } from '$lib/visits/landmark-index';
 import { loadVisits, visitRecords } from '$lib/visits/store';
 import { beforeWrite, getOldHikes } from './db';
@@ -49,10 +49,12 @@ export async function exportAll(): Promise<Exported> {
         const route = get(ownRouteRecords).find((r) => r.id === id);
         if (hike) await downloadLine(hike);
         else if (route) await downloadRouteFile(route);
-        return get(trackRecords).find((t) => t.id === id);
+        return wholeLine(id);
       }
     : null;
-  const { lines, leftOut } = await collectLines(old ? old[1] : get(trackRecords), get(viewer), ensure);
+  // The whole of each recording, whatever part of it is the hike: this is the hiker's data.
+  const whole = old ? null : await collectLines(get(wholeLines), get(viewer), ensure);
+  const { lines, leftOut } = whole ?? (await collectLines(old![1], get(viewer), null));
   // The places ticked, named where the list of places can be read (it is kept once it has been).
   await loadVisits().catch(() => {});
   const index = await loadLandmarkIndex(fetch, base);
@@ -63,11 +65,12 @@ export async function exportAll(): Promise<Exported> {
   // As they are now: what was downloaded has changed them.
   const byId = old ? new Map(old[0].map((h) => [h.id, h])) : get(hikes);
   const rest = {
-    routeNotes: exportableNotes([...get(routeNotes).values()], mine), lines,
+    routeNotes: exportableNotes([...get(routeNotes).values()], mine),
     visits: exportableVisits(get(visitRecords), byId, mine, names), words: words ?? undefined, premium: premium?.record
   };
   return {
-    json: old ? serializeOld({ hikes: exportableHikes(old[0], mine), ...rest }) : serialize({ hikes: exportableHikes([...get(hikes).values()], mine), ...rest }),
+    json: old ? serializeOld({ hikes: exportableHikes(old[0], mine), lines, ...rest })
+      : serialize({ hikes: exportableHikes([...get(hikes).values()], mine), lines: whole!.lines, ...rest }),
     leftOut, wordsLeftOut: words === null, premiumLeftOut: premium?.missing ?? false
   };
 }

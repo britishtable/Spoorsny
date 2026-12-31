@@ -12,6 +12,7 @@
   import { isLocked, viewer } from '$lib/journal/store';
   import { exportLine, followLine, showLine } from '$lib/library/line-actions';
   import { trackOnMap } from '$lib/tracks/layer';
+  import { samePart } from '$lib/tracks/part';
   import type { SavedTrack } from '$lib/tracks/store';
   import EditHike from './EditHike.svelte';
 
@@ -28,6 +29,8 @@
   let standing = $derived(standingOf(hike));
   // Came from the account without its points: nothing that needs them until they arrive.
   let waiting = $derived(line?.needsFile === true);
+  /** It starts or ends inside its recording, so the file is not all of that. */
+  let trimmed = $derived(!samePart(line?.part, null));
   let mapped = $derived(line !== null && trackOnMap(line));
 
   let busy = $state(false);
@@ -87,8 +90,8 @@
     <!-- One still going is discarded, not deleted: from the banner, which ends its recording too. -->
     {#if standing !== 'going'}<DeleteHike {hike} small quiet {ondeleted} />{/if}
   </div>
-  <!-- The file is the hiker's own, so it is whole: said where it is exported, since from there it may be sent on. -->
-  {#if line}<p class="note" id="export-note">The GPX file has the whole line, where it starts and ends included{line.startedAt !== null ? ', and its times' : ''}{hike.hideEnds ? ', even though your hike hides the ends' : ''}.</p>{/if}
+  <!-- The file is the hiker's own, so its ends are in it: said where it is exported, since from there it may be sent on. -->
+  {#if line}<p class="note" id="export-note">The GPX file has {trimmed ? "this hike's part of the recording" : 'the whole line'}, where it starts and ends included{line.startedAt !== null ? ', and its times' : ''}{hike.hideEnds ? ', even though your hike hides the ends' : ''}.</p>{/if}
   {#if form === 'edit' && !locked}<EditHike {hike} onclose={() => void close()} />
   {:else if form === 'share' && !locked}<HikeSharing {hike} onclose={() => void close()} />{/if}
   {#if locked}<p class="note">Sign in to change hikes saved to your account.</p>{/if}

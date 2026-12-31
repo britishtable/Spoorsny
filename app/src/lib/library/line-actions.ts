@@ -38,7 +38,7 @@ async function shareOnPhone(file: string, gpx: string, title: string): Promise<b
   return false;
 }
 
-/** The whole line as a GPX file under the name given: the share sheet in the app, a download on the website. */
+/** The line as it is shown, of a hike's recording its part, as a GPX file under the name given: the share sheet in the app, a download on the website. */
 export async function exportLine(line: SavedTrack, name: string, unnamed: string): Promise<void> {
   const file = `${name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || unnamed}.gpx`;
   const gpx = trackGpx({ ...line, name });

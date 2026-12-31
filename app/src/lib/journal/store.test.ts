@@ -428,6 +428,19 @@ describe('a hike and its line', () => {
     expect(get(hikes).get('h1')).toBe(h);
   });
 
+  it('a hike whose line is removed keeps no shape, profile or part of it', async () => {
+    const summary = {
+      version: 1 as const, planned: null, pace: 1, passed: [], shape: [[[18.4, -34], [18.41, -34]]] as [number, number][][], routeLine: null,
+      profile: [{ distanceM: 0, elevationM: 1 }], actual: { elapsedS: 7200, stoppedS: 0 }, part: { from: null, to: 5 }
+    };
+    const w = walk({ summary });
+    await applyServerHike({ ...w, line: { ...w.line!, part: { from: null, to: 5, movedAt: 1 } } }, { points });
+    await removeLine('h1');
+    const h = get(hikes).get('h1')!;
+    expect(h).toMatchObject({ line: null, distanceM: 924, ascentM: 20, movingS: 7200, summary: { shape: [], profile: null, pace: 1, actual: { elapsedS: 7200 } } });
+    expect(h.summary).not.toHaveProperty('part');
+  });
+
   it('putting it on the map is this phone’s own: no stamp, nothing to send', async () => {
     await applyServerHike(walk(), { points });
     const fn = vi.fn();

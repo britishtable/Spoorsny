@@ -1,9 +1,8 @@
 import { get } from 'svelte/store';
 import type { Hike } from '../data/types';
 import { setSummary, updateHike } from '../journal/store';
-import { measuredSummary } from '../library/figures';
 import { loadTracks, trackRecords, type SavedTrack } from '../tracks/store';
-import { summaryAfterHideEnds, trackOf } from './summary-view';
+import { summaryAfterHideEnds, summaryNow, trackOf } from './summary-view';
 
 /**
  * Saves changes to a hike, its summary with them when they hide or show its ends: hiding the ends takes them out
@@ -14,10 +13,10 @@ import { summaryAfterHideEnds, trackOf } from './summary-view';
 export async function changeHike(hike: Hike, patch: Parameters<typeof updateHike>[1], tracks?: SavedTrack[]): Promise<void> {
   // Showing them is only the hiker's own doing: the store keeps them hidden otherwise.
   const changed = patch.hideEnds !== undefined && patch.hideEnds !== hike.hideEnds && (patch.hideEnds || patch.showEndsChosen);
-  const old = measuredSummary(hike);
-  if (!changed || !old) return updateHike(hike.id, patch);
+  if (!changed || !hike.summary) return updateHike(hike.id, patch);
   if (!tracks) await loadTracks();
-  const next = summaryAfterHideEnds({ ...hike, ...patch }, old, trackOf(hike, tracks ?? get(trackRecords)));
+  const track = trackOf(hike, tracks ?? get(trackRecords));
+  const next = summaryAfterHideEnds({ ...hike, ...patch }, summaryNow(hike, track)!, track);
   if (next && patch.hideEnds) await setSummary(hike.id, next);
   await updateHike(hike.id, patch);
   if (next && !patch.hideEnds) await setSummary(hike.id, next);

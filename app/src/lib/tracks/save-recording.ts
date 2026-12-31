@@ -6,6 +6,7 @@ import { hikes, hydrate, isLocked, journalLoaded, logHike, updateHike, viewer } 
 import { saDate } from '$lib/journal/sa-date';
 import type { Hike, Visibility } from '$lib/data/types';
 import { changeHike } from '$lib/hike/change-hike';
+import { loadPoints, pointsHere } from '$lib/library/points';
 import { newLine, timesOf } from './measure';
 import type { ParsedTrack } from './gpx';
 import { fromRecording, giveHeights } from './store';
@@ -43,11 +44,20 @@ export interface SaveRecordingInput {
   endedAt?: number;
 }
 
-/** The hike that has this line already: it was saved, and the recorder could not be emptied, or the app was closed before it was. */
+/**
+ * The hike that has this line already: it was saved, and the recorder could not be emptied, or the app was closed
+ * before it was. Told by when its points were taken, as the line's own times are of its part; where they are not here, by those.
+ */
 function savedAs(line: ParsedTrack): Hike | undefined {
   const { startedAt, endedAt } = timesOf(line.segments);
-  return [...get(hikes).values()].find((h) =>
-    !h.deleted && h.line?.source === 'recorded' && startedAt !== null && h.line.startedAt === startedAt && h.line.endedAt === endedAt);
+  if (startedAt === null) return undefined;
+  const here = get(pointsHere);
+  return [...get(hikes).values()].find((h) => {
+    if (h.deleted || h.line?.source !== 'recorded') return false;
+    const points = here.get(h.line.fileId);
+    const at = points ? timesOf(points.segments) : h.line;
+    return at.startedAt === startedAt && at.endedAt === endedAt;
+  });
 }
 
 /**
@@ -74,6 +84,7 @@ async function save(input: SaveRecordingInput, points: TrackPoint[]): Promise<st
   // The hike in progress is looked for among the hikes, which may still be on their way from the device.
   await beforeWrite();
   if (!get(journalLoaded)) await hydrate();
+  await loadPoints().catch((e) => console.warn('track: the points here could not be read', e));
   const from = points[0].at;
   const to = points[points.length - 1].at;
   const marks = get(waypoints).filter((w) => w.at >= from && w.at <= to);

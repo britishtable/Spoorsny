@@ -12,6 +12,7 @@ vi.mock('$lib/tracks/terrain-reader', () => ({ terrainReader: () => async () => 
 
 import Page from './+page.svelte';
 import { configureSession, signIn, verified as isVerified } from '$lib/account/session';
+import type { LinePart } from '$lib/data/types';
 import { buildSummary } from '$lib/hike/summary';
 import { saDate } from '$lib/journal/sa-date';
 import { applyServerHike, hikes, journalLoaded, logHike, setSummary, viewer } from '$lib/journal/store';
@@ -129,6 +130,19 @@ describe("a hike's line, from its page", () => {
     await open({ hideEnds }, line);
     const by = button('Export GPX').getAttribute('aria-describedby')!;
     expect(norm(document.getElementById(by)!.textContent)).toBe(`The GPX file has the whole line, where it starts and ends included${rest}`);
+  });
+
+  it('says that the exported file has the part, for a hike with a mark', async () => {
+    const { hk } = await open();
+    const says = () => norm(document.getElementById('export-note')!.textContent);
+    const PART = "The GPX file has this hike's part of the recording, where it starts and ends included, and its times";
+    const withPart = (part: LinePart, hideEnds = false) => applyServerHike({ ...hikeNow(hk.id), hideEnds, line: { ...hikeNow(hk.id).line!, part } });
+    await withPart({ from: null, to: T0 + 1_800_000, movedAt: 1 });
+    await waitFor(() => expect(says()).toBe(`${PART}.`));
+    await withPart({ from: T0 + 90_000, to: null, movedAt: 2 }, true);
+    await waitFor(() => expect(says()).toBe(`${PART}, even though your hike hides the ends.`));
+    await withPart({ from: null, to: null, movedAt: 3 });
+    await waitFor(() => expect(says()).toBe('The GPX file has the whole line, where it starts and ends included, and its times.'));
   });
 
   it('still downloading: says so, and nothing that needs its points can be pressed', async () => {

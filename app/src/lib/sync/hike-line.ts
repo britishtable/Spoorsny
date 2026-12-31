@@ -5,8 +5,7 @@ import type { Hike, HikeLine } from '$lib/data/types';
 import { applyServerHike, hikeName, hikes } from '$lib/journal/store';
 import { pointsHere } from '$lib/library/points';
 import { decodeTrackFile, encodeTrackFile } from '$lib/tracks/file';
-import { measure } from '$lib/tracks/measure';
-import { applyLine } from '$lib/tracks/store';
+import { applyLine, measureLine } from '$lib/tracks/store';
 import { Offline, problemDetail, request, stillSignedInAs, Stop } from './errors';
 
 /**
@@ -155,7 +154,7 @@ export async function fetchLine(me: string, fileId: string, sign: Parameters<typ
 		if (!file) return;
 		await applyLine(fileId, (c) => {
 			if (c.segments.length || c.owner !== me) return undefined;
-			const bbox = c.bbox.every(Number.isFinite) ? c.bbox : measure(file).bbox;
+			const bbox = c.bbox.every(Number.isFinite) ? c.bbox : measureLine({ ...c, segments: file.segments, mapHeights: undefined }).bbox;
 			const heightsFrom = file.heightsFrom ?? (c.source === 'imported' ? c.heightsFrom : undefined);
 			return { ...c, segments: file.segments, marks: file.marks, heightsFrom, terrain: file.terrain, mapHeights: undefined, needsFile: false, bbox };
 		});

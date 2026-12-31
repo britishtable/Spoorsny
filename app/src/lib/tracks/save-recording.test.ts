@@ -230,6 +230,22 @@ describe('saving a recording as a hike', () => {
     boom.mockRestore();
   });
 
+  it('a recording whose hike was trimmed is not saved twice', async () => {
+    const boom = vi.spyOn(rec, 'clearTrack').mockRejectedValueOnce(new Error('busy'));
+    await rec.startTrack();
+    emit(p(-33.482, 120_000));
+    emit(p(-33.483, 180_000));
+    emit(p(-33.484, 240_000));
+    await rec.stopTrack();
+    const first = await save.saveRecording(input('x'));
+    const { movePart } = await import('$lib/hike/move-part');
+    await movePart(first.hikeId, { from: null, to: 180_000 });
+    expect(get(journal.hikes).get(first.hikeId)!.line!.endedAt).toBe(180_000);
+    expect(await save.saveRecording(input('x'))).toEqual(first);
+    expect(get(journal.hikes).size).toBe(1);
+    boom.mockRestore();
+  });
+
   it('one saved as the app was closed, before the recorder was emptied, is cleared and not saved again', async () => {
     const boom = vi.spyOn(rec, 'clearTrack').mockRejectedValueOnce(new Error('closed'));
     // The lone point is no part of the line, so the line ends before the recording does.

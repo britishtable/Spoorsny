@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { configureSession, signIn } from '$lib/account/session';
 import type { Hike } from '$lib/data/types';
+import { trimmed } from '$lib/hike/fixtures/twelve';
 import { syntheticWalk } from '$lib/hike/fixtures/synthetic-walk';
 import type { MeasuredSummary } from '$lib/hike/summary';
 import { makeSummary, trackOf } from '$lib/hike/summary-view';
@@ -13,8 +14,10 @@ import { applyRoute, ownRouteRecords } from '$lib/library/routes';
 import { clearLibrary } from '$lib/library/seed-fixtures';
 import type { DemTile } from '$lib/tracks/heights';
 import { newLine } from '$lib/tracks/measure';
+import { cutTo } from '$lib/tracks/part';
 import * as tracks from '$lib/tracks/store';
 import { BASE, fakeAccount, memoryStorage, type FakeAccount } from './fake-account';
+import { repairFigures } from './figures';
 import { syncNow, syncState } from './sync';
 
 const map = vi.hoisted(() => ({ edition: 1 as number | undefined, published: true, read: async (): Promise<DemTile | null> => null }));
@@ -59,7 +62,7 @@ const thin = <T,>(all: T[][]) => all.map((s) => s.filter((_, i) => i % 5 === 0 |
 const walk = { ...whole, segments: thin(whole.segments), ground: thin(whole.ground) };
 
 /** A hike and its line, waiting to go up, with the figures an older build gave them; `mapped`: with the map's heights beside its own. */
-async function oldHike(over: Partial<tracks.SavedTrack> = {}, mapped = true): Promise<{ made: Hike; right: MeasuredSummary }> {
+async function oldHike(over: Partial<tracks.WholeLine> = {}, mapped = true): Promise<{ made: Hike; right: MeasuredSummary }> {
 	const made = await logHike({ id: 'h1', routeId: null, title: 'Walk', date: '2026-12-21', notes: '' }, newLine('h1', { name: 'Walk', segments: walk.segments, marks: [] }, over.source ?? 'recorded'));
 	await tracks.applyLine('h1', (c) => ({
 		...c, ...(mapped ? { mapHeights: walk.ground, heightsFrom: 'map' as const, terrain: 1 } : {}), ...over
@@ -113,6 +116,20 @@ describe('figures an older build measured', () => {
 		server.hikes.set('h1', row);
 		await syncNow();
 		expect(sent()).toBe(4);
+	});
+
+	it("figures put right are the part's", async () => {
+		await oldHike();
+		const all = walk.segments.flat();
+		const part = { from: null, to: all[Math.floor(all.length / 2)][3], movedAt: 1 };
+		await applyServerHike({ ...trimmed(hike(), part, walk.segments), owner: 'user-a', pending: false });
+		expect(await repairFigures('user-a')).toBe(true);
+		const want = tracks.measure(cutTo({ segments: walk.segments, mapHeights: walk.ground }, part));
+		expect(want.distanceM).toBeLessThan(0.8 * walk.truth.distanceM);
+		expect(hike()).toMatchObject({
+			distanceM: want.distanceM, ascentM: want.ascentM, movingS: want.movingS, measuredOn: 103, pending: true, line: { endedAt: part.to, bbox: want.bbox }
+		});
+		expect(tracks.wholeLine('h1')!.segments).toEqual(walk.segments);
 	});
 
 	it('are left alone when they are right, and the hike is not sent only to say so', async () => {
@@ -216,7 +233,7 @@ describe('figures from terrain that has been put right since', () => {
 	});
 
 	/** The account as a device on the corrected map (edition 2) left it: the same copy, with a climb of 700 m. */
-	async function corrected(over: Partial<tracks.SavedTrack> = {}, mapped = true) {
+	async function corrected(over: Partial<tracks.WholeLine> = {}, mapped = true) {
 		map.published = false;
 		await oldHike(over, mapped);
 		await syncNow();
@@ -309,7 +326,7 @@ describe('figures from terrain that has been put right since', () => {
 	});
 
 	/** Eight rounds of two phones that take turns: each keeps its own copy of the hike, the heights and how far it has read. */
-	async function rounds(a: (t: tracks.SavedTrack) => tracks.SavedTrack, b: (t: tracks.SavedTrack) => tracks.SavedTrack) {
+	async function rounds(a: (t: tracks.WholeLine) => tracks.WholeLine, b: (t: tracks.WholeLine) => tracks.WholeLine) {
 		const take = async () => ({ h: structuredClone(hike()), points: structuredClone({ id: 'h1', segments: line().segments, marks: line().marks, mapHeights: line().mapHeights }), cursor: await getMeta<number>('syncCursor:user-a') });
 		const put = async (d: Awaited<ReturnType<typeof take>>) => {
 			await replaceAll({ hikes: [structuredClone(d.h)], routeNotes: [], points: [structuredClone(d.points)] });
@@ -332,8 +349,8 @@ describe('figures from terrain that has been put right since', () => {
 		}
 		return { sent: sent(), climbs, ascents: phones.map((p) => p.h.ascentM) };
 	}
-	const steps = (t: tracks.SavedTrack, up: number) => t.segments.map((s) => s.map((_, i) => 700 + (up * i) / s.length));
-	const onNew = (up: number) => (t: tracks.SavedTrack): tracks.SavedTrack => ({ ...t, heightsFrom: 'map', terrain: 2, mapHeights: steps(t, up) });
+	const steps = (t: tracks.WholeLine, up: number) => t.segments.map((s) => s.map((_, i) => 700 + (up * i) / s.length));
+	const onNew = (up: number) => (t: tracks.WholeLine): tracks.WholeLine => ({ ...t, heightsFrom: 'map', terrain: 2, mapHeights: steps(t, up) });
 
 	it('two phones on the same map settle on the first figures, whatever each makes of its own heights', async () => {
 		map.published = false;

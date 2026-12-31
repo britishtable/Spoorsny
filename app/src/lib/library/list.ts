@@ -75,11 +75,18 @@ const metres = (m: number): string => `${Math.round(m).toLocaleString('en-US')} 
 const counted = (n: number, one: string): string => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`;
 const joined = (parts: (string | null)[]): string => parts.filter(Boolean).join(' · ');
 
+/** How long a hike took, as its page says it: from its start to its finish. One that says neither takes its line's. */
+export function timeOf({ hike, line }: OwnHike): string | null {
+  const ms = hike.startedAt === null || hike.finishedAt === null ? NaN : Date.parse(hike.finishedAt) - Date.parse(hike.startedAt);
+  if (ms > 0) return formatDuration(ms / 1000);
+  const elapsedS = hike.summary?.actual.elapsedS ?? 0;
+  return line ? trackFacts(line).time : elapsedS > 0 ? formatDuration(elapsedS) : null;
+}
+
 /** The hike's own, read afresh from its line where an older build may have measured it. */
 function figuresFor({ hike, line }: OwnHike): { distanceM: number | null; ascentM: number | null; time: string | null } {
-  const elapsedS = hike.summary?.actual.elapsedS ?? 0;
   const { distanceM, ascentM } = line ? lineFigures(line) : figuresOf(hike);
-  return { distanceM, ascentM, time: line ? trackFacts(line).time : elapsedS > 0 ? formatDuration(elapsedS) : null };
+  return { distanceM, ascentM, time: timeOf({ hike, line }) };
 }
 
 /** As the hike's own page is headed: by its route's name, else its own. */

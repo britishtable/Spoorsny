@@ -10,7 +10,7 @@ import { drivingUrl, openExternal, trailheadCard, trailheadPlace, type Trailhead
 import { currentRouteId } from '$lib/data/former-ids';
 import { routeTitles } from '$lib/friends/route-titles';
 import { saDate } from '$lib/journal/sa-date';
-import { dayOf, titleOf } from '$lib/library/list';
+import { dayOf, timeOf, titleOf } from '$lib/library/list';
 import { pageOfLine } from '$lib/library/pages';
 import { kindOfLine, ownHikes } from '$lib/library/store';
 import { featureInfo } from '$lib/map/feature-info';
@@ -165,7 +165,9 @@ export function cardsOn(host: MapHost, { data, guide, openDays, routeTitle, sele
   /** The card of a hike's line or a route to follow: what it is, its height profile, and what can be done with it. */
   function openTrackCard(t: SavedTrack, at?: [number, number]): void {
     const stretches = profileStretches(t);
-    const figures = trackFacts(t);
+    const own = get(ownHikes).find((o) => o.line?.id === t.id);
+    // A hike's time is the one its page says.
+    const figures = { ...trackFacts(t), ...(own ? { time: timeOf({ ...own, line: t }) } : {}) };
     const page = pageOfLine(base, t.id);
     const { title, day } = lineName(t);
     void open({

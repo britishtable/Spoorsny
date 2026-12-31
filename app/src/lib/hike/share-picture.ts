@@ -21,7 +21,8 @@ import type { Chip } from '../map/info-card';
 import type { ShareCardInput } from './share-image';
 import type { MeasuredSummary } from './summary';
 import { formatDuration } from '../map/trip-progress';
-import { summaryChips } from './summary-view';
+import { samePart } from '../tracks/part';
+import { summaryChips, summaryNow } from './summary-view';
 
 type WithoutEnds = Omit<components['schemas']['HikeWithoutEnds'], 'line'> & { line: [number, number][][] | null };
 
@@ -40,7 +41,8 @@ export function hidesEnds(hike: Hike, s: MeasuredSummary): boolean {
 /** Asks the server for the hike without its ends. Never throws, and gives up on a weak signal. */
 export async function cutOf(hike: Hike): Promise<Cut> {
   if (!get(session)) return 'signed-out';
-  if (hike.pending) return 'not-sent';
+  // Nor its marks, whatever else of it is there: the line there is then of another part.
+  if (hike.pending || hike.line?.partWaiting) return 'not-sent';
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const answer = (await Promise.race([
@@ -60,8 +62,9 @@ const figuresOf = (chips: Chip[]) => {
   return { distance: of('Distance'), climb: of('Climb'), time: of('Time') };
 };
 
-/** The line and figures for the picture. `cut` is asked for only when hidesEnds says so. */
-export function pictureOf(hike: Hike, s: MeasuredSummary, cut: Cut | null): Picture {
+/** The line and figures for the picture. `cut` is asked for only when hidesEnds says so. A summary of another part than the hike is now gives no line. */
+export function pictureOf(hike: Hike, summary: MeasuredSummary, cut: Cut | null): Picture {
+  const s = samePart(summary.part, hike.line?.part) ? summary : (summaryNow(hike, null) ?? { ...summary, shape: [] });
   if (hidesEnds(hike, s)) {
     if (cut === null || typeof cut === 'string') return { distance: '', climb: '', time: '', shape: [], note: '' };
     return { ...figuresOf(figures(cut)), shape: cut.line ?? [], note: 'Start and end not shown' };

@@ -267,7 +267,7 @@ describe('settings', () => {
     await waitFor(() => expect(get(trackRecords).find((t) => t.id === id)).toMatchObject({ name: 'Back', pending: true, owner: null }));
   });
 
-  it('exports version 4 under spoorsny-data.json', async () => {
+  it('exports version 5 under spoorsny-data.json', async () => {
     await logHike({ routeId: 'r1', date: '2026-07-01', notes: 'n' });
     let blob: Blob | undefined;
     URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return 'blob:x'; });
@@ -285,7 +285,7 @@ describe('settings', () => {
       r.readAsText(blob!);
     });
     const out = JSON.parse(text);
-    expect(out.version).toBe(4);
+    expect(out.version).toBe(5);
     expect(out.hikes).toHaveLength(1);
   });
 
@@ -392,7 +392,7 @@ describe('settings', () => {
       await fireEvent.click(screen.getByRole('button', { name: /export my data/i }));
       await waitFor(() => expect(native.shareExport).toHaveBeenCalledOnce());
       const out = JSON.parse(native.shareExport.mock.calls[0][0]);
-      expect(out.version).toBe(4);
+      expect(out.version).toBe(5);
       expect(out.hikes).toHaveLength(1);
       expect(click).not.toHaveBeenCalled();
       click.mockRestore();
@@ -780,7 +780,7 @@ describe('settings: comments and reactions in the export', () => {
 
   it('with no signal still saves the rest, and says what is missing', async () => {
     const out = await exported(false);
-    expect(out.version).toBe(4);
+    expect(out.version).toBe(5);
     expect(out.comments).toEqual([]);
     expect(await screen.findByText("Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.")).toBeTruthy();
   });

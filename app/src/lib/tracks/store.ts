@@ -1,5 +1,5 @@
 import { derived, get, type Readable } from 'svelte/store';
-import type { Hike, HikeLine, OwnRoute } from '$lib/data/types';
+import type { Hike, HikeLine, LinePart, OwnRoute } from '$lib/data/types';
 import { walkedFigures } from '$lib/hike/summary';
 import { applyServerHike, hikeName, hikes, isLocked, journalLoaded, notifyLocalWrite, now, setHikeVisible, viewer } from '$lib/journal/store';
 import type { Points } from '$lib/library/move';
@@ -8,11 +8,13 @@ import {
   applyRoute, lineOrder, loadRoutes, LockedLineError, notifyRouteWrite, ownRouteRecords, resetRoutesForTests, routesLoaded, setRouteVisible
 } from '$lib/library/routes';
 import { formatDistance, type Point3 } from '$lib/map/profile';
+import { haversineM } from '$lib/map/snap';
 import { trackSegments, type TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
 import { mapHeightsFor, sound, withMapHeights, type TileReader } from './heights';
-import { measure, timesOf } from './measure';
+import { measure, timesOf, type Measured } from './measure';
 import { resetOldTracksForTests } from './old-tracks';
+import { cutTo, samePart } from './part';
 import { copyOf, figuresMark, walkedTrack, type RepairSent, type Walked } from './walked';
 
 export { figuresMark, LockedLineError, measure };
@@ -20,7 +22,8 @@ export { figuresMark, LockedLineError, measure };
 /**
  * The lines on this device, of hikes and of routes to follow, as one kind of thing: shown on the map, followed,
  * exported and measured alike. A view: what is said of a line is kept with its hike (journal/store.ts) or its route
- * (library/routes.ts), and its points apart (library/points.ts).
+ * (library/routes.ts), and its points apart (library/points.ts). Of a hike's recording it is the part that is the
+ * hike (part.ts), and nothing outside it: what is kept of the line is a WholeLine.
  */
 export interface SavedTrack extends ParsedTrack {
   id: string;
@@ -82,20 +85,67 @@ export interface SavedTrack extends ParsedTrack {
   nextTryAt?: number;
   /** Failed uploads in a row, for the backoff. */
   attempts?: number;
+  /** Where on its recording the hike starts and ends (HikeLine). */
+  part?: LinePart;
 }
 
-/** A hike or a route as its line is drawn, followed, exported and measured: made once for the record and the points it has. */
-const views = new WeakMap<object, { points: Points | undefined; view: SavedTrack }>();
-function viewOf(of: Hike | OwnRoute, points: Points | undefined, make: () => Omit<SavedTrack, keyof ParsedTrack | 'mapHeights' | 'needsFile'>, name: string): SavedTrack {
+/**
+ * A line with every point it has: what is stored, uploaded, measured from and exported as data. Its times, box and
+ * figures are the part's. Only this may be written back (applyLine): a line written without the points outside its part would lose them for good.
+ */
+export interface WholeLine extends SavedTrack { whole: true }
+
+/** A hike's or a route's line with all its points: made once for the record and the points it has. */
+const views = new WeakMap<object, { points: Points | undefined; view: WholeLine }>();
+function viewOf(of: Hike | OwnRoute, points: Points | undefined, make: () => Omit<SavedTrack, keyof ParsedTrack | 'mapHeights' | 'needsFile'>, name: string): WholeLine {
   let v = views.get(of);
   if (!v || v.points !== points) {
     // Points that should be here and are not are waited for, as those still to download are.
-    const view: SavedTrack = { ...make(), name, segments: points?.segments ?? [], marks: points?.marks ?? [], ...(points ? {} : { needsFile: true }) };
+    const view: WholeLine = { ...make(), name, segments: points?.segments ?? [], marks: points?.marks ?? [], ...(points ? {} : { needsFile: true }), whole: true };
     if (points && view.needsFile) view.needsFile = false;
     if (points?.mapHeights) view.mapHeights = points.mapHeights;
     views.set(of, (v = { points, view }));
   }
   return v.view;
+}
+
+/**
+ * The spots marked on a line that are on its part: those nearer to a point of it than to any point outside. Nothing
+ * else says where along the line one was marked. One as near to both was passed in the part too.
+ */
+function spotsOn(t: WholeLine, kept: TrackPt[][]): ParsedTrack['marks'] {
+  if (!t.marks.length) return t.marks;
+  const [all, inside] = [t.segments.flat(), new Set(kept.flat())];
+  return t.marks.filter((m) => {
+    let [near, far] = [Infinity, Infinity];
+    for (const p of all) {
+      const away = haversineM([m.lon, m.lat], [p[0], p[1]]);
+      if (inside.has(p)) near = Math.min(near, away);
+      else far = Math.min(far, away);
+    }
+    return near < Infinity && near <= far;
+  });
+}
+
+/** The part of a line that is the hike, as it is shown: made once for each. */
+const parts = new WeakMap<WholeLine, SavedTrack>();
+function partOf(t: WholeLine): SavedTrack {
+  let part = parts.get(t);
+  if (!part) {
+    const { whole: _, ...line } = t;
+    part = cutTo(line, t.part);
+    if (part.segments !== t.segments) part = { ...part, marks: spotsOn(t, part.segments) };
+    parts.set(t, part);
+  }
+  return part;
+}
+
+/** What a whole line's part measures. With no point in it there is nothing to measure, and what is said of it stays. */
+export function measureLine(t: WholeLine): Measured {
+  const { segments, mapHeights } = cutTo(t, t.part);
+  if (segments.length) return measure({ segments, mapHeights });
+  const { distanceM, ascentM, movingS, startedAt, endedAt, bbox } = t;
+  return { distanceM, ascentM, movingS, startedAt, endedAt, bbox };
 }
 
 /** When a hike's line came to be, for the order the lines are in: when it was walked. */
@@ -104,14 +154,15 @@ function walkedAt(h: Hike): number {
   return Number.isFinite(at) ? at : 0;
 }
 
-const hikeLine = (h: Hike & { line: HikeLine }, points: Points | undefined): SavedTrack => viewOf(h, points, () => ({
+const hikeLine = (h: Hike & { line: HikeLine }, points: Points | undefined): WholeLine => viewOf(h, points, () => ({
   id: h.line.fileId, source: h.line.source, addedAt: walkedAt(h), startedAt: h.line.startedAt, endedAt: h.line.endedAt, bbox: h.line.bbox,
   distanceM: h.distanceM ?? 0, ascentM: h.ascentM, movingS: h.movingS, measuredOn: h.measuredOn, repairSent: h.repairSent,
   heightsFrom: h.line.heightsFrom, terrain: h.line.terrain, visible: h.visible, updatedAt: h.updatedAt, deleted: false, owner: h.owner,
-  pending: h.pending, syncError: h.syncError, uploaded: h.line.uploaded, nextTryAt: h.line.nextTryAt, attempts: h.line.attempts
+  pending: h.pending, syncError: h.syncError, uploaded: h.line.uploaded, nextTryAt: h.line.nextTryAt, attempts: h.line.attempts,
+  ...(h.line.part ? { part: h.line.part } : {})
 }), hikeName(h));
 
-const routeLine = (r: OwnRoute, points: Points | undefined): SavedTrack => viewOf(r, points, () => {
+const routeLine = (r: OwnRoute, points: Points | undefined): WholeLine => viewOf(r, points, () => {
   // The times are the file's own. None of them is the hiker's walking until they say that they walked it.
   const { name: _, ...rest } = r;
   return { ...rest, ...timesOf(points?.segments ?? []), movingS: null };
@@ -122,8 +173,8 @@ const hasLine = (h: Hike): h is Hike & { line: HikeLine } => !h.deleted && h.lin
 /** Whether the device has been read: until then an absent line is not known to be gone. */
 export const tracksLoaded: Readable<boolean> = derived([pointsLoaded, routesLoaded, journalLoaded], (all) => all.every(Boolean));
 
-/** The live lines of these hikes and routes, in the order they are listed. */
-export function linesOf(all: Iterable<Hike>, routes: OwnRoute[], points: ReadonlyMap<string, Points>): SavedTrack[] {
+/** The live lines of these hikes and routes with all their points, in the order they are listed. */
+export function wholeLinesOf(all: Iterable<Hike>, routes: OwnRoute[], points: ReadonlyMap<string, Points>): WholeLine[] {
   const walked = [...all].filter(hasLine);
   const owned = new Set(walked.map((h) => h.line.fileId));
   return [
@@ -131,12 +182,19 @@ export function linesOf(all: Iterable<Hike>, routes: OwnRoute[], points: Readonl
     ...routes.filter((r) => !r.deleted && !owned.has(r.id)).map((r) => routeLine(r, points.get(r.id)))
   ].sort(lineOrder);
 }
+/** The same as they are shown: of a hike's, its part. */
+export const linesOf = (...of: Parameters<typeof wholeLinesOf>): SavedTrack[] => wholeLinesOf(...of).map(partOf);
 
-/** Every live line on the device, a hike's (its id is the hike's `line.fileId`) or a route's, other accounts' too. None until they have been read (loadTracks). */
-export const trackRecords: Readable<SavedTrack[]> = derived(
+/** Every live line on the device with all its points, for what stores, sends, measures or exports it as data. No page reads these. None until they have been read (loadTracks). */
+export const wholeLines: Readable<WholeLine[]> = derived(
   [hikes, ownRouteRecords, pointsHere, pointsLoaded, routesLoaded],
-  ([$hikes, $routes, $points, ...read]) => (read.every(Boolean) ? linesOf($hikes.values(), $routes, $points) : [])
+  ([$hikes, $routes, $points, ...read]) => (read.every(Boolean) ? wholeLinesOf($hikes.values(), $routes, $points) : [])
 );
+/** One of them as it is now. */
+export const wholeLine = (id: string): WholeLine | undefined => get(wholeLines).find((t) => t.id === id);
+
+/** Every live line on the device as it is shown, a hike's (its id is the hike's `line.fileId`) or a route's, other accounts' too. None until they have been read (loadTracks). */
+export const trackRecords: Readable<SavedTrack[]> = derived(wholeLines, ($l) => $l.map(partOf));
 /**
  * The lines to show: those on no account, the viewer's, or (signed out) any account's.
  * Signed out, an account's lines stay in use but read-only (isLocked); only while another
@@ -173,26 +231,28 @@ export const walkedStretches = (t: Line): Point3[][] => walkedOf(t).stretches.ma
 export const loadTracks = (): Promise<void> => Promise.all([loadRoutes(), loadPoints()]).then(() => undefined);
 
 /** What of a line is kept apart, with its points: the same object while they are the same. */
-const pointsIn = (t: SavedTrack, before: Points | undefined): Points =>
+const pointsIn = (t: WholeLine, before: Points | undefined): Points =>
   before && before.segments === t.segments && before.marks === t.marks && before.mapHeights === t.mapHeights ? before
     : { id: t.id, segments: t.segments, marks: t.marks, ...(t.mapHeights ? { mapHeights: t.mapHeights } : {}) };
 
 /** The hike with its line as `t` has it. Figures measured better are measured in its summary too: its pace and profile are of the same line. */
-function withLine(h: Hike & { line: HikeLine }, t: SavedTrack): Hike {
+function withLine(h: Hike & { line: HikeLine }, t: WholeLine): Hike {
   const { heightsFrom, terrain, uploaded, needsFile, nextTryAt, attempts, startedAt, endedAt, bbox } = t;
   const next: Hike = {
     ...h, line: { ...h.line, heightsFrom, terrain, uploaded, needsFile, nextTryAt, attempts, startedAt, endedAt, bbox },
     distanceM: t.distanceM, ascentM: t.ascentM, movingS: t.movingS, measuredOn: t.measuredOn, repairSent: t.repairSent,
     owner: t.owner, pending: t.pending, syncError: t.syncError, visible: t.visible, updatedAt: t.updatedAt
   };
-  if (h.summary && t.measuredOn !== h.measuredOn && t.segments.length) {
-    const { actual, pace, profile } = walkedFigures(t, h.summary.actual.elapsedS);
+  const part = cutTo(t, t.part);
+  // A summary of another part is made again as it is read (summaryNow in hike/summary-view.ts).
+  if (h.summary && t.measuredOn !== h.measuredOn && part.segments.length && samePart(h.summary.part, t.part)) {
+    const { actual, pace, profile } = walkedFigures(part, h.summary.actual.elapsedS);
     next.summary = { ...h.summary, actual: { elapsedS: actual.elapsedS, stoppedS: actual.stoppedS }, pace, profile };
   }
   return next;
 }
 
-function withRoute(r: OwnRoute, t: SavedTrack): OwnRoute {
+function withRoute(r: OwnRoute, t: WholeLine): OwnRoute {
   const { name, distanceM, ascentM, bbox, heightsFrom, terrain, measuredOn, repairSent, visible, updatedAt, owner, pending, uploaded, needsFile, syncError, nextTryAt, attempts } = t;
   return { ...r, name, distanceM, ascentM, bbox, heightsFrom, terrain, measuredOn, repairSent, visible, updatedAt, owner, pending, uploaded, needsFile, syncError, nextTryAt, attempts };
 }
@@ -203,10 +263,11 @@ export const hikeOfLine = (id: string): Hike | undefined => [...get(hikes).value
 /**
  * Writes what `fn` makes of a line, to the hike or the route it is of: no stamp, no listeners. Undefined leaves it as
  * it is. `fn` is given the line as it is at the moment of writing, so a stale copy never undoes a change made meanwhile.
+ * It is given every point and gives every point back; what it measures is the part (measureLine).
  */
-export async function applyLine(id: string, fn: (current: SavedTrack) => SavedTrack | undefined): Promise<SavedTrack | undefined> {
+export async function applyLine(id: string, fn: (current: WholeLine) => WholeLine | undefined): Promise<WholeLine | undefined> {
   await loadTracks();
-  const current = get(trackRecords).find((t) => t.id === id);
+  const current = wholeLine(id);
   const made = current && fn(current);
   if (!made) return undefined;
   const next = sound(made);
@@ -224,7 +285,7 @@ export async function applyLine(id: string, fn: (current: SavedTrack) => SavedTr
  * A change of the line itself, that syncs. A route is stamped with it. A hike is not: its words may have been changed
  * on another phone since, and this must never take their place. Figures measured better are taken whatever the time.
  */
-async function edit(id: string, fn: (t: SavedTrack) => SavedTrack | undefined): Promise<void> {
+async function edit(id: string, fn: (t: WholeLine) => WholeLine | undefined): Promise<void> {
   const ofHike = hikeOfLine(id) !== undefined;
   const out = await applyLine(id, (t) => {
     if (isLocked(t, get(viewer))) throw new LockedLineError();
@@ -255,29 +316,32 @@ export function wantsMapHeights(t: SavedTrack): boolean {
  */
 export async function giveHeights(id: string, read: TileReader): Promise<void> {
   if (await rereadHeights(id, read)) (hikeOfLine(id) ? notifyLocalWrite : notifyRouteWrite)();
-  const t = get(trackRecords).find((x) => x.id === id);
+  const t = wholeLine(id);
   if (!t || !wantsMapHeights(t) || t.needsFile || t.segments.length === 0) return;
   // Read-only here: don't read the terrain for a change that would be refused.
   if (isLocked(t, get(viewer))) throw new LockedLineError();
-  if (t.ascentM !== null && t.source === 'recorded') {
+  // Its part may be without heights where the rest of it has them.
+  const own = t.ascentM !== null || t.segments.some((s) => s.some((p) => p[2] !== null));
+  if (own && t.source === 'recorded') {
     // The recording keeps its own heights: the map's go beside them, for the profile and climb.
     const mapHeights = await mapHeightsFor(t, read).catch(() => null);
     if (!mapHeights) return;
-    await give(id, t, read, (c) => ({ mapHeights, ...measure({ segments: c.segments, mapHeights }) }));
+    await give(id, t, read, (c) => ({ mapHeights, ...measureLine({ ...c, mapHeights }) }));
     return;
   }
   const filled = await withMapHeights(t, read).catch(() => null);
   if (!filled) return;
   // Only onto the points the heights were read for; the file goes up again with them.
-  await give(id, t, read, () => ({ segments: filled.segments, ...measure(filled), uploaded: false }));
+  const { segments } = filled;
+  await give(id, t, read, (c) => ({ segments, ...measureLine({ ...c, segments }), uploaded: false }));
 }
 
 /** Writes heights read for `t` and what is measured from them; only the heights where the account's figures are as good. */
-async function give(id: string, t: SavedTrack, read: TileReader, made: (c: SavedTrack) => Partial<SavedTrack>): Promise<void> {
-  const fits = (c: SavedTrack) => wantsMapHeights(c) && c.segments.length === t.segments.length;
+async function give(id: string, t: WholeLine, read: TileReader, made: (c: WholeLine) => Partial<SavedTrack>): Promise<void> {
+  const fits = (c: WholeLine) => wantsMapHeights(c) && c.segments.length === t.segments.length;
   const from = { heightsFrom: 'map', terrain: read.edition } as const;
   const measuredOn = figuresMark(from);
-  const heights = (c: SavedTrack) => { const { mapHeights, segments } = made(c); return mapHeights ? { mapHeights } : { segments: segments! }; };
+  const heights = (c: WholeLine) => { const { mapHeights, segments } = made(c); return mapHeights ? { mapHeights } : { segments: segments! }; };
   const kept = await applyLine(id, (c) =>
     fits(c) && c.measuredOn !== undefined && c.measuredOn >= measuredOn ? { ...c, ...heights(c), ...from } : undefined);
   if (!kept) await edit(id, (c) => (fits(c) ? { ...c, ...made(c), ...from, measuredOn } : undefined));
@@ -306,7 +370,7 @@ const noTerrain = new Set<string>();
  */
 export async function rereadHeights(id: string, read: TileReader): Promise<boolean> {
   await loadTracks();
-  const t = get(trackRecords).find((x) => x.id === id);
+  const t = wholeLine(id);
   if (!t || !oldHeights(t, read.edition) || t.needsFile || !t.segments.length || isLocked(t, get(viewer))) return false;
   const asked = `${id} ${read.edition}`;
   if (noTerrain.has(asked)) return false;
@@ -331,7 +395,7 @@ export async function rereadHeights(id: string, read: TileReader): Promise<boole
     const own = { ...c, ...points, terrain: read.edition };
     const measuredOn = figuresMark(own);
     if (!read.published || (c.measuredOn ?? 0) >= measuredOn || repairRefused(c, measuredOn)) return own;
-    const figures = measure(points);
+    const figures = measureLine(own);
     const changed = !!filled || (hikeOfLine(id) ? (['distanceM', 'ascentM', 'movingS'] as const) : (['distanceM', 'ascentM'] as const)).some((k) => Math.round(c[k] ?? -1) !== Math.round(figures[k] ?? -1));
     sends = changed && !c.syncError;
     return { ...own, ...figures, measuredOn, pending: c.pending || sends, uploaded: filled ? false : c.uploaded, ...(sends && !c.pending && { repairSent: repairOf(c, measuredOn) }) };

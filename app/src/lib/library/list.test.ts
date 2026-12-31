@@ -4,7 +4,7 @@ import type { TrackPt } from '$lib/tracks/gpx';
 import { withSummary } from './figures';
 import { trackOf } from './fixtures';
 import { walkOf } from './seed-fixtures';
-import { filter, group, regions, rowOf, totals, years, type Filters, type Row } from './list';
+import { filter, group, regions, rowOf, timeOf, totals, years, type Filters, type Row } from './list';
 import type { OwnHike } from './store';
 
 const none: Filters = { text: '', year: null, region: null, photos: false, visibility: null };
@@ -64,6 +64,14 @@ describe('rowOf', () => {
   it('says the distance, climb and time from start to end', () => {
     expect(row(recorded).figures).toBe('11.2 km · 640 m · 3 h 50');
     expect(row(recorded)).toMatchObject({ km: 11.2, climbM: 640 });
+  });
+
+  it("a hike's time is from its start to its finish", () => {
+    // Its Start was tapped before the first fix, and its line is of less.
+    expect(row({ ...recorded, line: lineOf(11_200, 640, 200) }).figures).toBe('11.2 km · 640 m · 3 h 50');
+    expect(timeOf({ hike: recorded.hike, line: null })).toBe('3 h 50');
+    // One that says neither takes its line's.
+    expect(row({ hike: walkOf({ startedAt: null, finishedAt: null }), line: lineOf(11_200, 640, 200) }).figures).toBe('11.2 km · 640 m · 3 h 20');
   });
 
   it('says where it was, who sees it and how many photos', () => {

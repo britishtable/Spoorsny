@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseGpx, type ParsedTrack } from './gpx';
 import { syntheticWalk } from '../hike/fixtures/synthetic-walk';
 import { walkedTrack } from './walked';
+import { min, point, trimmed, twelve } from '../hike/fixtures/twelve';
 
 // Svelte's store runtime and idb hold nothing of a test's: a mocked module is kept across
 // resetModules, so each test evaluates only the modules under test, not those again as well.
@@ -262,6 +263,99 @@ describe('the saved tracks', () => {
     // A file's own stretches say nothing of pauses.
     expect(mod.trackFacts({ ...t, source: 'imported' }).time).toBe('1 h 30');
     expect(mod.trackFacts({ ...t, segments: [], needsFile: true }).time).toBe('4 h 30');
+  });
+});
+
+describe('a line of which the hike is a part', () => {
+  const EIGHT = { from: null, to: min(7), movedAt: 1 };
+  const terrain = (m: number, edition: number) => {
+    const v = (m + 10000) * 10;
+    return Object.assign(async () => ({ size: 1, data: new Uint8ClampedArray([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255]) }), { edition, published: true });
+  };
+  /** A hike with the first eight points of twelve; `over` is of its line. */
+  async function hikeOf8(parsed: ParsedTrack, source: 'imported' | 'recorded'): Promise<{ stored: () => Promise<ParsedTrack['segments']>; shown: () => SavedTrack }> {
+    const [journal, { newLine }, db] = [await import('$lib/journal/store'), await import('./measure'), await import('$lib/journal/db')];
+    await mod.loadTracks();
+    await journal.logHike({ id: 'h1', routeId: null, title: 'Walk', date: null, notes: '' }, newLine('h1', parsed, source));
+    await journal.applyServerHike(trimmed(get(journal.hikes).get('h1')!, EIGHT));
+    return { stored: async () => (await db.getAllPoints())[0].segments, shown: () => get(mod.savedTracks).find((t) => t.id === 'h1')! };
+  }
+  const bare = (): ParsedTrack => ({ ...twelve(), segments: twelve().segments.map((s) => s.map((p): typeof p => [p[0], p[1], null, p[3]])) });
+  const figures = ({ distanceM, ascentM, movingS, startedAt, endedAt, bbox }: SavedTrack) => ({ distanceM, ascentM, movingS, startedAt, endedAt, bbox });
+
+  it('with no part, the line shown has the very points kept', async () => {
+    const [t] = await add([twelve()], 'recorded');
+    const kept = get((await import('$lib/library/points')).pointsHere).get(t.id)!;
+    expect(t.segments).toBe(kept.segments);
+    expect(t.marks).toBe(kept.marks);
+    expect(mod.wholeLine(t.id)).toMatchObject({ whole: true, segments: kept.segments });
+    expect(t).not.toHaveProperty('whole');
+  });
+
+  it('a line shown is made once for what it is made from', async () => {
+    const { shown } = await hikeOf8(twelve(), 'recorded');
+    const before = shown();
+    (await import('$lib/journal/store')).viewer.set('u1');
+    (await import('$lib/journal/store')).viewer.set(null);
+    expect(shown()).toBe(before);
+    expect(mod.wholeLine('h1')!.segments[0]).toHaveLength(12);
+  });
+
+  it.each([
+    ['giveHeights, beside a recording', 'recorded', twelve(), 1],
+    ['giveHeights, into an import', 'imported', bare(), 1],
+    ['giveHeights, into a recording with none', 'recorded', bare(), 1],
+    ['rereadHeights, beside a recording', 'recorded', twelve(), 2],
+    ['rereadHeights, into an import', 'imported', bare(), 2]
+  ] as const)('heights read again after a trim keep every point outside it: %s', async (_, source, parsed, edition) => {
+    const { stored, shown } = await hikeOf8(parsed as ParsedTrack, source);
+    await mod.giveHeights('h1', terrain(100, 1));
+    if (edition === 2) await mod.rereadHeights('h1', terrain(160, 2));
+    const all = await stored();
+    expect(all.flat().map((p) => p[3])).toEqual(twelve().segments[0].map((p) => p[3]));
+    expect(shown()).toMatchObject({ heightsFrom: 'map', terrain: edition, measuredOn: edition * 100 + 3 });
+    expect(shown().segments[0]).toHaveLength(8);
+    expect(mod.profileStretches(shown()).flat().map((p) => p[2])).toEqual(Array(8).fill(edition === 2 ? 160 : 100));
+    const eight = { segments: [shown().segments[0].slice()], mapHeights: shown().mapHeights };
+    expect(figures(shown())).toEqual(mod.measure(eight));
+    expect(shown().distanceM).toBeCloseTo(700, 0);
+    // The map's heights are kept for every point as well.
+    if (shown().mapHeights) expect(mod.wholeLine('h1')!.mapHeights![0]).toHaveLength(12);
+  });
+
+  it('a recording whose part has no heights of its own takes the map’s beside it', async () => {
+    const late = { ...twelve(), segments: [twelve().segments[0].map((p, i): typeof p => [p[0], p[1], i < 8 ? null : p[2], p[3]])] };
+    const { shown, stored } = await hikeOf8(late, 'recorded');
+    const { applyServerHike, hikes } = await import('$lib/journal/store');
+    await applyServerHike({ ...get(hikes).get('h1')!, ascentM: null });
+    await mod.giveHeights('h1', terrain(100, 1));
+    expect(shown().mapHeights).toEqual([Array(8).fill(100)]);
+    expect(await stored()).toEqual(late.segments);
+  });
+
+  it('its summary is measured again on the part', async () => {
+    const { shown } = await hikeOf8(twelve(), 'recorded');
+    const journal = await import('$lib/journal/store');
+    const { buildSummary } = await import('$lib/hike/summary');
+    await journal.setSummary('h1', { ...buildSummary({ plan: null, track: { segments: shown().segments }, passes: [], startedAt: min(0), finishedAt: min(7), hideEnds: false }), part: { from: null, to: min(7) } });
+    await mod.giveHeights('h1', terrain(100, 1));
+    expect(get(journal.hikes).get('h1')!.summary!.profile!.at(-1)).toEqual({ distanceM: 700, elevationM: 100 });
+  });
+
+  it('only the spots marked on the part are shown with it', async () => {
+    const spot = (n: number, name: string, off = 0) => ({ lon: point(n)[0] + off, lat: point(n)[1], name });
+    const { shown } = await hikeOf8({ ...twelve(), marks: [spot(3, 'Spring', 0.0001), spot(7, 'Gate'), spot(8, 'Road'), spot(11, 'Home', 0.01)] }, 'recorded');
+    expect(shown().marks.map((m) => m.name)).toEqual(['Spring', 'Gate']);
+    expect(mod.wholeLine('h1')!.marks).toHaveLength(4);
+  });
+
+  it('a part with no points in it is no line, and what was said of it stays', async () => {
+    const { shown } = await hikeOf8({ ...twelve(), marks: [{ lon: 18.4, lat: -33.95, name: 'Gate' }] }, 'recorded');
+    const journal = await import('$lib/journal/store');
+    const h = get(journal.hikes).get('h1')!;
+    await journal.applyServerHike({ ...h, line: { ...h.line!, part: { from: min(50), to: null, movedAt: 2 } } });
+    expect(shown()).toMatchObject({ segments: [], marks: [] });
+    expect(mod.measureLine(mod.wholeLine('h1')!)).toEqual(figures(shown()));
   });
 });
 

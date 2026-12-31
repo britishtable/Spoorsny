@@ -18,11 +18,19 @@ export const same = (a: number | null | undefined, b: number | null | undefined,
 type Three = Pick<Figures, 'distanceM' | 'ascentM' | 'movingS'>;
 export const sameFigures = (a: Three, b: Three): boolean => (['distanceM', 'ascentM', 'movingS'] as const).every((k) => same(a[k], b[k]));
 
-/** The hike's summary as it is measured and drawn; null for a hike with none. */
+const measured = new WeakMap<Hike, MeasuredSummary>();
+/**
+ * The hike's summary with its figures in it, made once for each record; null for a hike with none. It may be of another
+ * part of the recording than the hike is now: what draws it asks summaryNow (hike/summary-view.ts).
+ */
 export function measuredSummary(h: Hike): MeasuredSummary | null {
   if (!h.summary) return null;
-  const { distanceM, ascentM, movingS, mark } = figuresOf(h);
-  return { ...h.summary, actual: { ...h.summary.actual, distanceM, ascentM, movingS, terrain: mark } };
+  let s = measured.get(h);
+  if (!s) {
+    const { distanceM, ascentM, movingS, mark } = figuresOf(h);
+    measured.set(h, (s = { ...h.summary, actual: { ...h.summary.actual, distanceM, ascentM, movingS, terrain: mark } }));
+  }
+  return s;
 }
 
 /** What is kept of a summary with its hike. */
