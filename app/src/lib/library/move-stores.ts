@@ -30,18 +30,30 @@ function wrongWith(hikes: OldHike[], tracks: SavedTrack[], walks: MovedHike[], r
   const walk = new Map(walks.map((w) => [w.id, w]));
   const old = new Set(hikes.map((h) => h.id));
   const track = new Map(tracks.map((t) => [t.id, t]));
+  // The line an old hike had: the one it points at or, its link lost, the recording with its own id.
+  const had = (h: OldHike): string => h.trackId ?? h.id;
   // The only live hike the move deletes: one made for a recording that another live hike points at.
   const twin = (h: OldHike) => h.trackId === h.id && hikes.some((o) => o !== h && !o.deleted && o.trackId === h.id);
   for (const h of hikes) {
     const w = walk.get(h.id);
     if (!w) return 'a hike is missing';
     if (w.deleted !== h.deleted && (h.deleted || !twin(h))) return 'a hike is deleted that was not, or the other way';
+    if (w.line && w.line.fileId !== had(h)) return 'a hike has the line of another';
   }
   for (const w of walks) {
     if (old.has(w.id)) continue;
     const t = track.get(w.id);
     if (!t || t.deleted !== w.deleted || (!w.deleted && w.line?.fileId !== w.id)) return 'a hike was made for no recording';
   }
+
+  // Of the live hikes that had a line, one has it still.
+  const claims = new Map<string, boolean>();
+  for (const h of hikes) {
+    const t = h.deleted ? undefined : track.get(had(h));
+    if (!t || t.deleted || (h.trackId === null && t.source !== 'recorded')) continue;
+    claims.set(t.id, claims.get(t.id) || walk.get(h.id)?.line?.fileId === t.id);
+  }
+  if ([...claims.values()].includes(false)) return 'a hike has lost its line';
 
   const lines = [
     ...walks.flatMap((w) => (w.line ? [{ id: w.line.fileId, needsFile: w.line.needsFile }] : [])),
@@ -101,13 +113,13 @@ async function move(): Promise<void> {
   await tx.done;
 }
 
-/** Clears the new stores of whatever was there before a move that failed, unless another tab has made it meanwhile. */
-async function empty(): Promise<void> {
+/** After a move that failed: clears the new stores of whatever was there before. True, and nothing cleared, when another tab has made it meanwhile. */
+async function emptyUnlessMoved(): Promise<boolean> {
   const tx = await moveTransaction();
-  if (!(await tx.objectStore('meta').get(MOVED_KEY))) {
-    for (const name of ['walks', 'ownRoutes', 'points'] as const) await tx.objectStore(name).clear();
-  }
+  const moved = (await tx.objectStore('meta').get(MOVED_KEY)) !== undefined;
+  if (!moved) for (const name of ['walks', 'ownRoutes', 'points'] as const) await tx.objectStore(name).clear();
   await tx.done;
+  return moved;
 }
 
 let reported = false;
@@ -116,10 +128,10 @@ async function run(): Promise<MoveState> {
     if (!(await getMeta(MOVED_KEY))) await move();
     return 'done';
   } catch (e) {
+    if (await emptyUnlessMoved().catch(() => false)) return 'done';
     // Once for each start of the app, however often it is tried.
     if (!reported) reportError(e);
     reported = true;
-    await empty().catch(() => {});
     return 'failed';
   }
 }

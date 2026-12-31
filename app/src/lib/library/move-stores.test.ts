@@ -170,6 +170,13 @@ describe('the check counts walks and points', () => {
     ['a deleted hike is live', (m) => ({ ...m, hikes: m.hikes.map((h) => (h.id === 'gone' ? { ...h, deleted: false } : h)) })],
     ['a hike has lost its line', (m) => ({ ...m, hikes: m.hikes.map((h) => (h.id === 'h1' ? { ...h, line: null } : h)) })],
     ['two hikes have one line', (m) => ({ ...m, hikes: m.hikes.map((h) => (h.id === 'h2' ? { ...h, line: m.hikes.find((x) => x.id === 'h1')!.line } : h)) })],
+    ['two hikes have each other’s line', (m) => {
+      const line = (id: string) => m.hikes.find((x) => x.id === id)!.line;
+      return { ...m, hikes: m.hikes.map((h) => (h.id === 'h1' ? { ...h, line: line('free') } : h.id === 'free' ? { ...h, line: line('h1') } : h)) };
+    }],
+    ['a hike’s line has gone to one made for it', (m) => ({
+      ...m, hikes: m.hikes.flatMap((h) => (h.id === 'h1' ? [{ ...h, line: null }, { ...h, id: 't1' }] : [h]))
+    })],
     ['a route is missing', (m) => ({ ...m, routes: drop(m.routes, 'file') })],
     ['a deleted route is missing', (m) => ({ ...m, routes: drop(m.routes, 'dead') })],
     ['a line’s points are missing', (m) => ({ ...m, points: drop(m.points, 't1') })],
@@ -207,6 +214,27 @@ describe('the check counts walks and points', () => {
     expect(await moveStores()).toBe('done');
     expect(get(moveState)).toBe('done');
     expect(await moved()).toEqual(sorted(rule(HIKES, TRACKS)));
+  });
+
+  it('a tab whose own try failed says done when another has made the move', async () => {
+    await seed(HIKES, TRACKS);
+    await getAllHikes();
+    const raw = await openDB('kaapspoor');
+    vi.mocked(moveOf).mockImplementationOnce((...given) => {
+      // The other tab, in as soon as this one lets go.
+      void (async () => {
+        const tx = raw.transaction(['walks', 'meta'], 'readwrite');
+        await tx.objectStore('walks').put(rule(...given).hikes[0]);
+        await tx.objectStore('meta').put({ version: 1, at: 'theirs' }, MOVED_KEY);
+        await tx.done;
+        raw.close();
+      })();
+      throw new Error('No.');
+    });
+    expect(await moveStores()).toBe('done');
+    expect(get(moveState)).toBe('done');
+    expect(reported).not.toHaveBeenCalled();
+    expect((await moved()).hikes).toHaveLength(1);
   });
 
   it('what is reported names no hike', async () => {

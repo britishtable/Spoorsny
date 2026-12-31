@@ -58,6 +58,11 @@ it('a recording whose id a hike with another line has is a route to follow, not 
   expect(routes.map((r) => r.id)).toEqual(['t']);
 });
 
+it('routes from one file keep the file’s order', () => {
+  const file = ['b', 'a'].map((id, seq) => ({ ...trackOf({ id, source: 'imported' }), seq }));
+  expect(moveOf([], file).routes.map((r) => [r.id, r.seq])).toEqual([['b', 0], ['a', 1]]);
+});
+
 describe('one set of figures', () => {
   it.each([[203, 103], [203, 203], [203, undefined], [undefined, undefined]])(
     'the summary’s figures are the hike’s when its mark is not less than the track’s: %s and %s', (hike, track) => {

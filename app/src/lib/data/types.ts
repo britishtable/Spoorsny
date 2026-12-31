@@ -371,6 +371,8 @@ export interface OwnRoute {
   name: string;
   source: 'imported' | 'recorded';
   addedAt: number;
+  /** Its place in the file it came from, among others of the same `addedAt`. */
+  seq?: number;
   distanceM: number;
   ascentM: number | null;
   /** [west, south, east, north] */
@@ -379,6 +381,8 @@ export interface OwnRoute {
   heightsFrom?: 'map';
   terrain?: number;
   measuredOn?: number;
+  /** The last putting right of its figures that was sent, for which copy; kept on this device. */
+  repairSent?: RepairSent;
   visible: boolean;
   updatedAt: string; // ISO instant, LWW key
   deleted: boolean;
