@@ -11,7 +11,7 @@
   import { leaveStore } from '$lib/premium/buy';
   import { BUYING, PLAY_SUBSCRIPTION } from '$lib/premium/store';
   import { concerns } from '$lib/premium/words';
-  import { ROUTES_SYNC, syncState } from '$lib/sync/sync';
+  import { syncState } from '$lib/sync/sync';
   import { now } from '$lib/journal/store';
 
   let mode = $state<'signin' | 'create' | 'forgot'>('signin');
@@ -94,9 +94,7 @@
     if (errorCount > 0) parts.push(`${hikesN(errorCount)} couldn't sync`);
     if (pendingCount > 0) parts.push(`${hikesN(pendingCount)} waiting to sync`);
     if (routeErrorCount > 0) parts.push(`${routesN(routeErrorCount)} couldn't sync`);
-    if (ROUTES_SYNC && routePendingCount > 0) parts.push(`${routesN(routePendingCount)} waiting to sync`);
-    // Task 7: goes with ROUTES_SYNC, and routes waiting are counted above.
-    if (!ROUTES_SYNC && routePendingCount > 0) parts.push('Routes to follow stay on this device for now');
+    if (routePendingCount > 0) parts.push(`${routesN(routePendingCount)} waiting to sync`);
     return parts.length ? parts.join('. ') : 'All synced';
   });
 

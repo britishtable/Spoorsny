@@ -55,14 +55,17 @@ async function phone(account: FakeAccount, before: Before = {}) {
 	return {
 		sync: on(async () => {
 			await syncNow();
-			expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 0 });
+			expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 0, routePendingCount: 0, routeErrorCount: 0 });
 		}),
 		updateHike: on(journal.updateHike), deleteHike: on(journal.deleteHike), walkedRoute: on(routes.walkedRoute),
+		renameRoute: on(routes.renameRoute), deleteRoute: on(routes.deleteRoute),
+		addRoute: on(async (name: string) => (await routes.addRoutes([{ ...trackOf(), name }]))[0].id),
 		record: on(async (title: string) => {
 			const id = crypto.randomUUID();
 			return journal.logHike({ id, routeId: null, date: '2026-12-01', notes: '', title }, newLine(id, trackOf(), 'recorded'));
 		}),
 		hike: (id: string) => get(journal.hikes).get(id),
+		route: (id: string) => get(routes.ownRouteRecords).find((r) => r.id === id),
 		/** Every live hike with its line, and the live routes, each with how many points of it are here. */
 		library: () => {
 			const count = (id: string | undefined) => (id === undefined ? null : (get(points.pointsHere).get(id)?.segments.flat().length ?? 0));
@@ -193,6 +196,35 @@ describe('two phones on one account', () => {
 			expect(p.points()).toEqual(['file', 'free']);
 		}
 		expect(account.objects.has(account.key(me.id, 't1'))).toBe(false);
+	});
+
+	it.each(ORDERS)('a route imported on one phone is on the other, renamed on both and then gone from both: %s syncs first', async (_, aFirst) => {
+		const account = reach(fakeAccount());
+		const [a, b] = [await phone(account), await phone(account)];
+		const id = await a.addRoute('Plan');
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) expect(p.library()).toEqual({ hikes: [], routes: [`${id} 2`] });
+		expect(account.log.filter((l) => l.startsWith('r2'))).toEqual([`r2put:${id}`, `r2get:${id}`]);
+		await a.renameRoute(id, 'First');
+		await new Promise((r) => setTimeout(r, 5));
+		await b.renameRoute(id, 'Second');
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) expect(p.route(id)).toMatchObject({ name: 'Second', pending: false });
+		await b.deleteRoute(id);
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) expect([p.library(), p.points()]).toEqual([{ hikes: [], routes: [] }, []]);
+		expect(account.objects.size).toBe(0);
+	});
+
+	it.each(ORDERS)('I walked this on one phone is a hike with the points, though the route was renamed on the other meanwhile: %s syncs first', async (_, aFirst) => {
+		const account = reach(await moved(synced));
+		const [a, b] = [await phone(account, synced), await phone(account, synced)];
+		const { id } = await a.walkedRoute('file', '2026-12-20', 'PRIVATE', { title: 'Walked it' });
+		await b.renameRoute('file', 'Another name');
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) expect(p.library()).toEqual({ hikes: [...ALL.hikes, `${id}: file 2`].sort(), routes: [] });
+		expect(account.log.filter((l) => /^(r2|upload|route-upload)/.test(l))).toEqual([]);
+		expect(account.objects.has(account.key(me.id, 'file'))).toBe(true);
 	});
 
 	it.each(ORDERS)('I walked this on one phone is a hike and no route on the other: %s syncs first', async (_, aFirst) => {

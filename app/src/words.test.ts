@@ -17,7 +17,7 @@ const ALLOWED: Record<string, string> = {
   'Follows paths and tracks mapped in OpenStreetMap': 'roads on the ground'
 };
 
-/** A name in the code: one word, or several joined (my-tracks-marks, /api/v1/tracks/{id}), with no capital first. */
+/** A name in the code: one word, or several joined (my-tracks-marks, spoorsny-tracks), with no capital first. */
 const isName = (text: string) => /^[^\sA-Z]\S*$/.test(text);
 
 /** Where a string is a name in the code whatever it says. */

@@ -143,8 +143,12 @@ describe('figures an older build measured', () => {
 		expect(sent()).toBe(2);
 	});
 
-	it("of a route to follow are put right with one repair, that waits as the route's own", async () => {
+	it("of a route to follow are put right with one repair, that goes in the same run", async () => {
 		await tracks.loadTracks();
+		// The account has it as this phone does, and does not send it again.
+		server.putFile('user-a', 'r1', new Blob(['x']));
+		server.putRoute('user-a', 'r1', { name: 'Plan', source: 'IMPORTED', addedAt: '2026-12-01T09:00:00.000Z', distanceM: 6305, ascentM: 19452, updatedAt: '2026-12-01T09:00:00.000Z', deleted: false });
+		await setMeta('routeCursor:user-a', 1);
 		await applyRoute('r1', () => ({
 			id: 'r1', name: 'Plan', source: 'imported', addedAt: 1, distanceM: 6305, ascentM: 19452, bbox: tracks.measure(walk).bbox, heightsFrom: 'map', terrain: 1, visible: true,
 			updatedAt: '2026-12-01T09:00:00.000Z', deleted: false, owner: 'user-a', pending: false, uploaded: true
@@ -152,8 +156,10 @@ describe('figures an older build measured', () => {
 		await syncNow();
 		const r = get(ownRouteRecords)[0];
 		near(r.distanceM, walk.truth.distanceM);
-		expect(r).toMatchObject({ measuredOn: 103, pending: true, updatedAt: '2026-12-01T09:00:00.000Z', repairSent: { to: 103 } });
-		expect(sent()).toBe(0);
+		expect(r).toMatchObject({ measuredOn: 103, pending: false, updatedAt: '2026-12-01T09:00:00.000Z' });
+		expect(server.route('r1')).toMatchObject({ distanceM: r.distanceM, ascentM: r.ascentM, terrain: 103 });
+		await syncNow();
+		expect([sent(), server.routePuts.length]).toEqual([0, 1]);
 	});
 
 	it('never undo what another phone changed', async () => {

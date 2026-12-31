@@ -47,6 +47,8 @@ function setup() {
 		}
 		if (p === '/api/v2/hikes') return json({ hikes: [], next: 0, hasMore: false });
 		if (p.startsWith('/api/v2/hikes/')) return json({ detail: 'That route does not exist.' }, refusal);
+		if (p === '/api/v2/routes') return json({ routes: [], next: 0, hasMore: false });
+		if (p.startsWith('/api/v2/routes/')) return json({ detail: 'Your hikes and routes fill it.' }, refusal);
 		if (p === '/api/v1/route-notes') return json({ notes: [], next: 0, hasMore: false });
 		if (p === '/api/v1/photos') return json({ photos: [], next: 0, hasMore: false });
 		if (p === '/api/v1/visits') return json({ visits: [], next: 0, hasMore: false });
@@ -71,9 +73,6 @@ beforeEach(async () => {
 	setClockForTests(null);
 	await replaceAll({ hikes: [], routeNotes: [] });
 });
-
-/** Said of routes to follow until they sync. */
-const STAY = 'Routes to follow stay on this device for now';
 
 const pending = (id: string): Hike => ({
 	id, routeId: 'r1', title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
@@ -145,15 +144,15 @@ describe('account page', () => {
 		expect(screen.queryByText(/confirm your email address/i)).toBeNull();
 	});
 
-	it('status line counts the hikes that wait to sync, and says that routes to follow stay here', async () => {
+	it('status line counts the hikes and the routes to follow that wait to sync', async () => {
 		setup();
 		const [plan] = await addRoutes([{ name: 'Plan', segments: [[[18.4, -33.9, null, null], [18.41, -33.9, null, null]]], marks: [] }]);
 		await replaceAll({ hikes: [pending('h1')], routeNotes: [] });
 		render(Page);
 		await signInOnPage();
-		expect(screen.getByRole('status').textContent).toBe(`1 hike waiting to sync. ${STAY}`);
+		expect(screen.getByRole('status').textContent).toBe('1 hike waiting to sync. 1 route to follow waiting to sync');
 		await replaceAll({ hikes: [pending('h1'), pending('h2')], routeNotes: [] });
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`2 hikes waiting to sync. ${STAY}`));
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('2 hikes waiting to sync. 1 route to follow waiting to sync'));
 		await deleteRoute(plan.id);
 	});
 

@@ -64,14 +64,16 @@ export function fakeAccount() {
 	const log: string[] = [];
 	const hikePuts: { user: string; id: string; body: HikeWrite }[] = [];
 	const hikeGets: { user: string; since: number }[] = [];
+	const routeGets: { user: string; since: number }[] = [];
 	const routePuts: { user: string; id: string; body: RouteWrite }[] = [];
 	const reportPuts: { user: string; id: string; body: { routeId?: string; hikeId?: string } }[] = [];
 	const confirms: { user: string; reportId: string; answer: string }[] = [];
 	/** Calls to an address of before hikes had their lines, that no build of now makes. */
 	const oldCalls: string[] = [];
-	/** Ids of hikes answered 400, as if what is written in them could not be kept, and those answered 500. */
+	/** Ids of hikes answered 400, as if what is written in them could not be kept, those of hikes and routes answered 500, and of routes answered what cannot be read. */
 	const refuse = new Set<string>();
 	const fail = new Set<string>();
+	const garble = new Set<string>();
 	const net = {
 		down: false, r2Down: false, r2Put: 200, r2Get: 200,
 		/** The person's address is confirmed: else no file may go up. */
@@ -83,13 +85,13 @@ export function fakeAccount() {
 		uploadsAnHour: 30,
 		/** Storage does not answer the server, which then saves a hike without its line. */
 		headBroken: false,
-		/** The figures of a hike stay as the account has them, whatever is sent. */
+		/** The figures of a hike or a route stay as the account has them, whatever is sent. */
 		figuresStay: false,
 		/** The server's own time, that no write is kept as later than. Null: the clock's. */
 		clock: null as string | null,
 		/** Paths that begin with one of these answer 410. */
 		gone: [] as string[],
-		hikePullBroken: false, photosBroken: false, visitsBroken: false, photoStorage: false
+		hikePullBroken: false, routePullBroken: false, photosBroken: false, visitsBroken: false, photoStorage: false
 	};
 	let pageSize = 500;
 	let gate: Promise<void> | null = null;
@@ -262,19 +264,28 @@ export function fakeAccount() {
 
 	/** Writes a route to follow as PUT /api/v2/routes/{id} does. */
 	function putRoute(owner: string, id: string, w: RouteWrite): ServerRoute {
+		if ([w.name, w.source, w.addedAt, w.distanceM, w.updatedAt].some((x) => x == null)) throw new Refused(400, 'name, source, addedAt, distanceM and updatedAt are required.');
 		if (w.name.length > 120) throw new Refused(400, "A route's name can be at most 120 characters.");
+		for (const [n, most, whole] of [[w.distanceM, 5_000_000, false], [w.ascentM, 100_000, true], [w.terrain, 10_000, true]] as const) {
+			if (n != null && !(n >= 0 && n <= most && (!whole || Number.isInteger(n)))) throw new Refused(400, 'A figure is out of range.');
+		}
 		checkLine(w.bbox, w.line);
 		const row = routes.get(id);
 		if (row && row.owner !== owner) throw new Refused(409, 'This route id is already in use.');
 		if (!row && !w.deleted && hikeWith(owner, id)) throw new Refused(409, 'A hike has that line.');
 		const stored = row?.route;
+		if (net.figuresStay && stored) w = { ...w, distanceM: stored.distanceM, ascentM: stored.ascentM, terrain: stored.terrain };
 		let at = Math.min(ms(w.updatedAt), now());
 		if (stored && (stored.deleted || (!w.deleted && ms(stored.updatedAt) > at))) return stored;
 		if (stored) at = Math.max(at, ms(stored.updatedAt));
 		const file = objects.get(key(owner, id));
 		if (!w.deleted && !file) throw new Refused(409, "Upload the route's file first.");
+		if (!w.deleted && file!.size > MAX_FILE_BYTES) {
+			deleteUnused(owner, id);
+			throw new Refused(400, "A route's file can be at most 5 MB.");
+		}
 		const route: ServerRoute = {
-			id, name: w.name, source: w.source, addedAt: instant(w.addedAt), distanceM: w.distanceM, ascentM: w.ascentM ?? null, bbox: w.bbox ?? null,
+			id, name: w.name, source: w.source, addedAt: instant(new Date(Math.min(ms(w.addedAt), now())).toISOString()), distanceM: w.distanceM, ascentM: w.ascentM ?? null, bbox: w.bbox ?? null,
 			line: w.deleted ? null : (w.line ?? null), terrain: w.deleted ? null : (w.terrain ?? null), fileBytes: w.deleted ? 0 : file!.size,
 			updatedAt: instant(new Date(at).toISOString()), deleted: w.deleted, revision: next('routes')
 		};
@@ -346,10 +357,14 @@ export function fakeAccount() {
 			const body = (await req.json()) as RouteWrite;
 			routePuts.push({ user, id: m[1], body });
 			log.push(`route:${m[1]}`);
+			if (fail.has(m[1])) throw new Refused(500, 'Internal Server Error');
+			if (garble.has(m[1])) return json({});
 			return json(putRoute(user, m[1], body));
 		}
 		if (p === '/api/v2/routes' && method === 'GET') {
 			log.push('routes:get');
+			routeGets.push({ user, since: Number(url.searchParams.get('since') ?? 0) });
+			if (net.routePullBroken) throw new Refused(500, 'Broken');
 			const { page, ...more } = changes([...routes.values()].filter((r) => r.owner === user).map((r) => r.route), url);
 			return json({ routes: page, ...more });
 		}
@@ -453,7 +468,7 @@ export function fakeAccount() {
 	}) as typeof globalThis.fetch;
 
 	return {
-		fetch, hikes, routes, objects, log, hikePuts, hikeGets, routePuts, reportPuts, confirms, oldCalls, refuse, fail, net, held, key,
+		fetch, hikes, routes, objects, log, hikePuts, hikeGets, routeGets, routePuts, reportPuts, confirms, oldCalls, refuse, fail, garble, net, held, key,
 		photos, putHike, putRoute,
 		/** The hike as the account has it. */
 		hike: (id: string) => hikes.get(id)?.hike,

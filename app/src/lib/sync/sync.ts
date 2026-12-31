@@ -5,16 +5,18 @@ import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, onLocalWrite, now, syncProblem } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { keptSummary, measuredSummary, sameFigures, withSummary } from '$lib/library/figures';
-import { deletePoints, pointsHere } from '$lib/library/points';
+import { pointsHere } from '$lib/library/points';
 import { applyAccountHike, applyRoute, loadRoutes, onRouteWrite, ownRouteRecords } from '$lib/library/routes';
+import { pullRoutes, pushRoutes } from '$lib/library/routes-sync';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
 import { summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { simplify } from '$lib/tracks/simplify';
-import { applyLine, loadTracks, trackRecords, type SavedTrack } from '$lib/tracks/store';
+import { applyLine, loadTracks, trackRecords } from '$lib/tracks/store';
 import { copyOf } from '$lib/tracks/walked';
 import { repairFigures } from './figures';
 import { backedOff, downloadLine, LINE_TAKEN, uploadLine } from './hike-line';
+import { dropLoosePoints, knownLine, loosen } from './loose-points';
 import { pullNotes, pushNotes } from './notes';
 import { applyServerPhoto, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
 import { pullPhotos, pushPhotos } from '$lib/photos/sync';
@@ -28,12 +30,6 @@ type HikeWrite = components['schemas']['HikeWrite'];
 type Client = NonNullable<ReturnType<typeof api>>;
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'offline' | 'error';
-/**
- * Task 7: whether routes to follow sync. Off: they stay on this device, and nothing here speaks to their addresses
- * (/api/v2/routes) yet. Where they will is marked in runOnce, requeueRefused, export-all.ts and the account page.
- */
-export const ROUTES_SYNC = false as boolean;
-
 /**
  * pendingCount: hikes waiting to upload, or whose line's file is. errorCount: hikes the server refused, or whose line
  * it did (each says why: syncProblem). The route, photo and visit counts say the same of routes to follow, photos and ticked places.
@@ -234,9 +230,7 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 /** Writes the account's copy, or what is made of it, in the place of `local`. The points of a line it no longer has stay for now (dropLoosePoints). */
 async function keep(h: Hike, local: Hike | undefined): Promise<void> {
 	const before = local?.line;
-	if (before && before.fileId !== h.line?.fileId && get(pointsHere).has(before.fileId)) {
-		loose.set(before.fileId, { heightsFrom: before.heightsFrom, terrain: before.terrain, visible: local.visible });
-	}
+	if (before && before.fileId !== h.line?.fileId) loosen(before.fileId, { ...before, visible: local.visible });
 	await applyAccountHike(h);
 	// Heights now known to be the map's are made sound, as every change of a line has them (applyLine).
 	if (h.line?.heightsFrom && before?.fileId === h.line.fileId && !before.heightsFrom && !h.line.needsFile) await applyLine(h.line.fileId, (c) => ({ ...c }));
@@ -366,24 +360,6 @@ async function settleTwins(me: string): Promise<void> {
 	}
 }
 
-/** Lines that hikes here have lost to what the account sent, whose points are still here, with what is known of them. */
-const loose = new Map<string, Pick<SavedTrack, 'heightsFrom' | 'terrain' | 'visible'>>();
-
-/** What is known of a line whose points are here, whoever has it or had it. */
-const knownLine = (fileId: string) => get(trackRecords).find((t) => t.id === fileId) ?? loose.get(fileId);
-
-/**
- * Deletes the points of lines the account took from hikes here, unless a live hike or route has them. Only once all it
- * has to say is applied: a line may have moved to a hike that comes later, and its file may not be had again.
- */
-async function dropLoosePoints(): Promise<void> {
-	for (const id of [...loose.keys()]) {
-		const had = [...get(hikes).values()].some((h) => !h.deleted && h.line?.fileId === id) || get(ownRouteRecords).some((r) => !r.deleted && r.id === id);
-		if (!had) await deletePoints(id);
-		loose.delete(id);
-	}
-}
-
 /** Takes the account's changes since last time, then the files of lines still without their points. True when a hike now waits to be sent. */
 async function pull(client: Client, me: string): Promise<boolean> {
 	const key = `syncCursor:${me}`;
@@ -433,9 +409,18 @@ async function runOnce(): Promise<void> {
 		const linesFailed = await uploadLines(me);
 		stillSignedInAs(me);
 		await push(client, me);
-		if (ROUTES_SYNC) {
-			// Task 7: push the routes to follow. After the hikes, as a hike that took a route's line takes the route away.
-		}
+		// After the hikes, as a hike that took a route's line takes the route away. A failure here never holds back the rest.
+		let routesFailed = false;
+		const routePhase = async (fn: () => Promise<boolean | void>): Promise<boolean | void> => {
+			try {
+				return await fn();
+			} catch (e) {
+				if (e instanceof Offline || e instanceof Stop) throw e;
+				routesFailed = true;
+			}
+		};
+		await routePhase(() => pushRoutes(me));
+		stillSignedInAs(me);
 		// After the hikes and before the photos: a photo on a place ticked by hand waits for its tick
 		// on the server. A failure here never holds back the photos or the rest.
 		let visitsFailed = false;
@@ -466,17 +451,16 @@ async function runOnce(): Promise<void> {
 		await flushOutbox(client, me);
 		stillSignedInAs(me);
 		if (await pull(client, me)) await push(client, me);
+		// After the hikes: one that took a route's line on another phone is then here when the route goes.
+		if (await routePhase(() => pullRoutes(me))) await routePhase(() => pushRoutes(me));
 		await dropLoosePoints();
-		if (ROUTES_SYNC) {
-			// Task 7: pull the routes to follow, then their files.
-		}
 		// After the hikes (a hike's tick shows only with its hike) and before the photos (a visit's photo needs its visit).
 		await visitPhase(() => pullVisits(client, me));
 		await photoPhase(() => pullPhotos(client, me));
 		// Route notes last: private planning notes, never in the way of the hikes and reports.
 		await pushNotes(client, me);
 		await pullNotes(client, me);
-		if (linesFailed || visitsFailed || photosFailed) {
+		if (linesFailed || routesFailed || visitsFailed || photosFailed) {
 			setStatus(me, 'error');
 			return;
 		}
@@ -484,8 +468,12 @@ async function runOnce(): Promise<void> {
 		if (await repairFigures(me)) {
 			await uploadLines(me);
 			await push(client, me);
+			await routePhase(() => pushRoutes(me));
 			await dropLoosePoints();
-			// Task 7: and the routes put right.
+			if (routesFailed) {
+				setStatus(me, 'error');
+				return;
+			}
 		}
 		engine.set({ user: me, status: 'idle', lastSyncedAt: now(), message: null });
 	} catch (e) {
@@ -500,7 +488,7 @@ async function runOnce(): Promise<void> {
  * Gives every hike, route, photo and ticked place the server refused one more try, so a fix on the server heals it
  * without an edit. Its syncError stays until the server answers again. The hikes' store updates
  * before this returns (only the disk write is awaited); the rest are written when it resolves. A line's
- * file that was refused is tried again too, without its wait. Routes are left as they are while they do not sync.
+ * file that was refused is tried again too, without its wait.
  */
 export function requeueRefused(me: string): Promise<void> {
 	const refused = [...get(hikes).values()].filter(
@@ -512,7 +500,7 @@ export function requeueRefused(me: string): Promise<void> {
 		return applyServerHike({ ...h, line, pending: h.pending || h.syncError !== undefined });
 	}));
 	// At app start the routes may not be read yet.
-	const routesDone = !ROUTES_SYNC ? undefined : loadRoutes().then(() => Promise.all(get(ownRouteRecords)
+	const routesDone = loadRoutes().then(() => Promise.all(get(ownRouteRecords)
 		.filter((r) => r.syncError && !r.pending && (r.owner === null || r.owner === me))
 		.map((r) => applyRoute(r.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
 	const photosDone = loadPhotos().then(() => Promise.all(get(photoRecords)

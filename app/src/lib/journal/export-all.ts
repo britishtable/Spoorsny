@@ -4,6 +4,8 @@ import { api, session } from '$lib/account/session';
 import { downloadLine } from '$lib/sync/hike-line';
 import { ask } from '$lib/friends/friends';
 import { moveState } from '$lib/library/move-stores';
+import { ownRouteRecords } from '$lib/library/routes';
+import { downloadRouteFile } from '$lib/library/routes-sync';
 import { NATIVE } from '$lib/native/flag';
 import { premiumRecord } from '$lib/premium/record';
 import { readTracks } from '$lib/tracks/old-tracks';
@@ -40,8 +42,9 @@ export async function exportAll(): Promise<Exported> {
   const ensure = me && client && !old
     ? async (id: string) => {
         const hike = hikeOfLine(id);
-        // Task 7: a route's file is not asked for while routes to follow do not sync (ROUTES_SYNC in sync/sync.ts).
+        const route = get(ownRouteRecords).find((r) => r.id === id);
         if (hike) await downloadLine(hike);
+        else if (route) await downloadRouteFile(route);
         return get(trackRecords).find((t) => t.id === id);
       }
     : null;

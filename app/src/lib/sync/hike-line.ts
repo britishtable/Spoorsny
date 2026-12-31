@@ -10,8 +10,8 @@ import { applyLine } from '$lib/tracks/store';
 import { Offline, problemDetail, request, stillSignedInAs, Stop } from './errors';
 
 /**
- * The file of a hike's line, every point of it gzipped, on its way to the account's storage and back. It goes up
- * before the hike: the account takes a line only once its file is there, and saves the rest without it. Nothing
+ * The file of a line, a hike's or a route to follow's (library/routes-sync.ts), every point of it gzipped, on its way
+ * to the account's storage and back. A hike's goes up before the hike: the account takes a line only once its file is there, and saves the rest without it. Nothing
  * here drops a point: a file that comes down only fills a line that has none.
  */
 
@@ -33,7 +33,8 @@ export type Sent = { is: 'uploaded' | 'failed' | 'unreached' } | { is: 'refused'
 
 /** Puts a line's file in storage, by the link `sign` gives for its size. Throws with no signal, and once signed out. */
 export async function sendFile(
-	me: string, line: Line, sign: (bytes: number) => Promise<{ data?: Signed; error?: unknown; response: Response }>
+	me: string, line: Line, sign: (bytes: number) => Promise<{ data?: Signed; error?: unknown; response: Response }>,
+	refused = "The server didn't accept this line."
 ): Promise<Sent> {
 	// Made first: the link takes exactly its size.
 	const body = await encodeTrackFile(line);
@@ -42,7 +43,7 @@ export async function sendFile(
 	const { status } = res.response;
 	if (!res.data?.url) {
 		if (status === 401) throw new Error(`POST ${status}`); // the session has already decided
-		if (status === 400 || status === 409) return { is: 'refused', why: problemDetail(res.error, "The server didn't accept this line.") };
+		if (status === 400 || status === 409) return { is: 'refused', why: problemDetail(res.error, refused) };
 		return { is: 'failed' };
 	}
 	const { url, headers } = res.data;
@@ -123,10 +124,14 @@ export async function downloadLine(hike: Hike): Promise<void> {
 	const client = api();
 	const me = get(session)?.id;
 	if (!client || !me || hike.owner !== me || !hike.line) return;
-	const { fileId } = hike.line;
+	await fetchLine(me, hike.line.fileId, () => client.GET('/api/v2/hikes/{id}/line/file', { params: { path: { id: hike.id } } }));
+}
+
+/** Gives a line of `me`'s that is here without its points those of its file, by the link `sign` gives (downloadLine). */
+export async function fetchLine(me: string, fileId: string, sign: Parameters<typeof fetchFile>[1]): Promise<void> {
 	if (get(pointsHere).has(fileId)) return;
 	try {
-		const file = await fetchFile(me, () => client.GET('/api/v2/hikes/{id}/line/file', { params: { path: { id: hike.id } } }));
+		const file = await fetchFile(me, sign);
 		if (!file) return;
 		await applyLine(fileId, (c) => {
 			if (c.segments.length || c.owner !== me) return undefined;

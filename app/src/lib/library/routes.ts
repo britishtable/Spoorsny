@@ -66,16 +66,17 @@ function follow(id: string, next: OwnRoute | null): void {
 
 /**
  * Writes what `fn` makes of a route as it is now, with its points where they change too: null removes it, undefined
- * leaves it. No stamp and no listeners. A route deleted has its points go, unless a hike has them now.
+ * leaves it. No stamp and no listeners. A route deleted has its points go, unless a hike has them now; `keepPoints`
+ * leaves them whatever becomes of it.
  */
 export async function applyRoute(
-  id: string, fn: (current: OwnRoute | undefined) => OwnRoute | null | undefined, points?: Points
+  id: string, fn: (current: OwnRoute | undefined) => OwnRoute | null | undefined, points?: Points, { keepPoints = false } = {}
 ): Promise<OwnRoute | null | undefined> {
   await loadRoutes();
   const current = route(id);
   const next = fn(current);
   if (next === undefined) return undefined;
-  const gone = (!next || next.deleted) && ![...get(hikes).values()].some((h) => !h.deleted && h.line?.fileId === id);
+  const gone = !keepPoints && (!next || next.deleted) && ![...get(hikes).values()].some((h) => !h.deleted && h.line?.fileId === id);
   const before = get(pointsHere).get(id) ?? null;
   if (points) followPoints(id, points);
   follow(id, next);

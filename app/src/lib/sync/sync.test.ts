@@ -1670,20 +1670,22 @@ describe('the line of a hike', () => {
 	});
 });
 
-describe('a route to follow, which does not sync yet', () => {
-	it('is neither asked for nor sent, and waits as it was', async () => {
+describe('a route to follow in a run', () => {
+	it('goes after the hikes and is read after them, before the ticks and photos', async () => {
 		await signInAs('a');
-		await addRoutes([climb]);
+		const [r] = await addRoutes([climb]);
+		const h = await logHike({ routeId: 'r1', date: null, notes: '' });
+		expect(get(syncState)).toMatchObject({ pendingCount: 1, routePendingCount: 1 });
 		await syncNow();
-		expect(server.log.filter((l) => l.startsWith('route'))).toEqual([]);
-		expect(get(ownRouteRecords)).toMatchObject([{ pending: true, uploaded: false }]);
-		expect(get(syncState)).toMatchObject({ status: 'idle', routePendingCount: 1 });
+		expect(server.log).toEqual([`hike:${h.id}`, `route-upload:${r.id}`, `r2put:${r.id}`, `route:${r.id}`, 'hikes:get', 'routes:get', 'visits:get', 'photos:get']);
+		expect(get(ownRouteRecords)).toMatchObject([{ pending: false, uploaded: true }]);
+		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, routePendingCount: 0 });
 	});
 });
 
 describe('an account that has moved on from this version', () => {
 	const SAYS = 'This version can no longer sync. Update the app.';
-	it.each(['/api/v2/hikes', '/api/v1/visits', '/api/v1/photos', '/api/v1/reports', '/api/v1/route-notes'])('410 from %s stops the run and says to update', async (path) => {
+	it.each(['/api/v2/hikes', '/api/v2/routes', '/api/v1/visits', '/api/v1/photos', '/api/v1/reports', '/api/v1/route-notes'])('410 from %s stops the run and says to update', async (path) => {
 		await signInAs('a');
 		await syncNow();
 		expect(get(syncState).message).toBeNull();

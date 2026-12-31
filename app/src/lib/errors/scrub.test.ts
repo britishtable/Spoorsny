@@ -66,7 +66,7 @@ describe('routePattern', () => {
 		['/reset-password?token=abc', '/reset-password'],
 		['/api/v1/forecast?lat=-33.99&lon=18.43', '/api/v1/forecast'],
 		['/api/v1/routes/skeleton-gorge/reviews', '/api/v1/routes/[id]/reviews'],
-		['/api/v1/tracks/abc/file', '/api/v1/tracks/[id]/file'],
+		['/api/v2/routes/abc/file', '/api/v2/routes/[id]/file'],
 		['/api/v1/friends/requests/abc/accept', '/api/v1/friends/requests/[id]/accept'],
 		['/api/v1/friends/invites/redeem', '/api/v1/friends/invites/redeem'],
 		['/api/v1/reports/mine', '/api/v1/reports/mine'],
