@@ -198,6 +198,8 @@ export async function setTrackStep(m: number): Promise<void> {
 
 /** Loads the saved track and, if it was recording when the app last ran, resumes it. */
 export function initTrack(s: TrackSource): Promise<void> {
+  // Where pages are built there is no recorder, and it would be said to have been read in every page built after.
+  if (typeof window === 'undefined') return Promise.resolve();
   if (source) return Promise.resolve(); // once per app run: the Android start-up, or the web map's first mount
   source = s;
   // Read or not, there is then nothing more to wait for.

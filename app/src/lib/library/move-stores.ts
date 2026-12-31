@@ -138,8 +138,12 @@ async function run(): Promise<MoveState> {
 }
 
 let running: Promise<MoveState> | null = null;
-/** Runs the move if it has not been done. Safe to call again; never throws. */
+/**
+ * Runs the move if it has not been done. Safe to call again; never throws. Not where pages are built: there is no device
+ * there, and what was said of the move would be in every page built after it.
+ */
 export function moveStores(): Promise<MoveState> {
+  if (typeof window === 'undefined') return Promise.resolve('unknown');
   return (running ??= run().then((s) => {
     running = null;
     state.set(s);

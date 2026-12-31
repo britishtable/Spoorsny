@@ -38,6 +38,18 @@ describe('the built site', () => {
     expect(existsSync(resolve(build, 'data', 'routes-index.json'))).toBe(true);
   });
 
+  it('no page says that the update of the hikes failed: each is as it is before anything has been read', () => {
+    if (!existsSync(build)) return;
+    const pages = readdirSync(build, { recursive: true, encoding: 'utf-8' }).filter((f) => f.endsWith('.html'));
+    expect(pages.length).toBeGreaterThan(100);
+    const text = (page: string) => readFileSync(resolve(build, page), 'utf-8');
+    expect(pages.filter((p) => text(p).includes('could not be finished'))).toEqual([]);
+    for (const page of ['hikes.html', 'routes.html', 'hike.html']) {
+      expect(text(page), page).toContain('Loading…');
+      expect(text(page), page).not.toMatch(/No hikes yet|No routes to follow yet|isn't on this device/);
+    }
+  });
+
   it('ships the admin page: it holds no secrets, the server decides who may read the list', () => {
     if (!existsSync(build)) return;
     expect(existsSync(resolve(build, 'admin.html'))).toBe(true);
