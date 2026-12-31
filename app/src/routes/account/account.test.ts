@@ -27,6 +27,8 @@ const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 let meExtra: Record<string, unknown> = {};
+/** What a hike sent is answered with. */
+let refusal = 503;
 
 function setup() {
 	let saved: StoredSession | null = null;
@@ -43,8 +45,8 @@ function setup() {
 			return p.endsWith('logout') ? new Response(null, { status: 204 })
 				: json({ accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600000).toISOString(), refreshToken: 'r' });
 		}
-		if (p === '/api/v1/hikes') return json({ hikes: [], next: 0, hasMore: false });
-		if (p === '/api/v1/tracks') return json({ tracks: [], next: 0, hasMore: false });
+		if (p === '/api/v2/hikes') return json({ hikes: [], next: 0, hasMore: false });
+		if (p.startsWith('/api/v2/hikes/')) return json({ detail: 'That route does not exist.' }, refusal);
 		if (p === '/api/v1/route-notes') return json({ notes: [], next: 0, hasMore: false });
 		if (p === '/api/v1/photos') return json({ photos: [], next: 0, hasMore: false });
 		if (p === '/api/v1/visits') return json({ visits: [], next: 0, hasMore: false });
@@ -64,13 +66,14 @@ function setup() {
 
 beforeEach(async () => {
 	meExtra = {};
+	refusal = 503;
 	configMock.url = 'http://srv';
 	setClockForTests(null);
 	await replaceAll({ hikes: [], routeNotes: [] });
 });
 
-/** Said while hikes do not sync. */
-const STAY = 'Hikes and routes to follow stay on this device for now';
+/** Said of routes to follow until they sync. */
+const STAY = 'Routes to follow stay on this device for now';
 
 const pending = (id: string): Hike => ({
 	id, routeId: 'r1', title: '', description: '', hideEnds: false, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
@@ -118,8 +121,9 @@ describe('account page', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 		expect(await screen.findByText('Signed in as Thandi')).toBeTruthy();
 		expect(screen.getByText('Hikes stay on this device.')).toBeTruthy();
-		expect(screen.getByRole('status').textContent).toBe(STAY);
-		expect(screen.queryByText(/Last synced/)).toBeNull();
+		await syncNow();
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All synced'));
+		expect(await screen.findByText(/Last synced/)).toBeTruthy();
 	});
 
 	it('an unverified account is told what waits for the emailed link, and can ask for it again', async () => {
@@ -141,39 +145,41 @@ describe('account page', () => {
 		expect(screen.queryByText(/confirm your email address/i)).toBeNull();
 	});
 
-	it('status line does not say that hikes and routes wait to sync, which none does for now', async () => {
+	it('status line counts the hikes that wait to sync, and says that routes to follow stay here', async () => {
 		setup();
 		const [plan] = await addRoutes([{ name: 'Plan', segments: [[[18.4, -33.9, null, null], [18.41, -33.9, null, null]]], marks: [] }]);
 		await replaceAll({ hikes: [pending('h1')], routeNotes: [] });
 		render(Page);
 		await signInOnPage();
-		expect(screen.getByRole('status').textContent).toBe(STAY);
-		expect(screen.queryByText(/waiting to sync/)).toBeNull();
+		expect(screen.getByRole('status').textContent).toBe(`1 hike waiting to sync. ${STAY}`);
+		await replaceAll({ hikes: [pending('h1'), pending('h2')], routeNotes: [] });
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe(`2 hikes waiting to sync. ${STAY}`));
 		await deleteRoute(plan.id);
 	});
 
-	it("status line counts hikes the server refused, and never claims that all is synced", async () => {
+	it('status line counts hikes the server refused apart from those that wait, and never claims that all is synced', async () => {
+		refusal = 400;
 		setup();
 		const refused = (id: string): Hike => ({ ...pending(id), pending: false, syncError: 'That route does not exist.' });
 		await replaceAll({ hikes: [refused('h1')], routeNotes: [] });
 		render(Page);
 		await signInOnPage();
 		await syncNow();
-		expect(screen.getByRole('status').textContent).toBe(`1 hike couldn't sync. ${STAY}`);
+		expect(screen.getByRole('status').textContent).toBe("1 hike couldn't sync");
 		await replaceAll({ hikes: [refused('h1'), refused('h2'), pending('h3')], routeNotes: [] });
-		await waitFor(() => expect(screen.getByRole('status').textContent)
-			.toBe(`2 hikes couldn't sync. ${STAY}`));
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe("2 hikes couldn't sync. 1 hike waiting to sync"));
 		await replaceAll({ hikes: [], routeNotes: [] });
-		await waitFor(() => expect(screen.getByRole('status').textContent).toBe(STAY));
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('All synced'));
 	});
 
-	it('does not say when it last synced: hikes were not in it', async () => {
+	it('says to update once the account no longer answers this version', async () => {
+		refusal = 410;
 		setup();
+		await replaceAll({ hikes: [pending('h1')], routeNotes: [] });
 		render(Page);
 		await signInOnPage();
 		await syncNow();
-		expect(screen.getByRole('status').textContent).toBe(STAY);
-		expect(screen.queryByText(/Last synced/)).toBeNull();
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('This version can no longer sync. Update the app.'));
 	});
 
 	it('create account validates min 10 chars client-side before calling', async () => {

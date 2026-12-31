@@ -24,7 +24,7 @@ export function movingCases() {
       tracks: tracks.map((t) => ({
         id: t.id, source: t.source === 'recorded' ? 'RECORDED' : 'IMPORTED', name: t.name, startedAt: iso(t.startedAt), endedAt: iso(t.endedAt),
         addedAt: iso(t.addedAt), deleted: t.deleted, distanceM: t.distanceM, ascentM: t.ascentM, movingS: t.movingS, terrain: t.measuredOn ?? null,
-        // As the account has it (simplify in tracks/sync.ts). One whose file this phone still waits for came from there, line and all.
+        // As the account has it (simplify in sync/sync.ts). One whose file this phone still waits for came from there, line and all.
         hasLine: !t.deleted && (t.needsFile === true || t.segments.some((s) => s.length >= 2))
       })),
       tombstones,

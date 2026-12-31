@@ -14,8 +14,7 @@ const SRC = import.meta.dirname;
 const ALLOWED: Record<string, string> = {
   'Jeep or farm track': 'a road on the ground, as OpenStreetMap maps it',
   'Farm gates and stiles on paths and tracks, outside town.': 'roads on the ground',
-  'Follows paths and tracks mapped in OpenStreetMap': 'roads on the ground',
-  'Upload the track file first.': "the server's own answer, compared with and never shown"
+  'Follows paths and tracks mapped in OpenStreetMap': 'roads on the ground'
 };
 
 /** A name in the code: one word, or several joined (my-tracks-marks, /api/v1/tracks/{id}), with no capital first. */
@@ -61,7 +60,7 @@ function wordsOf(file: string): Said[] {
 
 const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
   .map((f) => join(SRC, f))
-  .filter((f) => /\.(svelte|ts)$/.test(f) && !/(\.test|\.d|\bfixtures)\.ts$/.test(f));
+  .filter((f) => /\.(svelte|ts)$/.test(f) && !/(\.test|\.d|\bfixtures|\bfake-account)\.ts$/.test(f));
 
 describe('the words a hiker reads', () => {
   it('say neither "My tracks" nor "Your hikes", in the comments either', () => {

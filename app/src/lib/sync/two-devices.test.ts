@@ -1,0 +1,203 @@
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { openDB } from 'idb';
+import { get } from 'svelte/store';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hikeOf, trackOf } from '$lib/library/fixtures';
+import { moveOf, type OldHike } from '$lib/library/move';
+import { encodeTrackFile } from '$lib/tracks/file';
+import type { SavedTrack } from '$lib/tracks/store';
+import { BASE, fakeAccount, type FakeAccount, type HikeWrite } from './fake-account';
+
+// Kept across resetModules, as in tracks/store.test.ts.
+vi.mock('svelte/store', (original) => original());
+vi.mock('idb', (original) => original());
+
+const me = { id: 'user-a', displayName: 'Anele', initials: 'A', role: 'USER' as const };
+const signedIn = { accessToken: 'tok-a', accessExpiresAt: '2099-01-01T00:00:00.000Z', refreshToken: 'r', user: me };
+
+/** What was on a phone before the move, and on the account: hikes and tracks kept apart. */
+interface Before { hikes?: OldHike[]; tracks?: SavedTrack[] }
+const mine = { owner: me.id, uploaded: true } as const;
+
+/** The app on one phone, signed in, that makes the move of what it had `before` as it starts, before it has synced anything. */
+async function phone(account: FakeAccount, before: Before = {}) {
+	const disk = new IDBFactory();
+	globalThis.indexedDB = disk;
+	vi.resetModules();
+	const db = await import('$lib/journal/db');
+	await db.getOldHikes();
+	const journalDb = await openDB('kaapspoor');
+	for (const h of before.hikes ?? []) await journalDb.put('hikes', h);
+	journalDb.close();
+	const tracksDb = await openDB('spoorsny-tracks', 2, { upgrade(d) { d.createObjectStore('tracks', { keyPath: 'id' }); } });
+	for (const t of before.tracks ?? []) await tracksDb.put('tracks', t);
+	tracksDb.close();
+
+	await import('$lib/library/move-stores');
+	const journal = await import('$lib/journal/store');
+	const routes = await import('$lib/library/routes');
+	const points = await import('$lib/library/points');
+	const tracks = await import('$lib/tracks/store');
+	const { newLine } = await import('$lib/tracks/measure');
+	const { configureSession, restoreSession } = await import('$lib/account/session');
+	const { syncNow, syncState } = await import('./sync');
+	configureSession({ storage: { load: () => signedIn, save: () => {}, clear: () => {} }, fetch: account.fetch, baseUrl: BASE });
+	restoreSession();
+	journal.viewer.set(me.id);
+	await journal.hydrate();
+	await tracks.loadTracks();
+	/** Its own disk is the one in use while it works. */
+	const on = <A extends unknown[], R>(fn: (...a: A) => Promise<R>) => (...a: A): Promise<R> => {
+		globalThis.indexedDB = disk;
+		return fn(...a);
+	};
+	return {
+		sync: on(async () => {
+			await syncNow();
+			expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 0 });
+		}),
+		updateHike: on(journal.updateHike), deleteHike: on(journal.deleteHike), walkedRoute: on(routes.walkedRoute),
+		record: on(async (title: string) => {
+			const id = crypto.randomUUID();
+			return journal.logHike({ id, routeId: null, date: '2026-12-01', notes: '', title }, newLine(id, trackOf(), 'recorded'));
+		}),
+		hike: (id: string) => get(journal.hikes).get(id),
+		/** Every live hike with its line, and the live routes, each with how many points of it are here. */
+		library: () => {
+			const count = (id: string | undefined) => (id === undefined ? null : (get(points.pointsHere).get(id)?.segments.flat().length ?? 0));
+			return {
+				hikes: [...get(journal.hikes).values()].filter((h) => !h.deleted).map((h) => `${h.id}: ${h.line?.fileId ?? 'none'} ${count(h.line?.fileId) ?? ''}`.trim()).sort(),
+				routes: get(routes.ownRouteRecords).filter((r) => !r.deleted).map((r) => `${r.id} ${count(r.id)}`).sort()
+			};
+		},
+		points: () => [...get(points.pointsHere).keys()].sort()
+	};
+}
+type Phone = Awaited<ReturnType<typeof phone>>;
+
+const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
+/** The account once its server has made the same move of what was synced to it, by the same rule. */
+async function moved({ hikes = [], tracks = [] }: Before): Promise<FakeAccount> {
+	const account = fakeAccount();
+	const line = new Map(tracks.map((t) => [t.id, t]));
+	for (const t of tracks) account.putFile(me.id, t.id, await encodeTrackFile(t));
+	const m = moveOf(hikes, tracks);
+	for (const h of m.hikes) {
+		const t = h.line && line.get(h.line.fileId)!;
+		account.putHike(me.id, h.id, {
+			routeId: h.routeId, title: h.title, description: h.description, hideEnds: h.hideEnds, date: h.date, notes: h.notes, visibility: h.visibility, notesVisibility: 'PRIVATE',
+			startedAt: h.startedAt, finishedAt: h.finishedAt, updatedAt: h.updatedAt, deleted: h.deleted, plan: null, review: null, shareConfirmed: h.shareConfirmed ?? false,
+			distanceM: h.distanceM, ascentM: h.ascentM, movingS: h.movingS, figuresMark: h.measuredOn ?? null,
+			line: t && { fileId: t.id, source: t.source === 'recorded' ? 'RECORDED' : 'IMPORTED', startedAt: iso(t.startedAt), endedAt: iso(t.endedAt), bbox: [...t.bbox], line: t.segments.map((s) => s.map((p) => [p[0], p[1]])) }
+		} as HikeWrite);
+	}
+	for (const r of m.routes) {
+		account.putRoute(me.id, r.id, { name: r.name, source: 'IMPORTED', addedAt: iso(r.addedAt)!, distanceM: r.distanceM, ascentM: r.ascentM, updatedAt: r.updatedAt, deleted: r.deleted });
+	}
+	account.log.length = 0;
+	return account;
+}
+
+/** Each case both ways: who is first to sync. Each then hears of the other. */
+const ORDERS = [['the first', true], ['the second', false]] as const;
+async function inTurn(a: Phone, b: Phone, aFirst: boolean): Promise<void> {
+	for (const p of aFirst ? [a, b, a, b] : [b, a, b, a]) await p.sync();
+}
+
+// The modules' first load is slow, and no case's own.
+beforeAll(async () => { await phone(fakeAccount()); }, 60_000);
+beforeEach(() => { vi.stubGlobal('fetch', undefined); });
+const reach = (account: FakeAccount) => { vi.stubGlobal('fetch', account.fetch); return account; };
+
+describe('two phones on one account', () => {
+	const synced: Required<Before> = {
+		hikes: [hikeOf({ id: 'h1', trackId: 't1', owner: me.id }), hikeOf({ id: 'h2', title: 'By hand', owner: me.id })],
+		tracks: [trackOf({ id: 't1', ...mine }), trackOf({ id: 'free', ...mine, startedAt: Date.parse('2026-12-03T08:00:00Z'), endedAt: Date.parse('2026-12-03T10:00:00Z') }), trackOf({ id: 'file', source: 'imported', ...mine })]
+	};
+	const ALL = { hikes: ['free: free 2', 'h1: t1 2', 'h2: none'], routes: ['file 2'] };
+
+	it.each(ORDERS)('one phone moved offline and one online meet with the same ids and no walk twice: %s syncs first', async (_, aFirst) => {
+		const account = reach(await moved(synced));
+		const a = await phone(account, synced);
+		// This one walked with no signal before it was updated: nobody else has heard of it.
+		const b = await phone(account, { hikes: synced.hikes, tracks: [...synced.tracks, trackOf({ id: 'new', owner: me.id, pending: true })] });
+		expect([a.library(), b.library().hikes]).toEqual([ALL, [...ALL.hikes, 'new: new 2'].sort()]);
+		await inTurn(a, b, aFirst);
+		const all = { ...ALL, hikes: [...ALL.hikes, 'new: new 2'].sort() };
+		expect(a.library()).toEqual(all);
+		expect(b.library()).toEqual(all);
+		expect([...account.hikes.keys()].sort()).toEqual(['free', 'h1', 'h2', 'new']);
+		// Only the new one's file went up.
+		expect(account.log.filter((l) => l.startsWith('r2put'))).toEqual(['r2put:new']);
+	});
+
+	it.each(ORDERS)('a phone that had the recording and not its hike makes no second hike of it: %s syncs first', async (_, aFirst) => {
+		const all: Before = { hikes: [hikeOf({ id: 'h1', trackId: 't1', owner: me.id, title: 'Mine' })], tracks: [trackOf({ id: 't1', ...mine })] };
+		const account = reach(await moved(all));
+		const a = await phone(account, all);
+		const b = await phone(account, { tracks: all.tracks });
+		expect(b.library().hikes).toEqual(['t1: t1 2']);
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) expect(p.library()).toEqual({ hikes: ['h1: t1 2'], routes: [] });
+		expect([...account.hikes.values()].filter((r) => !r.hike.deleted).map((r) => r.hike.id)).toEqual(['h1']);
+		expect(account.objects.size).toBe(1);
+	});
+
+	it('a second hike of a recording with something written in it stays, without the line', async () => {
+		const all: Before = { hikes: [hikeOf({ id: 'h1', trackId: 't1', owner: me.id, title: 'Mine' })], tracks: [trackOf({ id: 't1', ...mine })] };
+		const account = reach(await moved(all));
+		const b = await phone(account, { tracks: all.tracks });
+		await b.updateHike('t1', { notes: 'the gate was shut' });
+		await b.sync();
+		await b.sync();
+		expect(b.library().hikes).toEqual(['h1: t1 2', 't1: none']);
+		expect(account.hike('t1')).toMatchObject({ notes: 'the gate was shut', deleted: false, line: null });
+		expect(account.hike('h1')!.line!.fileId).toBe('t1');
+	});
+
+	it.each(ORDERS)('a phone moved offline with a later edit wins that edit: %s syncs first', async (_, aFirst) => {
+		const account = reach(await moved(synced));
+		const a = await phone(account, synced);
+		const edited = { ...synced.hikes[0], title: 'Edited with no signal', updatedAt: '2026-12-05T12:00:00.000Z', pending: true };
+		const b = await phone(account, { ...synced, hikes: [edited, synced.hikes[1]] });
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) {
+			expect(p.hike('h1')).toMatchObject({ title: 'Edited with no signal', pending: false });
+			expect(p.library()).toEqual(ALL);
+		}
+		expect(account.hike('h1')).toMatchObject({ title: 'Edited with no signal', line: { fileId: 't1' } });
+	});
+
+	it.each(ORDERS)('a recording saved on one phone is one hike on the other, with its file: %s syncs first', async (_, aFirst) => {
+		const account = reach(fakeAccount());
+		const [a, b] = [await phone(account), await phone(account)];
+		const { id } = await a.record('Up at dawn');
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) expect(p.library()).toEqual({ hikes: [`${id}: ${id} 2`], routes: [] });
+		expect(b.hike(id)).toMatchObject({ title: 'Up at dawn', distanceM: a.hike(id)!.distanceM, visible: true });
+	});
+
+	it.each(ORDERS)('a hike deleted on one phone is gone on the other, line and points: %s syncs first', async (_, aFirst) => {
+		const account = reach(await moved(synced));
+		const [a, b] = [await phone(account, synced), await phone(account, synced)];
+		await a.deleteHike('h1');
+		await b.updateHike('h1', { notes: 'later, on the other' });
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) {
+			expect(p.library()).toEqual({ ...ALL, hikes: ['free: free 2', 'h2: none'] });
+			expect(p.points()).toEqual(['file', 'free']);
+		}
+		expect(account.objects.has(account.key(me.id, 't1'))).toBe(false);
+	});
+
+	it.each(ORDERS)('I walked this on one phone is a hike and no route on the other: %s syncs first', async (_, aFirst) => {
+		const account = reach(await moved(synced));
+		const [a, b] = [await phone(account, synced), await phone(account, synced)];
+		const { id } = await a.walkedRoute('file', '2026-12-20', 'PRIVATE', { title: 'Walked it' });
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) expect(p.library()).toEqual({ hikes: [...ALL.hikes, `${id}: file 2`].sort(), routes: [] });
+		expect(account.route('file')!.deleted).toBe(true);
+		expect(account.log.filter((l) => /^(r2|upload)/.test(l))).toEqual([]);
+	});
+});

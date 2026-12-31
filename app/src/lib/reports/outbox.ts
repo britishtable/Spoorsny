@@ -3,6 +3,7 @@ import type { Hike } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
 import { hikes, now } from '$lib/journal/store';
 import { deleteOutboxItem, getAllOutbox, getOutboxFor, getOutboxItem, putOutboxItem } from '$lib/journal/db';
+import { Outdated } from '$lib/sync/errors';
 import { SignInRequiredError, type Answer, type OutboxItem, type ReportWrite } from './types';
 
 export { SignInRequiredError };
@@ -80,14 +81,15 @@ export async function discardOutboxItem(id: string): Promise<void> {
 
 /**
  * A report naming a hike the server doesn't hold yet (still queued, or refused) must wait:
- * sent now it would be refused for good. It goes on a later run, once the hike is accepted.
+ * sent now it would be refused for good. It goes on a later run, once the hike is accepted. One refused only
+ * for its line's file is there without the line.
  * Exported so the UI can say why such a report hasn't gone yet; the UI passes its `$hikes` so the
  * line follows the hike as it syncs.
  */
 export function waitsOnHike(item: OutboxItem, known: Map<string, Hike> = get(hikes)): boolean {
 	if (item.kind !== 'report' || !item.body.hikeId) return false;
 	const h = known.get(item.body.hikeId);
-	return h !== undefined && (h.pending || h.syncError !== undefined);
+	return h !== undefined && (h.pending || (h.syncError !== undefined && h.syncError !== h.line?.refused));
 }
 
 /** The fetch itself failed: no signal. The flush stops and everything stays queued. */
@@ -127,6 +129,7 @@ export async function flushOutbox(client: Client, me: string): Promise<void> {
 			throw new OutboxOfflineError();
 		}
 		const status = res.response.status;
+		if (status === 410) throw new Outdated();
 		if (res.response.ok || (status === 409 && sent.kind === 'confirmation')) {
 			// Write-once on the server: the stored report is the truth, so nothing here needs it.
 			if (await unchanged(sent)) {

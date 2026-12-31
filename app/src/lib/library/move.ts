@@ -40,7 +40,7 @@ export function asOldHike(h: Hike): OldHike {
   return present({ ...rest, trackId: line?.fileId ?? null, summary: measuredSummary(h) ?? undefined });
 }
 
-/** The mark of a track's figures as the account has it: 0 for those from the map with nothing noted (tracks/sync.ts). */
+/** The mark of a track's figures as the account has it: 0 for those from the map with nothing noted (sync/sync.ts). */
 const markOf = (t: SavedTrack): number | undefined => t.measuredOn ?? (t.heightsFrom === 'map' ? 0 : undefined);
 
 /** Deleted here, and the account has not taken it yet. */
@@ -50,6 +50,9 @@ const lineOf = (t: SavedTrack): HikeLine => present({
   fileId: t.id, source: t.source, startedAt: t.startedAt, endedAt: t.endedAt, bbox: t.bbox, heightsFrom: t.heightsFrom, terrain: t.terrain,
   uploaded: t.uploaded, needsFile: t.needsFile, nextTryAt: t.nextTryAt, attempts: t.attempts
 });
+
+/** The line of a hike still to go up: the account may not have it as that hike's, though it has the file. */
+const notYetTaken = (line: HikeLine | null): HikeLine | null => (line?.uploaded ? { ...line, untaken: true } : line);
 
 /** What a hike has of this line, as its own. */
 export const asLine = (t: SavedTrack): Pick<Hike, 'line' | 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn' | 'visible'> =>
@@ -78,7 +81,7 @@ function hikeOf(h: OldHike, t: SavedTrack | null, removed: SavedTrack | undefine
     ...rest,
     // Of a copy with those very figures.
     repairSent: summarys ? h.repairSent : undefined,
-    line: t && lineOf(t), lineRemoved: removed && (true as const), ...figures, visible: t?.visible ?? false,
+    line: pending ? notYetTaken(t && lineOf(t)) : t && lineOf(t), lineRemoved: removed && (true as const), ...figures, visible: t?.visible ?? false,
     summary: summary && { ...summary, actual: { elapsedS: summary.actual.elapsedS, stoppedS: summary.actual.stoppedS } },
     // A line on an account makes its hike that account's: it would go up to the next person's otherwise.
     owner: h.owner ?? t?.owner ?? null,
@@ -92,7 +95,7 @@ function hikeOf(h: OldHike, t: SavedTrack | null, removed: SavedTrack | undefine
  * Whether the hiker has done nothing with a hike that was made for them. One device may have made it, and listed it,
  * before their own hike of the walk came from another. Its title was made with it, and says nothing.
  */
-const untouched = (h: OldHike, withPhotos: ReadonlySet<string>): boolean =>
+export const untouched = (h: Pick<Hike, 'id' | 'notes' | 'description' | 'review' | 'visibility'>, withPhotos: ReadonlySet<string>): boolean =>
   h.notes === '' && h.description === '' && !h.review && h.visibility === 'PRIVATE' && !withPhotos.has(h.id);
 
 /**

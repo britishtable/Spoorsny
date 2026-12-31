@@ -224,7 +224,9 @@ describe('what a line brings with it', () => {
     expect(move(mine, { ...mine, pending: true }).pending).toBe(true);
     // Never one for the next person to sign in here: the line is of an account already.
     expect(move({}, mine).owner).toBe('me');
-    expect(only(moveOf([], [trackOf({ ...mine, pending: true, uploaded: true })]))).toMatchObject({ owner: 'me', pending: true, line: { uploaded: true } });
+    expect(only(moveOf([], [trackOf({ ...mine, pending: true, uploaded: true })]))).toMatchObject({ owner: 'me', pending: true, line: { uploaded: true, untaken: true } });
+    // The account has it as that hike's already.
+    expect(move(mine, { ...mine, uploaded: true }).line).not.toHaveProperty('untaken');
     expect(moveOf([], [trackOf({ source: 'imported', ...mine, pending: true, uploaded: true })]).routes[0])
       .toMatchObject({ owner: 'me', pending: true, uploaded: true });
   });

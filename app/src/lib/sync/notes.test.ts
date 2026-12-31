@@ -37,8 +37,7 @@ function fakeServer(opts: { notes?: boolean } = {}) {
 		const user = USERS[(req.headers.get('Authorization') ?? '').replace('Bearer tok-', '')];
 		if (!user) return json({ detail: 'Sign in again.' }, 401);
 		if (p === '/api/v1/me') return json({ ...user, role: 'USER' });
-		if (p === '/api/v1/hikes') return json({ hikes: [], next: 0, hasMore: false });
-		if (p === '/api/v1/tracks') return json({ tracks: [], next: 0, hasMore: false });
+		if (p === '/api/v2/hikes') return json({ hikes: [], next: 0, hasMore: false });
 		if (opts.notes === false) return json({ detail: 'Not found' }, 404);
 		const m = p.match(/^\/api\/v1\/route-notes\/(.+)$/);
 		if (m && req.method === 'PUT') {

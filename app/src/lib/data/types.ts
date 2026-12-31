@@ -296,6 +296,10 @@ export interface HikeLine {
   terrain?: number;
   /** Whether the account holds the file with its points. */
   uploaded: boolean;
+  /** Its file is there, and no answer has yet shown this hike with the line: an answer without one does not mean it was removed. This phone's own. */
+  untaken?: true;
+  /** Why the account refused the file. The hike is there without its line, and this is its `syncError`. This phone's own. */
+  refused?: string;
   /** Came from the account without its points; they download on the next sync. */
   needsFile?: boolean;
   /** No upload before this time (ms), after a failed one. */
@@ -325,7 +329,7 @@ export interface Hike {
   shareConfirmed?: boolean;
   /** The picture of the hike's map comes before its photos where others see it. Absent: never chosen here, nor said by the server. */
   routeFirst?: boolean;
-  /** The server's last answer said nothing of `routeFirst`, as one from before it does: to be sent again (sync/sync.ts). This phone's own. */
+  /** Left by a build whose server said nothing of `routeFirst`: sent once more, and then forgotten (sync/sync.ts). This phone's own. */
   routeFirstWaiting?: true;
   /** The last putting right of its figures that was sent, for which copy. While the account still has that copy, it refused it: not sent again. This phone's own. */
   repairSent?: RepairSent;

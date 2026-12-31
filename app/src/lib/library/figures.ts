@@ -11,6 +11,13 @@ export interface Figures {
 
 export const figuresOf = (h: Hike): Figures => ({ distanceM: h.distanceM, ascentM: h.ascentM, movingS: h.movingS, mark: h.measuredOn });
 
+/** The same to the hiker: whole metres and seconds, whatever was rounded on the way. */
+export const same = (a: number | null | undefined, b: number | null | undefined, off = 1): boolean =>
+  a == null || b == null ? (a ?? null) === (b ?? null) : Math.abs(a - b) <= off;
+
+type Three = Pick<Figures, 'distanceM' | 'ascentM' | 'movingS'>;
+export const sameFigures = (a: Three, b: Three): boolean => (['distanceM', 'ascentM', 'movingS'] as const).every((k) => same(a[k], b[k]));
+
 /** The hike's summary as it is measured and drawn; null for a hike with none. */
 export function measuredSummary(h: Hike): MeasuredSummary | null {
   if (!h.summary) return null;

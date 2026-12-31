@@ -1,6 +1,7 @@
 import { get } from 'svelte/store';
 import { base } from '$app/paths';
 import { api, session } from '$lib/account/session';
+import { downloadLine } from '$lib/sync/hike-line';
 import { ask } from '$lib/friends/friends';
 import type { Hike } from '$lib/data/types';
 import type { OldHike } from '$lib/library/move';
@@ -8,8 +9,7 @@ import { moveState } from '$lib/library/move-stores';
 import { NATIVE } from '$lib/native/flag';
 import { premiumRecord } from '$lib/premium/record';
 import { readTracks } from '$lib/tracks/old-tracks';
-import { loadTracks, trackRecords, type SavedTrack } from '$lib/tracks/store';
-import { downloadTrackFile } from '$lib/tracks/sync';
+import { hikeOfLine, loadTracks, trackRecords, type SavedTrack } from '$lib/tracks/store';
 import { loadLandmarkIndex } from '$lib/visits/landmark-index';
 import { loadVisits, visitRecords } from '$lib/visits/store';
 import { getOldHikes } from './db';
@@ -42,7 +42,9 @@ export async function exportAll(): Promise<Exported> {
   // What is downloaded is kept with its hike, which there is not until the move is made.
   const ensure = me && client && moved
     ? async (id: string) => {
-        await downloadTrackFile(client, me, id);
+        const hike = hikeOfLine(id);
+        // Task 7: a route's file is not asked for while routes to follow do not sync (ROUTES_SYNC in sync/sync.ts).
+        if (hike) await downloadLine(hike);
         return get(trackRecords).find((t) => t.id === id);
       }
     : null;

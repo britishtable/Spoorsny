@@ -17,7 +17,7 @@ interface TrackFileV1 {
   terrain?: number;
 }
 
-export async function encodeTrackFile(t: SavedTrack): Promise<Blob> {
+export async function encodeTrackFile(t: Pick<SavedTrack, 'name' | 'source' | 'segments' | 'marks' | 'heightsFrom' | 'terrain' | 'mapHeights'>): Promise<Blob> {
   const body: TrackFileV1 = { v: 1, name: t.name, source: t.source, segments: t.segments, marks: t.marks };
   if (t.heightsFrom === 'map' && !t.mapHeights) {
     body.heightsFrom = 'map';

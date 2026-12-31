@@ -2,7 +2,7 @@ import { get, writable, type Readable } from 'svelte/store';
 import type { Hike, OwnRoute, Visibility } from '$lib/data/types';
 import { getAllOwnRoutes, writeLibrary, type Replacement, type Stored } from '$lib/journal/db';
 import { saDate } from '$lib/journal/sa-date';
-import { HIKE_TITLE_MAX, isLocked, logHike, now, replaceAll, viewer } from '$lib/journal/store';
+import { applyServerHike, HIKE_TITLE_MAX, hikes, isLocked, logHike, now, replaceAll, viewer } from '$lib/journal/store';
 import type { ParsedTrack } from '$lib/tracks/gpx';
 import { measure } from '$lib/tracks/measure';
 import type { Points } from './move';
@@ -66,7 +66,7 @@ function follow(id: string, next: OwnRoute | null): void {
 
 /**
  * Writes what `fn` makes of a route as it is now, with its points where they change too: null removes it, undefined
- * leaves it. No stamp and no listeners. A route deleted has its points go.
+ * leaves it. No stamp and no listeners. A route deleted has its points go, unless a hike has them now.
  */
 export async function applyRoute(
   id: string, fn: (current: OwnRoute | undefined) => OwnRoute | null | undefined, points?: Points
@@ -75,7 +75,7 @@ export async function applyRoute(
   const current = route(id);
   const next = fn(current);
   if (next === undefined) return undefined;
-  const gone = !next || next.deleted;
+  const gone = (!next || next.deleted) && ![...get(hikes).values()].some((h) => !h.deleted && h.line?.fileId === id);
   const before = get(pointsHere).get(id) ?? null;
   if (points) followPoints(id, points);
   follow(id, next);
@@ -179,7 +179,7 @@ export async function walkedRoute(
     fields: {
       line: {
         fileId: id, source: r.source, startedAt, endedAt, bbox: r.bbox, heightsFrom: r.heightsFrom, terrain: r.terrain,
-        uploaded: r.uploaded, needsFile: r.needsFile, nextTryAt: r.nextTryAt, attempts: r.attempts
+        uploaded: r.uploaded, ...(r.uploaded ? { untaken: true as const } : {}), needsFile: r.needsFile, nextTryAt: r.nextTryAt, attempts: r.attempts
       },
       distanceM: r.distanceM, ascentM: r.ascentM, movingS,
       measuredOn: r.measuredOn, visible: r.visible
@@ -192,6 +192,24 @@ export async function walkedRoute(
     return await saving;
   } catch (e) {
     follow(id, r);
+    throw e;
+  }
+}
+
+/**
+ * Writes a hike as the account has it (applyServerHike). A route here with its line's file was walked, on this phone
+ * or another: the hike has the line, and the route goes in the same transaction. The routes must have been read.
+ */
+export async function applyAccountHike(h: Hike, w?: { pointsGone?: string }): Promise<void> {
+  const r = h.deleted || !h.line ? undefined : route(h.line.fileId);
+  if (!r || r.deleted) return applyServerHike(h, w);
+  const left = givenUp(r);
+  const saving = applyServerHike(h, { ...w, routes: left ? [left] : [], routesGone: left ? [] : [r.id] });
+  follow(r.id, left);
+  try {
+    await saving;
+  } catch (e) {
+    follow(r.id, r);
     throw e;
   }
 }

@@ -248,7 +248,9 @@ type With = Omit<TakenLine, 'fields'> & { pointsGone?: string };
 /** Optimistic write of one hike; rolls back only if this call's value is still current. A deleted hike's points go with it. */
 async function writeHike(hike: Hike, w: With = {}): Promise<void> {
   const previous = get(hikes).get(hike.id);
-  const gone = w.pointsGone ?? (hike.deleted ? previous?.line?.fileId : undefined);
+  const left = w.pointsGone ?? (hike.deleted ? previous?.line?.fileId : undefined);
+  // The same walk may be here as two hikes until the account says which has the line.
+  const gone = [...get(hikes).values()].some((h) => h.id !== hike.id && !h.deleted && h.line?.fileId === left) ? undefined : left;
   // Update the store first so the UI and a reload in between agree; its points before it, or it would look like one without.
   const before = w.points ? (get(pointsHere).get(w.points.id) ?? null) : null;
   if (w.points) followPoints(w.points.id, w.points);

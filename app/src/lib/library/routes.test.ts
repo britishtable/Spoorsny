@@ -3,7 +3,7 @@ import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAllHikes, getAllOwnRoutes, getAllPoints, resetDbForTests } from '$lib/journal/db';
-import { hikes, onLocalWrite, setClockForTests, viewer } from '$lib/journal/store';
+import { applyServerHike, deleteHike, hikes, onLocalWrite, setClockForTests, viewer } from '$lib/journal/store';
 import type { ParsedTrack } from '$lib/tracks/gpx';
 import { resetTracksForTests, savedTracks, trackRecords } from '$lib/tracks/store';
 import {
@@ -150,9 +150,21 @@ describe('I walked this', () => {
     expect(hike).toHaveBeenCalledTimes(1);
     expect(h).toMatchObject({
       title: 'Mine', description: 'Wet', hideEnds: true, routeFirst: true, owner: 'u1', startedAt: null, finishedAt: null,
-      line: { fileId: r.id, uploaded: true }
+      line: { fileId: r.id, uploaded: true, untaken: true }
     });
     expect(await getAllOwnRoutes()).toEqual([expect.objectContaining({ id: r.id, deleted: true, pending: false })]);
+  });
+
+  it('a route that goes takes no points a hike has now, and a hike none that another has', async () => {
+    const [r] = await addRoutes([plan('Plan')]);
+    const h = await walkedRoute(r.id, DAY, 'PRIVATE');
+    await applyRoute(r.id, () => null);
+    expect(get(pointsHere).has(r.id)).toBe(true);
+    await applyServerHike({ ...h, id: 'twin' });
+    await deleteHike('twin');
+    expect((await getAllPoints()).map((p) => p.id)).toEqual([r.id]);
+    await deleteHike(h.id);
+    expect(await getAllPoints()).toEqual([]);
   });
 
   it('leaves nothing of a route no account ever had', async () => {
