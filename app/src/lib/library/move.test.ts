@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest';
+import type { MovedHike } from '$lib/data/types';
+import type { HikeSummary } from '$lib/hike/summary';
+import { saDate } from '$lib/journal/sa-date';
+import { HIKE_TITLE_MAX } from '$lib/journal/store';
+import { CASES, hikeOf, trackOf } from './fixtures';
+import { moveOf, type Moved } from './move';
+
+const byId = <T extends { id: string }>(items: T[]): T[] => [...items].sort((a, b) => (a.id < b.id ? -1 : 1));
+const lineOf = (h: MovedHike) => ({ id: h.id, line: h.line?.fileId ?? null });
+const live = (m: Moved) => m.hikes.filter((h) => !h.deleted);
+const only = (m: Moved): MovedHike => {
+  expect(live(m)).toHaveLength(1);
+  return live(m)[0];
+};
+
+const summaryOf = (actual: Partial<HikeSummary['actual']> = {}): HikeSummary => ({
+  version: 1, planned: null, pace: 1.1, passed: [], shape: [], routeLine: null, profile: null,
+  actual: { distanceM: 5000, ascentM: 300, elapsedS: 9000, movingS: 6000, stoppedS: 3000, ...actual }
+});
+/** A hike that says 5 km and its track that says 924 m, each measured on what is given. */
+const measured = (hikeMark: number | undefined, trackMark: number | undefined) => only(moveOf(
+  [hikeOf({ id: 'h', trackId: 't', summary: summaryOf({ terrain: hikeMark }) })],
+  [trackOf({ id: 't', measuredOn: trackMark })]
+));
+const SUMMARYS = { distanceM: 5000, ascentM: 300, movingS: 6000 };
+const TRACKS = { distanceM: 924, ascentM: 20, movingS: 7200 };
+
+describe('the cases the server’s move is run on too', () => {
+  it.each(CASES)('$name', ({ hikes, tracks, tombstones, expected }) => {
+    const moved = moveOf(hikes, tracks, new Set(tombstones));
+    const startOf = (id: string) => tracks.find((t) => t.id === id)!.startedAt!;
+    const made = [...expected.adopt, ...expected.pair.map((p) => ({ id: p.trackId, date: saDate(startOf(p.trackId)) }))];
+    // One made for a recording that another hike has is not listed. It is kept all the same, with no line.
+    const listed = new Set(expected.hikes.map((h) => h.id));
+    const unlisted = hikes.filter((h) => !h.deleted && !listed.has(h.id)).map((h) => ({ id: h.id, line: null }));
+
+    expect(byId(live(moved).map(lineOf))).toEqual(byId([...expected.hikes, ...unlisted, ...made.map(({ id }) => ({ id, line: id }))]));
+    for (const { id, date } of made) {
+      expect(moved.hikes.find((h) => h.id === id)).toMatchObject({ date, visibility: 'PRIVATE', routeId: null });
+    }
+    expect(moved.hikes.filter((h) => h.deleted).map((h) => h.id)).toEqual(hikes.filter((h) => h.deleted).map((h) => h.id));
+    // None of the cases has a recording the rule counts as unread: that is tested below.
+    expect(expected.unread).toBe(0);
+    expect(moved.routes.filter((r) => !r.deleted).map((r) => r.id)).toEqual(expected.routes);
+  });
+});
+
+it.each([
+  ['no times', trackOf({ id: 't', startedAt: null, endedAt: null })],
+  ['one point', trackOf({ id: 't', segments: [[[18.4, -34, null, 0]]] })]
+])('a recording with %s is a route to follow, still said to be recorded', (_, t) => {
+  const { hikes, routes } = moveOf([], [t]);
+  expect(hikes).toEqual([]);
+  expect(routes).toMatchObject([{ id: 't', source: 'recorded', name: 'A track', deleted: false }]);
+});
+it('a recording whose id a hike with another line has is a route to follow, not lost', () => {
+  const { hikes, routes } = moveOf([hikeOf({ id: 't', trackId: 'other' })], [trackOf({ id: 't' }), trackOf({ id: 'other' })]);
+  expect(hikes.map(lineOf)).toEqual([{ id: 't', line: 'other' }]);
+  expect(routes.map((r) => r.id)).toEqual(['t']);
+});
+
+describe('one set of figures', () => {
+  it.each([[203, 103], [203, 203], [203, undefined], [undefined, undefined]])(
+    'the summary’s figures are the hike’s when its mark is not less than the track’s: %s and %s', (hike, track) => {
+      const h = measured(hike, track);
+      expect(h).toMatchObject(SUMMARYS);
+      expect(h.measuredOn).toBe(hike);
+    });
+  it.each([[103, 203], [undefined, 203], [undefined, 0]])(
+    'the track’s figures are the hike’s when its mark is greater: %s and %s', (hike, track) => {
+      const h = measured(hike, track);
+      expect(h).toMatchObject(TRACKS);
+      expect(h.measuredOn).toBe(track);
+    });
+  it('the track’s figures are the hike’s when the summary has none, or there is no summary', () => {
+    const t = trackOf({ id: 't', measuredOn: 3 });
+    const none = summaryOf({ distanceM: null, ascentM: null, movingS: null, terrain: 203 });
+    for (const summary of [none, undefined]) {
+      expect(only(moveOf([hikeOf({ id: 'h', trackId: 't', summary })], [t]))).toMatchObject({ ...TRACKS, measuredOn: 3 });
+    }
+  });
+  it('a track measured on a map nobody noted has the mark the account has for it, 0', () => {
+    const t = trackOf({ id: 't', heightsFrom: 'map' });
+    const h = only(moveOf([hikeOf({ id: 'h', trackId: 't', summary: summaryOf() })], [t]));
+    expect(h).toMatchObject({ ...TRACKS, measuredOn: 0 });
+  });
+  it('a hike with no line keeps its summary’s figures with no mark', () => {
+    const h = only(moveOf([hikeOf({ id: 'h', summary: summaryOf({ terrain: 203 }) })], []));
+    expect(h).toMatchObject({ ...SUMMARYS, line: null });
+    expect(h.measuredOn).toBeUndefined();
+  });
+  it('a hike with no line and no summary has no figures', () => {
+    expect(only(moveOf([hikeOf({ id: 'h' })], []))).toMatchObject({ distanceM: null, ascentM: null, movingS: null });
+  });
+  it('summary.actual keeps only the times', () => {
+    const summary = summaryOf({ terrain: 203 });
+    const h = only(moveOf([hikeOf({ id: 'h', summary })], []));
+    expect(h.summary).toEqual({ ...summary, actual: { elapsedS: 9000, stoppedS: 3000 } });
+  });
+  it('a repair already sent is remembered only with the figures it was of', () => {
+    const repairSent = { of: 'x', to: 203 };
+    const move = (hikeMark: number) => only(moveOf(
+      [hikeOf({ id: 'h', trackId: 't', repairSent, summary: summaryOf({ terrain: hikeMark }) })], [trackOf({ id: 't', measuredOn: 103 })]));
+    expect(move(103).repairSent).toEqual(repairSent);
+    expect(move(3).repairSent).toBeUndefined();
+  });
+});
+
+describe('a hike made for a recording', () => {
+  it('a recording named by the old default is a hike named by the new one', () => {
+    expect(only(moveOf([], [trackOf({ name: 'Track 17 Dec 2026' })])).title).toBe('Hike 17 Dec 2026');
+  });
+  it('its title is no longer than the account takes', () => {
+    expect(only(moveOf([], [trackOf({ name: 'x'.repeat(500) })])).title).toHaveLength(HIKE_TITLE_MAX);
+  });
+  it('a made hike is dated by its track’s end time so a human edit wins', () => {
+    expect(only(moveOf([], [trackOf({ updatedAt: '2026-12-30T10:00:00.000Z' })]))).toMatchObject({
+      updatedAt: '2026-12-01T10:00:00.000Z', startedAt: '2026-12-01T08:00:00.000Z', finishedAt: '2026-12-01T10:00:00.000Z'
+    });
+  });
+  it('is the hiker’s alone, by their own choice as far as the account is told, with its ends shown', () => {
+    expect(only(moveOf([], [trackOf()]))).toMatchObject({ visibility: 'PRIVATE', shareConfirmed: true, hideEnds: false, notes: '' });
+  });
+});
+
+describe('what a line brings with it', () => {
+  it('visible carries over from the track to its hike or route', () => {
+    for (const visible of [true, false]) {
+      const { hikes, routes } = moveOf(
+        [hikeOf({ id: 'h', trackId: 'owned' })],
+        [trackOf({ id: 'owned', visible }), trackOf({ id: 'free', visible }), trackOf({ id: 'file', source: 'imported', visible })]
+      );
+      expect([...hikes, ...routes].map((x) => x.visible)).toEqual([visible, visible, visible]);
+    }
+    expect(only(moveOf([hikeOf()], [])).visible).toBe(false);
+  });
+  it('its box, its times, where it came from and what its heights were read from', () => {
+    const t = trackOf({ id: 't', source: 'imported', heightsFrom: 'map', terrain: 2, uploaded: true, nextTryAt: 5, attempts: 1 });
+    expect(only(moveOf([hikeOf({ trackId: 't' })], [t])).line).toEqual({
+      fileId: 't', source: 'imported', startedAt: t.startedAt, endedAt: t.endedAt, bbox: t.bbox,
+      heightsFrom: 'map', terrain: 2, uploaded: true, nextTryAt: 5, attempts: 1
+    });
+  });
+  it('the points of every live track are kept once, under the track’s id', () => {
+    const marks = [{ lon: 18.4, lat: -34, name: 'Gate' }];
+    const owned = trackOf({ id: 'owned', marks, mapHeights: [[90, 110]] });
+    const tracks = [owned, trackOf({ id: 'free' }), trackOf({ id: 'file', source: 'imported' }), trackOf({ id: 'gone', deleted: true, segments: [] })];
+    // Two hikes point at the one track.
+    const { points } = moveOf([hikeOf({ id: 'a', trackId: 'owned' }), hikeOf({ id: 'b', trackId: 'owned' })], tracks);
+    expect(points).toEqual([
+      { id: 'owned', segments: owned.segments, marks, mapHeights: [[90, 110]] },
+      { id: 'free', segments: tracks[1].segments, marks: [] },
+      { id: 'file', segments: tracks[2].segments, marks: [] }
+    ]);
+  });
+  it('a track still to download keeps needsFile and has no points', () => {
+    const away = { segments: [], needsFile: true, uploaded: true };
+    const { hikes, routes, points } = moveOf([], [trackOf({ id: 'walk', ...away }), trackOf({ id: 'file', source: 'imported', ...away })]);
+    expect(hikes[0].line).toMatchObject({ fileId: 'walk', needsFile: true, uploaded: true });
+    expect(routes[0]).toMatchObject({ id: 'file', needsFile: true, uploaded: true });
+    expect(points).toEqual([]);
+  });
+  it('uploaded, owner and pending carry over', () => {
+    const move = (h: object, t: object) => only(moveOf([hikeOf({ trackId: 't', ...h })], [trackOf({ id: 't', ...t })]));
+    const mine = { owner: 'me' };
+    expect(move(mine, { ...mine, uploaded: true })).toMatchObject({ owner: 'me', pending: false, line: { uploaded: true } });
+    expect(move({ ...mine, pending: true }, mine)).toMatchObject({ pending: true, line: { uploaded: false } });
+    expect(move(mine, { ...mine, pending: true }).pending).toBe(true);
+    // Never one for the next person to sign in here: the line is of an account already.
+    expect(move({}, mine).owner).toBe('me');
+    expect(only(moveOf([], [trackOf({ ...mine, pending: true, uploaded: true })]))).toMatchObject({ owner: 'me', pending: true, line: { uploaded: true } });
+    expect(moveOf([], [trackOf({ source: 'imported', ...mine, pending: true, uploaded: true })]).routes[0])
+      .toMatchObject({ owner: 'me', pending: true, uploaded: true });
+  });
+  it('a line the account refused is still known to be refused, unless its hike waits to be sent', () => {
+    const refused = trackOf({ id: 't', syncError: 'Too big.' });
+    expect(only(moveOf([hikeOf({ trackId: 't' })], [refused])).syncError).toBe('Too big.');
+    expect(only(moveOf([hikeOf({ trackId: 't', pending: true })], [refused])).syncError).toBeUndefined();
+    expect(only(moveOf([], [refused])).syncError).toBe('Too big.');
+  });
+});
+
+describe('what was deleted here and the account has not heard of', () => {
+  const gone = (partial: object = {}) => trackOf({ id: 't', name: '', deleted: true, segments: [], pending: true, owner: 'me', ...partial });
+  it('a hike whose track is a tombstone waiting to sync moves with lineRemoved', () => {
+    const { hikes } = moveOf([hikeOf({ id: 'h', trackId: 't', owner: 'me' })], [gone()]);
+    expect(hikes).toMatchObject([{ id: 'h', deleted: false, line: null, lineRemoved: true, pending: true }]);
+  });
+  it('a hike with a recording’s own id and its link lost has its line removed too', () => {
+    expect(moveOf([hikeOf({ id: 't' })], [gone()]).hikes).toMatchObject([{ id: 't', deleted: false, lineRemoved: true, pending: true }]);
+  });
+  it('a hike whose track the account knows is deleted has nothing to remove', () => {
+    expect(only(moveOf([hikeOf({ trackId: 't' })], [gone({ pending: false })])).lineRemoved).toBeUndefined();
+    expect(only(moveOf([hikeOf({ trackId: 't' })], [])).lineRemoved).toBeUndefined();
+  });
+  it('a waiting tombstone of a recorded track nobody points at is also a hike tombstone', () => {
+    // A deleted hike that points at it is nobody: on the account the recording may have been made a hike again.
+    for (const hikes of [[], [hikeOf({ id: 'h', trackId: 't', deleted: true })]]) {
+      const moved = moveOf(hikes, [gone()]);
+      expect(moved.hikes.find((h) => h.id === 't')).toMatchObject({ deleted: true, pending: true, owner: 'me', line: null, title: '', date: null });
+      expect(moved.routes).toMatchObject([{ id: 't', deleted: true, pending: true }]);
+    }
+  });
+  it('one refused by the account is waiting too', () => {
+    const { hikes } = moveOf([], [gone({ pending: false, syncError: 'No.' })]);
+    expect(hikes).toMatchObject([{ id: 't', deleted: true, pending: false, syncError: 'No.' }]);
+  });
+  it('a tombstone never takes the place of a hike with its id', () => {
+    const { hikes } = moveOf([hikeOf({ id: 't', trackId: 'other' })], [gone(), trackOf({ id: 'other' })]);
+    expect(hikes).toMatchObject([{ id: 't', deleted: false, line: { fileId: 'other' } }]);
+  });
+  it('a waiting tombstone of an imported track stays a route tombstone', () => {
+    const { hikes, routes, points } = moveOf([], [gone({ source: 'imported' })]);
+    expect(hikes).toEqual([]);
+    expect(routes).toMatchObject([{ id: 't', deleted: true, pending: true, owner: 'me' }]);
+    expect(points).toEqual([]);
+  });
+});
+
+it('nothing of the old link is left on a moved hike', () => {
+  const { hikes } = moveOf([hikeOf({ id: 'h', trackId: 't' }), hikeOf({ id: 'd', trackId: 't', deleted: true })], [trackOf({ id: 't' }), trackOf({ id: 'free' })]);
+  expect(hikes).toHaveLength(3);
+  for (const h of hikes) expect(h).not.toHaveProperty('trackId');
+});

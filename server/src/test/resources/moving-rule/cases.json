@@ -1,0 +1,1491 @@
+[
+  {
+    "name": "a recorded track a live hike points at is its line",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "an imported track a live hike points at is its line",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "IMPORTED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a recorded track no hike points at becomes a hike",
+    "hikes": [],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "an imported track no hike points at is a route to follow",
+    "hikes": [],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "IMPORTED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [],
+      "routes": [
+        "t1"
+      ]
+    }
+  },
+  {
+    "name": "a hike with no line and its recording, split by \"ended earlier\", are one hike",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": null,
+        "date": "2026-12-01",
+        "startedAt": "2026-12-01T08:00:00Z",
+        "finishedAt": "2026-12-01T09:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "of two hikes on one track the older takes the line",
+    "hikes": [
+      {
+        "id": "newer",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": "2026-12-02T08:00:00Z",
+        "finishedAt": "2026-12-02T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "older",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": "2026-12-01T08:00:00Z",
+        "finishedAt": "2026-12-01T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "newer",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "older",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike made for a recording never takes the line from the hiker’s own hike, and is then not listed",
+    "hikes": [
+      {
+        "id": "a-track",
+        "trackId": "a-track",
+        "date": "2026-12-01",
+        "startedAt": "2026-12-01T08:00:00Z",
+        "finishedAt": "2026-12-01T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "own",
+        "trackId": "a-track",
+        "date": "2026-12-01",
+        "startedAt": "2026-12-01T08:00:00Z",
+        "finishedAt": "2026-12-01T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "a-track",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "a-track",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "own",
+          "fileId": "a-track",
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike made for a recording gives way to the older of two others, and even to one walked later",
+    "hikes": [
+      {
+        "id": "t1",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": "2026-12-01T08:00:00Z",
+        "finishedAt": "2026-12-01T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "newer",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": "2026-12-03T08:00:00Z",
+        "finishedAt": "2026-12-03T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "older",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": "2026-12-02T08:00:00Z",
+        "finishedAt": "2026-12-02T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "newer",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "older",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike made for a recording has its line, and is listed, once the other hike on it is deleted",
+    "hikes": [
+      {
+        "id": "t1",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "own",
+        "trackId": "t1",
+        "date": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": true,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "own",
+          "fileId": null,
+          "date": null,
+          "title": "A walk",
+          "deleted": true
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike made for a recording is not listed beside the hiker’s own hike when their track is deleted",
+    "hikes": [
+      {
+        "id": "t1",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "own",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": true,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": false
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "own",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike made for a recording is still listed when its track is gone",
+    "hikes": [
+      {
+        "id": "t1",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a live recording whose hike was deleted becomes a new hike",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": "t1",
+        "date": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": true,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": null,
+          "date": null,
+          "title": "A walk",
+          "deleted": true
+        },
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a deleted track stays deleted",
+    "hikes": [],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": true,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": false
+      },
+      {
+        "id": "t2",
+        "source": "IMPORTED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": true,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": false
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [],
+      "routes": []
+    }
+  },
+  {
+    "name": "a tombstone under a live recording’s own id keeps it from becoming a hike, and it is a route to follow",
+    "hikes": [
+      {
+        "id": "t1",
+        "trackId": "t1",
+        "date": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": true,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      },
+      {
+        "id": "t2",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [
+      "t2"
+    ],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": null,
+          "date": null,
+          "title": "A walk",
+          "deleted": true
+        }
+      ],
+      "routes": [
+        "t1",
+        "t2"
+      ]
+    }
+  },
+  {
+    "name": "a recording with a tombstone under its own id is the line of another live hike that points at it",
+    "hikes": [
+      {
+        "id": "t1",
+        "trackId": "t1",
+        "date": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": true,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "own",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": null,
+          "date": null,
+          "title": "A walk",
+          "deleted": true
+        },
+        {
+          "id": "own",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a recording with a tombstone under its own id is a route to follow whatever its times, and is not paired",
+    "hikes": [
+      {
+        "id": "t1",
+        "trackId": "t1",
+        "date": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": true,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "h1",
+        "trackId": null,
+        "date": "2026-12-01",
+        "startedAt": "2026-12-01T08:00:00Z",
+        "finishedAt": "2026-12-01T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      },
+      {
+        "id": "t2",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": null,
+        "endedAt": null,
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [
+      "t2"
+    ],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": null,
+          "date": null,
+          "title": "A walk",
+          "deleted": true
+        },
+        {
+          "id": "h1",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": [
+        "t1",
+        "t2"
+      ]
+    }
+  },
+  {
+    "name": "a deleted recording with a tombstone under its own id is nothing",
+    "hikes": [
+      {
+        "id": "t1",
+        "trackId": "t1",
+        "date": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": true,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": true,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": false
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": null,
+          "date": null,
+          "title": "A walk",
+          "deleted": true
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike whose track is missing or deleted has no line",
+    "hikes": [
+      {
+        "id": "h2",
+        "trackId": "gone",
+        "date": "2026-12-02",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "h1",
+        "trackId": "t1",
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": true,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": false
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h2",
+          "fileId": null,
+          "date": "2026-12-02",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "h1",
+          "fileId": null,
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a live hike with no link and a recording’s own id has it as its line",
+    "hikes": [
+      {
+        "id": "t1",
+        "trackId": null,
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike and a recording that share a minute are one hike",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": null,
+        "date": "2026-12-21",
+        "startedAt": "2026-12-21T05:00:00Z",
+        "finishedAt": "2026-12-21T07:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-21T06:59:00.000Z",
+        "endedAt": "2026-12-21T09:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": null,
+          "date": "2026-12-21",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-21",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike and a recording that share under a minute are two",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": null,
+        "date": "2026-12-21",
+        "startedAt": "2026-12-21T05:00:00Z",
+        "finishedAt": "2026-12-21T07:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-21T06:59:01.000Z",
+        "endedAt": "2026-12-21T09:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": null,
+          "date": "2026-12-21",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-21",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike and a recording of different days are two, whatever their times",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": null,
+        "date": "2026-12-20",
+        "startedAt": "2026-12-21T05:00:00Z",
+        "finishedAt": "2026-12-21T07:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-21T05:00:00.000Z",
+        "endedAt": "2026-12-21T07:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": null,
+          "date": "2026-12-20",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-21",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a recording is dated by the day in South Africa",
+    "hikes": [],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-21T22:30:00.000Z",
+        "endedAt": "2026-12-21T23:30:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-22",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a hike and its recording are of the same day by the day in South Africa",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": null,
+        "date": "2026-12-22",
+        "startedAt": "2026-12-21T22:30:00Z",
+        "finishedAt": "2026-12-21T23:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "t1",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-21T22:30:00.000Z",
+        "endedAt": "2026-12-21T23:30:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": null,
+          "date": "2026-12-22",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "t1",
+          "fileId": "t1",
+          "date": "2026-12-22",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "two hikes and two recordings go together by the nearest start, each once",
+    "hikes": [
+      {
+        "id": "late",
+        "trackId": null,
+        "date": "2026-12-21",
+        "startedAt": "2026-12-21T09:00:00Z",
+        "finishedAt": "2026-12-21T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "early",
+        "trackId": null,
+        "date": "2026-12-21",
+        "startedAt": "2026-12-21T05:00:00Z",
+        "finishedAt": "2026-12-21T08:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "long",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-21T05:05:00.000Z",
+        "endedAt": "2026-12-21T11:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      },
+      {
+        "id": "short",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-21T09:10:00.000Z",
+        "endedAt": "2026-12-21T09:50:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "late",
+          "fileId": null,
+          "date": "2026-12-21",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "early",
+          "fileId": null,
+          "date": "2026-12-21",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "long",
+          "fileId": "long",
+          "date": "2026-12-21",
+          "title": "A track",
+          "deleted": false
+        },
+        {
+          "id": "short",
+          "fileId": "short",
+          "date": "2026-12-21",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "of two recordings that overlap one hike the nearer start is its own, and the other becomes a hike",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": null,
+        "date": "2026-12-21",
+        "startedAt": "2026-12-21T09:00:00Z",
+        "finishedAt": "2026-12-21T10:00:00Z",
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "long",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-21T05:05:00.000Z",
+        "endedAt": "2026-12-21T11:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      },
+      {
+        "id": "short",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-21T09:10:00.000Z",
+        "endedAt": "2026-12-21T09:50:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": null,
+          "date": "2026-12-21",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "long",
+          "fileId": "long",
+          "date": "2026-12-21",
+          "title": "A track",
+          "deleted": false
+        },
+        {
+          "id": "short",
+          "fileId": "short",
+          "date": "2026-12-21",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  },
+  {
+    "name": "a recording whose points are not downloaded yet is still a line, and still becomes a hike",
+    "hikes": [
+      {
+        "id": "h1",
+        "trackId": "owned",
+        "date": "2026-12-01",
+        "startedAt": null,
+        "finishedAt": null,
+        "deleted": false,
+        "title": "A walk",
+        "summary": null,
+        "updatedAt": "2026-12-01T12:00:00.000Z"
+      }
+    ],
+    "tracks": [
+      {
+        "id": "owned",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      },
+      {
+        "id": "free",
+        "source": "RECORDED",
+        "name": "A track",
+        "startedAt": "2026-12-01T08:00:00.000Z",
+        "endedAt": "2026-12-01T10:00:00.000Z",
+        "addedAt": "2026-12-01T10:00:00.000Z",
+        "deleted": false,
+        "distanceM": 924,
+        "ascentM": 20,
+        "movingS": 7200,
+        "terrain": null,
+        "hasLine": true
+      }
+    ],
+    "tombstones": [],
+    "moved": {
+      "hikes": [
+        {
+          "id": "h1",
+          "fileId": "owned",
+          "date": "2026-12-01",
+          "title": "A walk",
+          "deleted": false
+        },
+        {
+          "id": "free",
+          "fileId": "free",
+          "date": "2026-12-01",
+          "title": "A track",
+          "deleted": false
+        }
+      ],
+      "routes": []
+    }
+  }
+]

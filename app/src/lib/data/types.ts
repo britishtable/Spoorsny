@@ -322,6 +322,75 @@ export interface Hike {
   mapPictureCurrent?: boolean;
 }
 
+/** The line of a hike: what is known of it without its points, which are kept apart under `fileId`. */
+export interface HikeLine {
+  /** The id its file has on the account and its points have here. For a line from before hikes had their own, the old track's. */
+  fileId: string;
+  source: 'recorded' | 'imported';
+  /** Null when its points have no times. ms. */
+  startedAt: number | null;
+  endedAt: number | null;
+  /** [west, south, east, north] */
+  bbox: [number, number, number, number];
+  /** Set when the heights were read from the map's terrain. */
+  heightsFrom?: 'map';
+  /** Which edition of the map's terrain they were read from (map/terrain-editions.ts); of the heights on this device. */
+  terrain?: number;
+  /** Whether the account holds the file with its points. */
+  uploaded: boolean;
+  /** Came from the account without its points; they download on the next sync. */
+  needsFile?: boolean;
+  /** No upload before this time (ms), after a failed one. */
+  nextTryAt?: number;
+  /** Failed uploads in a row, for the backoff. */
+  attempts?: number;
+}
+
+/** A hike's summary without the figures, which are the hike's own. */
+export type MovedSummary = Omit<HikeSummary, 'actual'> & { actual: Pick<HikeSummary['actual'], 'elapsedS' | 'stoppedS'> };
+
+/** A hike that owns its line: what `Hike` becomes once the move has run (library/move.ts). */
+export interface MovedHike extends Omit<Hike, 'trackId' | 'summary'> {
+  line: HikeLine | null;
+  /** The hiker deleted the line, and the server has not heard. This phone's own. */
+  lineRemoved?: true;
+  /** The hike's one set of figures. Null where not known. */
+  distanceM: number | null;
+  ascentM: number | null;
+  movingS: number | null;
+  /** What the figures were measured on and how (figuresMark in tracks/walked.ts). Absent: not known, the least. */
+  measuredOn?: number;
+  /** Whether it is drawn on the map: this device's own, never synced. */
+  visible: boolean;
+  summary?: MovedSummary;
+}
+
+/** A line to follow, that is no hike's. Its points are kept apart, under its id. */
+export interface OwnRoute {
+  id: string;
+  name: string;
+  source: 'imported' | 'recorded';
+  addedAt: number;
+  distanceM: number;
+  ascentM: number | null;
+  /** [west, south, east, north] */
+  bbox: [number, number, number, number];
+  /** These as a hike's line has them (HikeLine), and the mark of its figures (MovedHike). */
+  heightsFrom?: 'map';
+  terrain?: number;
+  measuredOn?: number;
+  visible: boolean;
+  updatedAt: string; // ISO instant, LWW key
+  deleted: boolean;
+  owner: string | null;
+  pending: boolean;
+  uploaded: boolean;
+  needsFile?: boolean;
+  syncError?: string;
+  nextTryAt?: number;
+  attempts?: number;
+}
+
 /** Per-route planning notes, separate from any hike. */
 export interface RouteNotes {
   routeId: string;
