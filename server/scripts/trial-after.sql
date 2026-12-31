@@ -48,7 +48,7 @@ select case when ok then 'yes  ' else 'no   ' end || what from (values
                                where o.track_id = b.id and o.user_id = b.user_id and o.id <> b.id and h.deleted_at is null))),
         '1. no live hike is lost, and each still says what it said'),
     -- In one place exactly, its owner's, with the very line it had; and one that was deleted still is. A hike that has it is one
-    -- that pointed at it, or has its id: made for it, now or by the app.
+    -- that pointed at it, or has its id: made for it, now or by the app. None that a live hike pointed at is left as a route.
     (2, not exists (
         select 1 from trial.track t
         where (select count(*) from placed p where p.id = t.id) <> 1
@@ -56,7 +56,10 @@ select case when ok then 'yes  ' else 'no   ' end || what from (values
                           and (p.deleted_at is null) = (t.deleted_at is null)
                           and ST_AsBinary(p.line) is not distinct from ST_AsBinary(t.line)
                           and (p.hike_id is null or p.hike_id = t.id
-                               or exists (select 1 from trial.hike b where b.id = p.hike_id and b.track_id = t.id))))
+                               or exists (select 1 from trial.hike b where b.id = p.hike_id and b.track_id = t.id)))
+           or (t.deleted_at is null
+               and exists (select 1 from placed p where p.id = t.id and p.hike_id is null)
+               and exists (select 1 from trial.hike b where b.track_id = t.id and b.user_id = t.user_id and b.deleted_at is null)))
         and not exists (select 1 from placed p where not exists (select 1 from trial.track t where t.id = p.id)),
         '2. every track is its own hike''s line, a hike made for it, or a route to follow'),
     (3, not exists (

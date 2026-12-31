@@ -236,9 +236,21 @@ what people did in between. If the numbers are far off, don't go on to the site:
 - **Red before the step `flyctl deploy`:** the old server is still running, live is unchanged and everyone still syncs.
   Look at why (`gh run view <its number> --log-failed`). If it was a passing fault, run it again. **Ask before running:**
   `gh workflow run server-deploy.yml --ref main`.
-- **Red at `flyctl deploy`:** run the first query above. If it says **33**, the change didn't happen and the data is as
-  it was: do steps 1 and 6 of "Going back" only, because the database doesn't need to move. If it says **34**, the data
-  has moved and the server has another fault: `fly logs -a spoorsny-api`, and stop and ask.
+- **Red at `flyctl deploy`:** don't trust the version yet. The new server may still be starting, or part-way through
+  `V34`, and the database says 33 until that is finished.
+  1. Keep what it said: `fly logs -a spoorsny-api --no-tail`.
+  2. Do **steps 1 and 2 of "Going back"**. They stop another deploy, and take the new server down.
+  3. Wait a minute, then run the first query above again, on **`production`**.
+  4. If it says **33**, the change didn't happen, and can't any more. The data is as it was and doesn't need to move:
+     do **steps 6 and 7 of "Going back"**, and leave out 3, 4 and 5.
+  5. If it says **34**, the data has moved and the server has another fault. **Stop and ask.** There are two choices, and
+     no accounts until one is made:
+     - **Carry on forward**, if the counts above are right and the fault is a small one: mend it, turn `server-deploy.yml`
+       on again, and deploy the new server. Nothing is lost. (**Ask before running:**
+       `gh workflow enable server-deploy.yml`, then the push or `gh workflow run server-deploy.yml --ref main`.)
+       Fly may make two machines where there are none, and this server is meant for one: if `fly machine list -a spoorsny-api`
+       shows two, `fly scale count 1 -a spoorsny-api` (**ask before running**).
+     - **Go back in full:** go on from step 3 of "Going back". What was saved since step 3.2 is lost.
 
 ### If you stop part-way
 
@@ -247,10 +259,11 @@ A workflow that is left disabled fails silently: later pushes simply publish not
 | You stopped | Do this |
 |---|---|
 | After 3.1, before the push | Turn the site's workflow on again. **Ask before running:** `gh workflow enable deploy.yml` |
-| After the push, with the server not right yet | Leave it off for now: `main` holds the new site, and any push would publish it. Write down that it is off. It goes on again in step 4, or after "Going back" when a mended release goes out. |
+| After the push, with the server not right yet | Leave `deploy.yml` off for now: `main` holds the new site, and any push would publish it. It goes on again in step 4. |
+| After step 1 of "Going back" | `server-deploy.yml` is off too. Leave both off while `main` holds the release that failed. Step 7 of "Going back" says when each goes on again. |
 | After 3.4, with the server right | Don't stop here: nobody can sync hikes until step 4 is done. |
 
-`gh workflow list --all` shows which are off.
+Write down which are off, `deploy.yml` (the site), `server-deploy.yml` (the server) or both. `gh workflow list --all` shows it.
 
 ## 4. The site, straight after. Ask before running: this publishes it
 
@@ -427,8 +440,15 @@ fly secrets unset -a spoorsny-api --stage KAAPSPOOR_MEDIA_ENDPOINT
 
 This secret is the address of the stored files. Without it the server can't tidy up: it would delete the files of
 everything added since the copy (`docs/runbooks/backup-and-restore.md`, "After any restore"). Photos and lines can't
-be opened or added meanwhile. Before you set it again, copy the files somewhere safe or accept losing them. Its value
-is in the Cloudflare dashboard: R2, the bucket `spoorsny-media`, Settings, S3 API, without the bucket's name.
+be opened or added meanwhile.
+
+**Setting it again, later, is a step of its own. Ask before running:** it restarts the live server, and ten minutes
+later the tidying up starts and deletes those files for good. Copy them somewhere safe first, or accept losing them. The
+value is in the Cloudflare dashboard: R2, the bucket `spoorsny-media`, Settings, S3 API, without the bucket's name.
+
+```sh
+fly secrets set -a spoorsny-api KAAPSPOOR_MEDIA_ENDPOINT="<the value>"
+```
 
 ### 6. Run the server from before. Ask before running
 
@@ -439,19 +459,24 @@ cd server && fly deploy -a spoorsny-api --ha=false --image registry.fly.io/spoor
 curl -s https://api.spoorsny.app/actuator/health
 ```
 
-**You should see** `{"status":"UP"…}`. Then run step 3's query again, on `before-hikes-merge` (on `production`, if you
-came here from step 3.4 with the database at 33).
+**You should see** `{"status":"UP"…}`. Then run step 3's query again: on `before-hikes-merge` if you did steps 3 and 4,
+on `production` if you came straight here from step 3.4.
 
 - **`33`:** the old server is running on the data from before. Go to step 7.
-- **`34`:** the new server was started, and has changed this copy. `before-hikes-merge-2` is still good:
+- **`34`, and you came straight here from step 3.4:** `production` has been changed after all, and no second copy was
+  made. Do step 2 again, and stop and ask: the choices are the two in step 3.4.
+- **`34`, and you did steps 3 and 4:** the new server was started, and has changed this copy. `before-hikes-merge-2` is
+  still good:
   1. Do step 2 again, so that nothing is running.
   2. Find out which image was wrong: `fly releases -a spoorsny-api --image`. The right one is older than this release.
   3. Copy the good one, as in step 3: `neon branches create --name before-hikes-merge-3 --parent before-hikes-merge-2 --no-secrets`
      (**ask before running**).
   4. Do step 4 again with `way_back=before-hikes-merge-2`, and then this step with the right image. From then on
-     `before-hikes-merge-2` is the live database.
+     `before-hikes-merge-2` is the live database and `before-hikes-merge-3` the spare copy. `before-hikes-merge` is
+     spoiled; step 7 says what becomes of it.
 
-**If the image is gone**, build the commit you wrote down (the same yes covers it):
+**If the image is gone**, build the commit you wrote down. **Ask before running:** this is another deploy to the live
+server, and needs a yes of its own.
 
 ```sh
 git worktree add ../spoorsny-before <the commit>
@@ -462,17 +487,44 @@ cd ../spoorsny-before/server && fly deploy --remote-only --ha=false; cd -
 
 ### 7. Afterwards
 
-- The branch that the server now uses is the live database. **Don't delete or reset it.** Keep `production` as it is: it
-  holds what was written since, and is where to look for it.
-- Delete the spare copy when all is well, and within 28 days. **Ask before running:**
-  `neon branches delete before-hikes-merge-2` (not if the server uses that one).
-- Accounts deleted since the copy are back. Delete them again: "After any restore" in
-  `docs/runbooks/backup-and-restore.md` says how.
-- **Two workflows may be off:** `server-deploy.yml`, and `deploy.yml` if the site had not gone out. Leave them so while
-  `main` holds the release that failed, and write it down.
-- When the fault is mended, start this runbook again from the top, with the live branch's name in place of `production`
-  and another name for the new way back. Turn `server-deploy.yml` on just before the push in step 3.3 (**ask before
-  running:** `gh workflow enable server-deploy.yml`); step 4 turns the site's on.
+**Write down which branch the server uses now.** It is the live database: don't delete, reset or empty it.
+
+| How you got here | Live | Spare copy | No longer used |
+|---|---|---|---|
+| Straight from step 3.4, at 33 | `production` | `before-hikes-merge` | |
+| Steps 3 and 4 | `before-hikes-merge` | `before-hikes-merge-2` | `production` |
+| Steps 3 and 4, and then the copy read 34 | `before-hikes-merge-2` | `before-hikes-merge-3` | `production`, `before-hikes-merge` |
+
+**The workflows.** `server-deploy.yml` is off, and `deploy.yml` too if the site had not gone out. Leave them so while
+`main` holds the release that failed. When the fault is mended, start this runbook again from the top, with the live
+branch's name in place of `production` and another name for the new way back. Turn `server-deploy.yml` on just before the
+push in step 3.3 (**ask before running:** `gh workflow enable server-deploy.yml`). Step 4 turns the site's on.
+
+**Deleted accounts.** If the database moved, accounts deleted since the copy are back. Delete them again: "After any
+restore" in `docs/runbooks/backup-and-restore.md` says how.
+
+**The other branches, within 21 days.** They hold people's data, and the privacy page promises that a deleted account is
+gone from every copy within 30 days. Neon's own history can keep what is removed for some days more, so don't wait for the
+last one. Until then keep `production` as it is: it holds what was written after the copy, and is the place to look for it.
+
+First make sure which branch is live, by the host the server uses:
+
+```sh
+fly ssh console -a spoorsny-api -C "printenv SPRING_DATASOURCE_URL"
+neon connection-string <the live branch> --database-name neondb | sed -E 's#^[^@]*@([^/:?]+).*#\1#'
+```
+
+**Go on only if both show the same host.** Then:
+
+1. The spare copy. **Ask before running:** `neon branches delete <the spare copy>`.
+2. Each branch no longer used. Neon doesn't delete a branch that another was made from
+   ([its documentation](https://neon.com/docs/manage/branches)), and the live one was made from these. So empty it
+   instead: that removes its database and leaves the live one, which has its own copy, alone.
+   **Ask before running, for each: what was written after the copy is then gone for good.**
+
+   ```sh
+   neon databases delete neondb --branch <the branch no longer used>
+   ```
 
 ## When it has gone well
 
@@ -481,8 +533,8 @@ Check that both workflows are on: `gh workflow list --all`.
 Keep the way back for a week or two, then delete it. **By 28 days at the latest:** it holds the data of anyone who
 deletes their account in the meantime, and the privacy page promises that is gone within 30.
 
-**Ask before running: this removes the way back for good.** Only if you did not go back; otherwise it is the live
-database.
+**Ask before running: this removes the way back for good.** Only if you did not go back; otherwise it may be the live
+database, and step 7 of "Going back" says what to delete.
 
 ```sh
 neon branches delete before-hikes-merge

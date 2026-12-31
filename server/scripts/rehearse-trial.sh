@@ -87,6 +87,10 @@ can_say_no 2 "drop index hike_file_idx; set local session_replication_role = rep
   update hike h set (file_id, line, line_bbox, line_source, line_started_at, line_ended_at, distance_m, ascent_m, moving_s, figures_mark, file_bytes, start_zone_id, end_zone_id)
     = (o.file_id, o.line, o.line_bbox, o.line_source, o.line_started_at, o.line_ended_at, o.distance_m, o.ascent_m, o.moving_s, o.figures_mark, o.file_bytes, o.start_zone_id, o.end_zone_id)
   from hike o where (h.title, o.title) in (('With friends', 'Another walk'), ('Another walk', 'With friends'))"
+# A line taken from the hike that had it, and left as a route to follow, whole.
+can_say_no 2 "insert into own_route (id, user_id, name, source, added_at, distance_m, ascent_m, line, file_bytes, client_updated_at, revision, received_at)
+  select file_id, user_id, 'A track', line_source, now(), distance_m, ascent_m, line, file_bytes, now(), 1, now() from hike where title = 'One walk';
+  update hike set file_id = null, line = null, file_bytes = 0 where title = 'One walk'"
 can_say_no 3 "update hike set start_zone_id = end_zone_id where title = 'With friends'"
 can_say_no 3 "update hide_zone set radius_m = 1 where id = (select min(id) from hide_zone)"
 can_say_no 4 "update hike set file_bytes = file_bytes + 1 where title = 'With friends'"
