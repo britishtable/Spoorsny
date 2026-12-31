@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fakeAccount, type HikeWrite } from './fake-account';
+import { BASE, fakeAccount, type HikeWrite } from './fake-account';
 
 const hike = (over: Partial<HikeWrite> = {}): HikeWrite => ({
 	routeId: 'r1', title: '', description: '', hideEnds: false, date: '2026-07-21', notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
@@ -45,6 +45,17 @@ describe('the stand-in account', () => {
 		expect(refused).toMatchObject({ status: 400 });
 		expect(refused!.message ?? '').toMatch(says);
 		expect(server.hike('h')).toBeUndefined();
+	});
+
+	it.each(['hikes/h/line/upload', 'routes/file/upload'])('counts no upload that it refuses for the email address: %s', async (path) => {
+		const server = fakeAccount();
+		const ask = async () => (await server.fetch(`${BASE}/api/v2/${path}`, {
+			method: 'POST', headers: { Authorization: 'Bearer tok-a' }, body: JSON.stringify({ bytes: 10, fileId: 'file' })
+		})).status;
+		Object.assign(server.net, { verified: false, uploadsAnHour: 1 });
+		expect([await ask(), await ask()]).toEqual([403, 403]);
+		server.net.verified = true;
+		expect([await ask(), await ask()]).toEqual([200, 429]);
 	});
 
 	it('takes the hike these are changes of', () => {

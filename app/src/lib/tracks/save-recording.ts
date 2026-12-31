@@ -88,8 +88,10 @@ async function save(input: SaveRecordingInput, points: TrackPoint[]): Promise<st
   if (already) {
     // What the hiker answered this time is what they want; with no form there is no answer.
     if (input.visibility !== undefined && !isLocked(already, get(viewer))) {
+      // The form comes filled in with the day's name: left so, it is no answer.
+      const typed = input.name.trim();
       await changeHike(already, {
-        visibility: input.visibility, ...lead, ...ends, ...(input.name.trim() ? { title: input.name.trim() } : {})
+        visibility: input.visibility, ...lead, ...ends, ...(typed && typed !== defaultTrackName(points) ? { title: typed } : {})
       });
     }
     return already.id;

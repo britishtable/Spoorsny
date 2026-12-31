@@ -298,6 +298,52 @@ describe('what the move must not take for the account’s', () => {
 		expect(account.objects.has(account.key(me.id, 't1'))).toBe(true);
 	});
 
+	describe.each(['recorded', 'imported'] as const)('a line never downloaded here, whose hike was deleted here: %s', (source) => {
+		const kept = () => ({ ...track, source });
+		const away = () => ({ ...kept(), segments: [], needsFile: true });
+		const settled = (account: FakeAccount, a: Phone) => {
+			expect(account.hike('h1')!.deleted).toBe(true);
+			expect(a.library()).toEqual(source === 'recorded' ? { hikes: ['t1: t1 2'], routes: [] } : { hikes: [], routes: ['t1 2'] });
+			expect(source === 'recorded' ? account.hike('t1')!.line!.fileId : account.route('t1')!.deleted).toBe(source === 'recorded' ? 't1' : false);
+			expect(account.objects.has(account.key(me.id, 't1'))).toBe(true);
+			expect(JSON.stringify(account.hikePuts)).not.toContain('fetchFirst');
+		};
+
+		it('is fetched before the deletion is sent, and goes up again as its own', async () => {
+			const account = reach(await moved({ hikes: [h1], tracks: [kept()] }));
+			const a = await phone(account, { hikes: [deleted()], tracks: [away()] });
+			await a.run();
+			expect(a.points()).toEqual(['t1']);
+			wait();
+			await a.run();
+			wait();
+			await a.sync();
+			settled(account, a);
+		});
+
+		it.each(['storage', 'the account'])('that %s cannot give now: the deletion waits, and nothing else does', async (which) => {
+			const account = reach(await moved({ hikes: [h1, hikeOf({ id: 'h2', title: 'By hand', owner: me.id })], tracks: [kept()] }));
+			const a = await phone(account, { hikes: [deleted(), hikeOf({ id: 'h2', title: 'Renamed', owner: me.id, pending: true, updatedAt: '2026-12-20T08:00:00.000Z' })], tracks: [away()] });
+			if (which === 'storage') account.net.r2Down = true;
+			else account.net.lineFile = 503;
+			await a.run();
+			await a.run();
+			expect(account.hike('h2')!.title).toBe('Renamed');
+			expect(account.hikePuts.map((p) => p.id)).not.toContain('h1');
+			// Asked for once through the deleted hike, and then not before its time.
+			expect(account.log.filter((l) => l === 'file:h1')).toHaveLength(1);
+			expect(a.hike('h1')).toMatchObject({ pending: true, attempts: 1 });
+			account.net.r2Down = false;
+			account.net.lineFile = 200;
+			for (let i = 0; i < 3; i++) { wait(); await a.run(); }
+			await a.sync();
+			expect(a.hike('h2')!.title).toBe('Renamed');
+			expect(account.hike('h1')!.deleted).toBe(true);
+			expect(a.points()).toEqual(['t1']);
+			expect(account.objects.has(account.key(me.id, 't1'))).toBe(true);
+		});
+	});
+
 	it('a line whose record the account refused, its file swept since: it stays, and goes up again', async () => {
 		// As the old sync left one: the file up, the record not taken. The account's hike points at a line it never had.
 		const refused = { ...track, syncError: 'A line can have at most 2000 points.' };

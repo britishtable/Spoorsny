@@ -6,7 +6,7 @@ const nav = vi.hoisted(() => ({ goto: vi.fn(async (_to: string) => {}) }));
 vi.mock('$app/navigation', () => ({ goto: (to: string) => nav.goto(to) }));
 
 import Page from './+page.svelte';
-import { hikes } from '$lib/journal/store';
+import { hikes, journalUnreadable } from '$lib/journal/store';
 import type { Hike } from '$lib/data/types';
 import { refreshNews } from '$lib/friends/news';
 import { configureSession, restoreSession, type StoredSession } from '$lib/account/session';
@@ -72,6 +72,16 @@ beforeEach(() => {
 afterEach(() => configureSession({ baseUrl: null }));
 
 describe('profile page', () => {
+	it('of their own does not say there are no hikes where those here could not be read', async () => {
+		at('');
+		profile = { ...nothing, person: me, mine: true };
+		journalUnreadable.set(true);
+		render(Page);
+		expect((await screen.findByRole('alert')).textContent).toBe("The hikes here couldn't be read. Close Spoorsny and open it again.");
+		expect(screen.queryByText('No hikes yet.')).toBeNull();
+		journalUnreadable.set(false);
+	});
+
 	it("a friend's: picture, name, figures, places and hikes", async () => {
 		render(Page);
 		expect(await screen.findByRole('heading', { level: 1, name: 'Sam van Wyk' })).toBeTruthy();

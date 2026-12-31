@@ -25,7 +25,7 @@ vi.mock('$lib/library/store', async (original) => {
 
 import Page from './+page.svelte';
 import { hikeOf, trackOf } from '$lib/library/fixtures';
-import { journalLoaded, viewer } from '$lib/journal/store';
+import { journalLoaded, journalUnreadable, viewer } from '$lib/journal/store';
 import { trackRequest } from '$lib/tracks/request';
 import { loadTracks } from '$lib/tracks/store';
 import { clearLibrary, seed } from '$lib/library/seed-fixtures';
@@ -69,6 +69,15 @@ beforeEach(async () => {
 });
 
 describe('Hikes', () => {
+  it('does not say there are none where they could not be read', async () => {
+    journalLoaded.set(false);
+    journalUnreadable.set(true);
+    render(Page);
+    expect((await screen.findByRole('alert')).textContent).toBe("The hikes here couldn't be read. Close Spoorsny and open it again.");
+    expect(screen.queryByText(/No hikes yet/)).toBeNull();
+    journalUnreadable.set(false);
+  });
+
   it('opens with no signal, a line still to download a plain mark, said so, its eye off', async () => {
     await open([walk, other], [line, trackOf({ id: 't2', needsFile: true, segments: [], measuredOn: 3 })]);
     const [first, second] = rows();

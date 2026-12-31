@@ -346,6 +346,8 @@ export interface Hike {
   line: HikeLine | null;
   /** The hiker deleted the line, and the server has not heard. This phone's own. */
   lineRemoved?: true;
+  /** Deleted here before the account heard, when the points of this file, its line's, were only there: they are fetched before the deletion is sent, which takes the file. This phone's own. */
+  fetchFirst?: string;
   /** The hike's one set of figures: its line's, or for a hike with none what was known when it was finished. Null where not known. */
   distanceM: number | null;
   ascentM: number | null;

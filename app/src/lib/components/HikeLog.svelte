@@ -42,6 +42,7 @@
   import HikePhotos from './HikePhotos.svelte';
   import SharedLine from './SharedLine.svelte';
   import DeleteHike from './DeleteHike.svelte';
+  import HikesUnread from './HikesUnread.svelte';
   import EndHikeSheet from './EndHikeSheet.svelte';
   import { changeHike } from '../hike/change-hike';
   import { EndsChoice } from '$lib/hike/ends-choice.svelte';
@@ -491,7 +492,7 @@
     {:else if $moveState === 'failed'}
       <EmptyState text="The hikes here can't be shown yet. Open Hikes and choose Try again." />
     {:else if $journalUnreadable}
-      <EmptyState text="The hikes here couldn't be read. Close Spoorsny and open it again." />
+      <HikesUnread />
     {:else if !$journalLoaded}
       <p class="hint" role="status">Loading…</p>
     {:else}

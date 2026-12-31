@@ -135,9 +135,8 @@ Then read the counts, before you say yes to anything more:
   visible to the people they are shared with.** The privacy policy says of this release "Who can see them hasn't
   changed", which would then not be true.
 - **"Hikes with better figures of their own that lack a climb or moving time"** (in the counts before). The change
-  fills the gap from the track, so nothing is lost on the account, and check 6 proves it. If it is 0, there is nothing
-  to do. **If it is not 0, ask before going on:** the phone's own move leaves the gap, and the next time such a hike is
-  edited there the phone sends the gap to the account.
+  fills the gap from the track, and so does the phone's own move, so nothing is lost and check 6 proves it. The count
+  is for information: how many hikes get a figure from their old recording. It needs no decision.
 - **"It took … ms"** is how long the site's accounts are away on top of the server's start. Fly waits 90 seconds for
   the server to answer. If it took more than 30,000, stop and ask: the server may need longer.
 

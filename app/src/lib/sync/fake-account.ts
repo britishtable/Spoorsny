@@ -77,6 +77,8 @@ export function fakeAccount() {
 	const net = {
 		/** What those in `fail` are answered. */
 		failWith: 500,
+		/** What a hike's line's file is answered when it is asked for: 200 as it is. */
+		lineFile: 200,
 		down: false, r2Down: false, r2Put: 200, r2Get: 200,
 		/** The person's address is confirmed: else no file may go up. */
 		verified: true,
@@ -256,7 +258,7 @@ export function fakeAccount() {
 		return json({ url: `${R2}/${encodeURIComponent(key(owner, fileId))}`, headers: { 'Content-Type': 'application/gzip' }, expiresAt: '2099-01-01T00:00:00Z' });
 	}
 	const download = (owner: string, fileId: string) => json({ url: `${R2}/${encodeURIComponent(key(owner, fileId))}`, headers: {}, expiresAt: '2099-01-01T00:00:00Z' });
-	/** A limit on the person, met before anything else is looked at. */
+	/** A limit on the person, met once their address is known to be confirmed. */
 	const countUpload = (owner: string) => {
 		const lately = (asked.get(owner) ?? []).filter((at) => at > Date.now() - HOUR);
 		if (lately.length >= net.uploadsAnHour) throw new Refused(429, 'Too many tries. Wait a little and try again.');
@@ -343,13 +345,14 @@ export function fakeAccount() {
 		if ((m = at(/^\/api\/v2\/hikes\/([^/]+)\/line\/upload$/, 'POST'))) {
 			const { bytes, fileId } = await req.json();
 			log.push(`upload:${fileId}`);
-			countUpload(user);
 			verify();
+			countUpload(user);
 			if (heldByAnother(user, m[1], fileId)) throw new Refused(409, LINE_TAKEN);
 			return sign(user, fileId, bytes);
 		}
 		if ((m = at(/^\/api\/v2\/hikes\/([^/]+)\/line\/file$/, 'GET'))) {
 			log.push(`file:${m[1]}`);
+			if (net.lineFile !== 200) throw new Refused(net.lineFile, 'Not now');
 			const row = hikes.get(m[1]);
 			if (row?.owner !== user || !row.hike.line) throw new Refused(404, 'Not found');
 			return download(user, row.hike.line.fileId);
@@ -372,8 +375,8 @@ export function fakeAccount() {
 		}
 		if ((m = at(/^\/api\/v2\/routes\/([^/]+)\/upload$/, 'POST'))) {
 			log.push(`route-upload:${m[1]}`);
-			countUpload(user);
 			verify();
+			countUpload(user);
 			const row = routes.get(m[1]);
 			if (row && (row.owner !== user || row.route.deleted)) throw new Refused(409, 'This route id is already in use.');
 			if (hikeWith(user, m[1])) throw new Refused(409, 'A hike has that line.');

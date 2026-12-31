@@ -10,12 +10,14 @@
   import { base } from '$app/paths';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import LineRow from '$lib/components/LineRow.svelte';
+  import HikesUnread from '$lib/components/HikesUnread.svelte';
   import MoveFailed from '$lib/components/MoveFailed.svelte';
   import type { Visibility } from '$lib/data/types';
   import { loadRouteTitles, routeRegions, routeTitles } from '$lib/friends/route-titles';
   import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { filter, group, regions, rowOf, totals, years, type Filters, type GroupBy, type Row, type SortBy } from '$lib/library/list';
   import { linesReady } from '$lib/library/lines-ready';
+  import { journalUnreadable } from '$lib/journal/store';
   import { moveState } from '$lib/library/move-stores';
   import { hideAll, setOnMap, showOnMap, walkedOwnHikes } from '$lib/library/store';
   import { REGIONS } from '$lib/map/region';
@@ -165,6 +167,8 @@
   <h1>Hikes</h1>
   {#if $moveState === 'failed'}
     <MoveFailed />
+  {:else if $journalUnreadable}
+    <HikesUnread />
   {:else if !$ready}
     <p class="ks-muted" role="status">Loading…</p>
   {:else if rows.length === 0}

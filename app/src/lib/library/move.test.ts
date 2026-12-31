@@ -4,6 +4,7 @@ import type { MeasuredSummary } from '$lib/hike/summary';
 import { saDate } from '$lib/journal/sa-date';
 import { HIKE_TITLE_MAX } from '$lib/journal/store';
 import { CASES, hikeOf, trackOf } from './fixtures';
+import type { SavedTrack } from '$lib/tracks/store';
 import { moveOf, type Moved, type OldHike } from './move';
 
 const byId = <T extends { id: string }>(items: T[]): T[] => [...items].sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -192,6 +193,23 @@ describe('a hike made for a recording that another hike has', () => {
   });
 });
 
+describe('a line without its points here, that the account is about to lose', () => {
+  const away = trackOf({ id: 't', owner: 'me', uploaded: true, segments: [], needsFile: true });
+  const gone = (over: Partial<OldHike> = {}) => hikeOf({ id: 'h', trackId: 't', deleted: true, owner: 'me', pending: true, ...over });
+  it('is still to go up, and the deletion says which file is to be fetched before it is sent', () => {
+    const { hikes } = moveOf([gone()], [away]);
+    expect(hikes).toMatchObject([{ id: 'h', deleted: true, fetchFirst: 't' }, { id: 't', pending: true, line: { uploaded: false, needsFile: true } }]);
+    expect(moveOf([gone()], [{ ...away, source: 'imported' }])).toMatchObject({ hikes: [{ fetchFirst: 't' }], routes: [{ pending: true, uploaded: false, needsFile: true }] });
+    expect(moveOf([gone({ id: 't', trackId: null })], [away]).hikes[0].fetchFirst).toBe('t');
+  });
+  it('no deletion waits that the account has heard of, whose points are here, or that has another line', () => {
+    const cases: [OldHike, SavedTrack[]][] = [
+      [gone({ pending: false }), [away]], [gone(), [trackOf({ id: 't' })]], [gone({ id: 't', trackId: 'other' }), [away, trackOf({ id: 'other' })]]
+    ];
+    for (const [h, tracks] of cases) expect(moveOf([h], tracks).hikes[0]).not.toHaveProperty('fetchFirst');
+  });
+});
+
 describe('what a line brings with it', () => {
   it('visible carries over from the track to its hike or route', () => {
     for (const visible of [true, false]) {
@@ -316,10 +334,9 @@ describe('what the account is about to lose with a hike deleted here', () => {
     const { hikes } = moveOf([hikeOf({ id: 'h', trackId: 't', deleted: true, pending: true }), hikeOf({ id: 'other', trackId: 't', owner: 'me' })], [sent]);
     expect(hikes.find((h) => h.id === 'other')).toMatchObject({ pending: true, line: { fileId: 't', uploaded: false } });
   });
-  it('nothing goes up again for a deletion the account has heard of, or that has no points here', () => {
+  it('nothing goes up again for a deletion the account has heard of', () => {
     const gone = hikeOf({ id: 'h', trackId: 't', deleted: true, owner: 'me' });
     expect(only(moveOf([gone], [sent]))).toMatchObject({ pending: false, line: { uploaded: true } });
-    expect(only(moveOf([{ ...gone, pending: true }], [{ ...sent, segments: [], needsFile: true }]))).toMatchObject({ pending: false, line: { uploaded: true, needsFile: true } });
   });
 });
 

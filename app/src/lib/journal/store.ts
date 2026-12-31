@@ -16,8 +16,9 @@ export const hikes = writable<Map<string, Hike>>(new Map());
 export const routeNotes = writable<Map<string, RouteNotes>>(new Map());
 /** True once the hikes have been read from the device: until then, a hike not found may yet be. */
 export const journalLoaded = writable(false);
-/** The last try at reading them failed: there is nothing to wait for, and nothing is known of what is there. */
+/** They have never been read, and the last try failed: there is nothing to wait for, and nothing is known of what is there. */
 export const journalUnreadable = writable(false);
+export const HIKES_UNREADABLE = "The hikes here couldn't be read. Close Spoorsny and open it again.";
 /** The signed-in user id. Set by the account flow; null when signed out. */
 export const viewer = writable<string | null>(null);
 /**
@@ -246,7 +247,7 @@ export async function hydrate(): Promise<void> {
       if (moved) hikes.update((now) => withChanges(new Map(h.map((x) => [x.id, x])), hikesBefore, now));
     }
   } catch (e) {
-    if (moved) journalUnreadable.set(true);
+    if (moved && !get(journalLoaded)) journalUnreadable.set(true);
     throw e;
   }
   if (!moved) return;

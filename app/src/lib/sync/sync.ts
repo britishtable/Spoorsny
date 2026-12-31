@@ -2,7 +2,7 @@ import { derived, get, writable, type Readable } from 'svelte/store';
 import type { components } from '$lib/api/schema';
 import type { Hike, HikeLine } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
-import { hikes, visibleHikes, applyServerHike, onLocalWrite, now, syncProblem } from '$lib/journal/store';
+import { hikes, visibleHikes, applyServerHike, HIKES_UNREADABLE, journalUnreadable, onLocalWrite, now, syncProblem } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { keptSummary, measuredSummary, sameFigures, withSummary } from '$lib/library/figures';
 import { pointsHere } from '$lib/library/points';
@@ -15,7 +15,7 @@ import { simplify } from '$lib/tracks/simplify';
 import { applyLine, loadTracks, trackRecords } from '$lib/tracks/store';
 import { copyOf } from '$lib/tracks/walked';
 import { repairFigures } from './figures';
-import { backedOff, downloadLine, LINE_TAKEN, uploadLine } from './hike-line';
+import { backedOff, downloadLine, fetchLine, LINE_TAKEN, uploadLine } from './hike-line';
 import { dropLoosePoints, knownLine, loosen } from './loose-points';
 import { pullNotes, pushNotes } from './notes';
 import { applyServerPhoto, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
@@ -302,6 +302,14 @@ function unsent(h: Hike & { line: HikeLine }, refused?: string): Hike {
 	return { ...h, line: { ...line, uploaded: false, ...backedOff(line.attempts), ...(refused && { refused }) } };
 }
 
+/** Whether the deletion of the hike may be sent: the line it takes from the account has its points here by now, or is nothing's here. */
+async function fetchedFirst(client: Client, me: string, id: string, fileId: string): Promise<boolean> {
+	if (!get(trackRecords).some((t) => t.id === fileId)) return true;
+	// The line is still the deleted hike's there, and is had only through it.
+	await fetchLine(me, fileId, () => client.GET('/api/v2/hikes/{id}/line/file', { params: { path: { id } } }));
+	return get(pointsHere).has(fileId);
+}
+
 /** Sends each hike of `me` (or of no account) that waits to and is due. One the server fails waits, and holds back no other. True when one did. */
 async function push(client: Client, me: string): Promise<boolean> {
 	let failed = false;
@@ -314,6 +322,11 @@ async function push(client: Client, me: string): Promise<boolean> {
 		queue.push(get(hikes).get(id)!);
 	};
 	for (const sent of queue) {
+		if (sent.deleted && sent.fetchFirst && !(await fetchedFirst(client, me, sent.id, sent.fetchFirst))) {
+			const h = get(hikes).get(sent.id);
+			if (h) await applyServerHike({ ...h, ...backedOff(h.attempts) });
+			continue;
+		}
 		const body = toWrite(sent);
 		const res = await request(() => client.PUT('/api/v2/hikes/{id}', { params: { path: { id: sent.id } }, body }));
 		const current = get(hikes).get(sent.id);
@@ -407,6 +420,11 @@ async function runOnce(): Promise<void> {
 	if (me === null || client === null) return;
 	if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 		setStatus(me, 'offline');
+		return;
+	}
+	// With none in memory, what the account sends would be written over what is here and was never sent.
+	if (get(journalUnreadable)) {
+		setStatus(me, 'error', HIKES_UNREADABLE);
 		return;
 	}
 	setStatus(me, 'syncing');

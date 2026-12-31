@@ -12,7 +12,7 @@ import { addRoutes, ownRouteRecords, walkedRoute } from '$lib/library/routes';
 import { clearLibrary, walkOf } from '$lib/library/seed-fixtures';
 import { configureSession, signIn, signOut } from '$lib/account/session';
 import {
-	deleteHike, hikes, journalLoaded, visibleHikes, replaceAll, logHike, updateHike, removeLine, setHikeVisible, setReview, setSummary, setClockForTests
+	deleteHike, hikes, hydrate, journalLoaded, journalUnreadable, visibleHikes, replaceAll, logHike, updateHike, removeLine, setHikeVisible, setReview, setSummary, setClockForTests
 } from '$lib/journal/store';
 import { getAllPoints, getMeta, setMeta, getOutboxFor, resetDbForTests } from '$lib/journal/db';
 import { fileReport, answerReport, pendingOutbox, hydrateOutbox } from '$lib/reports/outbox';
@@ -34,6 +34,7 @@ const write = (over: Partial<HikeWrite> = {}): HikeWrite => ({
 	startedAt: null, finishedAt: null, updatedAt: '2026-11-18T10:00:00.000Z', deleted: false, plan: null, review: null, shareConfirmed: false, ...over
 });
 const climbing: ParsedTrack = { name: 'Plan', marks: [], segments: [[[19.3, -33.4, 100, null], [19.3, -33.401, 150, null]]] };
+const UNREADABLE = "The hikes here couldn't be read. Close Spoorsny and open it again.";
 const NO_FIGURES = { distanceM: null, ascentM: null, movingS: null, figuresMark: null };
 
 const teardowns: (() => void)[] = [];
@@ -101,6 +102,20 @@ describe('sync engine', () => {
 		expect(h).not.toHaveProperty('syncError');
 		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0 });
 		expect(get(syncState).lastSyncedAt).not.toBeNull();
+	});
+
+	it('nothing is sent or asked for while the hikes here could not be read, and the run says so', async () => {
+		await signInAs('a');
+		journalUnreadable.set(true);
+		try {
+			await syncNow();
+			expect(server.log).toEqual([]);
+			expect(get(syncState)).toMatchObject({ status: 'error', message: UNREADABLE });
+		} finally {
+			journalUnreadable.set(false);
+		}
+		await syncNow();
+		expect(get(syncState)).toMatchObject({ status: 'idle', message: null });
 	});
 
 	it('sync round-trips a hike with no route', async () => {
@@ -1542,7 +1557,7 @@ describe('the line of a hike', () => {
 		vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(() => { throw new Error('no'); });
 		await expect(exportAll()).rejects.toThrow('no');
 		vi.mocked(IDBObjectStore.prototype.getAll).mockRestore();
-		journalLoaded.set(true);
+		await hydrate();
 	});
 
 	/** The account gives this phone's recording's line to another hike that the phone has not heard of. */

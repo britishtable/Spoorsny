@@ -301,6 +301,10 @@ describe('what is changed while the device is being read or replaced', () => {
     expect([get(journalLoaded), get(journalUnreadable)]).toEqual([false, true]);
     await hydrate();
     expect([get(journalLoaded), get(journalUnreadable)]).toEqual([true, false]);
+    // What is in memory is right still.
+    vi.mocked(db.getAllHikes).mockRejectedValueOnce(new Error('no'));
+    await expect(hydrate()).rejects.toThrow('no');
+    expect([get(journalLoaded), get(journalUnreadable)]).toEqual([true, false]);
   });
 
   it('stays, in what was read', async () => {

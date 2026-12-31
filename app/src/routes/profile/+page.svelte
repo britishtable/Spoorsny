@@ -18,9 +18,10 @@
   import { areaLine } from '$lib/visits/summary';
   import { sharedWith, standingOf } from '$lib/friends/own-hikes';
   import { hikeSummaryHref } from '$lib/hike/summary-view';
-  import { visibleHikes } from '$lib/journal/store';
+  import { journalUnreadable, visibleHikes } from '$lib/journal/store';
   import Avatar from '$lib/components/Avatar.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import HikesUnread from '$lib/components/HikesUnread.svelte';
   import FriendHikeRow from '$lib/components/FriendHikeRow.svelte';
   import PersonMenu from '$lib/components/PersonMenu.svelte';
   import ReportDialog from '$lib/components/ReportDialog.svelte';
@@ -257,6 +258,8 @@
 
     {#if figures.length}
       <ul class="figures" aria-label="Figures">{#each figures as f (f)}<li>{f}</li>{/each}</ul>
+    {:else if profile.mine && $journalUnreadable}
+      <HikesUnread />
     {:else if profile.mine}
       <p class="ks-muted">No hikes yet.</p>
     {:else}

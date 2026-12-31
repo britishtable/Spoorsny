@@ -44,7 +44,7 @@ import { renderShareCard, shareHike } from '$lib/hike/share-image';
 import { syntheticWalk } from '$lib/hike/fixtures/synthetic-walk';
 import { buildSummary, type MeasuredSummary } from '$lib/hike/summary';
 import { configureSession, restoreSession } from '$lib/account/session';
-import { applyServerHike, hikes, journalLoaded, logHike, setSummary, viewer } from '$lib/journal/store';
+import { applyServerHike, hikes, journalLoaded, journalUnreadable, logHike, setSummary, viewer } from '$lib/journal/store';
 import { measuredSummary, withSummary } from '$lib/library/figures';
 import { hikeOf, trackOf } from '$lib/library/fixtures';
 import { failMove, movedAgain } from '$lib/library/failed-move-fixture';
@@ -270,6 +270,15 @@ describe('The hike summary page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Old walk' })).toBeTruthy();
     // With its line, which a summary can be made of.
     expect(await screen.findByRole('button', { name: 'Make a summary' })).toBeTruthy();
+  });
+
+  it('does not say a hike is missing where the hikes could not be read', async () => {
+    journalLoaded.set(false);
+    journalUnreadable.set(true);
+    open('nope');
+    expect((await screen.findByRole('alert')).textContent).toBe("The hikes here couldn't be read. Close Spoorsny and open it again.");
+    expect(screen.queryByText("This hike isn't on this device.")).toBeNull();
+    journalUnreadable.set(false);
   });
 
   it('waits for the journal before saying a hike is missing', async () => {

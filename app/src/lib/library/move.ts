@@ -42,11 +42,21 @@ const waits = (t: Pick<SavedTrack, 'deleted' | 'pending' | 'syncError'>): boolea
 /**
  * The tracks, with those whose file the account is about to delete as ones it never had: until it hears that a hike is
  * deleted the line is that hike's there, and its file goes with it. What the line becomes here is news to the
- * account, and takes its file up again. Not one without its points here, which has nothing to send.
+ * account, and takes its file up again. One without its points here is fetched first (withFetch).
  */
 function sentAgain(hikes: OldHike[], tracks: SavedTrack[]): SavedTrack[] {
   const losing = new Set(hikes.filter(waits).flatMap((h) => [h.id, h.trackId]));
-  return tracks.map((t) => (!t.deleted && losing.has(t.id) && t.segments.length > 0 ? { ...t, pending: true, uploaded: false } : t));
+  const fetched = new Set(hikes.map((h) => h.fetchFirst));
+  return tracks.map((t) => (!t.deleted && (fetched.has(t.id) || (losing.has(t.id) && t.segments.length > 0)) ? { ...t, pending: true, uploaded: false } : t));
+}
+
+/** The hikes, a waiting deletion with the line it takes from the account where its points are not here: the one it points at or, its link lost, the recording with its id. */
+function withFetch(hikes: OldHike[], tracks: SavedTrack[]): OldHike[] {
+  const away = new Map(tracks.filter((t) => !t.deleted && t.segments.length === 0).map((t) => [t.id, t]));
+  return hikes.map((h) => {
+    const t = waits(h) ? away.get(h.trackId ?? h.id) : undefined;
+    return t && (h.trackId !== null || t.source === 'recorded') ? { ...h, fetchFirst: t.id } : h;
+  });
 }
 
 const lineOf = (t: SavedTrack): HikeLine => present({
@@ -150,8 +160,9 @@ export const pointsOf = ({ id, segments, marks, mapHeights }: SavedTrack): Point
  * twice whose only content is a photo is deleted.
  */
 export function moveOf(
-  hikes: OldHike[], had: SavedTrack[], tombstones: ReadonlySet<string> = new Set(), withPhotos: ReadonlySet<string> = new Set()
+  given: OldHike[], had: SavedTrack[], tombstones: ReadonlySet<string> = new Set(), withPhotos: ReadonlySet<string> = new Set()
 ): Moved {
+  const hikes = withFetch(given, had);
   const tracks = sentAgain(hikes, had);
   const lib = library(hikes, tracks, tombstones);
   const lines = new Map(lib.hikes.map(({ hike, line }) => [hike.id, line]));

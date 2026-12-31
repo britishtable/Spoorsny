@@ -268,6 +268,9 @@ describe('saving a recording as a hike', () => {
     expect(get(journal.hikes).get(hikeId)).toMatchObject({ title: 'Morning loop', visibility: 'PRIVATE', hideEnds: true, routeFirst: true, pending: true });
     // The ends are out of what it came to as well.
     expect(get(journal.hikes).get(hikeId)!.summary!.shape).not.toEqual(newSummary.shape);
+    // The name the form is filled in with is nobody's answer.
+    await save.saveRecording(input(save.defaultTrackName(get(rec.trackState).points)));
+    expect(get(journal.hikes).get(hikeId)!.title).toBe('Morning loop');
     await save.saveRecording(input('Evening loop', { hideEnds: false, showEndsChosen: true }));
     expect(get(journal.hikes).get(hikeId)).toMatchObject({ title: 'Evening loop', visibility: 'FRIENDS', hideEnds: false });
 

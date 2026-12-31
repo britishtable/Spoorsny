@@ -29,7 +29,7 @@ vi.mock('$lib/api/config', () => ({ apiBaseUrl: () => cfg.url }));
 import HikeLog from './HikeLog.svelte';
 import { configureSession, restoreSession } from '../account/session';
 import {
-  activeHike, applyServerHike, journalLoaded, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility
+  activeHike, applyServerHike, journalLoaded, journalUnreadable, visibleHikes, routeNotes, replaceAll, logHike, startHike, setClockForTests, viewer, newHikeVisibility
 } from '../journal/store';
 import { resetRouteLinesForTests } from '../map/route-lines-data';
 import type { Hike } from '../data/types';
@@ -1000,6 +1000,13 @@ it('does not say the route was never logged while the hikes are still being read
   } finally {
     journalLoaded.set(true);
   }
+});
+
+it('says that the hikes could not be read, as an alert', async () => {
+  journalUnreadable.set(true);
+  render(HikeLog, { routeId: 'r1' });
+  expect(screen.getByRole('alert').textContent).toBe("The hikes here couldn't be read. Close Spoorsny and open it again.");
+  journalUnreadable.set(false);
 });
 
 describe('while the update could not be finished', () => {
