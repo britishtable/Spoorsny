@@ -48,6 +48,12 @@ join hike h on h.id = t.id and h.user_id = t.user_id
 where t.deleted_at is null and h.deleted_at is null and h.track_id is null and t.source = 'RECORDED'
   and not exists (select 1 from line_of l where l.track_id = t.id);
 
+-- The name the app gave a recording nobody named, "Track 17 Dec 2026" and no other form, says what it is now. One the
+-- hiker typed is left as it is.
+create function pg_temp.named(name text, kind text) returns text language sql immutable as $$
+    select regexp_replace(name, '^Track (?=([1-9]|[12][0-9]|3[01]) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) [0-9]{4}$)', kind || ' ')
+$$;
+
 -- A recording no hike has becomes one, for its hiker alone to see, under its own id. Not one that cannot be read as a
 -- walk (no times, or under two points, of which the app sends no line), nor one whose id a hike has already, deleted
 -- or not: those stay, as routes to follow. It counts as written when the walk ended, so whatever the hiker wrote is later.
@@ -55,9 +61,7 @@ with made as (
     insert into hike (id, user_id, title, hiked_on, started_at, finished_at, visibility, notes_visibility, share_confirmed, hide_ends,
                       track_id, client_updated_at, revision, received_at)
     select t.id, t.user_id,
-           -- The name the app gave a recording nobody named says hike, as it would now.
-           left(regexp_replace(t.name,
-                '^Track (?=([1-9]|[12][0-9]|3[01]) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) [0-9]{4}$)', 'Hike '), 120),
+           left(pg_temp.named(t.name, 'Hike'), 120),
            (t.started_at at time zone 'Africa/Johannesburg')::date, t.started_at, t.ended_at, 'PRIVATE', 'PRIVATE', true, false,
            t.id, least(date_trunc('milliseconds', t.ended_at), now()), 0, now()
     from track t
@@ -228,6 +232,9 @@ alter table own_route rename constraint track_pkey to own_route_pkey;
 alter table own_route rename constraint track_user_id_fkey to own_route_user_id_fkey;
 alter table own_route rename constraint track_source_check to own_route_source_check;
 alter index track_user_revision_idx rename to own_route_user_revision_idx;
+
+update own_route set name = pg_temp.named(name, 'Route') where name <> pg_temp.named(name, 'Route');
+drop function pg_temp.named(text, text);
 
 -- As when a line goes: where a zone's hikes truly start is forgotten once it has none.
 update hide_zone z set anchor = null

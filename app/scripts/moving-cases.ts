@@ -30,7 +30,7 @@ export function movingCases() {
       tombstones,
       moved: {
         hikes: moved.hikes.map((h) => ({ id: h.id, fileId: h.line?.fileId ?? null, date: h.date, title: h.title, deleted: h.deleted })),
-        routes: moved.routes.filter((r) => !r.deleted).map((r) => r.id)
+        routes: moved.routes.filter((r) => !r.deleted).map((r) => ({ id: r.id, name: r.name }))
       }
     };
   });

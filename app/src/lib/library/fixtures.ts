@@ -161,6 +161,16 @@ export const CASES: Case[] = [
     expected: { ...NOTHING, routes: ['t1', 't2'] }
   },
   {
+    name: 'a route to follow the app named by its old default says route, and one the hiker named keeps its name',
+    hikes: [],
+    tracks: [
+      trackOf({ id: 't1', name: 'Track 17 Dec 2026' }), trackOf({ id: 't2', name: 'Track 17 Dec 2026 with Sam' }),
+      trackOf({ id: 't3', name: 'Track to the beacon', source: 'imported' }), trackOf({ id: 't4', name: 'Track 5 Sept 2026', source: 'imported' })
+    ],
+    tombstones: ['t1', 't2'],
+    expected: { ...NOTHING, routes: ['t1', 't2', 't3', 't4'] }
+  },
+  {
     name: 'a recording with a tombstone under its own id is the line of another live hike that points at it',
     hikes: [hikeOf({ id: 't1', trackId: 't1', date: null, deleted: true }), hikeOf({ id: 'own', trackId: 't1' })],
     tracks: [trackOf({ id: 't1' })],

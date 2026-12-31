@@ -58,6 +58,12 @@ it('a recording whose id a hike with another line has is a route to follow, not 
   expect(routes.map((r) => r.id)).toEqual(['t']);
 });
 
+it('a route named by the old default says route, and a name the hiker typed is left alone', () => {
+  const { tracks, tombstones } = CASES.find((c) => c.name.startsWith('a route to follow the app named'))!;
+  expect(moveOf([], tracks, new Set(tombstones)).routes.map((r) => r.name))
+    .toEqual(['Route 17 Dec 2026', 'Track 17 Dec 2026 with Sam', 'Track to the beacon', 'Route 5 Sept 2026']);
+});
+
 it('routes from one file keep the file’s order', () => {
   const file = ['b', 'a'].map((id, seq) => ({ ...trackOf({ id, source: 'imported' }), seq }));
   expect(moveOf([], file).routes.map((r) => [r.id, r.seq])).toEqual([['b', 0], ['a', 1]]);

@@ -107,7 +107,7 @@ function pairs(hikes: OldHike[], recordings: Map<string, Times>): Pairing[] {
 }
 
 /** The name the app gave a recording nobody named, before every recording was a hike: "Track 17 Dec 2026", and no other form. */
-const OLD_DEFAULT = /^Track (?=([1-9]|[12]\d|3[01]) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) \d{4}$)/;
+export const OLD_DEFAULT = /^Track (?=([1-9]|[12]\d|3[01]) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) \d{4}$)/;
 
 /** The hike to be made for a recording that has times: its name (one the app gave says hike, as it would now), its day in South Africa, its start and end. */
 export function adoptionOf(t: SavedTrack): Adoption {

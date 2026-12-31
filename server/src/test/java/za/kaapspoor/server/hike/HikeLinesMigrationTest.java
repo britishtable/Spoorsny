@@ -188,8 +188,8 @@ class HikeLinesMigrationTest {
                     live.add(hike + " " + id.get(text(h, "fileId")) + " " + text(h, "date") + " " + text(h, "title"));
                 }
             }
-            List<UUID> routes = new ArrayList<>();
-            c.get("moved").get("routes").forEach(r -> routes.add(id.get(r.asText())));
+            List<String> routes = new ArrayList<>();
+            c.get("moved").get("routes").forEach(r -> routes.add(id.get(text(r, "id")) + " " + text(r, "name")));
             String name = c.get("name").asText();
             UUID owner = owners.get(i);
             all.assertThat(jdbc.query("select id, file_id, hiked_on, title from hike where user_id = ? and deleted_at is null",
@@ -197,7 +197,7 @@ class HikeLinesMigrationTest {
                     .as(name).containsExactlyInAnyOrderElementsOf(live);
             all.assertThat(jdbc.queryForList("select id from hike where user_id = ? and deleted_at is not null", UUID.class, owner))
                     .as(name + ": deleted").containsExactlyInAnyOrderElementsOf(gone);
-            all.assertThat(jdbc.queryForList("select id from own_route where user_id = ? and deleted_at is null", UUID.class, owner))
+            all.assertThat(jdbc.queryForList("select id || ' ' || name from own_route where user_id = ? and deleted_at is null", String.class, owner))
                     .as(name + ": routes").containsExactlyInAnyOrderElementsOf(routes);
         }
         all.assertAll();

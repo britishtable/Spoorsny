@@ -1,7 +1,7 @@
 import type { Hike, HikeLine, OwnRoute } from '$lib/data/types';
 import type { MeasuredSummary } from '$lib/hike/summary';
 import type { SavedTrack } from '$lib/tracks/store';
-import { adoptionOf, library } from './rule';
+import { adoptionOf, library, OLD_DEFAULT } from './rule';
 
 /**
  * The move from hikes and tracks kept apart to hikes that own their lines and routes to follow, by the moving
@@ -122,9 +122,9 @@ const tombstoneOf = (t: SavedTrack): Hike => present({
   line: null, distanceM: null, ascentM: null, movingS: null, visible: false
 });
 
-/** `seq`: addTracks wrote it and never said so. */
+/** A name the app gave says route, as a hike's says hike. `seq`: addTracks wrote it and never said so. */
 export const routeOf = (t: SavedTrack & { seq?: number }): OwnRoute => present({
-  id: t.id, name: t.name, source: t.source, addedAt: t.addedAt, seq: t.seq, distanceM: t.distanceM, ascentM: t.ascentM, bbox: t.bbox,
+  id: t.id, name: t.name.replace(OLD_DEFAULT, 'Route '), source: t.source, addedAt: t.addedAt, seq: t.seq, distanceM: t.distanceM, ascentM: t.ascentM, bbox: t.bbox,
   heightsFrom: t.heightsFrom, terrain: t.terrain, measuredOn: markOf(t), visible: t.visible, updatedAt: t.updatedAt, deleted: t.deleted,
   owner: t.owner, pending: t.pending, uploaded: t.uploaded, needsFile: t.needsFile, syncError: t.syncError, nextTryAt: t.nextTryAt, attempts: t.attempts, repairSent: t.repairSent
 });
