@@ -11,9 +11,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import za.kaapspoor.server.hike.HikeDtos.HikePlan;
+import za.kaapspoor.server.ownroute.OwnRouteLines;
 
 @Entity
 @Table(name = "hike")
@@ -36,9 +38,6 @@ public class Hike {
 
     @Column(name = "hide_ends", nullable = false)
     private boolean hideEnds;
-
-    @Column(name = "track_id")
-    private UUID trackId;
 
     @Column(name = "hiked_on")
     private LocalDate hikedOn;
@@ -80,6 +79,43 @@ public class Hike {
     @Column(name = "route_first", nullable = false)
     private boolean routeFirst;
 
+    /** The file of the line's points ({@link za.kaapspoor.server.ownroute.LineFiles}); null when the hike has no line here. */
+    @Column(name = "file_id")
+    private UUID fileId;
+
+    @Column(name = "file_bytes", nullable = false)
+    private long fileBytes;
+
+    /** IMPORTED or RECORDED. */
+    @Column(name = "line_source")
+    private String lineSource;
+
+    @Column(name = "line_started_at")
+    private Instant lineStartedAt;
+
+    @Column(name = "line_ended_at")
+    private Instant lineEndedAt;
+
+    @Column(name = "line_bbox", columnDefinition = "double precision[]")
+    private double[] lineBbox;
+
+    /** The geography itself is written by the service with SQL, and only when the line changes: a trigger gives it its zones. */
+    @Formula("ST_AsText(CAST(line AS geometry))")
+    private String lineWkt;
+
+    @Column(name = "distance_m")
+    private Double distanceM;
+
+    @Column(name = "ascent_m")
+    private Integer ascentM;
+
+    @Column(name = "moving_s")
+    private Integer movingS;
+
+    /** What the three above were measured on and how, as the app numbers it. Null is not known: less than any. */
+    @Column(name = "figures_mark")
+    private Integer figuresMark;
+
     @Column(name = "client_updated_at", nullable = false)
     private Instant clientUpdatedAt;
 
@@ -105,7 +141,6 @@ public class Hike {
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public boolean isHideEnds() { return hideEnds; }
-    public UUID getTrackId() { return trackId; }
     public LocalDate getHikedOn() { return hikedOn; }
     public String getNotes() { return notes; }
     public Visibility getVisibility() { return visibility; }
@@ -117,6 +152,17 @@ public class Hike {
     public Instant getFinishedAt() { return finishedAt; }
     public boolean isShareConfirmed() { return shareConfirmed; }
     public boolean isRouteFirst() { return routeFirst; }
+    public UUID getFileId() { return fileId; }
+    public long getFileBytes() { return fileBytes; }
+    public String getLineSource() { return lineSource; }
+    public Instant getLineStartedAt() { return lineStartedAt; }
+    public Instant getLineEndedAt() { return lineEndedAt; }
+    public double[] getLineBbox() { return lineBbox; }
+    public String getLineWkt() { return lineWkt; }
+    public Double getDistanceM() { return distanceM; }
+    public Integer getAscentM() { return ascentM; }
+    public Integer getMovingS() { return movingS; }
+    public Integer getFiguresMark() { return figuresMark; }
     public Instant getClientUpdatedAt() { return clientUpdatedAt; }
     public Instant getDeletedAt() { return deletedAt; }
     public long getRevision() { return revision; }
@@ -124,10 +170,11 @@ public class Hike {
     public boolean isTombstone() { return deletedAt != null; }
 
     /**
-     * Overwrites every client-settable field; the caller has already validated and clamped.
-     * A build from before titles and tracks sends none of title, description and hideEnds (newer
-     * builds always send title and hideEnds): its write keeps the stored title, description,
-     * hideEnds and trackId rather than wiping them. A write without a summary, from any build,
+     * Overwrites every client-settable field but the line and its figures, which have rules of their own
+     * ({@link #takeLine}, {@link #removeLine}, {@link #takeFigures}); the caller has already validated and clamped.
+     * A build from before titles sends none of title, description and hideEnds (newer
+     * builds always send title and hideEnds): its write keeps the stored title, description and
+     * hideEnds rather than wiping them. A write without a summary, from any build,
      * keeps the stored one. A write without shareConfirmed is from a build that tells the hiker nobody sees
      * a hike logged by hand: it keeps the stored answer, unless it shares the hike more widely than that
      * answer was given for. A write without routeFirst, from an older build, keeps the stored one.
@@ -155,27 +202,13 @@ public class Hike {
         if (!keepNewFields) {
             // Off unless the hiker turns it on. A write that does not say keeps what is stored: false in a new hike.
             this.hideEnds = w.hideEnds() == null || staysHidden ? this.hideEnds : w.hideEnds();
-            this.trackId = w.trackId();
         }
         this.startedAt = w.startedAt();
         this.finishedAt = w.finishedAt();
         this.clientUpdatedAt = effectiveUpdatedAt;
-        this.revision = revision;
-        this.receivedAt = now;
+        received(revision, now);
         if (w.deleted()) {
-            // Final and scrubbed: only the route, the track link and visibility stay; what was
-            // written and when it was hiked go.
-            this.deletedAt = now;
-            this.hikedOn = null;
-            this.startedAt = null;
-            this.finishedAt = null;
-            this.notes = "";
-            this.title = "";
-            this.description = "";
-            this.plan = null;
-            this.summary = null;
-            this.routeFirst = false;
-            this.review = null;
+            scrub(now);
         } else {
             this.notes = w.notes();
             if (!keepNewFields) {
@@ -190,5 +223,60 @@ public class Hike {
             this.review = r == null ? null : new HikeReview(r.difficulty(), r.enjoyment(), r.safety(),
                     r.safetyNote(), r.navigation(), r.water(), r.note());
         }
+    }
+
+    /** Changed: its owner's devices are to be sent it. */
+    void received(long revision, Instant now) {
+        this.revision = revision;
+        this.receivedAt = now;
+    }
+
+    /** Final: only the route and visibility stay; what was written, when it was hiked, the line and its figures go. */
+    void scrub(Instant now) {
+        this.deletedAt = now;
+        this.hikedOn = null;
+        this.startedAt = null;
+        this.finishedAt = null;
+        this.notes = "";
+        this.title = "";
+        this.description = "";
+        this.plan = null;
+        this.summary = null;
+        this.routeFirst = false;
+        this.review = null;
+        removeLine();
+        this.distanceM = null;
+        this.ascentM = null;
+        this.movingS = null;
+    }
+
+    void takeLine(HikeDtos.HikeLineWrite line, String wkt, long fileBytes) {
+        this.fileId = line.fileId();
+        this.fileBytes = fileBytes;
+        this.lineSource = line.source();
+        this.lineStartedAt = line.startedAt();
+        this.lineEndedAt = line.endedAt();
+        this.lineBbox = line.bbox() == null ? null : OwnRouteLines.fromList(line.bbox());
+        this.lineWkt = wkt;
+    }
+
+    /** The figures stay, for the hike's page to show, with no mark: they are no better than those of any line it gets. */
+    void removeLine() {
+        this.fileId = null;
+        this.fileBytes = 0;
+        this.lineSource = null;
+        this.lineStartedAt = null;
+        this.lineEndedAt = null;
+        this.lineBbox = null;
+        this.lineWkt = null;
+        this.figuresMark = null;
+    }
+
+    /** All four together: they are one measurement. */
+    void takeFigures(HikeDtos.HikeWrite w) {
+        this.distanceM = w.distanceM();
+        this.ascentM = w.ascentM();
+        this.movingS = w.movingS();
+        this.figuresMark = w.figuresMark();
     }
 }

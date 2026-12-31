@@ -31,7 +31,7 @@ import za.kaapspoor.server.TestcontainersConfig;
 
 /**
  * V34, which moves hikes and tracks to hikes that own their lines, on a database that stands at V33 with people's
- * hikes and tracks in it. It waits in test resources until the server is written for what it makes.
+ * hikes and tracks in it.
  */
 @SpringBootTest
 @Import(TestcontainersConfig.class)
@@ -73,7 +73,7 @@ class HikeLinesMigrationTest {
 
     /** As the server will run it: by Flyway, in one transaction. */
     private void migrate() {
-        Flyway.configure().dataSource(source).locations("classpath:db/migration", "classpath:pending").target("34").load().migrate();
+        Flyway.configure().dataSource(source).target("34").load().migrate();
     }
 
     // ---- what is there before ----
@@ -389,6 +389,13 @@ class HikeLinesMigrationTest {
         made(owner, recording);
         hike(owner, recording, null);
         return recording;
+    }
+
+    /** One made after the move is deleted by the server on the same terms: HikeService.NOTHING_WRITTEN. */
+    @Test
+    void whatCountsAsNothingWrittenIsTheSameHereAndInTheServer() throws Exception {
+        String sql = new ClassPathResource("db/migration/V34__hikes_own_their_lines.sql").getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(sql.replaceAll("\\s+", " ")).contains(HikeService.NOTHING_WRITTEN.replaceAll("\\s+", " "));
     }
 
     @Test

@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** Users, tracks, hikes, friendships and blocks put straight into the tables, for the sharing tests. */
+/** Users, hikes with their lines, friendships and blocks put straight into the tables, for the sharing tests. */
 public final class ShareFixtures {
 
     /** A point in Tokai, well away from anything the tests care about. */
@@ -55,30 +55,32 @@ public final class ShareFixtures {
         return id;
     }
 
-    /** A live track with the given line (WKT of a MultiLineString), 12.4 km, 860 m up, 4 h 10 moving. */
-    public UUID track(UUID owner, String lineWkt) {
-        UUID id = UUID.randomUUID();
-        jdbc.update("insert into track (id, user_id, name, source, added_at, distance_m, ascent_m, moving_s, line,"
-                        + " file_bytes, client_updated_at, revision, received_at)"
-                        + " values (?, ?, 'A walk', 'RECORDED', now(), 12400, 860, 15000, ST_GeogFromText(?), 10, now(), 1, now())",
-                id, owner, lineWkt);
-        return id;
-    }
-
-    /** A finished hike with "hide the ends" on. */
-    public UUID hike(UUID owner, String visibility, UUID trackId) {
-        return hike(owner, visibility, trackId, Instant.now().minusSeconds(3600));
+    /**
+     * A finished hike with "hide the ends" on. With a line (WKT of a MultiLineString) it has figures: 12.4 km, 860 m up,
+     * 4 h 10 moving. Null is a hike with none.
+     */
+    public UUID hike(UUID owner, String visibility, String lineWkt) {
+        return hike(owner, visibility, lineWkt, Instant.now().minusSeconds(3600));
     }
 
     /** A hike that took five hours, or with a null finish one still under way. */
-    public UUID hike(UUID owner, String visibility, UUID trackId, Instant finishedAt) {
+    public UUID hike(UUID owner, String visibility, String lineWkt, Instant finishedAt) {
         UUID id = UUID.randomUUID();
         OffsetDateTime finished = finishedAt == null ? null : finishedAt.atOffset(ZoneOffset.UTC);
-        jdbc.update("insert into hike (id, user_id, visibility, notes_visibility, title, hide_ends, track_id, started_at,"
+        jdbc.update("insert into hike (id, user_id, visibility, notes_visibility, title, hide_ends, started_at,"
                         + " finished_at, client_updated_at, revision, received_at)"
-                        + " values (?, ?, ?, 'PRIVATE', 'Tokai loop', true, ?, ?, ?, now(), 1, now())",
-                id, owner, visibility, trackId, finished == null ? OffsetDateTime.now().minusHours(1) : finished.minusHours(5), finished);
+                        + " values (?, ?, ?, 'PRIVATE', 'Tokai loop', true, ?, ?, now(), 1, now())",
+                id, owner, visibility, finished == null ? OffsetDateTime.now().minusHours(1) : finished.minusHours(5), finished);
+        if (lineWkt != null) {
+            line(id, lineWkt);
+        }
         return id;
+    }
+
+    /** Gives the hike a line of its own, as a recording of 12.4 km, 860 m up, 4 h 10 moving. Its file is not put in storage. */
+    public void line(UUID hike, String lineWkt) {
+        jdbc.update("update hike set line = ST_GeogFromText(?), line_source = 'RECORDED', file_id = gen_random_uuid(), file_bytes = 10,"
+                + " distance_m = 12400, ascent_m = 860, moving_s = 15000 where id = ?", lineWkt, hike);
     }
 
     /** A hike logged by hand, with no times: {@code day} may be null. Unconfirmed is how V30 finds every old one. */

@@ -2,7 +2,6 @@ package za.kaapspoor.server.route;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,16 +9,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
-import za.kaapspoor.server.TestData;
+import org.testcontainers.containers.PostgreSQLContainer;
+import za.kaapspoor.server.OldDatabase;
 import za.kaapspoor.server.TestcontainersConfig;
 
 /**
  * V10 moves every row on OSM's retired "Nursery Ravine" (osm-7057849) to the guide's Nursery Ravine,
- * which took its place. Flyway has already run it on the empty test database; here it is run again
- * on rows that need it, and on none.
+ * which took its place. Run on a database that stands at V9 with rows that need it, and with none.
  */
 @SpringBootTest
 @Import(TestcontainersConfig.class)
@@ -29,20 +27,25 @@ class NurseryRavineMigrationTest {
     static final String OLD = "osm-7057849";
     static final String NEW = "table-mountain--newlands-east--nursery-ravine";
 
-    @Autowired JdbcTemplate jdbc;
+    @Autowired PostgreSQLContainer<?> postgres;
+    @Autowired JdbcTemplate main;
 
-    // Only this test's own routes: other tests' routes stay, and none of its rows outlive it.
+    OldDatabase old;
+    JdbcTemplate jdbc;
+
     @BeforeEach
-    @AfterEach
-    void clean() {
-        TestData.wipe(jdbc);
-        jdbc.update("delete from route where id in (?, ?)", OLD, NEW);
+    void aDatabaseAtV9() {
+        old = new OldDatabase(postgres, main, "9");
+        jdbc = old.jdbc;
     }
 
-    private void migrate() throws Exception {
-        String sql = new ClassPathResource("db/migration/V10__nursery_ravine_route_id.sql")
-                .getContentAsString(StandardCharsets.UTF_8);
-        jdbc.execute(sql);
+    @AfterEach
+    void drop() {
+        old.close();
+    }
+
+    private void migrate() {
+        old.migrate("10");
     }
 
     private void route(String id, boolean retired) {

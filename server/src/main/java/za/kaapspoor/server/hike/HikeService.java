@@ -7,9 +7,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -20,14 +22,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.hike.HikeDtos.HikeChanges;
+import za.kaapspoor.server.hike.HikeDtos.HikeLine;
+import za.kaapspoor.server.hike.HikeDtos.HikeLineWrite;
 import za.kaapspoor.server.hike.HikeDtos.HikePlan;
 import za.kaapspoor.server.hike.HikeDtos.HikeWrite;
 import za.kaapspoor.server.hikemap.MapPictures;
+import za.kaapspoor.server.ownroute.LineFiles;
+import za.kaapspoor.server.ownroute.OwnRouteLines;
+import za.kaapspoor.server.ownroute.OwnRouteService;
 import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.route.RouteRepository;
 import za.kaapspoor.server.social.SocialCleanup;
 import za.kaapspoor.server.social.SocialDtos;
-import za.kaapspoor.server.track.TrackRepository;
 import za.kaapspoor.server.visit.VisitTicker;
 import za.kaapspoor.server.web.BadRequestException;
 
@@ -43,11 +49,26 @@ public class HikeService {
     static final int MAX_PAGE = 500;
     static final int MAX_SUMMARY_BYTES = 64 * 1024;
     static final LocalDate EARLIEST_DATE = LocalDate.of(1950, 1, 1);
+    private static final Set<String> LINE_SOURCES = Set.of("IMPORTED", "RECORDED");
+
+    /**
+     * SQL: the hiker has done nothing with the hike h that the app made for a recording. Its title was made with it,
+     * and says nothing. The very test the move (V34) made: HikeLinesMigrationTest holds the two together.
+     */
+    static final String NOTHING_WRITTEN = """
+            h.notes = '' and h.description = '' and h.visibility = 'PRIVATE'
+              and num_nonnulls(h.review_difficulty, h.review_enjoyment, h.review_safety, h.review_safety_note, h.review_navigation,
+                               h.review_water, h.review_note) = 0
+              and not exists (select 1 from photo p where p.hike_id = h.id and p.deleted_at is null)
+              and not exists (select 1 from comment c where c.target_type = 'HIKE' and c.target_id = h.id)
+              and not exists (select 1 from reaction r where r.target_type = 'HIKE' and r.target_id = h.id)""";
+
     private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
     private final HikeRepository hikes;
     private final RouteRepository routes;
-    private final TrackRepository tracks;
+    private final OwnRouteService ownRoutes;
+    private final LineFiles files;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
@@ -56,7 +77,7 @@ public class HikeService {
     private final SocialCleanup social;
     private final MapPictures mapPictures;
 
-    HikeService(HikeRepository hikes, RouteRepository routes, TrackRepository tracks, JdbcTemplate jdbc,
+    HikeService(HikeRepository hikes, RouteRepository routes, OwnRouteService ownRoutes, LineFiles files, JdbcTemplate jdbc,
             ObjectMapper json, Clock clock, PhotoService photos, VisitTicker ticker, SocialCleanup social,
             MapPictures mapPictures) {
         this.mapPictures = mapPictures;
@@ -64,7 +85,8 @@ public class HikeService {
         this.photos = photos;
         this.ticker = ticker;
         this.hikes = hikes;
-        this.tracks = tracks;
+        this.ownRoutes = ownRoutes;
+        this.files = files;
         this.routes = routes;
         this.jdbc = jdbc;
         this.json = json;
@@ -78,12 +100,12 @@ public class HikeService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        validate(userId, w, now);
 
         Optional<Hike> found = hikes.findById(id);
         if (found.isPresent() && !found.get().getUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This hike id is already in use.");
         }
+        validate(w, found.orElse(null), now);
         // To the millisecond, as the app keeps it: it sends a copy put right with the time it was given, and that must
         // not read as older than the copy it is of. Rows from before this may hold microseconds.
         Instant effective = min(w.updatedAt(), now).truncatedTo(ChronoUnit.MILLIS);
@@ -92,31 +114,150 @@ public class HikeService {
             Instant storedAt = stored.getClientUpdatedAt().truncatedTo(ChronoUnit.MILLIS);
             // A stored tombstone is final. An incoming delete skips last-write-wins (deletion beats any
             // edit, whichever is newer), but the LWW key never moves backwards.
-            if (stored.isTombstone() || (!w.deleted() && storedAt.isAfter(effective))) {
-                return toDto(stored, mapPictures.current(userId, List.of(id)));
+            if (stored.isTombstone()) {
+                return answer(stored);
             }
             if (storedAt.isAfter(effective)) {
+                if (!w.deleted()) {
+                    return olderWrite(stored, w, now);
+                }
                 effective = storedAt;
             }
         }
-        long revision = jdbc.queryForObject(
-                "update app_user set hike_revision = hike_revision + 1 where id = ? returning hike_revision",
-                Long.class, userId);
         Hike hike = found.orElseGet(() -> new Hike(id, userId));
-        hike.apply(w, effective, revision, now);
+        UUID fileBefore = hike.getFileId();
+        OptionalLong file = w.deleted() || w.line() == null ? OptionalLong.empty() : fileFor(userId, id, w.line(), now);
+        hike.apply(w, effective, nextRevision(userId), now);
+        if (file.isPresent()) {
+            hike.takeLine(w.line(), OwnRouteLines.toWkt(lineOf(w.line())), file.getAsLong());
+        } else if (removesLine(w)) {
+            hike.removeLine();
+        }
+        // Another line than the one measured before has its own figures, whatever their mark.
+        boolean replaced = file.isPresent() && fileBefore != null && !fileBefore.equals(w.line().fileId());
+        if (!w.deleted() && (replaced || hasFigures(w) && ofItsLine(w, hike) && mark(w.figuresMark()) >= mark(hike.getFiguresMark()))) {
+            hike.takeFigures(w);
+        }
+        return save(hike, fileBefore, file.isPresent());
+    }
+
+    /**
+     * A write older than the stored hike changes nothing in it but two things: a line the hiker deleted goes, as a
+     * deleted hike does, and better figures are taken, unless they are of another line than the hike's.
+     */
+    private HikeDtos.Hike olderWrite(Hike stored, HikeWrite w, Instant now) {
+        UUID file = stored.getFileId();
+        if (removesLine(w)) {
+            if (file == null) {
+                return answer(stored);
+            }
+            stored.removeLine();
+        } else if (hasFigures(w) && ofItsLine(w, stored) && mark(w.figuresMark()) > mark(stored.getFiguresMark())) {
+            stored.takeFigures(w);
+        } else {
+            return answer(stored);
+        }
+        stored.received(nextRevision(stored.getUserId()), now);
+        return save(stored, file, false);
+    }
+
+    /** @param newLine the hike has been given a line, which may be the one it had */
+    private HikeDtos.Hike save(Hike changed, UUID fileBefore, boolean newLine) {
+        UUID userId = changed.getUserId();
+        UUID id = changed.getId();
         // Flushed, because the ticker reads the hike with SQL.
-        hike = hikes.saveAndFlush(hike);
-        // What hid the ends, took the track off or deleted the hike took its map picture with it.
+        Hike hike = hikes.saveAndFlush(changed);
+        if (newLine || fileBefore != null && hike.getFileId() == null) {
+            writeLine(hike);
+        }
+        if (fileBefore != null && !fileBefore.equals(hike.getFileId())) {
+            files.deleteUnused(userId, fileBefore);
+        }
+        // What hid the ends, changed the line or took it off, or deleted the hike took its map picture with it.
         mapPictures.dropStale(userId, id);
-        HikeDtos.Hike saved = toDto(hike, mapPictures.current(userId, List.of(id)));
-        if (w.deleted()) {
+        HikeDtos.Hike saved = answer(hike);
+        if (hike.isTombstone()) {
             // The stored hike was live (a stored tombstone returned above): its photos, and what was said on it, go with it.
             photos.tombstoneAllOf(userId, id);
             social.ofTarget(SocialDtos.TargetType.HIKE, id);
         }
-        // The places its track passes: ticked once it is finished, and gone with it when it is deleted.
+        // The places its line passes: ticked once it is finished, and gone with it when it is deleted.
         ticker.retick(userId, id);
         return saved;
+    }
+
+    /** The column is not mapped. Naming it in an update, and only that, gives the line's ends their hidden zones (V34). */
+    private void writeLine(Hike hike) {
+        jdbc.update("update hike set line = ST_GeogFromText(?::text) where id = ?", hike.getLineWkt(), hike.getId());
+    }
+
+    /**
+     * The size of the line's file, once the file is this hike's to have; empty when the line is not to be taken. A hike
+     * the app made for the recording gives it up to any other, and never takes it from one. A route to follow
+     * with the file has been walked.
+     */
+    private OptionalLong fileFor(UUID userId, UUID id, HikeLineWrite line, Instant now) {
+        UUID fileId = line.fileId();
+        Optional<UUID> holder = jdbc.queryForList("select id from hike where user_id = ? and file_id = ? and id <> ?"
+                + " and deleted_at is null", UUID.class, userId, fileId, id).stream().findFirst();
+        if (holder.isPresent() && !holder.get().equals(fileId)) {
+            if (id.equals(fileId)) {
+                return OptionalLong.empty();
+            }
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Another hike has that line.");
+        }
+        OptionalLong bytes = files.forHike(userId, fileId);
+        if (bytes.isPresent()) {
+            holder.ifPresent(made -> giveUpLine(userId, made, now));
+            ownRoutes.walked(userId, fileId, now);
+        }
+        return bytes;
+    }
+
+    /** The hike made for a recording is the same walk as the one that takes its line: with nothing written in it, it goes. */
+    private void giveUpLine(UUID userId, UUID id, Instant now) {
+        Hike made = hikes.findById(id).orElseThrow();
+        boolean untouched = Boolean.TRUE.equals(
+                jdbc.queryForObject("select " + NOTHING_WRITTEN + " from hike h where h.id = ?", Boolean.class, id));
+        made.received(nextRevision(userId), now);
+        if (untouched) {
+            made.scrub(now);
+        } else {
+            made.removeLine();
+        }
+        // Before the other hike is saved: no two live hikes may have one file (hike_file_idx).
+        writeLine(hikes.saveAndFlush(made));
+        ticker.retick(userId, id);
+    }
+
+    private long nextRevision(UUID userId) {
+        return jdbc.queryForObject(
+                "update app_user set hike_revision = hike_revision + 1 where id = ? returning hike_revision",
+                Long.class, userId);
+    }
+
+    private static boolean removesLine(HikeWrite w) {
+        return Boolean.TRUE.equals(w.lineRemoved());
+    }
+
+    private static boolean hasFigures(HikeWrite w) {
+        return w.distanceM() != null || w.ascentM() != null || w.movingS() != null;
+    }
+
+    /** False when the write's figures are of another line than the one the hike has on the account. */
+    private static boolean ofItsLine(HikeWrite w, Hike hike) {
+        return w.line() == null || hike.getFileId() == null || hike.getFileId().equals(w.line().fileId());
+    }
+
+    /** Not known is less than any. */
+    private static int mark(Integer figuresMark) {
+        return figuresMark == null ? -1 : figuresMark;
+    }
+
+    /** Null for a line with no stretch in it. */
+    private static double[][][] lineOf(HikeLineWrite line) {
+        double[][][] segments = OwnRouteLines.fromLists(line.line());
+        return segments == null || segments.length == 0 ? null : segments;
     }
 
     @Transactional(readOnly = true)
@@ -158,7 +299,8 @@ public class HikeService {
         }
     }
 
-    private void validate(UUID userId, HikeWrite w, Instant now) {
+    /** @param stored the hike as the account has it, or null */
+    private void validate(HikeWrite w, Hike stored, Instant now) {
         if (w.notes() == null || w.visibility() == null || w.updatedAt() == null) {
             throw new BadRequestException("notes, visibility and updatedAt are required.");
         }
@@ -166,8 +308,8 @@ public class HikeService {
             throw new BadRequestException("That route does not exist.");
         }
         if (w.routeId() == null && !w.deleted() && (w.title() == null || w.title().isBlank())
-                && w.trackId() == null) {
-            throw new BadRequestException("A hike needs a route, a title or a track.");
+                && w.line() == null && !removesLine(w) && !(stored != null && standsWithoutName(stored))) {
+            throw new BadRequestException("A hike needs a route, a title or a line.");
         }
         if (w.title() != null && w.title().length() > MAX_TITLE) {
             throw new BadRequestException("A title can be at most " + MAX_TITLE + " characters.");
@@ -175,9 +317,8 @@ public class HikeService {
         if (w.description() != null && w.description().length() > MAX_DESCRIPTION) {
             throw new BadRequestException("A description can be at most " + MAX_DESCRIPTION + " characters.");
         }
-        if (w.trackId() != null && tracks.findById(w.trackId())
-                .filter(t -> !t.getUserId().equals(userId)).isPresent()) {
-            throw new BadRequestException("That track is not yours.");
+        if (!w.deleted()) {
+            validateLine(w);
         }
         if (w.notes().length() > MAX_NOTES) {
             throw new BadRequestException("Notes can be at most " + MAX_NOTES + " characters.");
@@ -206,6 +347,32 @@ public class HikeService {
         if (w.summary() != null && tooBig(w.summary())) {
             throw new BadRequestException("A hike summary can be at most 64 KB.");
         }
+    }
+
+    /** It has a line, or had only that and lost it: a later edit of it is not refused for want of a title. */
+    private static boolean standsWithoutName(Hike stored) {
+        return stored.getFileId() != null || stored.getRouteId() == null && stored.getTitle().isBlank();
+    }
+
+    private static void validateLine(HikeWrite w) {
+        OwnRouteLines.checkFigures(w.distanceM(), w.ascentM(), w.movingS(), w.figuresMark(), "figuresMark");
+        HikeLineWrite line = w.line();
+        if (line == null) {
+            return;
+        }
+        if (removesLine(w)) {
+            throw new BadRequestException("A write cannot both bring a line and remove it.");
+        }
+        if (line.fileId() == null || !LINE_SOURCES.contains(line.source() == null ? "" : line.source())) {
+            throw new BadRequestException("A line needs its fileId, and IMPORTED or RECORDED as its source.");
+        }
+        if (line.startedAt() != null && line.endedAt() != null && line.endedAt().isBefore(line.startedAt())) {
+            throw new BadRequestException("A line cannot end before it starts.");
+        }
+        if (line.bbox() != null && line.bbox().contains(null)) {
+            throw new BadRequestException("bbox must be [west, south, east, north].");
+        }
+        OwnRouteLines.check(line.bbox() == null ? null : OwnRouteLines.fromList(line.bbox()), OwnRouteLines.fromLists(line.line()));
     }
 
     private boolean tooBig(Map<String, Object> summary) {
@@ -254,10 +421,21 @@ public class HikeService {
                 r.getSafetyNote(), r.getNavigation(), r.getWater(), r.getNote());
     }
 
+    private HikeDtos.Hike answer(Hike h) {
+        return toDto(h, mapPictures.current(h.getUserId(), List.of(h.getId())));
+    }
+
     private static HikeDtos.Hike toDto(Hike h, Set<UUID> pictured) {
         return new HikeDtos.Hike(h.getId(), h.getRouteId(), h.getHikedOn(), h.getNotes(), h.getVisibility(),
-                h.getNotesVisibility(), h.getTitle(), h.getDescription(), h.isHideEnds(), h.getTrackId(), h.getPlan(), h.getStartedAt(), h.getFinishedAt(),
+                h.getNotesVisibility(), h.getTitle(), h.getDescription(), h.isHideEnds(), h.getPlan(), h.getStartedAt(), h.getFinishedAt(),
                 h.getClientUpdatedAt(), h.isTombstone(), h.getRevision(), toReviewDto(h.getReview()),
-                h.getSummary(), h.isShareConfirmed(), h.isRouteFirst(), pictured.contains(h.getId()));
+                h.getSummary(), h.isShareConfirmed(), h.isRouteFirst(), pictured.contains(h.getId()),
+                toLineDto(h), h.getDistanceM(), h.getAscentM(), h.getMovingS(), h.getFiguresMark());
+    }
+
+    private static HikeLine toLineDto(Hike h) {
+        return h.getFileId() == null ? null : new HikeLine(h.getFileId(), h.getLineSource(), h.getLineStartedAt(), h.getLineEndedAt(),
+                h.getLineBbox() == null ? null : Arrays.stream(h.getLineBbox()).boxed().toList(),
+                OwnRouteLines.toLists(OwnRouteLines.fromWkt(h.getLineWkt())), h.getFileBytes());
     }
 }

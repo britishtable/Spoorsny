@@ -1,4 +1,4 @@
-package za.kaapspoor.server.track;
+package za.kaapspoor.server.ownroute;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,16 +9,16 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.Formula;
-import za.kaapspoor.server.track.TrackDtos.Source;
-import za.kaapspoor.server.track.TrackDtos.TrackWrite;
+import za.kaapspoor.server.ownroute.OwnRouteDtos.Source;
+import za.kaapspoor.server.ownroute.OwnRouteDtos.OwnRouteWrite;
 
 /**
- * A track's record. The geography column is not mapped: the service writes it with SQL and reads it
- * back as WKT through the formula.
+ * A route to follow: a line of the hiker's that no hike of theirs owns, seen by nobody else. The geography column is
+ * not mapped: the service writes it with SQL and reads it back as WKT through the formula.
  */
 @Entity
-@Table(name = "track")
-public class Track {
+@Table(name = "own_route")
+public class OwnRoute {
 
     @Id
     private UUID id;
@@ -36,20 +36,11 @@ public class Track {
     @Column(name = "added_at", nullable = false)
     private Instant addedAt;
 
-    @Column(name = "started_at")
-    private Instant startedAt;
-
-    @Column(name = "ended_at")
-    private Instant endedAt;
-
     @Column(name = "distance_m", nullable = false)
     private double distanceM;
 
     @Column(name = "ascent_m")
     private Integer ascentM;
-
-    @Column(name = "moving_s")
-    private Integer movingS;
 
     /** The app's word for which map terrain the figures were measured on, and how; kept as sent, null when it says nothing. */
     private Integer terrain;
@@ -75,9 +66,9 @@ public class Track {
     @Column(name = "received_at", nullable = false)
     private Instant receivedAt;
 
-    protected Track() {}
+    protected OwnRoute() {}
 
-    public Track(UUID id, UUID userId) {
+    public OwnRoute(UUID id, UUID userId) {
         this.id = id;
         this.userId = userId;
     }
@@ -87,11 +78,8 @@ public class Track {
     public String getName() { return name; }
     public Source getSource() { return source; }
     public Instant getAddedAt() { return addedAt; }
-    public Instant getStartedAt() { return startedAt; }
-    public Instant getEndedAt() { return endedAt; }
     public double getDistanceM() { return distanceM; }
     public Integer getAscentM() { return ascentM; }
-    public Integer getMovingS() { return movingS; }
     public Integer getTerrain() { return terrain; }
     public double[] getBbox() { return bbox; }
     public String getLineWkt() { return lineWkt; }
@@ -102,7 +90,7 @@ public class Track {
     public boolean isTombstone() { return deletedAt != null; }
 
     /** Overwrites every client-settable field; the caller has already validated and clamped. */
-    void apply(TrackWrite w, long fileBytes, String lineWkt, Instant addedAt, Instant effectiveUpdatedAt,
+    void apply(OwnRouteWrite w, long fileBytes, String lineWkt, Instant addedAt, Instant effectiveUpdatedAt,
             long revision, Instant now) {
         this.source = w.source();
         this.addedAt = addedAt;
@@ -110,29 +98,34 @@ public class Track {
         this.revision = revision;
         this.receivedAt = now;
         if (w.deleted()) {
-            // Final and scrubbed: what was named, measured and drawn goes; the file goes after commit.
-            this.deletedAt = now;
-            this.name = "";
-            this.startedAt = null;
-            this.endedAt = null;
-            this.distanceM = 0;
-            this.ascentM = null;
-            this.movingS = null;
-            this.terrain = null;
-            this.bbox = null;
-            this.lineWkt = null;
-            this.fileBytes = 0;
+            scrub(now);
         } else {
             this.name = w.name();
-            this.startedAt = w.startedAt();
-            this.endedAt = w.endedAt();
             this.distanceM = w.distanceM();
             this.ascentM = w.ascentM();
-            this.movingS = w.movingS();
             this.terrain = w.terrain();
             this.bbox = w.bbox();
             this.lineWkt = lineWkt;
             this.fileBytes = fileBytes;
         }
+    }
+
+    /** Its line and file are a hike's now, and it is deleted. */
+    void walked(long revision, Instant now) {
+        this.revision = revision;
+        this.receivedAt = now;
+        scrub(now);
+    }
+
+    /** Final and scrubbed: what was named, measured and drawn goes. */
+    private void scrub(Instant now) {
+        this.deletedAt = now;
+        this.name = "";
+        this.distanceM = 0;
+        this.ascentM = null;
+        this.terrain = null;
+        this.bbox = null;
+        this.lineWkt = null;
+        this.fileBytes = 0;
     }
 }

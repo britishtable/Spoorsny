@@ -1,5 +1,6 @@
 package za.kaapspoor.server.hike;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,12 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,10 +37,12 @@ import za.kaapspoor.server.MutableClock;
 import za.kaapspoor.server.TestClockConfig;
 import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
+import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfig.class, TestClockConfig.class})
+@Import({TestcontainersConfig.class, TestClockConfig.class, InMemoryMediaStoreConfig.class})
 @ActiveProfiles("test")
 class HikeApiTest {
 
@@ -45,15 +50,23 @@ class HikeApiTest {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
+    @Autowired InMemoryMediaStore store;
 
     @BeforeEach
     void clean() {
         clock.reset();
-        TestData.wipe(jdbc);
+        wipe();
         jdbc.update("delete from route where id in ('r-1', 'r-old')");
         jdbc.update("insert into route (id, title, area, updated_at) values ('r-1', 'R1', '{Cape Town}', now())");
         jdbc.update("insert into route (id, title, area, retired_at, updated_at)"
                 + " values ('r-old', 'Old', '{Cape Town}', now(), now())");
+    }
+
+    @AfterEach
+    void wipe() {
+        store.unreachable = false;
+        TestData.wipe(jdbc);
+        store.keys().forEach(store::delete);
     }
 
     private String register(String email) throws Exception {
@@ -385,12 +398,12 @@ class HikeApiTest {
     }
 
     @Test
-    void hikeWithoutRouteNeedsATitleOrTrack() throws Exception {
+    void aHikeWithNoRouteNeedsATitleOrALine() throws Exception {
         String t = register("a@example.com");
         ObjectNode b = body("n", at(0));
         b.putNull("routeId");
         putRaw(t, UUID.randomUUID(), b).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("A hike needs a route, a title or a track."));
+                .andExpect(jsonPath("$.detail").value("A hike needs a route, a title or a line."));
         b.put("title", "   ");
         putRaw(t, UUID.randomUUID(), b).andExpect(status().isBadRequest());
         b.put("title", "Sunday loop");
@@ -401,32 +414,20 @@ class HikeApiTest {
         assertEquals("Sunday loop", h.get("title").asText());
         assertEquals("Misty", h.get("description").asText());
         assertEquals(true, h.get("hideEnds").asBoolean());
-        assertEquals(true, h.get("trackId").isNull());
-    }
+        assertEquals(true, h.get("line").isNull());
 
-    @Test
-    void trackIdOfSomeoneElsesTrackIs400() throws Exception {
-        String a = register("a@example.com");
-        register("b@example.com");
-        UUID other = jdbc.queryForObject("select id from app_user where email = 'b@example.com'", UUID.class);
-        UUID track = UUID.randomUUID();
-        jdbc.update("insert into track (id, user_id, name, source, added_at, distance_m, file_bytes,"
-                + " client_updated_at, revision, received_at) values (?, ?, 'T', 'IMPORTED', now(), 1, 1, now(), 1, now())",
-                track, other);
-        ObjectNode b = body("n", at(0));
-        b.put("trackId", track.toString());
-        putRaw(a, UUID.randomUUID(), b).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("That track is not yours."));
-    }
-
-    @Test
-    void trackIdNotYetOnServerIsAccepted() throws Exception {
-        String t = register("a@example.com");
-        UUID track = UUID.randomUUID();
-        ObjectNode b = body("n", at(0));
-        b.putNull("routeId");
-        b.put("trackId", track.toString());
-        assertEquals(track.toString(), putOk(t, UUID.randomUUID(), b).get("trackId").asText());
+        UUID nameless = UUID.randomUUID();
+        b.put("title", "");
+        b.set("line", line(upload(t, UUID.randomUUID())));
+        assertEquals(false, putOk(t, nameless, b).get("line").isNull());
+        // A later write of it says nothing of the line, and it can lose the line and still be edited.
+        b.remove("line");
+        putOk(t, nameless, b);
+        b.put("lineRemoved", true);
+        assertEquals(true, putOk(t, nameless, b).get("line").isNull());
+        b.remove("lineRemoved");
+        b.put("notes", "edited");
+        assertEquals("edited", putOk(t, nameless, b).get("notes").asText());
     }
 
     @Test
@@ -574,22 +575,19 @@ class HikeApiTest {
     }
 
     @Test
-    void oldClientEditKeepsTitleDescriptionHideEndsAndTrack() throws Exception {
+    void oldClientEditKeepsTitleDescriptionAndHideEnds() throws Exception {
         String t = register("a@example.com");
         UUID id = UUID.randomUUID();
-        UUID track = UUID.randomUUID();
         ObjectNode b = body("n", at(0));
         b.put("title", "Sunday loop");
         b.put("description", "Misty");
         b.put("hideEnds", true);
-        b.put("trackId", track.toString());
         putOk(t, id, b);
         JsonNode h = putOk(t, id, body("edited by an old build", at(5)));
         assertEquals("edited by an old build", h.get("notes").asText());
         assertEquals("Sunday loop", h.get("title").asText());
         assertEquals("Misty", h.get("description").asText());
         assertEquals(true, h.get("hideEnds").asBoolean());
-        assertEquals(track.toString(), h.get("trackId").asText());
     }
 
     private boolean confirmed(UUID id) {
@@ -637,19 +635,365 @@ class HikeApiTest {
         assertEquals(false, putOk(t, id, old).get("shareConfirmed").asBoolean());
     }
 
+    // The line and its figures
+
+    private UUID me(String token) throws Exception {
+        String s = mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString();
+        return UUID.fromString(json.readTree(s).get("id").asText());
+    }
+
+    /** Puts a line's file of 1,234 bytes in storage; returns its id. */
+    private UUID upload(String token, UUID fileId) throws Exception {
+        store.put(key(token, fileId), 1234, clock.instant());
+        return fileId;
+    }
+
+    private String key(String token, UUID fileId) throws Exception {
+        return "tracks/" + me(token) + "/" + fileId + ".json.gz";
+    }
+
+    /** 3 km due east, recorded from 08:00 to 10:00. */
+    private ObjectNode line(UUID fileId) {
+        return line(fileId, -33.95);
+    }
+
+    private ObjectNode line(UUID fileId, double lat) {
+        ObjectNode n = json.createObjectNode();
+        n.put("fileId", fileId.toString()).put("source", "RECORDED");
+        n.put("startedAt", "2026-07-14T06:00:00Z").put("endedAt", "2026-07-14T08:00:00Z");
+        n.putArray("bbox").add(18.40).add(lat).add(18.43).add(lat);
+        ArrayNode segment = n.putArray("line").addArray();
+        segment.addArray().add(18.40).add(lat);
+        segment.addArray().add(18.43).add(lat);
+        return n;
+    }
+
+    private static ObjectNode figures(ObjectNode body, double distanceM, Integer mark) {
+        return body.put("distanceM", distanceM).put("ascentM", 120).put("movingS", 3000).put("figuresMark", mark);
+    }
+
+    private ObjectNode titled(String title, long second) {
+        return body("n", at(second)).put("title", title).put("hideEnds", false);
+    }
+
+    private Map<String, Object> stored(UUID hike) {
+        return jdbc.queryForMap("select ST_AsText(line) as line, file_id, start_zone_id, end_zone_id, distance_m, ascent_m, moving_s, figures_mark"
+                + " from hike where id = ?", hike);
+    }
+
     @Test
-    void newClientNullTrackIdUnlinks() throws Exception {
+    void aHikeIsSavedWithItsLineOnceTheFileIsThere() throws Exception {
         String t = register("a@example.com");
         UUID id = UUID.randomUUID();
-        ObjectNode b = body("n", at(0));
-        b.put("title", "Sunday loop");
-        b.put("hideEnds", false);
-        b.put("trackId", UUID.randomUUID().toString());
-        putOk(t, id, b);
-        ObjectNode e = body("n", at(5));
-        e.put("title", "Sunday loop");
-        e.put("hideEnds", false);
-        e.putNull("trackId");
-        assertEquals(true, putOk(t, id, e).get("trackId").isNull());
+        UUID file = upload(t, UUID.randomUUID());
+        ObjectNode b = figures(titled("Walk", 0), 3012.5, 205);
+        b.set("line", line(file));
+        JsonNode put = putOk(t, id, b);
+        for (JsonNode h : new JsonNode[] {put, feed(t, "").get("hikes").get(0)}) {
+            JsonNode line = h.get("line");
+            assertEquals(file.toString(), line.get("fileId").asText());
+            assertEquals(1234, line.get("fileBytes").asLong());
+            assertEquals("RECORDED", line.get("source").asText());
+            assertEquals("2026-07-14T06:00:00Z", line.get("startedAt").asText());
+            assertEquals("2026-07-14T08:00:00Z", line.get("endedAt").asText());
+            assertEquals("[[[18.4,-33.95],[18.43,-33.95]]]", line.get("line").toString());
+            assertEquals("[18.4,-33.95,18.43,-33.95]", line.get("bbox").toString());
+            assertEquals(3012.5, h.get("distanceM").asDouble());
+            assertEquals(120, h.get("ascentM").asInt());
+            assertEquals(3000, h.get("movingS").asInt());
+            assertEquals(205, h.get("figuresMark").asInt());
+        }
+        assertThat(stored(id).values()).doesNotContainNull();
+    }
+
+    @Test
+    void aLineWhoseFileIsNotThereIsNotTaken() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        UUID file = UUID.randomUUID();
+        ObjectNode b = figures(titled("Walk", 0), 3000, 205);
+        b.set("line", line(file));
+        JsonNode h = putOk(t, id, b);
+        assertEquals("Walk", h.get("title").asText());
+        assertEquals(3000, h.get("distanceM").asDouble());
+        assertEquals(true, h.get("line").isNull());
+        upload(t, file);
+        assertEquals(1234, putOk(t, id, b).get("line").get("fileBytes").asLong());
+
+        // Another whose file has not come leaves the one it has, and that one's figures.
+        ObjectNode other = figures(titled("Renamed", 1), 9000, 305);
+        other.set("line", line(UUID.randomUUID()));
+        h = putOk(t, id, other);
+        assertEquals("Renamed", h.get("title").asText());
+        assertEquals(file.toString(), h.get("line").get("fileId").asText());
+        assertEquals(3000, h.get("distanceM").asDouble());
+        assertThat(store.keys()).contains(key(t, file));
+    }
+
+    @Test
+    void aFileTooLargeIsDeletedAndTheHikeIsSavedWithoutIt() throws Exception {
+        String t = register("a@example.com");
+        UUID file = UUID.randomUUID();
+        store.put(key(t, file), 5_000_001, clock.instant());
+        ObjectNode b = titled("Walk", 0);
+        b.set("line", line(file));
+        assertEquals(true, putOk(t, UUID.randomUUID(), b).get("line").isNull());
+        assertThat(store.keys()).isEmpty();
+    }
+
+    @Test
+    void aWriteThatSaysNothingOfTheLineKeepsIt() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        UUID file = upload(t, UUID.randomUUID());
+        for (Integer mark : new Integer[] {null, 205}) {
+            ObjectNode b = figures(titled("Walk", 0), 3000, mark);
+            b.set("line", line(file));
+            putOk(t, id, b);
+            Map<String, Object> before = stored(id);
+            JsonNode h = putOk(t, id, titled("Renamed", 0));
+            assertEquals("Renamed", h.get("title").asText());
+            assertEquals(file.toString(), h.get("line").get("fileId").asText());
+            assertEquals(before, stored(id));
+        }
+        assertThat(store.keys()).contains(key(t, file));
+    }
+
+    @Test
+    void lineRemovedTakesTheLineAndItsFile() throws Exception {
+        String t = register("a@example.com");
+        UUID id = withLine(t, "Walk", 205);
+        assertThat(store.keys()).hasSize(1);
+        JsonNode h = putOk(t, id, titled("Walk", 1).put("lineRemoved", true));
+        assertEquals(true, h.get("line").isNull());
+        // What the page shows does not go blank. It is no longer known to be of any line.
+        assertEquals(3000, h.get("distanceM").asDouble());
+        assertEquals(true, h.get("figuresMark").isNull());
+        assertThat(stored(id)).containsEntry("line", null).containsEntry("file_id", null)
+                .containsEntry("start_zone_id", null).containsEntry("end_zone_id", null);
+        assertThat(store.keys()).isEmpty();
+    }
+
+    /** A hike with a line of 3,000 m, written now. */
+    private UUID withLine(String t, String title, Integer mark) throws Exception {
+        UUID id = UUID.randomUUID();
+        ObjectNode b = figures(titled(title, 0), 3000, mark);
+        b.set("line", line(upload(t, UUID.randomUUID())));
+        assertEquals(false, putOk(t, id, b).get("line").isNull());
+        return id;
+    }
+
+    @Test
+    void lineRemovedIsTakenEvenFromAnOlderWrite() throws Exception {
+        String t = register("a@example.com");
+        UUID id = withLine(t, "Newer", 205);
+        long before = feed(t, "").get("next").asLong();
+        JsonNode h = putOk(t, id, figures(titled("Older", -60), 1, 900).put("lineRemoved", true));
+        assertEquals(true, h.get("line").isNull());
+        assertEquals("Newer", h.get("title").asText());
+        assertEquals(3000, h.get("distanceM").asDouble());
+        assertEquals(at(0).truncatedTo(java.time.temporal.ChronoUnit.MILLIS), Instant.parse(h.get("updatedAt").asText()));
+        assertThat(h.get("revision").asLong()).isGreaterThan(before);
+        assertThat(store.keys()).isEmpty();
+        // Said again, it changes nothing.
+        assertEquals(h, putOk(t, id, titled("Older", -60).put("lineRemoved", true)));
+    }
+
+    @Test
+    void deletingAHikeTakesItsLineAndItsFile() throws Exception {
+        String t = register("a@example.com");
+        UUID id = withLine(t, "Walk", 205);
+        // Older than the hike, and with the line it had: a delete all the same.
+        ObjectNode del = figures(titled("Walk", -60), 3000, 205).put("deleted", true);
+        del.set("line", line(UUID.fromString(stored(id).get("file_id").toString())));
+        JsonNode h = putOk(t, id, del);
+        assertEquals(true, h.get("deleted").asBoolean());
+        assertEquals(true, h.get("line").isNull());
+        assertThat(stored(id).values()).containsOnlyNulls();
+        assertThat(store.keys()).isEmpty();
+        assertEquals(0, jdbc.queryForObject("select count(*) from hide_zone where anchor is not null", Integer.class));
+    }
+
+    @Test
+    void anotherFileInPlaceOfTheFirstBringsItsOwnFigures() throws Exception {
+        String t = register("a@example.com");
+        UUID id = withLine(t, "Walk", 205);
+        UUID second = upload(t, UUID.randomUUID());
+        ObjectNode b = figures(titled("Walk", 1), 4000, 100);
+        b.set("line", line(second));
+        JsonNode h = putOk(t, id, b);
+        assertEquals(second.toString(), h.get("line").get("fileId").asText());
+        assertEquals(4000, h.get("distanceM").asDouble());
+        assertEquals(100, h.get("figuresMark").asInt());
+        assertThat(store.keys()).containsExactly(key(t, second));
+    }
+
+    @Test
+    void figuresWithALesserMarkDoNotReplaceBetterOnes() throws Exception {
+        String t = register("a@example.com");
+        UUID id = withLine(t, "Walk", 205);
+        for (Integer mark : new Integer[] {204, null}) {
+            JsonNode h = putOk(t, id, figures(titled("Renamed", 1), 9999, mark).put("ascentM", 1).put("movingS", 1));
+            assertEquals("Renamed", h.get("title").asText());
+            assertEquals(3000, h.get("distanceM").asDouble());
+            assertEquals(120, h.get("ascentM").asInt());
+            assertEquals(3000, h.get("movingS").asInt());
+            assertEquals(205, h.get("figuresMark").asInt());
+        }
+        // One as good is taken, and all of it.
+        ObjectNode same = figures(titled("Renamed", 1), 3100, 205);
+        same.putNull("ascentM");
+        JsonNode h = putOk(t, id, same);
+        assertEquals(3100, h.get("distanceM").asDouble());
+        assertEquals(true, h.get("ascentM").isNull());
+    }
+
+    @Test
+    void anOlderWriteWithAGreaterMarkGivesOnlyItsFigures() throws Exception {
+        String t = register("a@example.com");
+        UUID id = withLine(t, "Newer", 205);
+        long before = feed(t, "").get("next").asLong();
+        Object file = stored(id).get("file_id");
+        ObjectNode better = figures(titled("Older", -60), 3050, 305);
+        better.putObject("summary").put("version", 1);
+        JsonNode h = putOk(t, id, better);
+        assertEquals("Newer", h.get("title").asText());
+        assertEquals(true, h.get("summary").isNull());
+        assertEquals(3050, h.get("distanceM").asDouble());
+        assertEquals(305, h.get("figuresMark").asInt());
+        assertEquals(file.toString(), h.get("line").get("fileId").asText());
+        assertEquals(at(0).truncatedTo(java.time.temporal.ChronoUnit.MILLIS), Instant.parse(h.get("updatedAt").asText()));
+        assertThat(h.get("revision").asLong()).isGreaterThan(before);
+        // One no better changes nothing, and nor does one measured on another line.
+        assertEquals(h, putOk(t, id, figures(titled("Older", -60), 1, 305)));
+        ObjectNode another = figures(titled("Older", -60), 1, 900);
+        another.set("line", line(upload(t, UUID.randomUUID())));
+        assertEquals(h, putOk(t, id, another));
+    }
+
+    @Test
+    void twoLiveHikesCannotHaveOneFile() throws Exception {
+        String t = register("a@example.com");
+        UUID first = withLine(t, "First", 205);
+        UUID file = (UUID) stored(first).get("file_id");
+        ObjectNode b = titled("Second", 0);
+        b.set("line", line(file));
+        UUID second = UUID.randomUUID();
+        putRaw(t, second, b).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value("Another hike has that line."));
+        assertEquals(1, feed(t, "").get("hikes").size());
+        // Free again once the first is deleted, if it is sent again.
+        putOk(t, first, titled("First", 1).put("deleted", true));
+        upload(t, file);
+        assertEquals(file.toString(), putOk(t, second, b).get("line").get("fileId").asText());
+    }
+
+    /** The hike the app makes for a recording nobody wrote a hike for: it has the recording's id. */
+    private UUID madeFor(String t, String notes) throws Exception {
+        UUID file = upload(t, UUID.randomUUID());
+        ObjectNode b = figures(titled("Hike 14 Jul 2026", -60), 3000, 205).put("notes", notes);
+        b.set("line", line(file));
+        assertEquals(file.toString(), putOk(t, file, b).get("line").get("fileId").asText());
+        return file;
+    }
+
+    @Test
+    void aHikersOwnHikeTakesTheLineFromTheOneMadeForItsRecording() throws Exception {
+        String t = register("a@example.com");
+        for (String notes : new String[] {"", "Misty"}) {
+            UUID made = madeFor(t, notes);
+            long before = feed(t, "").get("next").asLong();
+            UUID own = UUID.randomUUID();
+            ObjectNode b = titled("My walk", 0);
+            b.set("line", line(made));
+            assertEquals(made.toString(), putOk(t, own, b).get("line").get("fileId").asText());
+
+            JsonNode told = feed(t, "?since=" + before).get("hikes");
+            assertEquals(2, told.size());
+            JsonNode was = told.get(0).get("id").asText().equals(made.toString()) ? told.get(0) : told.get(1);
+            assertEquals(made.toString(), was.get("id").asText());
+            assertEquals(notes.isEmpty(), was.get("deleted").asBoolean());
+            assertEquals(notes, was.get("notes").asText());
+            assertEquals(true, was.get("line").isNull());
+            assertThat(stored(made)).containsEntry("line", null).containsEntry("start_zone_id", null);
+            assertThat(stored(own).get("start_zone_id")).isNotNull();
+            assertThat(store.keys()).contains(key(t, made));
+
+            // Its phone may send it again with the line, which stays where it is.
+            ObjectNode again = titled("Hike 14 Jul 2026", 1).put("notes", notes);
+            again.set("line", line(made));
+            assertEquals(true, putOk(t, made, again).get("line").isNull());
+            assertEquals(made, stored(own).get("file_id"));
+        }
+    }
+
+    @Test
+    void aHikeTakesTheFileOfARouteAndTheRouteIsGone() throws Exception {
+        String t = register("a@example.com");
+        UUID route = upload(t, UUID.randomUUID());
+        ObjectNode r = json.createObjectNode();
+        r.put("name", "To follow").put("source", "IMPORTED").put("addedAt", at(0).toString()).put("distanceM", 3000)
+                .put("updatedAt", at(0).toString()).put("deleted", false);
+        r.set("line", line(route).get("line"));
+        mvc.perform(put("/api/v1/tracks/" + route).header("Authorization", "Bearer " + t)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(r))).andExpect(status().isOk());
+
+        ObjectNode b = titled("Walked it", 0);
+        b.set("line", line(route));
+        UUID hike = UUID.randomUUID();
+        assertEquals(route.toString(), putOk(t, hike, b).get("line").get("fileId").asText());
+
+        JsonNode changes = json.readTree(mvc.perform(get("/api/v1/tracks?since=1").header("Authorization", "Bearer " + t))
+                .andReturn().getResponse().getContentAsString());
+        JsonNode gone = changes.get("routes").get(0);
+        assertEquals(route.toString(), gone.get("id").asText());
+        assertEquals(true, gone.get("deleted").asBoolean());
+        assertEquals("", gone.get("name").asText());
+        assertEquals(true, gone.get("line").isNull());
+        assertEquals(2, gone.get("revision").asLong());
+        assertThat(store.keys()).containsExactly(key(t, route));
+        // The hike has it now, and it goes with the hike.
+        putOk(t, hike, titled("Walked it", 1).put("deleted", true));
+        assertThat(store.keys()).isEmpty();
+    }
+
+    @Test
+    void aHikeIsSavedWhenStorageCannotBeAsked() throws Exception {
+        String t = register("a@example.com");
+        UUID id = withLine(t, "Walk", 205);
+        ObjectNode b = titled("Renamed", 1);
+        b.set("line", line((UUID) stored(id).get("file_id")));
+        store.unreachable = true;
+        JsonNode h = putOk(t, id, b);
+        assertEquals("Renamed", h.get("title").asText());
+        assertEquals(false, h.get("line").isNull());
+    }
+
+    @Test
+    void aLineOrFiguresOutOfRangeAre400() throws Exception {
+        String t = register("a@example.com");
+        UUID file = upload(t, UUID.randomUUID());
+        for (String[] bad : new String[][] {{"distanceM", "5000001"}, {"distanceM", "-1"}, {"ascentM", "100001"}, {"movingS", "2592001"},
+                {"figuresMark", "10001"}, {"figuresMark", "-1"}}) {
+            ObjectNode b = titled("Walk", 0);
+            b.set(bad[0], json.readTree(bad[1]));
+            putRaw(t, UUID.randomUUID(), b).andExpect(status().isBadRequest());
+        }
+        ArrayNode tooMany = json.createArrayNode();
+        for (int i = 0; i < 2001; i++) {
+            tooMany.addArray().add(18 + i * 1e-5).add(-33.9);
+        }
+        for (String[] bad : new String[][] {{"fileId", "null"}, {"source", "null"}, {"source", "\"DRAWN\""}, {"endedAt", "\"2026-07-14T05:00:00Z\""},
+                {"bbox", "[1,2,3]"}, {"bbox", "[1,2,3,null]"}, {"line", "[[[18.4,-33.9]]]"}, {"line", "[[[18.4,-33.9],null]]"},
+                {"line", "[[[18.4,-33.9],[181,0]]]"}, {"line", "[" + tooMany + "]"}}) {
+            ObjectNode b = titled("Walk", 0);
+            ObjectNode line = line(file);
+            line.set(bad[0], json.readTree(bad[1]));
+            b.set("line", line);
+            putRaw(t, UUID.randomUUID(), b).andExpect(status().isBadRequest());
+        }
+        ObjectNode both = titled("Walk", 0).put("lineRemoved", true);
+        both.set("line", line(file));
+        putRaw(t, UUID.randomUUID(), both).andExpect(status().isBadRequest());
+        assertEquals(0, feed(t, "").get("hikes").size());
     }
 }

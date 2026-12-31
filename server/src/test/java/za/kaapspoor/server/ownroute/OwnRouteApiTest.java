@@ -1,4 +1,4 @@
-package za.kaapspoor.server.track;
+package za.kaapspoor.server.ownroute;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,6 +33,7 @@ import za.kaapspoor.server.MutableClock;
 import za.kaapspoor.server.TestClockConfig;
 import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
+import za.kaapspoor.server.hike.ShareFixtures;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 
@@ -40,7 +41,7 @@ import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 @AutoConfigureMockMvc
 @Import({TestcontainersConfig.class, TestClockConfig.class, InMemoryMediaStoreConfig.class})
 @ActiveProfiles("test")
-class TrackApiTest {
+class OwnRouteApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
@@ -87,13 +88,10 @@ class TrackApiTest {
     private ObjectNode body(String name, Instant updatedAt) {
         ObjectNode n = json.createObjectNode();
         n.put("name", name);
-        n.put("source", "RECORDED");
+        n.put("source", "IMPORTED");
         n.put("addedAt", updatedAt.toString());
-        n.put("startedAt", updatedAt.minusSeconds(3600).toString());
-        n.put("endedAt", updatedAt.toString());
         n.put("distanceM", 4200.5);
         n.put("ascentM", 310);
-        n.put("movingS", 3000);
         n.putArray("bbox").add(18.4).add(-34.0).add(18.5).add(-33.9);
         ArrayNode segments = n.putArray("line");
         ArrayNode seg = segments.addArray();
@@ -150,7 +148,7 @@ class TrackApiTest {
         assertEquals("same", putOk(token, id, body("same", now)).get("name").asText());
 
         // A row from before times were kept to the millisecond.
-        jdbc.update("update track set client_updated_at = ? where id = ?", java.sql.Timestamp.from(now.plusNanos(456_000)), id);
+        jdbc.update("update own_route set client_updated_at = ? where id = ?", java.sql.Timestamp.from(now.plusNanos(456_000)), id);
         clock.advance(10);
         assertEquals("same", putOk(token, id, body("older", now.minusMillis(1))).get("name").asText());
         assertEquals("equal", putOk(token, id, body("equal", now)).get("name").asText());
@@ -165,7 +163,7 @@ class TrackApiTest {
         ObjectNode said = body("Walk", at(-60));
         said.put("terrain", 2);
         assertEquals(2, putOk(token, id, said).get("terrain").asInt());
-        assertEquals(2, feed(token, "").get("tracks").get(0).get("terrain").asInt());
+        assertEquals(2, feed(token, "").get("routes").get(0).get("terrain").asInt());
         // The same version again, from an app that does not say: the figures are its own, so the mark goes.
         assertTrue(putOk(token, id, body("Walk", at(-60))).get("terrain").isNull());
         said.put("terrain", -1);
@@ -195,7 +193,7 @@ class TrackApiTest {
         assertEquals(18.45, seg.get(1).get(0).asDouble(), 1e-9);
         assertEquals(-33.95, seg.get(1).get(1).asDouble(), 1e-9);
         // The same line comes back through the feed, read from the database.
-        JsonNode f = feed(t, "?since=0").get("tracks").get(0);
+        JsonNode f = feed(t, "?since=0").get("routes").get(0);
         assertEquals(18.5, f.get("line").get(0).get(2).get(0).asDouble(), 1e-9);
         assertArrayEquals(new double[] {18.4, -34.0, 18.5, -33.9},
                 new double[] {f.get("bbox").get(0).asDouble(), f.get("bbox").get(1).asDouble(),
@@ -210,7 +208,7 @@ class TrackApiTest {
         putRaw(t, id, body("Walk", at(0))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("A track file can be at most 5 MB."));
         assertFalse(store.keys().contains(key("a@example.com", id)));
-        assertEquals(0, jdbc.queryForObject("select count(*) from track", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from own_route", Integer.class));
     }
 
     @Test
@@ -309,19 +307,27 @@ class TrackApiTest {
     }
 
     @Test
-    void anAccountsTracksHaveATotalStorageCap() throws Exception {
+    void anAccountsHikesAndRoutesHaveATotalStorageCap() throws Exception {
         String t = register("a@example.com");
         UUID owner = jdbc.queryForObject("select id from app_user where email = 'a@example.com'", UUID.class);
         UUID first = UUID.randomUUID();
         plant("a@example.com", first, 100);
         putOk(t, first, body("Walk", at(0)));
-        // As if the account already kept nearly its whole allowance in tracks.
-        jdbc.update("update track set file_bytes = ? where id = ?", 200_000_000L - 1_000, first);
+        // As if the account already kept nearly its whole allowance.
+        jdbc.update("update own_route set file_bytes = ? where id = ?", 200_000_000L - 1_000, first);
         upload(t, UUID.randomUUID(), 1_000).andExpect(status().isOk());
         upload(t, UUID.randomUUID(), 1_001).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("200 MB")));
-        // A deleted track no longer counts.
-        assertEquals(1, jdbc.update("update track set file_bytes = 0 where user_id = ?", owner));
+        // A hike's file counts with them.
+        UUID hike = new ShareFixtures(jdbc).hike(owner, "PRIVATE", "MULTILINESTRING((18.4 -33.9, 18.5 -34))");
+        upload(t, UUID.randomUUID(), 991).andExpect(status().isConflict());
+        upload(t, UUID.randomUUID(), 990).andExpect(status().isOk());
+        jdbc.update("update own_route set file_bytes = 0");
+        jdbc.update("update hike set file_bytes = ? where id = ?", 200_000_000L - 1_000, hike);
+        upload(t, UUID.randomUUID(), 1_001).andExpect(status().isConflict());
+        jdbc.update("update hike set file_bytes = 0");
+        // A deleted route no longer counts.
+        assertEquals(1, jdbc.update("update own_route set file_bytes = 0 where user_id = ?", owner));
         upload(t, UUID.randomUUID(), 1_001).andExpect(status().isOk());
     }
 
@@ -375,8 +381,8 @@ class TrackApiTest {
             putOk(t, id, body("Walk " + i, at(0)));
         }
         JsonNode f = feed(t, "?since=1&limit=1");
-        assertEquals(1, f.get("tracks").size());
-        assertEquals(2, f.get("tracks").get(0).get("revision").asLong());
+        assertEquals(1, f.get("routes").size());
+        assertEquals(2, f.get("routes").get(0).get("revision").asLong());
         assertEquals(2, f.get("next").asLong());
         assertTrue(f.get("hasMore").asBoolean());
     }
@@ -425,12 +431,25 @@ class TrackApiTest {
         assertTrue(tomb.get("line").isNull());
         assertTrue(tomb.get("bbox").isNull());
         assertTrue(tomb.get("ascentM").isNull());
-        assertTrue(tomb.get("movingS").isNull());
-        assertTrue(tomb.get("startedAt").isNull());
         assertEquals(0, tomb.get("fileBytes").asLong());
         assertFalse(store.keys().contains(key("a@example.com", id)));
         assertEquals(1, jdbc.queryForObject(
-                "select count(*) from track where line is null and name = ''", Integer.class));
+                "select count(*) from own_route where line is null and name = ''", Integer.class));
+    }
+
+    @Test
+    void deletingARouteLeavesAFileThatALiveHikeHas() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(t, id, body("Walk", at(0)));
+        UUID hike = new ShareFixtures(jdbc)
+                .hike(userId("a@example.com"), "PRIVATE", "MULTILINESTRING((18.4 -33.9, 18.5 -34))");
+        jdbc.update("update hike set file_id = ? where id = ?", id, hike);
+        ObjectNode del = body("Walk", at(0));
+        del.put("deleted", true);
+        assertTrue(putOk(t, id, del).get("deleted").asBoolean());
+        assertTrue(store.keys().contains(key("a@example.com", id)));
     }
 
     @Test

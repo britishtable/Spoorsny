@@ -5,6 +5,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -34,6 +35,31 @@ public final class HikeDtos {
             Water water,
             String note) {}
 
+    private static final String FIGURES = "The hike's figures, with ascentM, movingS and figuresMark. The four are taken"
+            + " together, and never in place of ones with a greater mark; a write older than what is stored gives them alone"
+            + " when its mark is the greater. With none of the three, the stored ones stay";
+    private static final String MARK = "What the figures were measured on and how, as the app numbers it: 100 for each"
+            + " edition of the map's terrain, plus the way of measuring. Null when not known, which is less than any";
+
+    /** A hike's line as the app sends it: of its points, simplified. The points are in the file. */
+    public record HikeLineWrite(
+            @NotNull UUID fileId,
+            @NotNull @Schema(allowableValues = {"IMPORTED", "RECORDED"}) String source,
+            @Schema(types = {"string", "null"}, format = "date-time") Instant startedAt,
+            @Schema(types = {"string", "null"}, format = "date-time") Instant endedAt,
+            List<Double> bbox,
+            List<List<List<Double>>> line) {}
+
+    /** The line a hike has on the account. Always carries every field; the nullable ones are null, not absent. */
+    public record HikeLine(
+            @Schema(requiredMode = REQUIRED) UUID fileId,
+            @Schema(requiredMode = REQUIRED, allowableValues = {"IMPORTED", "RECORDED"}) String source,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date-time") Instant startedAt,
+            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date-time") Instant endedAt,
+            @Schema(requiredMode = REQUIRED) List<Double> bbox,
+            @Schema(requiredMode = REQUIRED) List<List<List<Double>>> line,
+            @Schema(requiredMode = REQUIRED) long fileBytes) {}
+
     /** Everything the client may set. Required fields are checked by the service (a missing one is a 400). */
     public record HikeWrite(
             @Schema(types = {"string", "null"}) String routeId,
@@ -50,7 +76,6 @@ public final class HikeDtos {
                     + " stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is"
                     + " false in a new hike")
                     Boolean hideEnds,
-            @Schema(types = {"string", "null"}, format = "uuid") UUID trackId,
             HikePlan plan,
             @Schema(types = {"string", "null"}, format = "date-time") Instant startedAt,
             @Schema(types = {"string", "null"}, format = "date-time") Instant finishedAt,
@@ -67,7 +92,18 @@ public final class HikeDtos {
                     Boolean routeFirst,
             @Schema(description = "The hiker turned hiding the ends off in this edit. Without it, from an older app or a"
                     + " phone with an old copy of the hike, hidden ends stay hidden")
-                    Boolean showEndsChosen) {}
+                    Boolean showEndsChosen,
+            @Schema(description = "Taken once its file is on the account: until then everything else is saved, the stored line"
+                    + " stays, and the answer has the line the hike has. Omitted, it keeps the stored one. 409 when another"
+                    + " hike has the file; a route to follow with the file is deleted, and the hike has it")
+                    HikeLineWrite line,
+            @Schema(description = "The hiker deleted the line. Taken even from a write older than what is stored, which then"
+                    + " changes nothing else. Not together with a line")
+                    Boolean lineRemoved,
+            @Schema(types = {"number", "null"}, description = FIGURES) Double distanceM,
+            @Schema(types = {"integer", "null"}) Integer ascentM,
+            @Schema(types = {"integer", "null"}) Integer movingS,
+            @Schema(types = {"integer", "null"}, description = MARK) Integer figuresMark) {}
 
     /** The server's current state of one hike. Always carries every field; the nullable ones are null, not absent. */
     public record Hike(
@@ -80,7 +116,6 @@ public final class HikeDtos {
             @Schema(requiredMode = REQUIRED) String title,
             @Schema(requiredMode = REQUIRED) String description,
             @Schema(requiredMode = REQUIRED) boolean hideEnds,
-            @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "uuid") UUID trackId,
             @Schema(requiredMode = REQUIRED) HikePlan plan,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date-time") Instant startedAt,
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, format = "date-time") Instant finishedAt,
@@ -92,7 +127,12 @@ public final class HikeDtos {
             @Schema(requiredMode = REQUIRED) boolean shareConfirmed,
             @Schema(description = "The hike's map picture leads its photos") boolean routeFirst,
             @Schema(description = "A map picture is kept of the line friends get now. False with no line to draw, too")
-                    boolean mapPictureCurrent) {}
+                    boolean mapPictureCurrent,
+            @Schema(requiredMode = REQUIRED, description = "Null when the account has no line for the hike") HikeLine line,
+            @Schema(requiredMode = REQUIRED, types = {"number", "null"}) Double distanceM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}) Integer ascentM,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}) Integer movingS,
+            @Schema(requiredMode = REQUIRED, types = {"integer", "null"}, description = MARK) Integer figuresMark) {}
 
     public record HikeChanges(
             @Schema(requiredMode = REQUIRED) List<Hike> hikes,

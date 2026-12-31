@@ -12,7 +12,7 @@ public final class TestData {
         for (String table : new String[] {
             "tester_code_use", "tester_code", "billing_event", "premium_grant", "subscription",
             "reaction", "comment", "content_report", "friend_invite", "user_block", "friend_request", "friendship",
-            "report_confirmation", "report", "route_note", "photo", "visit", "landmark", "hike", "track", "hide_zone", "password_reset", "email_verification", "identity", "refresh_token",
+            "report_confirmation", "report", "route_note", "photo", "visit", "landmark", "hike", "own_route", "hide_zone", "password_reset", "email_verification", "identity", "refresh_token",
             "app_user"
         }) {
             jdbc.update("delete from " + table);
