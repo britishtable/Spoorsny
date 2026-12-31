@@ -91,7 +91,7 @@ class RouteReportsApiTest {
         n.put("updatedAt", clock.instant().toString());
         n.put("deleted", false);
         n.putNull("review");
-        mvc.perform(put("/api/v1/hikes/" + id)
+        mvc.perform(put("/api/v2/hikes/" + id)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(n)))

@@ -21,7 +21,7 @@ import za.kaapspoor.server.ownroute.OwnRouteDtos.OwnRouteChanges;
 import za.kaapspoor.server.ownroute.OwnRouteDtos.OwnRouteWrite;
 import za.kaapspoor.server.web.BadRequestException;
 
-/** Routes to follow, kept for their hiker alone. Their API is still at the address tracks had. */
+/** Routes to follow, kept for their hiker alone. */
 @Service
 public class OwnRouteService {
 

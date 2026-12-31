@@ -203,7 +203,7 @@ class EmailVerificationApiTest {
                 .isEqualTo(404);
 
         // No file uploads either.
-        assertThat(authed(eve, post("/api/v1/tracks/" + UUID.randomUUID() + "/upload")).getResponse().getStatus())
+        assertThat(authed(eve, post("/api/v2/routes/" + UUID.randomUUID() + "/upload")).getResponse().getStatus())
                 .isEqualTo(403);
         assertThat(jdbc.queryForObject("select count(*) from friendship", Integer.class)).isZero();
     }

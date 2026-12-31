@@ -104,7 +104,7 @@ class OwnRouteApiTest {
     }
 
     private ResultActions putRaw(String token, UUID id, ObjectNode body) throws Exception {
-        return mvc.perform(put("/api/v1/tracks/" + id)
+        return mvc.perform(put("/api/v2/routes/" + id)
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body)));
@@ -116,7 +116,7 @@ class OwnRouteApiTest {
     }
 
     private JsonNode feed(String token, String query) throws Exception {
-        String s = mvc.perform(get("/api/v1/tracks" + query).header("Authorization", "Bearer " + token))
+        String s = mvc.perform(get("/api/v2/routes" + query).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return json.readTree(s);
@@ -127,7 +127,7 @@ class OwnRouteApiTest {
     }
 
     private org.springframework.test.web.servlet.ResultActions upload(String token, UUID id, long bytes) throws Exception {
-        return mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + token)
+        return mvc.perform(post("/api/v2/routes/" + id + "/upload").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"bytes\":" + bytes + "}"));
     }
 
@@ -228,7 +228,7 @@ class OwnRouteApiTest {
         upload(a, UUID.randomUUID(), 1).andExpect(jsonPath("$.detail")
                 .value("Your hikes and routes fill the 200 MB an account can keep. Delete some to add more."));
         jdbc.update("update own_route set file_bytes = 100 where id = ?", id);
-        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + a))
+        mvc.perform(post("/api/v2/routes/" + id + "/upload").header("Authorization", "Bearer " + a))
                 .andExpect(jsonPath("$.detail").value("Update Spoorsny to upload this route."));
     }
 
@@ -317,9 +317,9 @@ class OwnRouteApiTest {
         UUID id = UUID.randomUUID();
         // I5: builds from before sizes were sent stop trying a track for good on a 400 or 409, but back off and
         // try again on anything else: 426 keeps their tracks waiting until the app is updated.
-        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + t))
+        mvc.perform(post("/api/v2/routes/" + id + "/upload").header("Authorization", "Bearer " + t))
                 .andExpect(status().isUpgradeRequired());
-        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + t)
+        mvc.perform(post("/api/v2/routes/" + id + "/upload").header("Authorization", "Bearer " + t)
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUpgradeRequired());
         upload(t, id, 0).andExpect(status().isBadRequest());
@@ -384,12 +384,12 @@ class OwnRouteApiTest {
         UUID id = UUID.randomUUID();
         plant("a@example.com", id, 100);
         putOk(a, id, body("Walk", at(0)));
-        mvc.perform(get("/api/v1/tracks/" + id + "/file").header("Authorization", "Bearer " + a))
+        mvc.perform(get("/api/v2/routes/" + id + "/file").header("Authorization", "Bearer " + a))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://media.test/get/" + key("a@example.com", id)));
-        mvc.perform(get("/api/v1/tracks/" + id + "/file").header("Authorization", "Bearer " + b))
+        mvc.perform(get("/api/v2/routes/" + id + "/file").header("Authorization", "Bearer " + b))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/api/v1/tracks/" + UUID.randomUUID() + "/file").header("Authorization", "Bearer " + a))
+        mvc.perform(get("/api/v2/routes/" + UUID.randomUUID() + "/file").header("Authorization", "Bearer " + a))
                 .andExpect(status().isNotFound());
     }
 

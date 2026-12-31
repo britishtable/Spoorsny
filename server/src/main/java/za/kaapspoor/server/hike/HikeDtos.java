@@ -51,6 +51,11 @@ public final class HikeDtos {
             List<Double> bbox,
             List<List<List<Double>>> line) {}
 
+    /** The gzipped file about to be uploaded: the signed URL accepts exactly this many bytes. */
+    public record LineUploadRequest(
+            @Schema(requiredMode = REQUIRED, description = "At most 5,000,000") long bytes,
+            @Schema(requiredMode = REQUIRED, description = "The fileId the hike's line will have") UUID fileId) {}
+
     /** The line a hike has on the account. Always carries every field; the nullable ones are null, not absent. */
     public record HikeLine(
             @Schema(requiredMode = REQUIRED) UUID fileId,

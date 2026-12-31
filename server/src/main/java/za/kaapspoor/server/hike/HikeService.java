@@ -21,12 +21,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.hike.HikeDtos.HikeChanges;
 import za.kaapspoor.server.hike.HikeDtos.HikeLine;
 import za.kaapspoor.server.hike.HikeDtos.HikeLineWrite;
 import za.kaapspoor.server.hike.HikeDtos.HikePlan;
 import za.kaapspoor.server.hike.HikeDtos.HikeWrite;
+import za.kaapspoor.server.hike.HikeDtos.LineUploadRequest;
 import za.kaapspoor.server.hikemap.MapPictures;
+import za.kaapspoor.server.media.MediaStore.Signed;
 import za.kaapspoor.server.ownroute.LineFiles;
 import za.kaapspoor.server.ownroute.OwnRouteLines;
 import za.kaapspoor.server.ownroute.OwnRouteService;
@@ -77,10 +80,12 @@ public class HikeService {
     private final VisitTicker ticker;
     private final SocialCleanup social;
     private final MapPictures mapPictures;
+    private final Verification verification;
 
     HikeService(HikeRepository hikes, RouteRepository routes, OwnRouteService ownRoutes, LineFiles files, JdbcTemplate jdbc,
             ObjectMapper json, Clock clock, PhotoService photos, VisitTicker ticker, SocialCleanup social,
-            MapPictures mapPictures) {
+            MapPictures mapPictures, Verification verification) {
+        this.verification = verification;
         this.mapPictures = mapPictures;
         this.social = social;
         this.photos = photos;
@@ -149,7 +154,7 @@ public class HikeService {
      */
     private HikeDtos.Hike olderWrite(Hike stored, HikeWrite w, Instant now) {
         UUID file = stored.getFileId();
-        OptionalLong given = file != null || w.line() == null || heldByAnother(stored, w.line().fileId())
+        OptionalLong given = file != null || w.line() == null || heldByAnother(stored.getUserId(), stored.getId(), w.line().fileId())
                 ? OptionalLong.empty() : fileFor(stored, w.line(), now);
         if (given.isPresent()) {
             stored.takeLine(w.line(), OwnRouteLines.toWkt(lineOf(w.line())), given.getAsLong());
@@ -209,7 +214,7 @@ public class HikeService {
         if (fileId.equals(hike.getFileId())) {
             return OptionalLong.of(hike.getFileBytes());
         }
-        if (heldByAnother(hike, fileId)) {
+        if (heldByAnother(userId, hike.getId(), fileId)) {
             if (hike.getId().equals(fileId)) {
                 return OptionalLong.empty();
             }
@@ -224,8 +229,8 @@ public class HikeService {
     }
 
     /** Another live hike has the file, and is not the one the app made for it, which gives it up. */
-    private boolean heldByAnother(Hike hike, UUID fileId) {
-        return files.hikeWith(hike.getUserId(), fileId).filter(h -> !h.equals(hike.getId()) && !h.equals(fileId)).isPresent();
+    private boolean heldByAnother(UUID userId, UUID id, UUID fileId) {
+        return files.hikeWith(userId, fileId).filter(h -> !h.equals(id) && !h.equals(fileId)).isPresent();
     }
 
     /** The hike made for a recording is the same walk as the one that takes its line: with nothing written in it, it goes. */
@@ -272,6 +277,39 @@ public class HikeService {
     private static double[][][] lineOf(HikeLineWrite line) {
         double[][][] segments = OwnRouteLines.fromLists(line.line());
         return segments == null || segments.length == 0 ? null : segments;
+    }
+
+    /**
+     * Where to send the file of the hike's line, before the hike is sent with it. Refused only for what would keep the
+     * line from being taken: the hike can still be saved without it. A route's tombstone under the file's id is no
+     * hindrance, for the hike that walked the route has its file.
+     */
+    @Transactional(readOnly = true)
+    public Signed lineUploadUrl(UUID userId, UUID id, LineUploadRequest r) {
+        if (!isActive(userId)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        // Storage costs money: only an account that has proven itself may put files in it. The app keeps the line and
+        // tries again later, so it goes up once the address is verified.
+        verification.require(userId);
+        if (r.fileId() == null) {
+            throw new BadRequestException("A line's file needs its fileId.");
+        }
+        if (heldByAnother(userId, id, r.fileId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, LINE_TAKEN);
+        }
+        return files.uploadUrl(userId, r.fileId(), r.bytes());
+    }
+
+    @Transactional(readOnly = true)
+    public Signed lineFileUrl(UUID userId, UUID id) {
+        if (!isActive(userId)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return hikes.findById(id)
+                .filter(h -> h.getUserId().equals(userId) && !h.isTombstone() && h.getFileId() != null)
+                .map(h -> files.downloadUrl(userId, h.getFileId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @Transactional(readOnly = true)

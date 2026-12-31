@@ -52,7 +52,7 @@ public final class SocialFixtures {
     }
 
     public ResultActions call(Hiker who, HttpMethod method, String path, Object body) throws Exception {
-        MockHttpServletRequestBuilder r = request(method, "/api/v1" + path);
+        MockHttpServletRequestBuilder r = request(method, path.startsWith("/api/") ? path : "/api/v1" + path);
         if (who != null) {
             r.header("Authorization", "Bearer " + who.token());
         }

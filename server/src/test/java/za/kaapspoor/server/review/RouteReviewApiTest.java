@@ -95,7 +95,7 @@ class RouteReviewApiTest {
         n.put("deleted", deleted);
         if (confirmed != null) n.put("shareConfirmed", confirmed);
         if (review == null) n.putNull("review"); else n.set("review", review);
-        mvc.perform(put("/api/v1/hikes/" + id)
+        mvc.perform(put("/api/v2/hikes/" + id)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(n)))

@@ -95,7 +95,7 @@ class HikeApiTest {
     }
 
     private ResultActions putRaw(String token, UUID id, ObjectNode body) throws Exception {
-        return mvc.perform(put("/api/v1/hikes/" + id)
+        return mvc.perform(put("/api/v2/hikes/" + id)
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body)));
@@ -107,7 +107,7 @@ class HikeApiTest {
     }
 
     private JsonNode feed(String token, String query) throws Exception {
-        String s = mvc.perform(get("/api/v1/hikes" + query).header("Authorization", "Bearer " + token))
+        String s = mvc.perform(get("/api/v2/hikes" + query).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return json.readTree(s);
@@ -390,11 +390,11 @@ class HikeApiTest {
 
     @Test
     void requiresAuth() throws Exception {
-        mvc.perform(put("/api/v1/hikes/" + UUID.randomUUID())
+        mvc.perform(put("/api/v2/hikes/" + UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(body("n", at(0)))))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/v1/hikes")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v2/hikes")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -1049,7 +1049,7 @@ class HikeApiTest {
         r.put("name", "To follow").put("source", "IMPORTED").put("addedAt", at(0).toString()).put("distanceM", 3000)
                 .put("updatedAt", at(0).toString()).put("deleted", false);
         r.set("line", line(route).get("line"));
-        mvc.perform(put("/api/v1/tracks/" + route).header("Authorization", "Bearer " + t)
+        mvc.perform(put("/api/v2/routes/" + route).header("Authorization", "Bearer " + t)
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(r))).andExpect(status().isOk());
 
         ObjectNode b = titled("Walked it", 0);
@@ -1057,7 +1057,7 @@ class HikeApiTest {
         UUID hike = UUID.randomUUID();
         assertEquals(route.toString(), putOk(t, hike, b).get("line").get("fileId").asText());
 
-        JsonNode changes = json.readTree(mvc.perform(get("/api/v1/tracks?since=1").header("Authorization", "Bearer " + t))
+        JsonNode changes = json.readTree(mvc.perform(get("/api/v2/routes?since=1").header("Authorization", "Bearer " + t))
                 .andReturn().getResponse().getContentAsString());
         JsonNode gone = changes.get("routes").get(0);
         assertEquals(route.toString(), gone.get("id").asText());

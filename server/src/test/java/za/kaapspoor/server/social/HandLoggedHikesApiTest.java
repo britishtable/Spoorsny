@@ -153,11 +153,11 @@ class HandLoggedHikesApiTest {
         UUID id = UUID.randomUUID();
         Map<String, Object> body = new HashMap<>(Map.of("title", "Echo Valley", "notes", "", "visibility", "FRIENDS",
                 "hideEnds", true, "date", DAY.toString(), "updatedAt", Instant.now().minusSeconds(60).toString(), "deleted", false));
-        assertThat(f.status(anna, PUT, "/hikes/" + id, body)).isEqualTo(200);
+        assertThat(f.status(anna, PUT, "/api/v2/hikes/" + id, body)).isEqualTo(200);
         unseenBy(ben, id, "from an app that says friends don't see it");
         body.put("shareConfirmed", true);
         body.put("updatedAt", Instant.now().minusSeconds(30).toString());
-        assertThat(f.status(anna, PUT, "/hikes/" + id, body)).isEqualTo(200);
+        assertThat(f.status(anna, PUT, "/api/v2/hikes/" + id, body)).isEqualTo(200);
         assertThat(opens(ben, id)).isEqualTo(200);
         assertThat(friendsHikes(ben)).contains(id.toString());
     }

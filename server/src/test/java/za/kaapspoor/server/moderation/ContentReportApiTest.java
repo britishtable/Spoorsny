@@ -112,7 +112,7 @@ class ContentReportApiTest {
         n.put("updatedAt", clock.instant().toString());
         n.put("deleted", false);
         n.set("review", json.createObjectNode().put("note", note));
-        mvc.perform(put("/api/v1/hikes/" + id).header("Authorization", auth(owner))
+        mvc.perform(put("/api/v2/hikes/" + id).header("Authorization", auth(owner))
                         .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(n)))
                 .andExpect(status().isOk());
         clock.advance(1);
@@ -133,7 +133,7 @@ class ContentReportApiTest {
         n.put("updatedAt", clock.instant().toString());
         n.put("deleted", false);
         n.putNull("review");
-        mvc.perform(put("/api/v1/hikes/" + id).header("Authorization", auth(owner))
+        mvc.perform(put("/api/v2/hikes/" + id).header("Authorization", auth(owner))
                         .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(n)))
                 .andExpect(status().isOk());
         return id;

@@ -93,7 +93,7 @@ class HikeReviewApiTest {
     }
 
     private ResultActions putRaw(String token, UUID id, ObjectNode body) throws Exception {
-        return mvc.perform(put("/api/v1/hikes/" + id)
+        return mvc.perform(put("/api/v2/hikes/" + id)
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body)));
@@ -110,7 +110,7 @@ class HikeReviewApiTest {
         UUID id = UUID.randomUUID();
         JsonNode h = putOk(t, id, body(fullReview()));
         assertEquals(fullReview(), h.get("review"));
-        String feed = mvc.perform(get("/api/v1/hikes?since=0").header("Authorization", "Bearer " + t))
+        String feed = mvc.perform(get("/api/v2/hikes?since=0").header("Authorization", "Bearer " + t))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertEquals(fullReview(), json.readTree(feed).get("hikes").get(0).get("review"));
     }

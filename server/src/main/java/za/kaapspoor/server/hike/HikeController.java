@@ -16,7 +16,7 @@ import za.kaapspoor.server.hike.HikeDtos.HikeChanges;
 import za.kaapspoor.server.hike.HikeDtos.HikeWrite;
 
 @RestController
-@RequestMapping(path = "/api/v1/hikes", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(path = "/api/v2/hikes", produces = MediaType.APPLICATION_JSON_VALUE)
 public class HikeController {
 
     private final HikeService service;

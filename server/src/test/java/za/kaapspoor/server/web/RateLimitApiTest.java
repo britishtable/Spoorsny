@@ -236,9 +236,11 @@ class RateLimitApiTest {
                         .content(json.writeValueAsString(Map.of("email", "sam@example.com", "password", "correct-horse"))))
                 .andReturn().getResponse().getContentAsString()).get("accessToken").asText();
         for (int i = 0; i <= RateLimits.Limit.UPLOAD_URL_ACCOUNT.max(); i++) {
-            int status = mvc.perform(post("/api/v1/tracks/" + UUID.randomUUID() + "/upload")
+            // A hike's file and a route's count as one.
+            String path = i % 2 == 0 ? "/api/v2/routes/" + UUID.randomUUID() + "/upload" : "/api/v2/hikes/" + UUID.randomUUID() + "/line/upload";
+            int status = mvc.perform(post(path)
                             .header("Authorization", "Bearer " + access)
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"bytes\":1000}"))
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"bytes\":1000,\"fileId\":\"" + UUID.randomUUID() + "\"}"))
                     .andReturn().getResponse().getStatus();
             assertThat(status).as("upload URL %d", i).isEqualTo(i < RateLimits.Limit.UPLOAD_URL_ACCOUNT.max() ? 200 : 429);
         }

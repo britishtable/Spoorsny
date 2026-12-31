@@ -174,7 +174,7 @@ class MapPictureApiTest {
     }
 
     private ResultActions ask(String token, String path) throws Exception {
-        return mvc.perform(get("/api/v1" + path).header("Authorization", "Bearer " + token));
+        return mvc.perform(get(path.startsWith("/api/") ? path : "/api/v1" + path).header("Authorization", "Bearer " + token));
     }
 
     private String stamp() throws Exception {
@@ -206,7 +206,7 @@ class MapPictureApiTest {
     }
 
     private JsonNode mine() throws Exception {
-        JsonNode hikes = read(ask(a, "/hikes?since=0")).get("hikes");
+        JsonNode hikes = read(ask(a, "/api/v2/hikes?since=0")).get("hikes");
         assertThat(hikes).hasSize(1);
         return hikes.get(0);
     }
@@ -394,11 +394,11 @@ class MapPictureApiTest {
     void theOwnersPhonesAreToldWhenAPictureComesAndGoes() throws Exception {
         long before = mine().get("revision").asLong();
         pictured();
-        JsonNode with = read(ask(a, "/hikes?since=" + before)).get("hikes");
+        JsonNode with = read(ask(a, "/api/v2/hikes?since=" + before)).get("hikes");
         assertThat(with).hasSize(1);
         assertThat(with.get(0).get("mapPictureCurrent").asBoolean()).isTrue();
         writeLine(run(0, 0, 0, 4000, 50));
-        JsonNode without = read(ask(a, "/hikes?since=" + with.get(0).get("revision").asLong())).get("hikes");
+        JsonNode without = read(ask(a, "/api/v2/hikes?since=" + with.get(0).get("revision").asLong())).get("hikes");
         assertThat(without).hasSize(1);
         assertThat(without.get(0).get("mapPictureCurrent").asBoolean()).isFalse();
     }

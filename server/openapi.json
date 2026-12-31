@@ -977,6 +977,13 @@
       },
       "Hike" : {
         "properties" : {
+          "ascentM" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
           "date" : {
             "format" : "date",
             "type" : [
@@ -989,6 +996,21 @@
           },
           "description" : {
             "type" : "string"
+          },
+          "distanceM" : {
+            "format" : "double",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "figuresMark" : {
+            "description" : "What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. Null when not known, which is less than any",
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
           },
           "finishedAt" : {
             "format" : "date-time",
@@ -1004,9 +1026,27 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "line" : {
+            "description" : "Null when the account has no line for the hike",
+            "oneOf" : [
+              {
+                "$ref" : "#/components/schemas/HikeLine"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
           "mapPictureCurrent" : {
             "description" : "A map picture is kept of the line friends get now. False with no line to draw, too",
             "type" : "boolean"
+          },
+          "movingS" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
           },
           "notes" : {
             "type" : "string"
@@ -1074,13 +1114,6 @@
           "title" : {
             "type" : "string"
           },
-          "trackId" : {
-            "format" : "uuid",
-            "type" : [
-              "string",
-              "null"
-            ]
-          },
           "updatedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -1095,12 +1128,17 @@
           }
         },
         "required" : [
+          "ascentM",
           "date",
           "deleted",
           "description",
+          "distanceM",
+          "figuresMark",
           "finishedAt",
           "hideEnds",
           "id",
+          "line",
+          "movingS",
           "notes",
           "notesVisibility",
           "plan",
@@ -1110,7 +1148,6 @@
           "shareConfirmed",
           "startedAt",
           "title",
-          "trackId",
           "updatedAt",
           "visibility"
         ],
@@ -1278,6 +1315,151 @@
         ],
         "type" : "object"
       },
+      "HikeLine" : {
+        "properties" : {
+          "bbox" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "fileBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "line" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "items" : {
+                    "items" : {
+                      "format" : "double",
+                      "type" : "number"
+                    },
+                    "type" : "array"
+                  },
+                  "type" : "array"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "source" : {
+            "enum" : [
+              "IMPORTED",
+              "RECORDED"
+            ],
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "bbox",
+          "endedAt",
+          "fileBytes",
+          "fileId",
+          "line",
+          "source",
+          "startedAt"
+        ],
+        "type" : "object"
+      },
+      "HikeLineWrite" : {
+        "properties" : {
+          "bbox" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
+          "fileId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "line" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "items" : {
+                    "items" : {
+                      "format" : "double",
+                      "type" : "number"
+                    },
+                    "type" : "array"
+                  },
+                  "type" : "array"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "source" : {
+            "enum" : [
+              "IMPORTED",
+              "RECORDED"
+            ],
+            "type" : "string"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "fileId",
+          "source"
+        ],
+        "type" : "object"
+      },
       "HikeNews" : {
         "properties" : {
           "hikeId" : {
@@ -1389,6 +1571,13 @@
       },
       "HikeWrite" : {
         "properties" : {
+          "ascentM" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
           "date" : {
             "format" : "date",
             "type" : [
@@ -1403,6 +1592,22 @@
             "description" : "Up to 5,000 characters; defaults to empty",
             "type" : "string"
           },
+          "distanceM" : {
+            "description" : "The hike's figures, with ascentM, movingS and figuresMark. The four are taken together, and never in place of ones with a greater mark; a write older than what is stored gives them alone when its mark is the greater. With none of the three, the stored ones stay. With a line the hike did not have they are taken whatever the marks, and with none of the three the stored ones go",
+            "format" : "double",
+            "type" : [
+              "number",
+              "null"
+            ]
+          },
+          "figuresMark" : {
+            "description" : "What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. Null when not known, which is less than any",
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
           "finishedAt" : {
             "format" : "date-time",
             "type" : [
@@ -1413,6 +1618,28 @@
           "hideEnds" : {
             "description" : "Others don't see where the hike's line starts and ends. True is taken unless the whole write is older than what is stored and so not taken: the answer then shows the ends, and the app sends the hiding again as a new edit. False is taken for a new hike, and for one stored as true only with showEndsChosen; otherwise the stored true stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is false in a new hike",
             "type" : "boolean"
+          },
+          "line" : {
+            "description" : "Taken once its file is on the account: until then everything else is saved, the stored line stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older than what is stored gives it, with its figures and nothing else, to a hike that has none. 409 when another hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it",
+            "oneOf" : [
+              {
+                "$ref" : "#/components/schemas/HikeLineWrite"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "lineRemoved" : {
+            "description" : "The hiker deleted the line. Taken even from a write older than what is stored, which then changes nothing else. Not together with a line",
+            "type" : "boolean"
+          },
+          "movingS" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
           },
           "notes" : {
             "type" : "string"
@@ -1482,13 +1709,6 @@
             "description" : "Up to 120 characters; defaults to empty",
             "type" : "string"
           },
-          "trackId" : {
-            "format" : "uuid",
-            "type" : [
-              "string",
-              "null"
-            ]
-          },
           "updatedAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -1523,6 +1743,25 @@
         "required" : [
           "expiresAt",
           "token"
+        ],
+        "type" : "object"
+      },
+      "LineUploadRequest" : {
+        "properties" : {
+          "bytes" : {
+            "description" : "At most 5,000,000",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fileId" : {
+            "description" : "The fileId the hike's line will have",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "bytes",
+          "fileId"
         ],
         "type" : "object"
       },
@@ -1876,6 +2115,222 @@
         "required" : [
           "idToken",
           "provider"
+        ],
+        "type" : "object"
+      },
+      "OwnRoute" : {
+        "properties" : {
+          "addedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ascentM" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "bbox" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "distanceM" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "fileBytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "line" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "items" : {
+                    "items" : {
+                      "format" : "double",
+                      "type" : "number"
+                    },
+                    "type" : "array"
+                  },
+                  "type" : "array"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "source" : {
+            "enum" : [
+              "IMPORTED",
+              "RECORDED"
+            ],
+            "type" : "string"
+          },
+          "terrain" : {
+            "description" : "What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. A greater one is never replaced by a lesser when a device puts figures right. Null when not from the map, or from an app that does not say.",
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "addedAt",
+          "ascentM",
+          "bbox",
+          "deleted",
+          "distanceM",
+          "fileBytes",
+          "id",
+          "line",
+          "name",
+          "revision",
+          "source",
+          "terrain",
+          "updatedAt"
+        ],
+        "type" : "object"
+      },
+      "OwnRouteChanges" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "next" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "routes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OwnRoute"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "hasMore",
+          "next",
+          "routes"
+        ],
+        "type" : "object"
+      },
+      "OwnRouteWrite" : {
+        "properties" : {
+          "addedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ascentM" : {
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "bbox" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "format" : "double",
+                  "type" : "number"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "distanceM" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "line" : {
+            "oneOf" : [
+              {
+                "items" : {
+                  "items" : {
+                    "items" : {
+                      "format" : "double",
+                      "type" : "number"
+                    },
+                    "type" : "array"
+                  },
+                  "type" : "array"
+                },
+                "type" : "array"
+              },
+              {
+                "type" : "null"
+              }
+            ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "source" : {
+            "enum" : [
+              "IMPORTED",
+              "RECORDED"
+            ],
+            "type" : "string"
+          },
+          "terrain" : {
+            "description" : "What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. A greater one is never replaced by a lesser when a device puts figures right. Null when not from the map, or from an app that does not say.",
+            "format" : "int32",
+            "type" : [
+              "integer",
+              "null"
+            ]
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "addedAt",
+          "deleted",
+          "distanceM",
+          "name",
+          "source",
+          "updatedAt"
         ],
         "type" : "object"
       },
@@ -3227,7 +3682,7 @@
             ]
           },
           "endsHidden" : {
-            "description" : "The line leaves off where the track starts and ends, and the distance and climb are for the part sent; the time is the whole hike's",
+            "description" : "The line leaves off where the hike starts and ends, and the distance and climb are for the part sent; the time is the whole hike's",
             "type" : "boolean"
           },
           "id" : {
@@ -3520,267 +3975,6 @@
           "accessExpiresAt",
           "accessToken",
           "refreshToken"
-        ],
-        "type" : "object"
-      },
-      "Track" : {
-        "properties" : {
-          "addedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "ascentM" : {
-            "format" : "int32",
-            "type" : [
-              "integer",
-              "null"
-            ]
-          },
-          "bbox" : {
-            "oneOf" : [
-              {
-                "items" : {
-                  "format" : "double",
-                  "type" : "number"
-                },
-                "type" : "array"
-              },
-              {
-                "type" : "null"
-              }
-            ]
-          },
-          "deleted" : {
-            "type" : "boolean"
-          },
-          "distanceM" : {
-            "format" : "double",
-            "type" : "number"
-          },
-          "endedAt" : {
-            "format" : "date-time",
-            "type" : [
-              "string",
-              "null"
-            ]
-          },
-          "fileBytes" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "id" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "line" : {
-            "oneOf" : [
-              {
-                "items" : {
-                  "items" : {
-                    "items" : {
-                      "format" : "double",
-                      "type" : "number"
-                    },
-                    "type" : "array"
-                  },
-                  "type" : "array"
-                },
-                "type" : "array"
-              },
-              {
-                "type" : "null"
-              }
-            ]
-          },
-          "movingS" : {
-            "format" : "int32",
-            "type" : [
-              "integer",
-              "null"
-            ]
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "revision" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "source" : {
-            "enum" : [
-              "IMPORTED",
-              "RECORDED"
-            ],
-            "type" : "string"
-          },
-          "startedAt" : {
-            "format" : "date-time",
-            "type" : [
-              "string",
-              "null"
-            ]
-          },
-          "terrain" : {
-            "description" : "What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. A greater one is never replaced by a lesser when a device puts figures right. Null when not from the map, or from an app that does not say.",
-            "format" : "int32",
-            "type" : [
-              "integer",
-              "null"
-            ]
-          },
-          "updatedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "addedAt",
-          "ascentM",
-          "bbox",
-          "deleted",
-          "distanceM",
-          "endedAt",
-          "fileBytes",
-          "id",
-          "line",
-          "movingS",
-          "name",
-          "revision",
-          "source",
-          "startedAt",
-          "terrain",
-          "updatedAt"
-        ],
-        "type" : "object"
-      },
-      "TrackChanges" : {
-        "properties" : {
-          "hasMore" : {
-            "type" : "boolean"
-          },
-          "next" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "tracks" : {
-            "items" : {
-              "$ref" : "#/components/schemas/Track"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [
-          "hasMore",
-          "next",
-          "tracks"
-        ],
-        "type" : "object"
-      },
-      "TrackWrite" : {
-        "properties" : {
-          "addedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "ascentM" : {
-            "format" : "int32",
-            "type" : [
-              "integer",
-              "null"
-            ]
-          },
-          "bbox" : {
-            "oneOf" : [
-              {
-                "items" : {
-                  "format" : "double",
-                  "type" : "number"
-                },
-                "type" : "array"
-              },
-              {
-                "type" : "null"
-              }
-            ]
-          },
-          "deleted" : {
-            "type" : "boolean"
-          },
-          "distanceM" : {
-            "format" : "double",
-            "type" : "number"
-          },
-          "endedAt" : {
-            "format" : "date-time",
-            "type" : [
-              "string",
-              "null"
-            ]
-          },
-          "line" : {
-            "oneOf" : [
-              {
-                "items" : {
-                  "items" : {
-                    "items" : {
-                      "format" : "double",
-                      "type" : "number"
-                    },
-                    "type" : "array"
-                  },
-                  "type" : "array"
-                },
-                "type" : "array"
-              },
-              {
-                "type" : "null"
-              }
-            ]
-          },
-          "movingS" : {
-            "format" : "int32",
-            "type" : [
-              "integer",
-              "null"
-            ]
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "source" : {
-            "enum" : [
-              "IMPORTED",
-              "RECORDED"
-            ],
-            "type" : "string"
-          },
-          "startedAt" : {
-            "format" : "date-time",
-            "type" : [
-              "string",
-              "null"
-            ]
-          },
-          "terrain" : {
-            "description" : "What the figures were measured on and how, as the app numbers it: 100 for each edition of the map's terrain, plus the way of measuring. A greater one is never replaced by a lesser when a device puts figures right. Null when not from the map, or from an app that does not say.",
-            "format" : "int32",
-            "type" : [
-              "integer",
-              "null"
-            ]
-          },
-          "updatedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [
-          "addedAt",
-          "deleted",
-          "distanceM",
-          "name",
-          "source",
-          "updatedAt"
         ],
         "type" : "object"
       },
@@ -5007,89 +5201,6 @@
         ]
       }
     },
-    "/api/v1/hikes" : {
-      "get" : {
-        "operationId" : "changes_4",
-        "parameters" : [
-          {
-            "in" : "query",
-            "name" : "since",
-            "required" : false,
-            "schema" : {
-              "default" : 0,
-              "format" : "int64",
-              "type" : "integer"
-            }
-          },
-          {
-            "in" : "query",
-            "name" : "limit",
-            "required" : false,
-            "schema" : {
-              "default" : 500,
-              "format" : "int32",
-              "type" : "integer"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/HikeChanges"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [
-          "hike-controller"
-        ]
-      }
-    },
-    "/api/v1/hikes/{id}" : {
-      "put" : {
-        "operationId" : "put_5",
-        "parameters" : [
-          {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "format" : "uuid",
-              "type" : "string"
-            }
-          }
-        ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/HikeWrite"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Hike"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [
-          "hike-controller"
-        ]
-      }
-    },
     "/api/v1/hikes/{id}/activity/seen" : {
       "post" : {
         "operationId" : "seen",
@@ -5266,7 +5377,7 @@
     },
     "/api/v1/hikes/{id}/map-picture/file" : {
       "get" : {
-        "operationId" : "file_2",
+        "operationId" : "file_3",
         "parameters" : [
           {
             "in" : "path",
@@ -5896,7 +6007,7 @@
     },
     "/api/v1/photos" : {
       "get" : {
-        "operationId" : "changes_3",
+        "operationId" : "changes_4",
         "parameters" : [
           {
             "in" : "query",
@@ -5938,7 +6049,7 @@
     },
     "/api/v1/photos/{id}" : {
       "put" : {
-        "operationId" : "put_4",
+        "operationId" : "put_5",
         "parameters" : [
           {
             "in" : "path",
@@ -5979,7 +6090,7 @@
     },
     "/api/v1/photos/{id}/file" : {
       "get" : {
-        "operationId" : "file_1",
+        "operationId" : "file_2",
         "parameters" : [
           {
             "in" : "path",
@@ -6019,7 +6130,7 @@
     },
     "/api/v1/photos/{id}/upload" : {
       "post" : {
-        "operationId" : "upload_1",
+        "operationId" : "upload_2",
         "parameters" : [
           {
             "in" : "path",
@@ -6092,7 +6203,7 @@
     },
     "/api/v1/reports/{id}" : {
       "put" : {
-        "operationId" : "put_3",
+        "operationId" : "put_4",
         "parameters" : [
           {
             "in" : "path",
@@ -6174,7 +6285,7 @@
     },
     "/api/v1/route-notes" : {
       "get" : {
-        "operationId" : "changes_2",
+        "operationId" : "changes_3",
         "parameters" : [
           {
             "in" : "query",
@@ -6216,7 +6327,7 @@
     },
     "/api/v1/route-notes/{routeId}" : {
       "put" : {
-        "operationId" : "put_2",
+        "operationId" : "put_3",
         "parameters" : [
           {
             "in" : "path",
@@ -6314,163 +6425,9 @@
         ]
       }
     },
-    "/api/v1/tracks" : {
-      "get" : {
-        "operationId" : "changes_1",
-        "parameters" : [
-          {
-            "in" : "query",
-            "name" : "since",
-            "required" : false,
-            "schema" : {
-              "default" : 0,
-              "format" : "int64",
-              "type" : "integer"
-            }
-          },
-          {
-            "in" : "query",
-            "name" : "limit",
-            "required" : false,
-            "schema" : {
-              "default" : 500,
-              "format" : "int32",
-              "type" : "integer"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/TrackChanges"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [
-          "track-controller"
-        ]
-      }
-    },
-    "/api/v1/tracks/{id}" : {
-      "put" : {
-        "operationId" : "put_1",
-        "parameters" : [
-          {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "format" : "uuid",
-              "type" : "string"
-            }
-          }
-        ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/TrackWrite"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Track"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [
-          "track-controller"
-        ]
-      }
-    },
-    "/api/v1/tracks/{id}/file" : {
-      "get" : {
-        "operationId" : "file",
-        "parameters" : [
-          {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "format" : "uuid",
-              "type" : "string"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Signed"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [
-          "track-controller"
-        ]
-      }
-    },
-    "/api/v1/tracks/{id}/upload" : {
-      "post" : {
-        "operationId" : "upload",
-        "parameters" : [
-          {
-            "in" : "path",
-            "name" : "id",
-            "required" : true,
-            "schema" : {
-              "format" : "uuid",
-              "type" : "string"
-            }
-          }
-        ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/UploadRequest"
-              }
-            }
-          }
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Signed"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [
-          "track-controller"
-        ]
-      }
-    },
     "/api/v1/visits" : {
       "get" : {
-        "operationId" : "changes",
+        "operationId" : "changes_2",
         "parameters" : [
           {
             "in" : "query",
@@ -6512,7 +6469,7 @@
     },
     "/api/v1/visits/{id}" : {
       "put" : {
-        "operationId" : "put",
+        "operationId" : "put_2",
         "parameters" : [
           {
             "in" : "path",
@@ -6548,6 +6505,315 @@
         },
         "tags" : [
           "visit-controller"
+        ]
+      }
+    },
+    "/api/v2/hikes" : {
+      "get" : {
+        "operationId" : "changes_1",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "since",
+            "required" : false,
+            "schema" : {
+              "default" : 0,
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "default" : 500,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HikeChanges"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "hike-controller"
+        ]
+      }
+    },
+    "/api/v2/hikes/{id}" : {
+      "put" : {
+        "operationId" : "put_1",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HikeWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Hike"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "hike-controller"
+        ]
+      }
+    },
+    "/api/v2/hikes/{id}/line/file" : {
+      "get" : {
+        "operationId" : "file_1",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Signed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "hike-line-controller"
+        ]
+      }
+    },
+    "/api/v2/hikes/{id}/line/upload" : {
+      "post" : {
+        "operationId" : "upload_1",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LineUploadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Signed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "hike-line-controller"
+        ]
+      }
+    },
+    "/api/v2/routes" : {
+      "get" : {
+        "operationId" : "changes",
+        "parameters" : [
+          {
+            "in" : "query",
+            "name" : "since",
+            "required" : false,
+            "schema" : {
+              "default" : 0,
+              "format" : "int64",
+              "type" : "integer"
+            }
+          },
+          {
+            "in" : "query",
+            "name" : "limit",
+            "required" : false,
+            "schema" : {
+              "default" : 500,
+              "format" : "int32",
+              "type" : "integer"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnRouteChanges"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "own-route-controller"
+        ]
+      }
+    },
+    "/api/v2/routes/{id}" : {
+      "put" : {
+        "operationId" : "put",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OwnRouteWrite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnRoute"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "own-route-controller"
+        ]
+      }
+    },
+    "/api/v2/routes/{id}/file" : {
+      "get" : {
+        "operationId" : "file",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Signed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "own-route-controller"
+        ]
+      }
+    },
+    "/api/v2/routes/{id}/upload" : {
+      "post" : {
+        "operationId" : "upload",
+        "parameters" : [
+          {
+            "in" : "path",
+            "name" : "id",
+            "required" : true,
+            "schema" : {
+              "format" : "uuid",
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UploadRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Signed"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "own-route-controller"
         ]
       }
     }

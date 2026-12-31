@@ -81,7 +81,7 @@ public final class PhotoFixtures {
     }
 
     public ResultActions putHike(String token, UUID id, ObjectNode body) throws Exception {
-        return mvc.perform(put("/api/v1/hikes/" + id)
+        return mvc.perform(put("/api/v2/hikes/" + id)
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body)));

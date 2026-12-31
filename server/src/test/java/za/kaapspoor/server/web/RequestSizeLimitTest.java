@@ -39,7 +39,7 @@ class RequestSizeLimitTest {
     @Test
     void anyOtherBodyOverOneMegabyteIs413EvenBeforeSignIn() throws Exception {
         String body = "{\"notes\":\"" + "x".repeat(1_100_000) + "\"}";
-        assertThat(mvc.perform(put("/api/v1/hikes/" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content(body))
+        assertThat(mvc.perform(put("/api/v2/hikes/" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andReturn().getResponse().getStatus()).isEqualTo(413);
     }
 

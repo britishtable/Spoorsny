@@ -20,7 +20,7 @@ import za.kaapspoor.server.ownroute.OwnRouteDtos.OwnRouteChanges;
 import za.kaapspoor.server.ownroute.OwnRouteDtos.OwnRouteWrite;
 
 @RestController
-@RequestMapping(path = "/api/v1/tracks", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(path = "/api/v2/routes", produces = MediaType.APPLICATION_JSON_VALUE)
 public class OwnRouteController {
 
     private final OwnRouteService service;
@@ -31,7 +31,7 @@ public class OwnRouteController {
         this.limits = limits;
     }
 
-    /** A signed PUT for a route's gzipped file, or a hike's under its line's file id, of exactly the declared size. */
+    /** A signed PUT for a route's gzipped file, of exactly the declared size. */
     @PostMapping("/{id}/upload")
     public Signed upload(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
             @RequestBody(required = false) OwnRouteDtos.UploadRequest body) {
