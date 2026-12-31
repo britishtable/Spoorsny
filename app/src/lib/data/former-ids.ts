@@ -9,6 +9,10 @@
  *
  * The others are OSM day relations (and one second relation) of a multi-day hike, folded into the
  * hike so it is listed once (`folds` in data/multi-day-<region>.json).
+ *
+ * The named OSM paths at the end are guide routes under another name (`samePath` in
+ * data/route-same-as.json, 2026-12-31): each left the list for the guide's route, and its readable
+ * address ('nordhoek-west-ridge') is forwarded with its id.
  */
 export const FORMER_IDS: Readonly<Record<string, string>> = {
   'osm-7057849': 'table-mountain--newlands-east--nursery-ravine',
@@ -25,7 +29,29 @@ export const FORMER_IDS: Readonly<Record<string, string>> = {
   'osm-22075568': 'garden-route--tsitsikamma-trail',
   'osm-way-101560371': 'osm-2616770',
   'osm-21444265': 'west-coast--strandveld',
-  'osm-21444266': 'west-coast--strandveld'
+  'osm-21444266': 'west-coast--strandveld',
+  'osm-way-950052007': 'peninsula--chapmans-peak-drive-noordhoek--noordhoek-ridge-1',
+  'nordhoek-west-ridge': 'peninsula--chapmans-peak-drive-noordhoek--noordhoek-ridge-1',
+  'osm-way-949998939': 'peninsula--chapmans-peak-drive-noordhoek--noordhoek-minor',
+  'nordhoek-minor': 'peninsula--chapmans-peak-drive-noordhoek--noordhoek-minor',
+  'osm-way-450637629': 'table-mountain--atlantic-west--woody-buttress',
+  'woody-buttress': 'table-mountain--atlantic-west--woody-buttress',
+  'osm-way-491418828': 'table-mountain--atlantic-west--kasteels-buttress',
+  'kasteels-buttress-b': 'table-mountain--atlantic-west--kasteels-buttress',
+  'osm-way-950045107': 'peninsula--silvermine--steenberg-buttress',
+  'steenberg-buttress': 'peninsula--silvermine--steenberg-buttress',
+  'osm-way-453269183': 'table-mountain--front-face-north--left-face-b',
+  'left-face-b': 'table-mountain--front-face-north--left-face-b',
+  'osm-way-453270577': 'table-mountain--front-face-north--silverstream-ledges',
+  'silverstream-ledges-traverse': 'table-mountain--front-face-north--silverstream-ledges',
+  'osm-way-456199366': 'table-mountain--atlantic-west--grotto-fountain-cairn',
+  'grotto-fountain-cairn-traverse': 'table-mountain--atlantic-west--grotto-fountain-cairn',
+  'osm-way-1283889642': 'table-mountain--atlantic-west--7-buttresses-apostles-traverse',
+  '7-buttresses-traverse': 'table-mountain--atlantic-west--7-buttresses-apostles-traverse',
+  'osm-way-220457899': 'peninsula--simonstown--swartkops-traverse',
+  'simonstown-to-smitswinkel-via-swartkop': 'peninsula--simonstown--swartkops-traverse',
+  'osm-way-948391241': 'peninsula--simonstown--redhill-direct-from-the-sea',
+  'red-hill-direct': 'peninsula--simonstown--redhill-direct-from-the-sea'
 };
 
 /** The id a route has now: a former id's new one, else the id as given. */

@@ -55,6 +55,16 @@ test("a route listed under the guide's title is found by its OpenStreetMap name"
   await expect(option(page, /Lions Head 360 route/)).toBeVisible();
 });
 
+test('a scramble OpenStreetMap names differently is listed once, under the guide, and its old address opens it', { tag: '@core' }, async ({ page }) => {
+  await ready(page);
+  await searchFor(page, 'nordhoek west ridge');
+  await expect(option(page, /Noordhoek NW Ridge/)).toBeVisible();
+  // The path was a route of its own beside the guide's (data/route-same-as.json, samePath).
+  await expect(option(page, /Nordhoek West Ridge/)).toHaveCount(0);
+  await page.goto('route/nordhoek-west-ridge');
+  await expect(page.getByRole('heading', { level: 1, name: 'Noordhoek NW Ridge' })).toBeVisible();
+});
+
 test('picking an area goes into it', async ({ page }) => {
   await ready(page);
   await searchFor(page, 'atlantic');

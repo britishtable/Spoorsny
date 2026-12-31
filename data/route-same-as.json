@@ -1,5 +1,5 @@
 {
-  "comment": "Guide routes that are the same route as a named OSM route under a different title, confirmed by the user on 2026-12-14 (first four) and 2026-12-15 (India Venster, Wood Ravine, Lion's Head, after measuring line overlap). Exact title matches need no entry. Never fuzzy.",
+  "comment": "Guide routes that are the same route as a named OSM route under a different title, confirmed by the user on 2026-12-14 (first four) and 2026-12-15 (India Venster, Wood Ravine, Lion's Head, after measuring line overlap). Exact title matches need no entry. Never fuzzy. samePath (2026-12-31): the same for a named OSM path, by its way id; the owner confirmed each pair from a table of measured overlaps. different: pairs that overlap on the ground and are not one route, so the duplicate check (app/scripts/route-duplicates.test.ts) stays quiet about them. unconfirmed: pairs outside the Peninsula that read as the same route against the guide's text and the measured overlap (2026-12-31), which the owner could not vouch for first-hand. Both stay listed until someone who knows the route says so; moving one to samePath or sameAs also means moving what data/ holds under the map route's id (lengths, starts, places, summaries).",
   "sameAs": {
     "table-mountain--front-face-north--platteklip-gorge": 2934380,
     "table-mountain--atlantic-west--kasteelspoort": 7057855,
@@ -8,5 +8,140 @@
     "table-mountain--front-face-north--india-venster-path-b": 6693845,
     "table-mountain--atlantic-west--wood-ravine": 6682368,
     "table-mountain--lions-head--lions-head-360-route": 14144595
-  }
+  },
+  "samePath": {
+    "peninsula--chapmans-peak-drive-noordhoek--noordhoek-ridge-1": 950052007,
+    "peninsula--chapmans-peak-drive-noordhoek--noordhoek-minor": 949998939,
+    "table-mountain--atlantic-west--woody-buttress": 450637629,
+    "table-mountain--atlantic-west--kasteels-buttress": 491418828,
+    "peninsula--silvermine--steenberg-buttress": 950045107,
+    "table-mountain--front-face-north--left-face-b": 453269183,
+    "table-mountain--front-face-north--silverstream-ledges": 453270577,
+    "table-mountain--atlantic-west--grotto-fountain-cairn": 456199366,
+    "table-mountain--atlantic-west--7-buttresses-apostles-traverse": 1283889642,
+    "peninsula--simonstown--swartkops-traverse": 220457899,
+    "peninsula--simonstown--redhill-direct-from-the-sea": 948391241
+  },
+  "different": [
+    {
+      "osm": "osm-6334391",
+      "guide": "table-mountain--front-face-north--traverse-of-the-gods",
+      "why": "The owner, 2026-12-31: Kloof Corner is another route."
+    },
+    {
+      "osm": "osm-6305522",
+      "guide": "table-mountain--atlantic-west--kasteelspoort",
+      "why": "The owner, 2026-12-31: the Pipe Track is another route."
+    },
+    {
+      "osm": "osm-6344543",
+      "guide": "table-mountain--devils-peak--mobray-ridge",
+      "why": "The owner, 2026-12-31: the 700 m traverse is another route."
+    },
+    {
+      "osm": "osm-18187101",
+      "guide": "table-mountain--devils-peak--mobray-ridge",
+      "why": "The owner, 2026-12-31: a longer loop that takes in Mowbray Ridge."
+    },
+    {
+      "osm": "osm-19146153",
+      "guide": "table-mountain--atlantic-west--diagonal-route",
+      "why": "The owner, 2026-12-31: a longer loop that takes in the Diagonal Route."
+    },
+    {
+      "osm": "osm-19470956",
+      "guide": "table-mountain--atlantic-west--wood-ravine",
+      "why": "The owner, 2026-12-31: a longer loop that takes in Wood Ravine."
+    },
+    {
+      "osm": "osm-way-27790316",
+      "guide": "peninsula--hout-bay--duiker-ridge",
+      "why": "The owner, 2026-12-31: Rocket Road is another route."
+    },
+    {
+      "osm": "osm-way-29267088",
+      "guide": "table-mountain--newlands-east--els-buttress",
+      "why": "The owner, 2026-12-31: the Littlewort Trail is another route."
+    },
+    {
+      "osm": "osm-way-484767892",
+      "guide": "table-mountain--atlantic-west--grootkop-yellowwood-traverse",
+      "why": "The owner, 2026-12-31: the full Yellowwood Traverse goes round Grootkop; the guide route leaves it halfway to climb Grootkop."
+    },
+    {
+      "osm": "osm-way-536733751",
+      "guide": "peninsula--silvermine--muizenberg-buttress",
+      "why": "The owner, 2026-12-31: Muizenberg Crag is another route."
+    },
+    {
+      "osm": "osm-way-1508173669",
+      "guide": "peninsula--silvermine--kleintuinkop",
+      "why": "Not confirmed as the same route, so both stay listed."
+    },
+    {
+      "osm": "osm-way-139733186",
+      "guide": "cape-country--winelands--jonkershoek--panorama-route",
+      "why": "Read against the guide, 2026-12-31: the guide says the Panorama circuit comes down Swartboskloof, so this is one leg of it."
+    },
+    {
+      "osm": "osm-way-951710858",
+      "guide": "cape-country--winelands--du-toits-kloof-klein-drakenstein--du-toits-peak",
+      "why": "Read against the guide, 2026-12-31: the guide climbs the ridge to the Pinnacle and goes on to the peak, so this is the first part. Not confirmed as the same route."
+    },
+    {
+      "osm": "osm-way-229976810",
+      "guide": "cape-country--cederberg--wolfberg-cracks",
+      "why": "Read against the guide, 2026-12-31: one of the cracks, not the whole hike."
+    },
+    {
+      "osm": "osm-way-222770213",
+      "guide": "cape-country--cederberg--maltese-cross-hike",
+      "why": "Read against the guide, 2026-12-31: a kloof path that shares ground with the Maltese Cross hike."
+    },
+    {
+      "osm": "osm-way-858289653",
+      "guide": "cape-country--cederberg--kromriver-farm-rensie-s-tv-mast-hike",
+      "why": "Read against the guide, 2026-12-31: half of it shares ground with the hike; another path."
+    },
+    {
+      "osm": "osm-way-449103060",
+      "guide": "cape-country--winelands--hottents-holland--helderberg-west-peak",
+      "why": "Read against the guide, 2026-12-31: a loop in the reserve that the peak route passes along."
+    },
+    {
+      "osm": "osm-way-101083856",
+      "guide": "cape-country--overberg--kogelberg-trail",
+      "why": "Read against the guide, 2026-12-31: a short river walk on the start of the Kogelberg Trail."
+    }
+  ],
+  "unconfirmed": [
+    {
+      "osm": "osm-way-554969000",
+      "guide": "cape-country--winelands--du-toits-kloof-klein-drakenstein--happy-valley"
+    },
+    {
+      "osm": "osm-way-375921550",
+      "guide": "cape-country--winelands--jonkershoek--victoria-peak"
+    },
+    {
+      "osm": "osm-way-385087159",
+      "guide": "cape-country--winelands--du-toits-kloof-klein-drakenstein--elandspad-at-du-toits"
+    },
+    {
+      "osm": "osm-way-405145729",
+      "guide": "cape-country--winelands--du-toits-kloof-klein-drakenstein--krom-river-du-toits"
+    },
+    {
+      "osm": "osm-way-189202059",
+      "guide": "cape-country--winelands--du-toits-kloof-klein-drakenstein--bobbejaanskloof"
+    },
+    {
+      "osm": "osm-way-318512545",
+      "guide": "cape-country--overberg--crystal-pools-at-steenbras"
+    },
+    {
+      "osm": "osm-7144288",
+      "guide": "cape-country--winelands--jonkershoek--panorama-route"
+    }
+  ]
 }

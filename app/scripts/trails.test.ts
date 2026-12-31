@@ -194,6 +194,25 @@ describe('trailRoutes: a named OSM path', () => {
     expect(c.trail!.links).toEqual([{ title: 'On OpenStreetMap', host: 'OpenStreetMap', url: 'https://www.openstreetmap.org/way/9' }]);
   });
 
+  it('is not listed when confirmed as a guide route under another name, and gives that route its name', () => {
+    const f = path(9, 'Echo Vally West', [[18.43, -34.1, 300], [18.431, -34.1, 350]]);
+    const r = trailRoutes({ networks: [net('cape-town', [f])], shapes, guides: [...guides, here], sameAs: {}, samePath: { [here.id]: 9 }, notes: {} });
+    expect(r.entries.map((e) => e.id)).not.toContain('osm-way-9');
+    expect(r.lines.filter((l) => l.properties.routeId === 'osm-way-9')).toEqual([]);
+    expect(r.aliases.get(here.id)).toEqual(['Echo Vally West']);
+    // Its facts go to the written route, as a merged relation's do: the page links the path and shows its notes.
+    expect(r.merged.get(here.id)?.osmWay).toBe(9);
+    expect(r.routeOf.get('cape-town')!.get('osm-way-9')).toBe(here.id);
+  });
+
+  it('refuses a confirmed pair whose guide route or path no longer exists', () => {
+    const f = path(9, 'Echo Vally West', [[18.43, -34.1], [18.431, -34.1]]);
+    const withPair = (samePath: Record<string, number>) => () =>
+      trailRoutes({ networks: [net('cape-town', [f])], shapes, guides: [...guides, here], sameAs: {}, samePath, notes: {} });
+    expect(withPair({ 'no--such--route': 9 })).toThrow(/guide does not have/);
+    expect(withPair({ [here.id]: 8 })).toThrow(/not among the networks' named paths/);
+  });
+
   it('carries the sourced note written for its way, and never a relation note of the same number', () => {
     const sources = [{ title: 'A page', url: 'https://a.example/x' }];
     const f = path(9, 'Kloof Path', [[18.385, -33.94], [18.386, -33.94]]);

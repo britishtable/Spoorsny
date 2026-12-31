@@ -96,6 +96,8 @@ export function trailRoutes(args: {
   shapes: FeatureCollection<Polygon, { areaId: string; parent: string | null }>;
   guides: RouteIndexEntry[];
   sameAs: Record<string, number>;
+  /** Guide id → the named OSM path (its way id) that is the same route under another name, confirmed by the owner. */
+  samePath?: Record<string, number>;
   notes: Record<string, TrailNote[]>;
   /** A title for a network route whose OSM name a reader would not say ('FarmersCliffsWalkMiddle'), by route id. */
   titles?: Record<string, string>;
@@ -109,6 +111,12 @@ export function trailRoutes(args: {
   const areaNames = areaNamesOf(guides);
   const byRelation = new Map<number, string>();
   for (const [gid, rel] of Object.entries(sameAs)) byRelation.set(rel, gid);
+  const byWay = new Map<number, string>();
+  for (const [gid, w] of Object.entries(args.samePath ?? {})) {
+    if (!guides.some((g) => g.id === gid)) throw new Error(`A path is said to be the guide route ${gid}, which the guide does not have`);
+    byWay.set(w, gid);
+  }
+  const pathsMet = new Set<number>();
 
   const result: TrailsResult = { entries: [], content: [], lines: [], merged: new Map(), aliases: new Map(), mergedStats: new Map(), routeOf: new Map() };
   // An OSM route two overlapping regions both hold is one route.
@@ -131,14 +139,17 @@ export function trailRoutes(args: {
       // A named OSM path (tools/network/osm_named_paths.py), not a route relation.
       const way = rel == null && typeof p.osmWay === 'number' ? p.osmWay : null;
       const fromOsm = rel != null || way != null;
-      if (way != null) {
+      // Confirmed as a guide route under another name: it merges as a relation does, facts, notes and name.
+      const samePath = way != null ? byWay.get(way) : undefined;
+      if (samePath) pathsMet.add(way!);
+      if (way != null && !samePath) {
         // The guide route of that name here is the route. The path is rarely all of it, so it adds
         // nothing: as a leg of the guide route it would answer taps anywhere on the guide's line.
         if (guides.some((g) => sameRouteName(g.title, name) && inRegion(g))) continue;
       }
       // The same route in the guide: an exact title, or one the user confirmed.
       const guideId =
-        way != null ? undefined :
+        way != null ? samePath :
         (rel != null ? byRelation.get(rel) : undefined) ??
         guides.find((g) => sameRouteName(g.title, name))?.id;
       const id = guideId ?? (rel != null ? `osm-${rel}` : way != null ? `osm-way-${way}` : `${regionId}--${key}`);
@@ -206,7 +217,7 @@ export function trailRoutes(args: {
       if (guideEntry) {
         result.merged.set(guideId!, { ...extra, lineFromOsm: !guideEntry.hasLine });
         // Only a name the network gives: without one, `name` is the group's key, not a name.
-        if (p.name != null && name.trim().toLowerCase() !== guideEntry.title.trim().toLowerCase()) result.aliases.set(guideId!, [name]);
+        if (p.name != null && !sameRouteName(name, guideEntry.title)) result.aliases.set(guideId!, [...new Set([...(result.aliases.get(guideId!) ?? []), name])]);
         if (!guideEntry.hasLine) {
           result.lines.push(...linesOf(guideId!, stretches, basis));
           result.mergedStats.set(guideId!, lineStats);
@@ -238,6 +249,8 @@ export function trailRoutes(args: {
   }
   const unused = Object.keys(titles).filter((id) => !result.entries.some((e) => e.id === id));
   if (unused.length) throw new Error(`Route titles are written for routes the networks do not make: ${unused.join(', ')}`);
+  const unmet = [...byWay].filter(([w]) => !pathsMet.has(w)).map(([w, gid]) => `${gid} (way ${w})`);
+  if (unmet.length) throw new Error(`Paths said to be guide routes are not among the networks' named paths: ${unmet.join(', ')}`);
   const undirected = [...Object.keys(direction.keep), ...Object.keys(direction.reverse)].filter((id) => !directed.has(id));
   if (undirected.length) throw new Error(`Route directions are written for routes the networks do not make from OSM: ${undirected.join(', ')}`);
   return result;
@@ -328,6 +341,7 @@ export function withTrails(args: {
   readNetwork: (regionId: string) => Network;
   notes: Record<string, TrailNote[]>;
   sameAs: Record<string, number>;
+  samePath?: Record<string, number>;
   titles?: Record<string, string>;
   direction?: RouteDirection;
 }) {
@@ -344,12 +358,12 @@ export function withTrails(args: {
   }));
   const t = trailRoutes({
     networks: [...raw].map(([regionId, fc]) => ({ regionId, features: fc.features })),
-    shapes: args.shapes, guides: args.guide.index, sameAs: args.sameAs, notes: args.notes, titles: args.titles, direction: args.direction
+    shapes: args.shapes, guides: args.guide.index, sameAs: args.sameAs, samePath: args.samePath, notes: args.notes, titles: args.titles, direction: args.direction
   });
   const index = args.guide.index.map((e) => {
     const extra = t.merged.get(e.id);
-    if (!extra) return e;
     const aliases = t.aliases.get(e.id);
+    if (!extra) return aliases ? { ...e, aliases } : e;
     return { ...e, difficulty: extra.difficulty, hasLine: e.hasLine || t.mergedStats.has(e.id), ...(aliases ? { aliases } : {}) };
   });
   const content = args.guide.content.map((c) => {
