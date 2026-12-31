@@ -37,7 +37,17 @@ function present<T extends object>(of: T): T {
 const markOf = (t: SavedTrack): number | undefined => t.measuredOn ?? (t.heightsFrom === 'map' ? 0 : undefined);
 
 /** Deleted here, and the account has not taken it yet. */
-const waits = (t: SavedTrack): boolean => t.deleted && (t.pending || t.syncError !== undefined);
+const waits = (t: Pick<SavedTrack, 'deleted' | 'pending' | 'syncError'>): boolean => t.deleted && (t.pending || t.syncError !== undefined);
+
+/**
+ * The tracks, with those whose file the account is about to delete as ones it never had: until it hears that a hike is
+ * deleted the line is that hike's there, and its file goes with it. What the line becomes here is news to the
+ * account, and takes its file up again. Not one without its points here, which has nothing to send.
+ */
+function sentAgain(hikes: OldHike[], tracks: SavedTrack[]): SavedTrack[] {
+  const losing = new Set(hikes.filter(waits).flatMap((h) => [h.id, h.trackId]));
+  return tracks.map((t) => (!t.deleted && losing.has(t.id) && t.segments.length > 0 ? { ...t, pending: true, uploaded: false } : t));
+}
 
 const lineOf = (t: SavedTrack): HikeLine => present({
   fileId: t.id, source: t.source, startedAt: t.startedAt, endedAt: t.endedAt, bbox: t.bbox, heightsFrom: t.heightsFrom, terrain: t.terrain,
@@ -137,8 +147,9 @@ export const pointsOf = ({ id, segments, marks, mapHeights }: SavedTrack): Point
  * twice whose only content is a photo is deleted.
  */
 export function moveOf(
-  hikes: OldHike[], tracks: SavedTrack[], tombstones: ReadonlySet<string> = new Set(), withPhotos: ReadonlySet<string> = new Set()
+  hikes: OldHike[], had: SavedTrack[], tombstones: ReadonlySet<string> = new Set(), withPhotos: ReadonlySet<string> = new Set()
 ): Moved {
+  const tracks = sentAgain(hikes, had);
   const lib = library(hikes, tracks, tombstones);
   const lines = new Map(lib.hikes.map(({ hike, line }) => [hike.id, line]));
   const owned = new Set([...lines.values()].map((t) => t?.id));

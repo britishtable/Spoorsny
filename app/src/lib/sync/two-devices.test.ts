@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { openDB } from 'idb';
 import { get } from 'svelte/store';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hikeOf, trackOf } from '$lib/library/fixtures';
 import { moveOf, type OldHike } from '$lib/library/move';
 import { encodeTrackFile } from '$lib/tracks/file';
@@ -57,6 +57,8 @@ async function phone(account: FakeAccount, before: Before = {}) {
 			await syncNow();
 			expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 0, routePendingCount: 0, routeErrorCount: 0 });
 		}),
+		/** A run that may leave something waiting. */
+		run: on(syncNow),
 		updateHike: on(journal.updateHike), deleteHike: on(journal.deleteHike), removeLine: on(journal.removeLine), walkedRoute: on(routes.walkedRoute),
 		renameRoute: on(routes.renameRoute), deleteRoute: on(routes.deleteRoute),
 		addRoute: on(async (name: string) => (await routes.addRoutes([{ ...trackOf(), name }]))[0].id),
@@ -255,5 +257,44 @@ describe('two phones on one account', () => {
 		for (const p of [a, b]) expect(p.library()).toEqual({ hikes: [...ALL.hikes, `${id}: file 2`].sort(), routes: [] });
 		expect(account.route('file')!.deleted).toBe(true);
 		expect(account.log.filter((l) => /^(r2|upload)/.test(l))).toEqual([]);
+	});
+});
+
+describe('what the move must not take for the account’s', () => {
+	beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-31T08:00:00Z') }); });
+	afterEach(() => { vi.useRealTimers(); });
+	/** Long enough for an upload that failed once. */
+	const wait = () => { vi.setSystemTime(Date.now() + 5 * 60_000); };
+	const track = trackOf({ id: 't1', ...mine });
+	const h1 = hikeOf({ id: 'h1', trackId: 't1', owner: me.id });
+	const deleted = (over: Partial<OldHike> = {}): OldHike => ({ ...h1, title: '', date: null, startedAt: null, finishedAt: null, deleted: true, pending: true, updatedAt: '2026-12-20T08:00:00.000Z', ...over });
+
+	it('a recording whose hike was deleted here before the account heard: edited later, it still has its line, here and there', async () => {
+		const account = reach(await moved({ hikes: [h1], tracks: [track] }));
+		const a = await phone(account, { hikes: [deleted()], tracks: [track] });
+		expect(a.library().hikes).toEqual(['t1: t1 2']);
+		await a.run();
+		expect(account.hike('h1')!.deleted).toBe(true);
+		wait();
+		await a.run();
+		await a.updateHike('t1', { notes: 'windy' });
+		wait();
+		await a.sync();
+		expect(a.points()).toEqual(['t1']);
+		expect(a.library().hikes).toEqual(['t1: t1 2']);
+		expect(account.hike('t1')).toMatchObject({ notes: 'windy', deleted: false, line: { fileId: 't1' } });
+		expect(account.objects.has(account.key(me.id, 't1'))).toBe(true);
+	});
+
+	it('an imported line whose hike was deleted here: a route to follow, here and there', async () => {
+		const file = { ...track, source: 'imported' as const };
+		const account = reach(await moved({ hikes: [h1], tracks: [file] }));
+		const a = await phone(account, { hikes: [deleted()], tracks: [file] });
+		await a.run();
+		wait();
+		await a.sync();
+		expect(a.library().routes).toEqual(['t1 2']);
+		expect(account.route('t1')).toMatchObject({ deleted: false });
+		expect(account.objects.has(account.key(me.id, 't1'))).toBe(true);
 	});
 });

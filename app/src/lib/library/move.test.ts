@@ -281,6 +281,32 @@ describe('what was deleted here and the account has not heard of', () => {
   });
 });
 
+describe('what the account is about to lose with a hike deleted here', () => {
+  const waiting = [['still to be sent', { pending: true }], ['whose deletion was refused', { syncError: 'No.' }]] as const;
+  const sent = trackOf({ id: 't', owner: 'me', uploaded: true });
+  it.each(waiting)('its recording, made a hike of its own, goes up again: %s', (_, how) => {
+    const { hikes } = moveOf([hikeOf({ id: 'h', trackId: 't', deleted: true, owner: 'me', ...how })], [sent]);
+    const made = hikes.find((h) => h.id === 't')!;
+    expect(made).toMatchObject({ deleted: false, pending: true, line: { fileId: 't', uploaded: false } });
+    expect(made.line).not.toHaveProperty('untaken');
+  });
+  it.each(waiting)('so does a line that is a route to follow from now on, by its link or by its id: %s', (_, how) => {
+    const imported = { ...sent, id: 'i', source: 'imported' as const };
+    const { routes } = moveOf(
+      [hikeOf({ id: 'h', trackId: 'i', deleted: true, ...how }), hikeOf({ id: 't', trackId: null, deleted: true, ...how })], [imported, sent]);
+    expect(routes).toMatchObject([{ id: 'i', pending: true, uploaded: false }, { id: 't', pending: true, uploaded: false }]);
+  });
+  it('and one that another hike has here: on the account it may be the deleted one’s', () => {
+    const { hikes } = moveOf([hikeOf({ id: 'h', trackId: 't', deleted: true, pending: true }), hikeOf({ id: 'other', trackId: 't', owner: 'me' })], [sent]);
+    expect(hikes.find((h) => h.id === 'other')).toMatchObject({ pending: true, line: { fileId: 't', uploaded: false } });
+  });
+  it('nothing goes up again for a deletion the account has heard of, or that has no points here', () => {
+    const gone = hikeOf({ id: 'h', trackId: 't', deleted: true, owner: 'me' });
+    expect(only(moveOf([gone], [sent]))).toMatchObject({ pending: false, line: { uploaded: true } });
+    expect(only(moveOf([{ ...gone, pending: true }], [{ ...sent, segments: [], needsFile: true }]))).toMatchObject({ pending: false, line: { uploaded: true, needsFile: true } });
+  });
+});
+
 it('nothing of the old link is left on a moved hike', () => {
   const { hikes } = moveOf([hikeOf({ id: 'h', trackId: 't' }), hikeOf({ id: 'd', trackId: 't', deleted: true })], [trackOf({ id: 't' }), trackOf({ id: 'free' })]);
   expect(hikes).toHaveLength(3);
