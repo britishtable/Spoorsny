@@ -89,8 +89,9 @@ describe('the hikes and routes the pages read', () => {
 
   it('have no line until the lines are read, and one whose points are missing is waited for', async () => {
     await app.seedHike({ id: 'h1' }, { id: 't1' });
-    const { deletePoints } = await import('./points');
-    await deletePoints('t1');
+    const [{ writeLibrary }, { followPoints }] = [await import('$lib/journal/db'), await import('./points')];
+    await writeLibrary({ pointsGone: ['t1'] });
+    followPoints('t1', null);
     expect(app.track('t1')).toMatchObject({ needsFile: true, segments: [] });
     await app.resetTracksForTests();
     expect(app.hikeIds()).toEqual([['h1', null]]);

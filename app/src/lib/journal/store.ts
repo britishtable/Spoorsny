@@ -108,7 +108,10 @@ export function ownTitle(h: Hike): string {
 /** What a hike is called where its route's name is not known: its own title, else what there is to say. */
 export const hikeName = (h: Hike): string => (h.routeId !== null && !h.title.trim() ? 'Hike' : ownTitle(h));
 
-/** Why the hike, or the file of its line, could not sync. */
+/** The account may not have the hike yet, so what is said of it waits: it has still to be sent, or was refused. Its line has no say in it. */
+export const notOnAccount = (h: Hike | undefined): boolean => h !== undefined && (h.pending || h.syncError !== undefined);
+
+/** Why the hike, or the file of its line, could not sync, in the account's words. */
 export const syncProblem = (h: Hike): string | undefined => h.syncError ?? h.line?.refused;
 
 /** May this hike be reviewed: live, not in progress, not dated after `today` (YYYY-MM-DD). */

@@ -257,10 +257,10 @@ export function fakeAccount() {
 	/** A limit on the person, met before anything else is looked at. */
 	const countUpload = (owner: string) => {
 		const lately = (asked.get(owner) ?? []).filter((at) => at > Date.now() - HOUR);
-		if (lately.length >= net.uploadsAnHour) throw new Refused(429, 'Too many requests. Try again later.');
+		if (lately.length >= net.uploadsAnHour) throw new Refused(429, 'Too many tries. Wait a little and try again.');
 		asked.set(owner, [...lately, Date.now()]);
 	};
-	const verify = () => { if (!net.verified) throw new Refused(403, 'Confirm your email address first.'); };
+	const verify = () => { if (!net.verified) throw new Refused(403, 'Verify your email address first: open the link we emailed you, or ask for a new one on the Account page.'); };
 
 	/** Writes a route to follow as PUT /api/v2/routes/{id} does. */
 	function putRoute(owner: string, id: string, w: RouteWrite): ServerRoute {
@@ -408,9 +408,7 @@ export function fakeAccount() {
 		// Photos and visits only as far as a run's order and their hike go: their own tests cover the rest.
 		if ((m = at(/^\/api\/v1\/photos\/([^/]+)\/upload$/, 'POST'))) {
 			log.push(`photo-upload:${m[1]}`);
-			const { hikeId } = await req.json();
 			if (!net.photoStorage) throw new Refused(503, 'Storage is down');
-			if (hikeId && !hikes.has(hikeId)) throw new Refused(409, 'Add the hike first.');
 			return json({ full: { url: `${BASE}/photo-file`, headers: {} }, thumb: { url: `${BASE}/photo-file`, headers: {} } });
 		}
 		if ((m = at(/^\/api\/v1\/photos\/([^/]+)$/, 'PUT'))) {

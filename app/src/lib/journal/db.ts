@@ -193,6 +193,24 @@ export async function writeLibrary(w: LibraryWrite): Promise<void> {
   });
 }
 
+/**
+ * Deletes the points that no live hike or route here has, whoever's it is, and gives whose went. All is read in the
+ * transaction that deletes them: a line saved meanwhile is written with its points, so before this or after.
+ */
+export async function sweepPoints(): Promise<string[]> {
+  await beforeWrite();
+  const tx = (await db()).transaction(['walks', 'ownRoutes', 'points'], 'readwrite');
+  let gone: string[] = [];
+  await allOrNone(tx, async (ask) => {
+    const points = tx.objectStore('points');
+    const [hikes, routes, ids] = await Promise.all([tx.objectStore('walks').getAll(), tx.objectStore('ownRoutes').getAll(), points.getAllKeys()]);
+    const used = new Set([...hikes.flatMap((h) => (!h.deleted && h.line ? [h.line.fileId] : [])), ...routes.filter((r) => !r.deleted).map((r) => r.id)]);
+    gone = ids.filter((id) => !used.has(id));
+    for (const id of gone) ask(points.delete(id));
+  });
+  return gone;
+}
+
 export async function putRouteNotes(n: RouteNotes): Promise<void> {
   await (await db()).put('routeNotes', n);
 }

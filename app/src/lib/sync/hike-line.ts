@@ -20,6 +20,22 @@ type Line = Parameters<typeof encodeTrackFile>[0];
 
 /** The account's words for a line that is another hike's. */
 export const LINE_TAKEN = 'Another hike has that line.';
+/** What the account may say in refusing a line's file, and what the hiker is told. */
+const REFUSALS: [RegExp, string][] = [
+	[/^Another hike has that line/, 'Another hike already has this line.'],
+	[/file is: at most \d+ MB/, 'This recording is too big to keep on your account.'],
+	[/routes fill the \d+ MB/, 'Your account is full.']
+];
+const HELD: Record<NonNullable<HikeLine['held']>, string> = {
+	unverified: 'Verify your email address to keep lines on your account.',
+	'too-many': 'Too many uploads for now. It will be tried again later.'
+};
+/** Why a line is not on the account, as the hiker is told it: the account's own words may be a developer's. */
+export function lineProblem(line: HikeLine | null): string | undefined {
+	if (line?.refused) return REFUSALS.find(([words]) => words.test(line.refused!))?.[1] ?? 'The account would not take it.';
+	return line?.held && HELD[line.held];
+}
+
 const BACKOFF_MS = 30_000;
 const MAX_BACKOFF_MS = 60 * 60_000;
 
@@ -28,8 +44,8 @@ export function backedOff(attempts = 0): { attempts: number; nextTryAt: number }
 	return { attempts: attempts + 1, nextTryAt: Date.now() + Math.min(BACKOFF_MS * 2 ** attempts, MAX_BACKOFF_MS) };
 }
 
-/** What became of a file: `refused` with the account's reason, `failed` to be tried after a wait, `unreached` where only storage is out of reach. */
-export type Sent = { is: 'uploaded' | 'failed' | 'unreached' } | { is: 'refused'; why: string };
+/** What became of a file: `refused` with the account's reason, `failed` to be tried after a wait (`held`: for what), `unreached` where only storage is out of reach. */
+export type Sent = { is: 'uploaded' | 'unreached' } | { is: 'failed'; held?: HikeLine['held'] } | { is: 'refused'; why: string };
 
 /** Puts a line's file in storage, by the link `sign` gives for its size. Throws with no signal, and once signed out. */
 export async function sendFile(
@@ -44,7 +60,7 @@ export async function sendFile(
 	if (!res.data?.url) {
 		if (status === 401) throw new Error(`POST ${status}`); // the session has already decided
 		if (status === 400 || status === 409) return { is: 'refused', why: problemDetail(res.error, refused) };
-		return { is: 'failed' };
+		return { is: 'failed', held: status === 403 ? 'unverified' : status === 429 ? 'too-many' : undefined };
 	}
 	const { url, headers } = res.data;
 	try {
@@ -92,12 +108,16 @@ export async function uploadLine(hike: Hike): Promise<'uploaded' | 'later' | 're
 		client.POST('/api/v2/hikes/{id}/line/upload', { params: { path: { id: hike.id } }, body: { bytes, fileId } }));
 	if (sent.is === 'unreached') return 'later';
 	if (sent.is === 'failed') {
-		await change(hike.id, fileId, (h) => ({ ...h, line: { ...h.line, ...backedOff(h.line.attempts) } }));
+		await change(hike.id, fileId, (h) => {
+			const { held: _h, ...line } = h.line;
+			return { ...h, line: { ...line, ...backedOff(line.attempts), ...(sent.held && { held: sent.held }) } };
+		});
 		return 'later';
 	}
 	if (sent.is === 'refused') {
 		await change(hike.id, fileId, (h) => {
-			const next = { ...h, line: { ...h.line, ...backedOff(h.line.attempts) } };
+			const { held: _h, ...line } = h.line;
+			const next = { ...h, line: { ...line, ...backedOff(line.attempts) } };
 			// The hike made for a recording that the hiker's own hike has: nothing for them to do.
 			if (sent.why !== LINE_TAKEN || h.id !== fileId) next.line.refused = sent.why;
 			return next;
@@ -109,7 +129,7 @@ export async function uploadLine(hike: Hike): Promise<'uploaded' | 'later' | 're
 	await change(hike.id, fileId, (h) => {
 		const next = { ...h, owner: h.owner ?? me };
 		if (get(pointsHere).get(fileId)?.segments !== points.segments) return next;
-		const { attempts: _a, nextTryAt: _n, refused: _r, ...rest } = h.line;
+		const { attempts: _a, nextTryAt: _n, refused: _r, held: _h, ...rest } = h.line;
 		return { ...next, line: { ...rest, uploaded: true, untaken: true }, pending: true };
 	});
 	stillSignedInAs(me);

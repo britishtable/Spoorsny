@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import type { components } from '$lib/api/schema';
 import type { api } from '$lib/account/session';
-import { hikes } from '$lib/journal/store';
+import { hikes, notOnAccount } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { loadVisits, visitRecords } from '$lib/visits/store';
 import { Offline, problemDetail, request, stillSignedInAs } from '$lib/sync/errors';
@@ -184,8 +184,8 @@ export async function pushPhotos(
       }
     }
     if (!queued.deleted && !queued.uploaded) {
-      // Its hike has still to be sent: the account would refuse a photo of a hike it does not have.
-      if (queued.hikeId && get(hikes).get(queued.hikeId)?.pending) continue;
+      // The account would refuse a photo of a hike it does not have, once its files were up.
+      if (queued.hikeId && notOnAccount(get(hikes).get(queued.hikeId))) continue;
       if (!(await mayUpload())) continue;
       if (!(await upload(client, me, queued))) continue;
     }

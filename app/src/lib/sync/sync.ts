@@ -155,8 +155,8 @@ function lineFromServer(s: ServerHike, local: Hike | undefined): HikeLine | null
 	if (s.figuresMark != null && (s.figuresMark === 0 || s.figuresMark >= 100) && line.source === 'imported') line.heightsFrom = 'map';
 	if (!here) line.needsFile = true;
 	if (waits) {
-		const { nextTryAt, attempts, refused } = same;
-		Object.assign(line, nextTryAt === undefined ? {} : { nextTryAt }, attempts === undefined ? {} : { attempts }, refused === undefined ? {} : { refused });
+		const { nextTryAt, attempts, refused, held } = same;
+		Object.assign(line, nextTryAt === undefined ? {} : { nextTryAt }, attempts === undefined ? {} : { attempts }, refused === undefined ? {} : { refused }, held === undefined ? {} : { held });
 	}
 	return line;
 }
@@ -297,7 +297,7 @@ function heard(current: Hike, sent: Hike, s: ServerHike): Hike {
 
 /** The hike with its line still to go up, though it had: the account has not got it. */
 function unsent(h: Hike & { line: HikeLine }, refused?: string): Hike {
-	const { untaken: _u, refused: _r, ...line } = h.line;
+	const { untaken: _u, refused: _r, held: _h, ...line } = h.line;
 	return { ...h, line: { ...line, uploaded: false, ...backedOff(line.attempts), ...(refused && { refused }) } };
 }
 
@@ -452,14 +452,21 @@ async function runOnce(): Promise<void> {
 		stillSignedInAs(me);
 		if (await pull(client, me)) await push(client, me);
 		// After the hikes: one that took a route's line on another phone is then here when the route goes.
-		if (await routePhase(() => pullRoutes(me))) await routePhase(() => pushRoutes(me));
-		await dropLoosePoints();
+		let allHeard = false;
+		const routesWait = await routePhase(async () => {
+			const waiting = await pullRoutes(me);
+			allHeard = true;
+			return waiting;
+		});
+		if (routesWait) await routePhase(() => pushRoutes(me));
 		// After the hikes (a hike's tick shows only with its hike) and before the photos (a visit's photo needs its visit).
 		await visitPhase(() => pullVisits(client, me));
 		await photoPhase(() => pullPhotos(client, me));
 		// Route notes last: private planning notes, never in the way of the hikes and reports.
 		await pushNotes(client, me);
 		await pullNotes(client, me);
+		// Last, and only in a run that heard all there is of hikes and routes: one cut short leaves them to the next.
+		if (allHeard) await dropLoosePoints();
 		if (linesFailed || routesFailed || visitsFailed || photosFailed) {
 			setStatus(me, 'error');
 			return;
@@ -469,7 +476,6 @@ async function runOnce(): Promise<void> {
 			await uploadLines(me);
 			await push(client, me);
 			await routePhase(() => pushRoutes(me));
-			await dropLoosePoints();
 			if (routesFailed) {
 				setStatus(me, 'error');
 				return;

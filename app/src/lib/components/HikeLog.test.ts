@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { createRawSnippet } from 'svelte';
@@ -336,6 +336,27 @@ describe('HikeLog', () => {
     render(HikeLog, { routeId: 'r1' });
     expect(screen.getByText("Couldn't sync: Too long")).toBeTruthy();
     expect(screen.queryByText(/not synced yet/i)).toBeNull();
+  });
+
+  it.each([
+    [{ refused: "Say how big the line's file is: at most 5 MB." }, 'This recording is too big to keep on your account.'],
+    [{ refused: 'Your hikes and routes fill the 200 MB an account can keep. Delete some to add more.' }, 'Your account is full.'],
+    [{ refused: 'Another hike has that line.' }, 'Another hike already has this line.'],
+    [{ refused: 'fileId must be a UUID (track_id)' }, 'The account would not take it.'],
+    [{ held: 'unverified' as const }, 'Verify your email address to keep lines on your account.'],
+    [{ held: 'too-many' as const }, 'Too many uploads for now. It will be tried again later.']
+  ])('a line that could not be sent says so of the line, not the hike: %o', async (why, says) => {
+    const walked = walkOf({ id: 'h1', routeId: 'r1' }, trackOf({ id: 't1', uploaded: false }));
+    await replaceAll({ hikes: [{ ...walked, line: { ...walked.line!, ...why } }], routeNotes: [] });
+    render(HikeLog, { routeId: 'r1' });
+    expect(screen.getByText(`Its line couldn't be sent: ${says}`)).toBeTruthy();
+    expect(screen.queryByText(/^Couldn't sync/)).toBeNull();
+    cleanup();
+    // The hike itself comes first.
+    await replaceAll({ hikes: [{ ...walked, syncError: 'Too long', line: { ...walked.line!, ...why } }], routeNotes: [] });
+    render(HikeLog, { routeId: 'r1' });
+    expect(screen.getByText("Couldn't sync: Too long")).toBeTruthy();
+    expect(screen.queryByText(/Its line/)).toBeNull();
   });
 
   it('signed in: a pending hike shows Not synced yet', async () => {

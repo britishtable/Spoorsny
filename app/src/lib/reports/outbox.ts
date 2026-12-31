@@ -1,7 +1,7 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import type { Hike } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
-import { hikes, now } from '$lib/journal/store';
+import { hikes, notOnAccount, now } from '$lib/journal/store';
 import { deleteOutboxItem, getAllOutbox, getOutboxFor, getOutboxItem, putOutboxItem } from '$lib/journal/db';
 import { Outdated } from '$lib/sync/errors';
 import { SignInRequiredError, type Answer, type OutboxItem, type ReportWrite } from './types';
@@ -88,8 +88,7 @@ export async function discardOutboxItem(id: string): Promise<void> {
  */
 export function waitsOnHike(item: OutboxItem, known: Map<string, Hike> = get(hikes)): boolean {
 	if (item.kind !== 'report' || !item.body.hikeId) return false;
-	const h = known.get(item.body.hikeId);
-	return h !== undefined && (h.pending || h.syncError !== undefined);
+	return notOnAccount(known.get(item.body.hikeId));
 }
 
 /** The fetch itself failed: no signal. The flush stops and everything stays queued. */

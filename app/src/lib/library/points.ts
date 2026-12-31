@@ -1,5 +1,5 @@
 import { writable, type Readable } from 'svelte/store';
-import { getAllPoints, getPoints, writeLibrary } from '$lib/journal/db';
+import { getAllPoints, getPoints, sweepPoints, writeLibrary } from '$lib/journal/db';
 import type { Points } from './move';
 
 /**
@@ -55,9 +55,9 @@ export async function putPoints(p: Points): Promise<void> {
   followPoints(p.id, p);
 }
 
-export async function deletePoints(fileId: string): Promise<void> {
-  await writeLibrary({ pointsGone: [fileId] });
-  followPoints(fileId, null);
+/** Deletes the points that no live hike or route on this device has. */
+export async function dropUnusedPoints(): Promise<void> {
+  for (const id of await sweepPoints()) followPoints(id, null);
 }
 
 export function resetPointsForTests(): void {

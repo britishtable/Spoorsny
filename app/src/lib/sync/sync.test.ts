@@ -7,7 +7,7 @@ import { BASE, fakeAccount, LINE_TAKEN, memoryStorage, QUOTA_FULL, type FakeAcco
 import * as photos from '$lib/photos/store';
 import * as visits from '$lib/visits/store';
 import { trackOf } from '$lib/library/fixtures';
-import { pointsHere } from '$lib/library/points';
+import { pointsHere, putPoints } from '$lib/library/points';
 import { addRoutes, ownRouteRecords, walkedRoute } from '$lib/library/routes';
 import { clearLibrary, walkOf } from '$lib/library/seed-fixtures';
 import { configureSession, signIn, signOut } from '$lib/account/session';
@@ -1018,11 +1018,11 @@ describe('the line of a hike', () => {
 	});
 
 	it.each([
-		['the address is not confirmed', () => { server.net.verified = false; }, () => { server.net.verified = true; }, undefined],
+		['the address is not confirmed', () => { server.net.verified = false; }, () => { server.net.verified = true; }, undefined, 'unverified'],
 		['the file is too large', () => { server.net.maxFile = 10; }, () => { server.net.maxFile = 5_000_000; }, "Say how big the line's file is: at most 5 MB."],
 		['the account is full', () => { server.net.quota = 10; }, () => { server.net.quota = 200_000_000; }, QUOTA_FULL],
 		['storage fails', () => { server.net.r2Put = 503; }, () => { server.net.r2Put = 200; }, undefined]
-	])('a refused upload still sends the hike, without a line, and tries the file later: %s', async (_, breakIt, mendIt, says) => {
+	])('a refused upload still sends the hike, without a line, and tries the file later: %s', async (_, breakIt, mendIt, says, held?: string) => {
 		const start = Date.now();
 		let ahead = 0;
 		vi.spyOn(Date, 'now').mockImplementation(() => start + ahead);
@@ -1034,6 +1034,7 @@ describe('the line of a hike', () => {
 		expect(hike(h.id)).toMatchObject({ pending: false, line: { fileId: h.id, uploaded: false, attempts: 1, nextTryAt: start + 30_000 } });
 		expect(hike(h.id).syncError).toBeUndefined();
 		expect(hike(h.id).line!.refused).toBe(says);
+		expect(hike(h.id).line!.held).toBe(held);
 		expect(get(pointsHere).get(h.id)!.segments).toEqual(climb.segments);
 		// Never "All synced" while its line is only here.
 		expect(get(syncState)).toMatchObject(says ? { errorCount: 1, pendingCount: 0 } : { errorCount: 0, pendingCount: 1 });
@@ -1051,7 +1052,7 @@ describe('the line of a hike', () => {
 		await syncNow();
 		expect(server.hike(h.id)).toMatchObject({ notes: 'windy', line: { fileId: h.id } });
 		expect(hike(h.id)).toMatchObject({ pending: false, line: { uploaded: true } });
-		for (const k of ['attempts', 'nextTryAt', 'refused', 'untaken']) expect(hike(h.id).line).not.toHaveProperty(k);
+		for (const k of ['attempts', 'nextTryAt', 'refused', 'held', 'untaken']) expect(hike(h.id).line).not.toHaveProperty(k);
 		expect(hike(h.id).syncError).toBeUndefined();
 		expect(get(syncState)).toMatchObject({ errorCount: 0, pendingCount: 0 });
 	});
@@ -1575,7 +1576,7 @@ describe('the line of a hike', () => {
 		const waiting = all.filter((h) => !hike(h.id).line!.uploaded);
 		expect(waiting).toHaveLength(2);
 		for (const h of waiting) {
-			expect(hike(h.id)).toMatchObject({ pending: false, line: { attempts: 1, nextTryAt: start + 30_000 } });
+			expect(hike(h.id)).toMatchObject({ pending: false, line: { attempts: 1, nextTryAt: start + 30_000, held: 'too-many' } });
 			expect(server.hike(h.id)).toMatchObject({ title: 'Climb', line: null });
 		}
 		expect(server.log).toContain('visits:get');
@@ -1670,6 +1671,85 @@ describe('the line of a hike', () => {
 	});
 });
 
+describe('points that nothing here uses', () => {
+	const points = (id: string) => ({ id, segments: climb.segments, marks: [] });
+	const kept = async () => {
+		const ids = (await getAllPoints()).map((p) => p.id).sort();
+		expect([...get(pointsHere).keys()].sort()).toEqual(ids);
+		return ids;
+	};
+	/** The next request to this address finds no signal, once `after` have been answered. */
+	const cut = (address: RegExp, after: number) => {
+		const { fetch: real } = server;
+		let asked = 0;
+		configureSession({ storage: memoryStorage(), baseUrl: BASE, fetch: (async (...a: Parameters<typeof fetch>) => {
+			const url = a[0] instanceof Request ? a[0].url : String(a[0]);
+			if (address.test(url) && asked++ === after) throw new TypeError('Failed to fetch');
+			return real(...a);
+		}) as typeof fetch });
+	};
+	beforeEach(async () => { await signInAs('a'); });
+
+	it.each([['hikes', /v2\/hikes\?/], ['routes', /v2\/routes\?/]])('stay while a run stops between two pages of %s, and go with the next complete one', async (what, address) => {
+		// As a run left them that was cut short before the app was closed.
+		await putPoints(points('left'));
+		const [a, b] = [await record(), await record()];
+		await syncNow();
+		await putPoints(points('left'));
+		server.setPageSize(1);
+		if (what === 'hikes') for (const h of [a, b]) server.putHike('user-a', h.id, theirs(h.id, { deleted: true }));
+		else {
+			server.putHike('user-a', a.id, theirs(a.id, { deleted: true }));
+			for (const id of ['r-1', 'r-2']) {
+				server.putFile('user-a', id, await encodeTrackFile(trackOf({ id, ...climb })));
+				server.putRoute('user-a', id, { name: id, source: 'IMPORTED', addedAt: later, distanceM: 1, ascentM: null, bbox: null, line: null, terrain: null, updatedAt: later, deleted: false });
+			}
+		}
+		cut(address, 1);
+		await signInAs('a');
+		await syncNow();
+		expect(get(syncState).status).toBe('offline');
+		expect(hike(a.id).deleted).toBe(true);
+		expect(await kept()).toEqual(['left', a.id, b.id].sort());
+		await syncNow();
+		expect(get(syncState).status).toBe('idle');
+		expect(await kept()).toEqual(what === 'hikes' ? [] : [b.id, 'r-1', 'r-2'].sort());
+	});
+
+	it('go though what the account sends has an error elsewhere, but not when the routes could not be read', async () => {
+		await putPoints(points('left'));
+		server.net.routePullBroken = true;
+		await syncNow();
+		expect(await kept()).toEqual(['left']);
+		server.net.routePullBroken = false;
+		server.net.photosBroken = true;
+		await syncNow();
+		expect(get(syncState).status).toBe('error');
+		expect(await kept()).toEqual([]);
+	});
+
+	it('are none of a route to follow, of a hike that waits, was refused or has a line only here, or of another person', async () => {
+		server.net.verified = false;
+		const [route] = await addRoutes([climb]);
+		const refused = await record();
+		server.refuse.add(refused.id);
+		const unsent = await record();
+		const waits = await record();
+		await updateHike(waits.id, { notes: 'more' });
+		await fromAnotherPhone('theirs');
+		await putPoints(points('of-b'));
+		await replaceAll({ hikes: [...get(hikes).values(), walkOf({ id: 'b', owner: 'user-b', pending: true }, trackOf({ id: 'of-b', owner: 'user-b' }))], routeNotes: [] });
+		await putPoints(points('left'));
+		server.fail.add(waits.id);
+		// That one's failure ends the run, and nothing is swept.
+		await syncNow();
+		expect(await kept()).toContain('left');
+		server.fail.clear();
+		await syncNow();
+		expect(await kept()).toEqual([route.id, refused.id, unsent.id, waits.id, 'theirs', 'of-b'].sort());
+	});
+});
+
 describe('a route to follow in a run', () => {
 	it('goes after the hikes and is read after them, before the ticks and photos', async () => {
 		await signInAs('a');
@@ -1717,6 +1797,27 @@ describe('what waits for its hike', () => {
 		const req = indexedDB.deleteDatabase(name);
 		req.onsuccess = () => resolve();
 		req.onerror = () => reject(req.error);
+	});
+	it('a photo of a hike the account refused is not uploaded, and goes once the hike is accepted', async () => {
+		await photos.resetPhotosForTests();
+		await wipe('spoorsny-photos');
+		await signInAs('a');
+		server.net.photoStorage = true;
+		const h = await record();
+		server.refuse.add(h.id);
+		const jpeg = new Blob([new Uint8Array([1])], { type: 'image/jpeg' });
+		const p = await photos.addPhoto(h.id, { full: jpeg, thumb: jpeg, width: 1, height: 1, takenAt: null, place: null }, null);
+		await syncNow();
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ pending: false, syncError: 'That route does not exist.' });
+		expect(sent().filter((l) => l.startsWith('photo'))).toEqual([]);
+		expect(get(photos.photoRecords)[0]).toMatchObject({ pending: true, uploaded: false });
+		expect(get(photos.photoRecords)[0].nextTryAt).toBeUndefined();
+		server.refuse.clear();
+		await requeueRefused('user-a');
+		await syncNow();
+		expect(sent().filter((l) => l.startsWith('photo'))).toEqual([`photo-upload:${p.id}`, `photo:${p.id}`]);
+		expect(get(photos.photoRecords)[0]).toMatchObject({ pending: false, uploaded: true });
 	});
 	it.each([['its line', false], ['no room for its line', true]])('a photo, a tick and a report go in the run that sends the hike, with %s', async (_, full) => {
 		await photos.resetPhotosForTests();

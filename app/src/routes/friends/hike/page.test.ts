@@ -289,6 +289,21 @@ describe("a friend's hike", () => {
     };
     afterEach(() => hikes.set(new Map()));
 
+    it('says that its line could not be sent, and why, in words for a hiker; that the hike was refused comes first', async () => {
+      const { line } = asLine(trackOf({ id: 't1', owner: 'u1', uploaded: false }));
+      own({ syncError: undefined, line: { ...line!, refused: 'Another hike has that line.' } });
+      server.hike = full({ mine: true, person: me });
+      signIn();
+      render(Page);
+      expect(await screen.findByText("Its line couldn't be sent: Another hike already has this line.")).toBeTruthy();
+      expect(screen.queryByText(/Couldn't send it/)).toBeNull();
+      own({ syncError: undefined, line: { ...line!, held: 'unverified' } });
+      expect(await screen.findByText("Its line couldn't be sent: Verify your email address to keep lines on your account.")).toBeTruthy();
+      own({ syncError: 'Too long', line: { ...line!, refused: 'Another hike has that line.' } });
+      expect(await screen.findByText("Couldn't send it: Too long")).toBeTruthy();
+      expect(screen.queryByText(/Its line/)).toBeNull();
+    });
+
     it('is deleted from here, and the page then says so', async () => {
       await replaceAll({ hikes: [], routeNotes: [] });
       own({ line: null });
