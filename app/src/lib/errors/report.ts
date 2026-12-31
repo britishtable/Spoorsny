@@ -1,4 +1,4 @@
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { NATIVE } from '$lib/native/flag';
 import { SITE } from '$lib/seo/seo';
 import { scrubBreadcrumb, scrubEvent } from './scrub';
@@ -99,9 +99,26 @@ async function release(): Promise<string> {
 	return `${info.id}@${info.version}+${info.build}`;
 }
 
-// The running SDK's close(): all stop() needs.
-let sentry: { close: () => PromiseLike<unknown> } | null = null;
+// Of the running SDK, all that is used here.
+let sentry: { close: () => PromiseLike<unknown>; captureException: (error: unknown) => unknown } | null = null;
 let started = false;
+/** Errors from before Sentry had started, to be sent once it has. The first few say enough. */
+let early: unknown[] = [];
+const EARLY_MAX = 5;
+
+/** Reports an error the app caught and carried on from; one it did not catch, Sentry finds by itself. Never throws. */
+export function reportError(error: unknown): void {
+	if (!get(errorReports)) return;
+	if (!sentry) {
+		if (early.length < EARLY_MAX) early.push(error);
+		return;
+	}
+	try {
+		sentry.captureException(error);
+	} catch {
+		/* reporting must not break the app */
+	}
+}
 
 async function start(dsn: string): Promise<void> {
 	if (sentry) return;
@@ -116,9 +133,11 @@ async function start(dsn: string): Promise<void> {
 		svelte.init(options);
 		sentry = svelte;
 	}
+	for (const error of early.splice(0)) reportError(error);
 }
 
 async function stop(): Promise<void> {
+	early = [];
 	const running = sentry;
 	if (!running) return;
 	sentry = null;

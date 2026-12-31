@@ -95,6 +95,19 @@ const notify = () => {
   for (const fn of [...listeners]) fn();
 };
 
+/** The ids of the hikes that have a live photo on this device, whoever's, as it is there now. */
+export async function hikesWithPhotos(): Promise<Set<string>> {
+  const opening = db();
+  try {
+    const photos = await (await opening).getAll('photos');
+    return new Set(photos.flatMap((p) => (p.hikeId && !p.deleted ? p.hikeId : [])));
+  } catch (e) {
+    // A failure is not kept: the next to ask opens the database again.
+    if (dbp === opening) dbp = null;
+    throw e;
+  }
+}
+
 let loading: Promise<void> | null = null;
 export function loadPhotos(): Promise<void> {
   return (loading ??= (async () => {

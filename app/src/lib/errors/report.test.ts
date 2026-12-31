@@ -7,13 +7,15 @@ const sentry = vi.hoisted(() => ({
 	init: vi.fn(),
 	close: vi.fn(async () => {}),
 	svelteInit: vi.fn(),
-	svelteClose: vi.fn(async () => {})
+	svelteClose: vi.fn(async () => {}),
+	capture: vi.fn(),
+	svelteCapture: vi.fn()
 }));
 vi.mock('@sentry/capacitor', () => {
 	sentry.imported++;
-	return { init: sentry.init, close: sentry.close };
+	return { init: sentry.init, close: sentry.close, captureException: sentry.capture };
 });
-vi.mock('@sentry/svelte', () => ({ init: sentry.svelteInit, close: sentry.svelteClose }));
+vi.mock('@sentry/svelte', () => ({ init: sentry.svelteInit, close: sentry.svelteClose, captureException: sentry.svelteCapture }));
 const native = vi.hoisted(() => ({ on: false }));
 vi.mock('$lib/native/flag', () => ({ get NATIVE() { return native.on; } }));
 vi.mock('@capacitor/app', () => ({
@@ -39,6 +41,8 @@ beforeEach(() => {
 	sentry.imported = 0;
 	sentry.init.mockReset();
 	sentry.close.mockReset().mockResolvedValue(undefined);
+	sentry.capture.mockReset();
+	sentry.svelteCapture.mockReset();
 	sentry.svelteInit.mockReset();
 	sentry.svelteClose.mockReset().mockResolvedValue(undefined);
 });
@@ -193,5 +197,50 @@ describe('initErrorReports', () => {
 		sentry.svelteInit.mockImplementation(() => { throw new Error('no'); });
 		const { initErrorReports } = await load();
 		await expect(initErrorReports()).resolves.toBeUndefined();
+	});
+});
+
+describe('reportError', () => {
+	const error = new Error('Not moved.');
+
+	it.each([
+		['web', false, sentry.svelteCapture],
+		['phone', true, sentry.capture]
+	])('sends an error the app caught, by the SDK that runs: %s', async (_name, on, capture) => {
+		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
+		native.on = on;
+		const { initErrorReports, reportError } = await load();
+		await initErrorReports();
+		reportError(error);
+		expect(capture.mock.calls).toEqual([[error]]);
+	});
+
+	it('one from before Sentry has started is sent once it has', async () => {
+		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
+		const { initErrorReports, reportError } = await load();
+		reportError(error);
+		await initErrorReports();
+		expect(sentry.svelteCapture.mock.calls).toEqual([[error]]);
+	});
+
+	it('with the switch off nothing is sent, nor kept for when it is on', async () => {
+		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
+		const { initErrorReports, errorReports, reportError } = await load();
+		reportError(error);
+		errorReports.set(false);
+		reportError(error);
+		await initErrorReports();
+		errorReports.set(true);
+		await vi.waitFor(() => expect(sentry.svelteInit).toHaveBeenCalledOnce());
+		await new Promise((r) => setTimeout(r));
+		expect(sentry.svelteCapture).not.toHaveBeenCalled();
+	});
+
+	it('never throws', async () => {
+		vi.stubEnv('PUBLIC_SENTRY_DSN', DSN);
+		sentry.svelteCapture.mockImplementation(() => { throw new Error('no'); });
+		const { initErrorReports, reportError } = await load();
+		await initErrorReports();
+		expect(() => reportError(error)).not.toThrow();
 	});
 });

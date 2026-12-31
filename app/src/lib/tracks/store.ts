@@ -193,21 +193,29 @@ export const walkedStretches = (t: Points): Point3[][] => walkedOf(t).stretches.
 const order = (a: SavedTrack & { seq?: number }, b: SavedTrack & { seq?: number }) =>
   b.addedAt - a.addedAt || (a.seq ?? 0) - (b.seq ?? 0);
 
+/** Every record as it is on the device now, newest first. Changes nothing in memory. */
+export async function readTracks(): Promise<SavedTrack[]> {
+  const opening = db();
+  try {
+    return (await (await opening).getAll('tracks')).map(upgraded).sort(order);
+  } catch (e) {
+    // A failure is not kept: the next to ask opens the database again.
+    if (dbp === opening) dbp = null;
+    throw e;
+  }
+}
+
 let loading: Promise<void> | null = null;
 /** Reads the saved tracks from the device. Safe to call from every page that shows them. */
 export function loadTracks(): Promise<void> {
   if (loading) return loading;
   const reading = (async () => {
-    list.set((await (await db()).getAll('tracks')).map(upgraded).sort(order));
+    list.set(await readTracks());
     loadedFlag.set(true);
   })();
   loading = reading;
-  // A failure is not kept: the next to ask opens and reads the device again.
-  reading.catch(() => {
-    if (loading !== reading) return;
-    loading = null;
-    dbp = null;
-  });
+  // Nor is a failure kept here: the next to ask reads the device again.
+  reading.catch(() => { if (loading === reading) loading = null; });
   return reading;
 }
 

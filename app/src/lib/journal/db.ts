@@ -1,6 +1,7 @@
 import { writable, type Readable } from 'svelte/store';
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb';
-import type { Hike, RouteNotes } from '../data/types';
+import type { Hike, MovedHike, OwnRoute, RouteNotes } from '../data/types';
+import type { Points } from '../library/move';
 import type { OutboxItem } from '../reports/types';
 import { convertJournal } from './convert';
 
@@ -11,6 +12,10 @@ interface KaapSpoorDB extends DBSchema {
   routeNotes: { key: string; value: RouteNotes };
   meta: { key: string; value: unknown };
   outbox: { key: string; value: OutboxItem; indexes: { byOwner: string } };
+  /** Hikes that own their lines, routes to follow, and the points of both: filled once by the move (library/move-stores.ts), which leaves `hikes` as it is. */
+  walks: { key: string; value: MovedHike; indexes: { byRoute: string } };
+  ownRoutes: { key: string; value: OwnRoute };
+  points: { key: string; value: Points };
 }
 
 let dbPromise: Promise<IDBPDatabase<KaapSpoorDB>> | null = null;
@@ -26,7 +31,7 @@ let converter: typeof convertJournal = convertJournal;
 function db(): Promise<IDBPDatabase<KaapSpoorDB>> {
   if (!dbPromise) {
     const convert = converter;
-    const opening = openDB<KaapSpoorDB>(DB_NAME, 5, {
+    const opening = openDB<KaapSpoorDB>(DB_NAME, 6, {
       // Everything runs in the one versionchange transaction, so a throw
       // aborts it and leaves the old database untouched.
       async upgrade(database, oldVersion, _newVersion, tx) {
@@ -106,6 +111,18 @@ async function migrate(
       });
     }
   }
+  if (oldVersion < 6) {
+    // Empty: the lines to fill them with are in a database of their own, out of this transaction's reach.
+    database.createObjectStore('walks', { keyPath: 'id' }).createIndex('byRoute', 'routeId');
+    database.createObjectStore('ownRoutes', { keyPath: 'id' });
+    database.createObjectStore('points', { keyPath: 'id' });
+  }
+}
+
+const MOVE_STORES = ['hikes', 'walks', 'ownRoutes', 'points', 'meta'] as const;
+/** One transaction over all the move reads and writes here. `hikes` is only read. */
+export async function moveTransaction(): Promise<IDBPTransaction<KaapSpoorDB, typeof MOVE_STORES, 'readwrite'>> {
+  return (await db()).transaction(MOVE_STORES, 'readwrite');
 }
 
 export async function putHike(h: Hike): Promise<void> {
