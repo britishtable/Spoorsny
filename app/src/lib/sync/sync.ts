@@ -291,6 +291,7 @@ function heard(current: Hike, sent: Hike, s: ServerHike): Hike {
 	if (next.line?.untaken && s.line?.fileId === next.line.fileId) {
 		next.line = { ...next.line };
 		delete next.line.untaken;
+		delete next.line.attempts;
 	}
 	return next;
 }
@@ -494,11 +495,12 @@ async function runOnce(): Promise<void> {
  * Gives every hike, route, photo and ticked place the server refused one more try, so a fix on the server heals it
  * without an edit. Its syncError stays until the server answers again. The hikes' store updates
  * before this returns (only the disk write is awaited); the rest are written when it resolves. A line's
- * file that was refused is tried again too, without its wait.
+ * file that was refused is tried again too, without its wait, and so is one held until the hiker's address is
+ * verified, a route's as well: they may just have done that.
  */
 export function requeueRefused(me: string): Promise<void> {
 	const refused = [...get(hikes).values()].filter(
-		(h) => ((h.syncError && !h.pending) || h.line?.refused) && (h.owner === null || h.owner === me)
+		(h) => ((h.syncError && !h.pending) || h.line?.refused || h.line?.held === 'unverified') && (h.owner === null || h.owner === me)
 	);
 	const hikesDone = Promise.all(refused.map((h) => {
 		const line = h.line && { ...h.line };
@@ -507,8 +509,11 @@ export function requeueRefused(me: string): Promise<void> {
 	}));
 	// At app start the routes may not be read yet.
 	const routesDone = loadRoutes().then(() => Promise.all(get(ownRouteRecords)
-		.filter((r) => r.syncError && !r.pending && (r.owner === null || r.owner === me))
-		.map((r) => applyRoute(r.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));
+		.filter((r) => r.owner === null || r.owner === me)
+		.map((r) => applyRoute(r.id, (c) => {
+			if (c?.held === 'unverified') return { ...c, nextTryAt: undefined };
+			return c?.syncError && !c.pending ? { ...c, pending: true } : undefined;
+		}))));
 	const photosDone = loadPhotos().then(() => Promise.all(get(photoRecords)
 		.filter((p) => p.syncError && !p.pending && (p.owner === null || p.owner === me))
 		.map((p) => applyServerPhoto(p.id, (c) => (c?.syncError && !c.pending ? { ...c, pending: true } : undefined)))));

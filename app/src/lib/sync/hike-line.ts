@@ -129,7 +129,8 @@ export async function uploadLine(hike: Hike): Promise<'uploaded' | 'later' | 're
 	await change(hike.id, fileId, (h) => {
 		const next = { ...h, owner: h.owner ?? me };
 		if (get(pointsHere).get(fileId)?.segments !== points.segments) return next;
-		const { attempts: _a, nextTryAt: _n, refused: _r, held: _h, ...rest } = h.line;
+		// The count of tries stays until the account answers with the line: storage may lose the file yet.
+		const { nextTryAt: _n, refused: _r, held: _h, ...rest } = h.line;
 		return { ...next, line: { ...rest, uploaded: true, untaken: true }, pending: true };
 	});
 	stillSignedInAs(me);

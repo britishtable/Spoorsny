@@ -304,6 +304,16 @@ describe("a friend's hike", () => {
       expect(screen.queryByText(/Its line/)).toBeNull();
     });
 
+    it('a hike that waits, with a line that is held, says both: that it may still be shared, and why its line is not there', async () => {
+      const { line } = asLine(trackOf({ id: 't1', owner: 'u1', uploaded: false }));
+      own({ syncError: undefined, visibility: 'PRIVATE', pending: true, line: { ...line!, held: 'unverified' } });
+      server.hike = full({ mine: true, person: me });
+      signIn();
+      render(Page);
+      expect(await screen.findByText("Its line couldn't be sent: Verify your email address to keep lines on your account.")).toBeTruthy();
+      expect(screen.getByText('Not sent yet. If the hike was shared before, it still is until then.')).toBeTruthy();
+    });
+
     it('is deleted from here, and the page then says so', async () => {
       await replaceAll({ hikes: [], routeNotes: [] });
       own({ line: null });

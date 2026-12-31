@@ -218,8 +218,10 @@
         <p>{sharedWith(own)}.{own.visibility === 'PUBLIC' ? ' Only you and your friends see who said well done, and the comments.' : ''}</p>
       {/if}
       {#if own.syncError}<p class="error">Couldn't send it: {own.syncError}</p>
-      {:else if lineProblem(own.line)}<p class="error">Its line couldn't be sent: {lineProblem(own.line)}</p>
-      {:else if own.pending}<p role="status">{standing === 'private' || standing === 'unconfirmed' ? 'Not sent yet. If the hike was shared before, it still is until then.' : 'Your changes are not sent yet. They go when you have signal.'}</p>{/if}
+      {:else}
+        {#if lineProblem(own.line)}<p class="error">Its line couldn't be sent: {lineProblem(own.line)}</p>{/if}
+        {#if own.pending}<p role="status">{standing === 'private' || standing === 'unconfirmed' ? 'Not sent yet. If the hike was shared before, it still is until then.' : 'Your changes are not sent yet. They go when you have signal.'}</p>{/if}
+      {/if}
       {#if sharing}<HikeSharing hike={own} onclose={() => void closeSharing()} />{/if}
     {/if}
     {#if !sharing}

@@ -1138,6 +1138,75 @@ describe('the line of a hike', () => {
 		expect(hike(h.id)).toMatchObject({ pending: false, line: { uploaded: true } });
 	});
 
+	it.each([
+		['storage keeps losing the file', () => { server.objects.set = function (this: Map<string, Blob>) { return this; } as typeof server.objects.set; }, () => { delete (server.objects as Partial<typeof server.objects>).set; }],
+		['storage does not answer the account', () => { server.net.headBroken = true; }, () => { server.net.headBroken = false; }]
+	])('while %s, the file is sent less and less, however often the app syncs, and the count goes with the first success', async (_, breakIt, mendIt) => {
+		const start = Date.now();
+		let ahead = 0;
+		vi.spyOn(Date, 'now').mockImplementation(() => start + ahead);
+		breakIt();
+		const h = await record();
+		await syncNow();
+		expect(hike(h.id).line).toMatchObject({ uploaded: false, attempts: 1, nextTryAt: start + 30_000 });
+		for (ahead = 30_000; ahead <= 8 * 60_000; ahead += 30_000) await syncNow();
+		// At 0, 30 s, 90 s, 3 min 30 and 7 min 30.
+		expect(server.log.filter((l) => l.startsWith('upload:'))).toHaveLength(5);
+		mendIt();
+		ahead = 60 * 60_000;
+		await syncNow();
+		expect(server.hike(h.id)!.line!.fileId).toBe(h.id);
+		expect(hike(h.id)).toMatchObject({ pending: false, line: { uploaded: true } });
+		for (const k of ['attempts', 'nextTryAt']) expect(hike(h.id).line).not.toHaveProperty(k);
+	});
+
+	it('the count of failed tries goes too when the hike was changed while the account answered with its line', async () => {
+		const start = Date.now();
+		vi.spyOn(Date, 'now').mockImplementation(() => start);
+		server.net.r2Put = 503;
+		const h = await record();
+		await syncNow();
+		expect(hike(h.id).line!.attempts).toBe(1);
+		server.net.r2Put = 200;
+		vi.mocked(Date.now).mockImplementation(() => start + 31_000);
+		const { fetch: real } = server;
+		let edited = false;
+		vi.stubGlobal('fetch', real);
+		configureSession({ storage: memoryStorage(), baseUrl: BASE, fetch: (async (...a: Parameters<typeof fetch>) => {
+			const req = a[0] as Request;
+			const put = req.method === 'PUT' && req.url.includes('/v2/hikes/');
+			const res = await real(...a);
+			if (put && !edited) { edited = true; await updateHike(h.id, { notes: 'more' }); }
+			return res;
+		}) as typeof fetch });
+		await signInAs('a');
+		await syncNow();
+		expect(edited).toBe(true);
+		expect(hike(h.id)).toMatchObject({ notes: 'more', pending: true, line: { uploaded: true } });
+		for (const k of ['attempts', 'untaken']) expect(hike(h.id).line).not.toHaveProperty(k);
+	});
+
+	it.each([['unverified', () => { server.net.verified = false; }], ['too-many', () => { server.net.uploadsAnHour = 0; }]] as const)('a line and a route held as %s at the next sign-in or start: only the address is worth asking about at once', async (held, breakIt) => {
+		const start = Date.now();
+		vi.spyOn(Date, 'now').mockImplementation(() => start);
+		breakIt();
+		const h = await record();
+		const [r] = await addRoutes([climb]);
+		await syncNow();
+		const route = () => get(ownRouteRecords).find((x) => x.id === r.id)!;
+		for (const x of [hike(h.id).line, route()]) expect(x).toMatchObject({ uploaded: false, held, nextTryAt: start + 30_000 });
+		Object.assign(server.net, { verified: true, uploadsAnHour: 30 });
+		startSync();
+		await vi.waitFor(() => expect(server.log.filter((l) => l === 'routes:get')).toHaveLength(2));
+		await syncNow();
+		for (const x of [hike(h.id).line, route()]) {
+			if (held === 'unverified') {
+				expect(x).toMatchObject({ uploaded: true });
+				expect(x).not.toHaveProperty('held');
+			} else expect(x).toMatchObject({ uploaded: false, held, attempts: 1, nextTryAt: start + 30_000 });
+		}
+	});
+
 	it('a hike edited before its file came down keeps its line on the account', async () => {
 		await fromAnotherPhone('h1');
 		server.net.r2Get = 500;
