@@ -14,15 +14,15 @@
   import type { Visibility } from '$lib/data/types';
   import { loadRouteTitles, routeRegions, routeTitles } from '$lib/friends/route-titles';
   import { hikeSummaryHref } from '$lib/hike/summary-view';
-  import { journalLoaded } from '$lib/journal/store';
   import { filter, group, regions, rowOf, totals, years, type Filters, type GroupBy, type Row, type SortBy } from '$lib/library/list';
+  import { linesReady } from '$lib/library/lines-ready';
   import { moveState } from '$lib/library/move-stores';
   import { hideAll, setOnMap, showOnMap, walkedOwnHikes } from '$lib/library/store';
   import { REGIONS } from '$lib/map/region';
   import { NATIVE } from '$lib/native/flag';
   import { loadPhotos, photoCounts } from '$lib/photos/store';
   import { trackRequest } from '$lib/tracks/request';
-  import { loadTracks, savedTracks } from '$lib/tracks/store';
+  import { savedTracks } from '$lib/tracks/store';
   import type { Snapshot } from './$types';
 
   /** So many rows are drawn at first, and so many more each time the end of them comes near. */
@@ -37,7 +37,6 @@
   let asked = $state<Filters>({ ...NOTHING });
   let by = $state<GroupBy>('date');
   let sort = $state<SortBy>('newest');
-  let read = $state(false);
   onMount(() => {
     const at = new URLSearchParams(location.search);
     asked = {
@@ -52,7 +51,6 @@
     if (order !== null && Object.hasOwn(SORTS, order)) sort = order as SortBy;
     void loadRouteTitles();
     void loadPhotos().catch(() => {});
-    void loadTracks().catch(() => {}).finally(() => (read = true));
   });
 
   function ask(change: Partial<Filters>, how: { by?: GroupBy; sort?: SortBy } = {}): void {
@@ -76,7 +74,7 @@
   }
   const clear = () => ask(NOTHING);
 
-  let ready = $derived($journalLoaded && read);
+  const ready = linesReady();
   let searching = $derived(asked.text.trim() !== '');
   let rows = $derived($walkedOwnHikes.map((h) => rowOf(h, {
     routeTitle: $routeTitles, routeRegion: $routeRegions, regionLabel, photos: (id) => $photoCounts.get(id) ?? 0
@@ -167,7 +165,7 @@
   <h1>Hikes</h1>
   {#if $moveState === 'failed'}
     <MoveFailed />
-  {:else if !ready}
+  {:else if !$ready}
     <p class="ks-muted" role="status">Loading…</p>
   {:else if rows.length === 0}
     {#if NATIVE}

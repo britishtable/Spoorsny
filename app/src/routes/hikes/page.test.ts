@@ -192,11 +192,19 @@ describe('Hikes', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export everything' })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/No hikes yet|Loading/);
-    // Tried again and done, the hikes are there.
+    // Tried again and done, the hikes are there with their lines, read by the app's own start.
+    /** Everything the page has said since the retry. */
+    const said: string[] = [];
+    const watch = new MutationObserver(() => said.push(`${document.body.textContent}${document.querySelector('.shape.none') ? ' without its line' : ''}`));
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
     await movedAgain(() => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
     await vi.waitFor(() => expect(rows()).toHaveLength(1));
     expect(rows()[0].textContent).toContain('The walk');
+    await vi.waitFor(() => expect(rows()[0].querySelector('.shape:not(.none) path')).toBeTruthy());
     expect(screen.queryByText('The update could not be finished')).toBeNull();
+    watch.disconnect();
+    // Never listed without its line, as one still to download is.
+    expect(said.filter((t) => /No hikes yet|without its line/.test(t))).toEqual([]);
   });
 
   // Last: the route list, once read, is kept for the tests after it.

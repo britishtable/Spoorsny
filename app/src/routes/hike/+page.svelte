@@ -19,9 +19,10 @@
   import { canReview, hikeName, isLocked, journalLoaded, localDate, setSummary, viewer, visibleHikes } from '$lib/journal/store';
   import MoveFailed from '$lib/components/MoveFailed.svelte';
   import { measuredSummary } from '$lib/library/figures';
+  import { linesReady } from '$lib/library/lines-ready';
   import { moveState } from '$lib/library/move-stores';
   import { ownHikes } from '$lib/library/store';
-  import { loadTracks, oldHeights, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
+  import { oldHeights, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
   import { mapHeightsFor } from '$lib/tracks/heights';
   import { trackRegion } from '$lib/tracks/layer';
   import { terrainReader } from '$lib/tracks/terrain-reader';
@@ -34,7 +35,8 @@
   let id = $state<string | null>(null);
   // A link from a photo's pin on the map opens its viewer.
   let photoId = $state<string | null>(null);
-  let tracksRead = $state(false);
+  const linesRead = linesReady();
+  let tracksRead = $derived($linesRead);
   onMount(() => {
     const read = () => {
       const at = new URLSearchParams(location.search);
@@ -43,7 +45,6 @@
     };
     read();
     window.addEventListener('popstate', read);
-    void loadTracks().catch(() => {}).finally(() => (tracksRead = true));
     return () => window.removeEventListener('popstate', read);
   });
 

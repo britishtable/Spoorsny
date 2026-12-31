@@ -130,9 +130,15 @@ describe('Routes to follow', () => {
     // It fails once more, and says so.
     await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect((await screen.findByRole('alert')).textContent).toBe("It still couldn't be finished.");
+    /** Everything the page has said since the retry. */
+    const said: string[] = [];
+    const watch = new MutationObserver(() => said.push(document.body.textContent ?? ''));
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
     await movedAgain(() => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
     await waitFor(() => expect(rows()).toHaveLength(1));
     expect(rows()[0].textContent).toContain('Hex day 2');
+    watch.disconnect();
+    expect(said.filter((t) => /No routes to follow yet/.test(t))).toEqual([]);
   });
 
   describe('a recording whose hike was deleted', () => {

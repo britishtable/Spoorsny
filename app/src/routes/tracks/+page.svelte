@@ -3,19 +3,16 @@
    * The old address of saved lines, kept for links and bookmarks: on to the hike a line is of (?id=), or to
    * Routes to follow. Decided once the device is read, as until then nothing is known of a line.
    */
-  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
-  import { journalLoaded } from '$lib/journal/store';
   import { pageOfLine } from '$lib/library/pages';
+  import { linesReady } from '$lib/library/lines-ready';
   import { moveState } from '$lib/library/move-stores';
-  import { loadTracks } from '$lib/tracks/store';
 
-  let read = $state(false);
-  onMount(() => void loadTracks().catch(() => {}).finally(() => (read = true)));
+  const read = linesReady();
 
   // Where the hikes could not be given their lines, Routes to follow says so.
-  let ready = $derived(($journalLoaded && read) || $moveState === 'failed');
+  let ready = $derived($read || $moveState === 'failed');
   $effect(() => {
     if (!ready) return;
     const id = new URLSearchParams(location.search).get('id');

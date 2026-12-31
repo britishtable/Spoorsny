@@ -91,9 +91,9 @@
     const { pendingCount, errorCount, routePendingCount, routeErrorCount } = $syncState;
     const parts: string[] = [];
     if (errorCount > 0) parts.push(`${hikesN(errorCount)} couldn't sync`);
-    if (pendingCount > 0) parts.push(`${hikesN(pendingCount)} waiting to sync`);
+    if (HIKES_SYNC && pendingCount > 0) parts.push(`${hikesN(pendingCount)} waiting to sync`);
     if (routeErrorCount > 0) parts.push(`${routesN(routeErrorCount)} couldn't sync`);
-    if (routePendingCount > 0) parts.push(`${routesN(routePendingCount)} waiting to sync`);
+    if (HIKES_SYNC && routePendingCount > 0) parts.push(`${routesN(routePendingCount)} waiting to sync`);
     if (!HIKES_SYNC) parts.push('Hikes and routes to follow stay on this device for now');
     return parts.length ? parts.join('. ') : 'All synced';
   });

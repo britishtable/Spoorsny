@@ -4,7 +4,7 @@
    * (Hikes); and a recording left when its hike was deleted. Each can be shown on the map, followed, renamed, exported and deleted, and once walked is made a
    * hike, which then has the line. The list and the open route are one page: the route is in the address (?id=).
    */
-  import { onMount, tick } from 'svelte';
+  import { tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { base } from '$app/paths';
   import { afterNavigate, goto } from '$app/navigation';
@@ -21,25 +21,24 @@
   import { endsOf } from '$lib/hike/ends-nearby';
   import { hikeSummaryHref } from '$lib/hike/summary-view';
   import { saDate } from '$lib/journal/sa-date';
-  import { HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, journalLoaded, SHARE_WITH, viewer } from '$lib/journal/store';
+  import { HIKE_DESCRIPTION_MAX, HIKE_TITLE_MAX, isLocked, SHARE_WITH, viewer } from '$lib/journal/store';
   import { exportLine, followLine, showLine } from '$lib/library/line-actions';
   import { routeRowOf } from '$lib/library/list';
   import { routeHref } from '$lib/library/pages';
+  import { linesReady } from '$lib/library/lines-ready';
   import { moveState } from '$lib/library/move-stores';
   import { addRoutes, deleteRoute, renameRoute, timesOn, walkedRoute } from '$lib/library/routes';
   import { ownRoutes, setOnMap } from '$lib/library/store';
   import { GpxError, parseGpx } from '$lib/tracks/gpx';
   import { trackOnMap, trackRegion } from '$lib/tracks/layer';
   import { openedTrack } from '$lib/tracks/opened';
-  import { giveHeights, lineFigures, loadTracks, walkedStretches, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
+  import { giveHeights, lineFigures, walkedStretches, wantsMapHeights, type SavedTrack } from '$lib/tracks/store';
   import { terrainReader } from '$lib/tracks/terrain-reader';
 
   let { heights = heightsFromMap }: { heights?: (id: string) => Promise<void> } = $props();
 
-  let read = $state(false);
-  onMount(() => void loadTracks().catch(() => {}).finally(() => (read = true)));
   // Which lines are routes is known only once the hikes are read too: until then a hike's line would be taken for one.
-  let ready = $derived($journalLoaded && read);
+  const ready = linesReady();
 
   let openId = $state<string | null>(null);
   let problem = $state<string | null>(null);
@@ -63,7 +62,7 @@
 
   /** The route just made a hike, held here until the hike's page is: it is no longer in the list. */
   let leaving = $state.raw<SavedTrack | null>(null);
-  let open = $derived(leaving ?? (ready ? ($ownRoutes.find((t) => t.id === openId) ?? null) : null));
+  let open = $derived(leaving ?? ($ready ? ($ownRoutes.find((t) => t.id === openId) ?? null) : null));
   let row = $derived(open ? routeRowOf(open) : null);
   let none = $derived($ownRoutes.length === 0);
   let fileInput = $state<HTMLInputElement | null>(null);
@@ -329,7 +328,7 @@
     <div class="top">
       <h1>Routes to follow</h1>
       <!-- With none yet, importing is the empty page's one action, and this button steps aside. -->
-      <label class="import" class:busy hidden={!ready || none}>
+      <label class="import" class:busy hidden={!$ready || none}>
         <input bind:this={fileInput} type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" aria-label="Import GPX file" onchange={onFile} disabled={busy} />
         <span class="ks-btn ks-btn-small ks-btn-primary">{busy ? 'Importing…' : 'Import GPX'}</span>
       </label>
@@ -338,7 +337,7 @@
     {#if note}<p class="note" role="status">{note}</p>{/if}
     {#if $moveState === 'failed'}
       <MoveFailed />
-    {:else if !ready}
+    {:else if !$ready}
       <p class="ks-muted" role="status">Loading…</p>
     {:else if none}
       <EmptyState text="No routes to follow yet. A route to follow is a line you mean to walk: a GPX file from a friend, a guidebook or a route planner."

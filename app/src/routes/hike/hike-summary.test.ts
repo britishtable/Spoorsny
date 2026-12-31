@@ -261,13 +261,15 @@ describe('The hike summary page', () => {
   });
 
   it('the pages say the update could not be finished, and offer Try again and Export everything', async () => {
-    await failMove([hikeOf({ id: 'h1', title: 'Old walk' })]);
+    await failMove([hikeOf({ id: 'h1', title: 'Old walk', trackId: 't1' })], [trackOf({ id: 't1' })]);
     open('h1');
     expect(await screen.findByRole('heading', { name: 'The update could not be finished' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export everything' })).toBeTruthy();
     expect(screen.queryByText(/isn't on this device/)).toBeNull();
     await movedAgain(() => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
     expect(await screen.findByRole('heading', { level: 1, name: 'Old walk' })).toBeTruthy();
+    // With its line, which a summary can be made of.
+    expect(await screen.findByRole('button', { name: 'Make a summary' })).toBeTruthy();
   });
 
   it('waits for the journal before saying a hike is missing', async () => {
