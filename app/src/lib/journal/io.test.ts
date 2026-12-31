@@ -433,7 +433,7 @@ describe('import of a file', () => {
 
   it('an export and its import give the same hikes, lines and routes', async () => {
     const a = await load();
-    await a.seed([hikeOf({ id: 'h1', trackId: 't1', title: 'Up' }), hikeOf({ id: 'h2', title: 'By hand' })], [trackOf({ id: 't1', name: 'Up', ...measure(trackOf()), measuredOn: 201 }), imported('r1', { name: 'Plan' })]);
+    await a.seed([hikeOf({ id: 'h1', trackId: 't1', title: 'Up' }), hikeOf({ id: 'h2', title: 'By hand' })], [trackOf({ id: 't1', name: 'Up', ...measure(trackOf()), measuredOn: 201, marks: [{ lon: 18.405, lat: -34, name: 'Spring' }] }), imported('r1', { name: 'Plan' })]);
     const [was, line, route] = [a.own('h1')!, get(a.lines.trackRecords).find((t) => t.id === 't1')!, get(a.routes.ownRouteRecords)[0]];
     const file = await a.file();
 
@@ -561,6 +561,93 @@ describe('import of a file', () => {
     await a.io.importFile(withLine(), 'merge');
     expect(a.live()).toEqual([['h1', 't1']]);
     expect(get(a.routes.ownRouteRecords)).toMatchObject([{ id: 't1', deleted: true, pending: false }]);
+  });
+
+  describe.each(['merge', 'replace'] as const)('%s: a later hike in the file with another line', (mode) => {
+    const kept = async (json: string, skipped = 0) => {
+      const a = await phone({ measuredOn: 201, distanceM: 900, uploaded: true });
+      expect(await a.io.importFile(json, mode)).toEqual({ skipped });
+      for (const at of [a, await load(false)]) {
+        expect(at.own('h1')).toMatchObject({ title: 'File', updatedAt: LATE, pending: true, distanceM: 900, measuredOn: 201, line: { fileId: 't1', uploaded: true } });
+        expect(line(at)).toMatchObject([{ segments: trackOf().segments }]);
+      }
+    };
+    it('that has no GPX keeps the line here, with its figures and points', () => kept(withLine({ updatedAt: LATE }, { id: 't2' }, false)));
+
+    it('whose GPX cannot be read keeps the line here', async () => {
+      const broken = JSON.parse(withLine({ updatedAt: LATE }, { id: 't2' }));
+      broken.hikes[0].gpx = 'not gpx';
+      await kept(JSON.stringify(broken), 1);
+    });
+
+    it('that another hike or a route here has keeps the line here, and so do they', async () => {
+      for (const gpx of [true, false]) {
+        const a = await load();
+        await a.seed([hikeOf({ id: 'h1', trackId: 't1', updatedAt: HERE }), hikeOf({ id: 'h2', trackId: 't2', updatedAt: HERE }), hikeOf({ id: 'h3', trackId: 't3', updatedAt: HERE })],
+          [trackOf({ id: 't1' }), trackOf({ id: 't2' }), trackOf({ id: 't3' }), imported('r1')]);
+        const [t2, r1] = [trackOf({ id: 't2', segments: OTHER }), imported('r1', { segments: OTHER })];
+        await a.io.importFile(serialize({
+          hikes: [walkOf({ id: 'h1', title: 'File', updatedAt: LATE }, t2), walkOf({ id: 'h2', updatedAt: HERE }, trackOf({ id: 't2' })), walkOf({ id: 'h3', title: 'File', updatedAt: LATE }, r1)],
+          routeNotes: [], lines: gpx ? [r1] : []
+        }), mode);
+        expect([a.live(), a.routeIds()]).toEqual([[['h1', 't1'], ['h2', 't2'], ['h3', 't3']], ['r1']]);
+        expect([a.own('h1')!.title, a.own('h3')!.title]).toEqual(['File', 'File']);
+        for (const id of ['t1', 't2', 't3', 'r1']) expect(line(a, id)[0].segments).toEqual(trackOf().segments);
+      }
+    });
+
+    it('that another hike here has, which is not in the file, keeps the line here', async () => {
+      const a = await load();
+      await a.seed([hikeOf({ id: 'h1', trackId: 't1', updatedAt: HERE }), hikeOf({ id: 'h2', trackId: 't2', updatedAt: HERE })], [trackOf({ id: 't1' }), trackOf({ id: 't2' })]);
+      await a.io.importFile(withLine({ updatedAt: LATE }, { id: 't2' }, false), mode);
+      expect(a.live()).toEqual(mode === 'merge' ? [['h1', 't1'], ['h2', 't2']] : [['h1', 't1']]);
+      expect(line(a)[0].segments).toEqual(trackOf().segments);
+    });
+
+    it('that it brings takes it', async () => {
+      const a = await phone();
+      await a.io.importFile(withLine({ updatedAt: LATE }, { id: 't2', segments: OTHER }), mode);
+      expect(a.live()).toEqual([['h1', 't2']]);
+      expect(line(a, 't2')[0].segments).toEqual(OTHER);
+    });
+
+    it('that a hike kept as it is turns out to have keeps the line here too', async () => {
+      const a = await load();
+      await a.seed([hikeOf({ id: 'h1', trackId: 't1', updatedAt: HERE }), hikeOf({ id: 'h2', trackId: 't2', updatedAt: HERE })], [trackOf({ id: 't1' }), trackOf({ id: 't2' })]);
+      // h2 cannot have t9, so it still has the t2 that the file gives h1.
+      const t2 = trackOf({ id: 't2', segments: OTHER });
+      await a.io.importFile(serialize({ hikes: [walkOf({ id: 'h1', updatedAt: LATE }, t2), walkOf({ id: 'h2', updatedAt: LATE }, trackOf({ id: 't9' }))], routeNotes: [], lines: [t2] }), mode);
+      expect(a.live()).toEqual([['h1', 't1'], ['h2', 't2']]);
+      for (const id of ['t1', 't2']) expect(line(a, id)[0].segments).toEqual(trackOf().segments);
+    });
+  });
+
+  it('another account’s hike is not filled from a file', async () => {
+    const a = await phone({ segments: [], needsFile: true, uploaded: true, owner: 'u2' }, { owner: 'u2' });
+    await a.io.importFile(withLine({ updatedAt: LATE }), 'merge');
+    expect(a.own('h1')).toMatchObject({ title: 'Here', owner: 'u2', line: { needsFile: true } });
+    expect(await (await import('./db')).getAllPoints()).toEqual([]);
+  });
+
+  it('a line filled from a file has its bounds from the points, where they were not known', async () => {
+    const none: SavedTrack['bbox'] = [Infinity, Infinity, -Infinity, -Infinity];
+    const a = await phone({ segments: [], needsFile: true, uploaded: true, bbox: none });
+    await a.io.importFile(withLine({ updatedAt: EARLY }), 'merge');
+    expect(a.own('h1')!.line!.bbox).toEqual([18.4, -34, 18.41, -34]);
+    const b = await load();
+    await b.io.importFile(withLine({}, { bbox: none }), 'merge');
+    expect(b.own('h1')!.line!.bbox).toEqual([18.4, -34, 18.41, -34]);
+  });
+
+  it.each(['startedAt', 'endedAt'])('a line whose %s is no time there can be is one that cannot be read', async (key) => {
+    const json = JSON.parse(withLine({ updatedAt: LATE }));
+    json.hikes[0].line[key] = 1e300;
+    const a = await load();
+    expect(await a.io.importFile(JSON.stringify(json), 'merge')).toEqual({ skipped: 1 });
+    expect(a.own('h1')).toMatchObject({ title: 'File', line: { fileId: 't1', [key]: null, needsFile: true } });
+    const b = await phone();
+    await b.io.importFile(JSON.stringify(json), 'merge');
+    expect(line(b)).toMatchObject([{ segments: trackOf().segments, startedAt: trackOf().startedAt, endedAt: trackOf().endedAt }]);
   });
 
   it('Replace deletes the lines of hikes it removes', async () => {

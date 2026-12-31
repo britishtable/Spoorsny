@@ -233,6 +233,24 @@ describe('settings', () => {
     expect(get(hikes).size).toBe(1);
   });
 
+  it.each([[0, null], [1, '1 line could not be read from the file.'], [2, '2 lines could not be read from the file.']])('says how many lines of a file could not be read: %i', async (n, said) => {
+    render(Page);
+    const bad = Array.from({ length: n }, (_, i) => ({ id: `r${i}`, name: 'Bad', source: 'imported', addedAt: 1, gpx: 'not gpx' }));
+    const text = JSON.stringify({ ...JSON.parse(serialize({ hikes: [], routeNotes: [] })), routes: bad });
+    const file = new File([text], 'spoorsny-data.json', { type: 'application/json' });
+    vi.spyOn(file, 'text').mockResolvedValue(text);
+    const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [file] });
+    await fireEvent.change(input);
+    const apply = screen.getByRole<HTMLButtonElement>('button', { name: /apply import/i });
+    await fireEvent.click(apply);
+    await waitFor(() => expect(apply.disabled).toBe(true));
+    expect(screen.queryByText(/could not be read from the file/)?.textContent ?? null).toBe(said);
+    // It was said of that file.
+    await fireEvent.change(input);
+    await waitFor(() => expect(screen.queryByText(/could not be read from the file/)).toBeNull());
+  });
+
   it('importing a version 3 file puts back its routes', async () => {
     const { trackGpx, trackRecords, loadTracks } = await import('$lib/tracks/store');
     render(Page);

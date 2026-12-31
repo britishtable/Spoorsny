@@ -190,8 +190,12 @@
     return `Your photos use ${(bytes / 1_000_000).toFixed(1)} MB of your account.`;
   }
 
+  /** Lines in the file just imported that could not be read. */
+  let unread = $state(0);
+
   async function onFile(e: Event) {
     error = null;
+    unread = 0;
     confirming = null; // the question was about the file before
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
     fileName = file?.name ?? null;
@@ -207,6 +211,7 @@
   async function applyImport(confirmed = false) {
     if (!pending) return;
     error = null;
+    unread = 0;
     // As asked, whatever is chosen while it runs.
     const [text, how] = [pending, mode];
     try {
@@ -217,7 +222,7 @@
         return;
       }
       confirming = null;
-      await importFile(text, how);
+      unread = (await importFile(text, how)).skipped;
       pending = null;
     } catch (err) {
       error = notMoved(err, false) ?? (err as Error).message;
@@ -335,6 +340,7 @@
           </div>
         </div>
       {/if}
+      {#if unread > 0}<p class="ks-muted" role="status">{count(unread, 'line', 'lines')} could not be read from the file.</p>{/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
     </section>
   </div>
