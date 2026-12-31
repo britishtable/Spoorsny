@@ -37,7 +37,8 @@ public final class HikeDtos {
 
     private static final String FIGURES = "The hike's figures, with ascentM, movingS and figuresMark. The four are taken"
             + " together, and never in place of ones with a greater mark; a write older than what is stored gives them alone"
-            + " when its mark is the greater. With none of the three, the stored ones stay";
+            + " when its mark is the greater. With none of the three, the stored ones stay. With a line the hike did not have"
+            + " they are taken whatever the marks, and with none of the three the stored ones go";
     private static final String MARK = "What the figures were measured on and how, as the app numbers it: 100 for each"
             + " edition of the map's terrain, plus the way of measuring. Null when not known, which is less than any";
 
@@ -94,8 +95,9 @@ public final class HikeDtos {
                     + " phone with an old copy of the hike, hidden ends stay hidden")
                     Boolean showEndsChosen,
             @Schema(description = "Taken once its file is on the account: until then everything else is saved, the stored line"
-                    + " stays, and the answer has the line the hike has. Omitted, it keeps the stored one. 409 when another"
-                    + " hike has the file; a route to follow with the file is deleted, and the hike has it")
+                    + " stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older"
+                    + " than what is stored gives it, with its figures and nothing else, to a hike that has none. 409 when another"
+                    + " hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it")
                     HikeLineWrite line,
             @Schema(description = "The hiker deleted the line. Taken even from a write older than what is stored, which then"
                     + " changes nothing else. Not together with a line")

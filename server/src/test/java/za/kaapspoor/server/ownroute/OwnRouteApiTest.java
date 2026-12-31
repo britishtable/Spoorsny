@@ -175,7 +175,7 @@ class OwnRouteApiTest {
         String t = register("a@example.com");
         putRaw(t, UUID.randomUUID(), body("Walk", at(0)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("Upload the track file first."));
+                .andExpect(jsonPath("$.detail").value("Upload the route's file first."));
     }
 
     @Test
@@ -206,9 +206,30 @@ class OwnRouteApiTest {
         UUID id = UUID.randomUUID();
         plant("a@example.com", id, 5_000_001);
         putRaw(t, id, body("Walk", at(0))).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("A track file can be at most 5 MB."));
+                .andExpect(jsonPath("$.detail").value("A route's file can be at most 5 MB."));
         assertFalse(store.keys().contains(key("a@example.com", id)));
         assertEquals(0, jdbc.queryForObject("select count(*) from own_route", Integer.class));
+    }
+
+    /** What a hiker may be shown never says track. */
+    @Test
+    void whatIsRefusedIsSaidOfARoute() throws Exception {
+        String a = register("a@example.com");
+        String b = register("b@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(a, id, body("Walk", at(0)));
+        putRaw(b, id, body("Mine", at(0))).andExpect(jsonPath("$.detail").value("This route id is already in use."));
+        upload(b, id, 100).andExpect(jsonPath("$.detail").value("This route id is already in use."));
+        upload(a, id, 0).andExpect(jsonPath("$.detail").value("Say how big the line's file is: at most 5 MB."));
+        putRaw(a, id, body("x".repeat(121), at(0))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A route's name can be at most 120 characters."));
+        jdbc.update("update own_route set file_bytes = 200000000 where id = ?", id);
+        upload(a, UUID.randomUUID(), 1).andExpect(jsonPath("$.detail")
+                .value("Your hikes and routes fill the 200 MB an account can keep. Delete some to add more."));
+        jdbc.update("update own_route set file_bytes = 100 where id = ?", id);
+        mvc.perform(post("/api/v1/tracks/" + id + "/upload").header("Authorization", "Bearer " + a))
+                .andExpect(jsonPath("$.detail").value("Update Spoorsny to upload this route."));
     }
 
     @Test
@@ -450,6 +471,46 @@ class OwnRouteApiTest {
         del.put("deleted", true);
         assertTrue(putOk(t, id, del).get("deleted").asBoolean());
         assertTrue(store.keys().contains(key("a@example.com", id)));
+    }
+
+    /** A live hike with the file, whose line it is. */
+    private UUID hikeWithFile(UUID file) {
+        UUID hike = new ShareFixtures(jdbc)
+                .hike(userId("a@example.com"), "PRIVATE", "MULTILINESTRING((18.4 -33.9, 18.5 -34))");
+        jdbc.update("update hike set file_id = ? where id = ?", file, hike);
+        return hike;
+    }
+
+    @Test
+    void aFileTooLargeForARouteIsLeftWhereALiveHikeHasIt() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        putOk(t, id, body("Walk", at(0)));
+        hikeWithFile(id);
+        plant("a@example.com", id, 5_000_001);
+        putRaw(t, id, body("Walk", at(1))).andExpect(status().isBadRequest());
+        assertTrue(store.keys().contains(key("a@example.com", id)));
+    }
+
+    @Test
+    void aRouteCannotBeMadeUnderAHikesFile() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        plant("a@example.com", id, 100);
+        UUID hike = hikeWithFile(id);
+        // Nor may its upload put another file in place of the hike's.
+        for (ResultActions refused : new ResultActions[] {putRaw(t, id, body("Walk", at(0))), upload(t, id, 100)}) {
+            refused.andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value("A hike has that line."));
+        }
+        assertEquals(0, feed(t, "").get("routes").size());
+        // A deleted one takes nothing from the hike.
+        assertTrue(putOk(t, id, body("Walk", at(0)).put("deleted", true)).get("deleted").asBoolean());
+        assertTrue(store.keys().contains(key("a@example.com", id)));
+        // Free again once the hike is gone.
+        jdbc.update("update hike set deleted_at = now(), file_id = null where id = ?", hike);
+        jdbc.update("delete from own_route");
+        putOk(t, id, body("Walk", at(0)));
     }
 
     @Test

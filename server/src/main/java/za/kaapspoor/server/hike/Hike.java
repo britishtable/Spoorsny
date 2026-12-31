@@ -272,11 +272,11 @@ public class Hike {
         this.figuresMark = null;
     }
 
-    /** All four together: they are one measurement. */
+    /** All four together: they are one measurement. A mark of no figures says nothing. */
     void takeFigures(HikeDtos.HikeWrite w) {
         this.distanceM = w.distanceM();
         this.ascentM = w.ascentM();
         this.movingS = w.movingS();
-        this.figuresMark = w.figuresMark();
+        this.figuresMark = w.distanceM() == null && w.ascentM() == null && w.movingS() == null ? null : w.figuresMark();
     }
 }

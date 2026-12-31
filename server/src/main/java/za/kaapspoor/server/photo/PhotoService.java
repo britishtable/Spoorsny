@@ -77,7 +77,7 @@ public class PhotoService {
     }
 
     /**
-     * Signed PUTs for a photo's two files, each of exactly the declared size, under the track rules: a
+     * Signed PUTs for a photo's two files, each of exactly the declared size, under the rules of a line's file: a
      * verified account only, sizes within the caps, and a recorded photo re-signed only when storage has
      * lost one of its files (so its checked files can't be swapped afterwards).
      */

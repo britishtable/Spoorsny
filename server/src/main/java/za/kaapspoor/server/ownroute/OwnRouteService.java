@@ -1,14 +1,11 @@
 package za.kaapspoor.server.ownroute;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -28,13 +25,8 @@ import za.kaapspoor.server.web.BadRequestException;
 @Service
 public class OwnRouteService {
 
-    private static final Logger log = LoggerFactory.getLogger(OwnRouteService.class);
-
     static final int MAX_NAME = 120;
     static final int MAX_PAGE = 500;
-    static final Duration UPLOAD_TTL = Duration.ofMinutes(15);
-    static final Duration DOWNLOAD_TTL = Duration.ofHours(1);
-    static final String CONTENT_TYPE = "application/gzip";
 
     private final OwnRouteRepository routes;
     private final MediaStore media;
@@ -60,28 +52,26 @@ public class OwnRouteService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         // Storage costs money: only an account that has proven itself may put files in it. The app keeps
-        // the track and tries again later, so it goes up once the address is verified.
+        // the route and tries again later, so it goes up once the address is verified.
         verification.require(userId);
         Optional<OwnRoute> found = routes.findById(id);
         if (found.isPresent() && (!found.get().getUserId().equals(userId) || found.get().isTombstone())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This track id is already in use.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This route id is already in use.");
         }
+        notAHikes(userId, id);
         if (bytes == null) {
-            // I5: an app from before sizes were sent. It stops sending a track for good on a 400 or 409, and backs
-            // off and retries on anything else, so this keeps the track waiting until the app is updated.
-            throw new ResponseStatusException(HttpStatus.UPGRADE_REQUIRED, "Update Spoorsny to upload this track.");
+            // I5: an app from before sizes were sent. It stops sending a route for good on a 400 or 409, and backs
+            // off and retries on anything else, so this keeps the route waiting until the app is updated.
+            throw new ResponseStatusException(HttpStatus.UPGRADE_REQUIRED, "Update Spoorsny to upload this route.");
         }
-        if (bytes < 1 || bytes > LineFiles.MAX_FILE_BYTES) {
-            throw new BadRequestException("Say how big the track file is: at most 5 MB.");
+        return files.uploadUrl(userId, id, bytes);
+    }
+
+    /** A line that became a hike's is not a route again: two things would then have one file. */
+    private void notAHikes(UUID userId, UUID id) {
+        if (files.hikeWith(userId, id).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A hike has that line.");
         }
-        // The file of every live hike and route counts, plus this one: an account cannot fill the bucket. (An upload that is
-        // never recorded is not counted here; the per-account limit on upload URLs bounds those, and the daily
-        // sweep removes them.)
-        if (files.bytesBut(userId, id) + bytes > LineFiles.MAX_ACCOUNT_BYTES) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Your tracks fill the " + LineFiles.MAX_ACCOUNT_BYTES / 1_000_000 + " MB an account can keep. Delete some to add more.");
-        }
-        return media.signPut(LineFiles.key(userId, id), CONTENT_TYPE, bytes, UPLOAD_TTL);
     }
 
     @Transactional(readOnly = true)
@@ -92,10 +82,11 @@ public class OwnRouteService {
         OwnRoute t = routes.findById(id)
                 .filter(x -> x.getUserId().equals(userId) && !x.isTombstone())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return media.signGet(LineFiles.key(userId, t.getId()), DOWNLOAD_TTL);
+        return files.downloadUrl(userId, t.getId());
     }
 
-    @Transactional
+    /** A 400 undoes nothing, for nothing is written before one: a file too large is deleted once the write is over. */
+    @Transactional(noRollbackFor = BadRequestException.class)
     public OwnRouteDtos.OwnRoute upsert(UUID userId, UUID id, OwnRouteWrite w) {
         // Serialise this user's writes. Also proves the user exists and is not soft-deleted.
         if (!lockActiveUser(userId)) {
@@ -106,7 +97,10 @@ public class OwnRouteService {
 
         Optional<OwnRoute> found = routes.findById(id);
         if (found.isPresent() && !found.get().getUserId().equals(userId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This track id is already in use.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This route id is already in use.");
+        }
+        if (found.isEmpty() && !w.deleted()) {
+            notAHikes(userId, id);
         }
         // To the millisecond, as the app keeps it: it sends a copy put right with the time it was given, and that must
         // not read as older than the copy it is of. Rows from before this may hold microseconds.
@@ -123,19 +117,14 @@ public class OwnRouteService {
                 effective = storedAt;
             }
         }
-        String objectKey = LineFiles.key(userId, id);
         long fileBytes = 0;
         if (!w.deleted()) {
-            var object = media.head(objectKey)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Upload the track file first."));
+            var object = media.head(LineFiles.key(userId, id))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Upload the route's file first."));
             fileBytes = object.bytes();
             if (fileBytes > LineFiles.MAX_FILE_BYTES) {
-                try {
-                    media.delete(objectKey);
-                } catch (RuntimeException e) {
-                    log.warn("Could not delete oversized track object {}; the sweep will retry", objectKey, e);
-                }
-                throw new BadRequestException("A track file can be at most 5 MB.");
+                files.deleteUnused(userId, id);
+                throw new BadRequestException("A route's file can be at most 5 MB.");
             }
         }
         String wkt = w.deleted() ? null : OwnRouteLines.toWkt(w.line());
@@ -214,7 +203,7 @@ public class OwnRouteService {
             throw new BadRequestException("name, source, addedAt, distanceM and updatedAt are required.");
         }
         if (w.name().length() > MAX_NAME) {
-            throw new BadRequestException("A track name can be at most " + MAX_NAME + " characters.");
+            throw new BadRequestException("A route's name can be at most " + MAX_NAME + " characters.");
         }
         OwnRouteLines.checkFigures(w.distanceM(), w.ascentM(), null, w.terrain(), "terrain");
         OwnRouteLines.check(w.bbox(), w.line());

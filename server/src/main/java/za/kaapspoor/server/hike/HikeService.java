@@ -63,6 +63,7 @@ public class HikeService {
               and not exists (select 1 from comment c where c.target_type = 'HIKE' and c.target_id = h.id)
               and not exists (select 1 from reaction r where r.target_type = 'HIKE' and r.target_id = h.id)""";
 
+    private static final String LINE_TAKEN = "Another hike has that line.";
     private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
     private final HikeRepository hikes;
@@ -126,28 +127,34 @@ public class HikeService {
         }
         Hike hike = found.orElseGet(() -> new Hike(id, userId));
         UUID fileBefore = hike.getFileId();
-        OptionalLong file = w.deleted() || w.line() == null ? OptionalLong.empty() : fileFor(userId, id, w.line(), now);
+        OptionalLong file = w.deleted() || w.line() == null ? OptionalLong.empty() : fileFor(hike, w.line(), now);
         hike.apply(w, effective, nextRevision(userId), now);
         if (file.isPresent()) {
             hike.takeLine(w.line(), OwnRouteLines.toWkt(lineOf(w.line())), file.getAsLong());
         } else if (removesLine(w)) {
             hike.removeLine();
         }
-        // Another line than the one measured before has its own figures, whatever their mark.
-        boolean replaced = file.isPresent() && fileBefore != null && !fileBefore.equals(w.line().fileId());
-        if (!w.deleted() && (replaced || hasFigures(w) && ofItsLine(w, hike) && mark(w.figuresMark()) >= mark(hike.getFiguresMark()))) {
+        // Another line than the one measured before, if any was, has its own figures, whatever their mark, or none.
+        boolean newFile = file.isPresent() && !w.line().fileId().equals(fileBefore);
+        if (!w.deleted() && (newFile || hasFigures(w) && ofItsLine(w, hike) && mark(w.figuresMark()) >= mark(hike.getFiguresMark()))) {
             hike.takeFigures(w);
         }
         return save(hike, fileBefore, file.isPresent());
     }
 
     /**
-     * A write older than the stored hike changes nothing in it but two things: a line the hiker deleted goes, as a
-     * deleted hike does, and better figures are taken, unless they are of another line than the hike's.
+     * A write older than the stored hike changes nothing in it but three things: a line the hiker deleted goes, as a
+     * deleted hike does; a hike with no line gets the write's, with its figures, for its file may have come up after
+     * another device's edit; and better figures are taken, unless they are of another line than the hike's.
      */
     private HikeDtos.Hike olderWrite(Hike stored, HikeWrite w, Instant now) {
         UUID file = stored.getFileId();
-        if (removesLine(w)) {
+        OptionalLong given = file != null || w.line() == null || heldByAnother(stored, w.line().fileId())
+                ? OptionalLong.empty() : fileFor(stored, w.line(), now);
+        if (given.isPresent()) {
+            stored.takeLine(w.line(), OwnRouteLines.toWkt(lineOf(w.line())), given.getAsLong());
+            stored.takeFigures(w);
+        } else if (removesLine(w)) {
             if (file == null) {
                 return answer(stored);
             }
@@ -158,7 +165,7 @@ public class HikeService {
             return answer(stored);
         }
         stored.received(nextRevision(stored.getUserId()), now);
-        return save(stored, file, false);
+        return save(stored, file, given.isPresent());
     }
 
     /** @param newLine the hike has been given a line, which may be the one it had */
@@ -194,24 +201,31 @@ public class HikeService {
     /**
      * The size of the line's file, once the file is this hike's to have; empty when the line is not to be taken. A hike
      * the app made for the recording gives it up to any other, and never takes it from one. A route to follow
-     * with the file has been walked.
+     * with the file has been walked. The file the hike already has is not looked for: no edit waits for storage.
      */
-    private OptionalLong fileFor(UUID userId, UUID id, HikeLineWrite line, Instant now) {
+    private OptionalLong fileFor(Hike hike, HikeLineWrite line, Instant now) {
+        UUID userId = hike.getUserId();
         UUID fileId = line.fileId();
-        Optional<UUID> holder = jdbc.queryForList("select id from hike where user_id = ? and file_id = ? and id <> ?"
-                + " and deleted_at is null", UUID.class, userId, fileId, id).stream().findFirst();
-        if (holder.isPresent() && !holder.get().equals(fileId)) {
-            if (id.equals(fileId)) {
+        if (fileId.equals(hike.getFileId())) {
+            return OptionalLong.of(hike.getFileBytes());
+        }
+        if (heldByAnother(hike, fileId)) {
+            if (hike.getId().equals(fileId)) {
                 return OptionalLong.empty();
             }
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Another hike has that line.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, LINE_TAKEN);
         }
         OptionalLong bytes = files.forHike(userId, fileId);
         if (bytes.isPresent()) {
-            holder.ifPresent(made -> giveUpLine(userId, made, now));
+            files.hikeWith(userId, fileId).ifPresent(made -> giveUpLine(userId, made, now));
             ownRoutes.walked(userId, fileId, now);
         }
         return bytes;
+    }
+
+    /** Another live hike has the file, and is not the one the app made for it, which gives it up. */
+    private boolean heldByAnother(Hike hike, UUID fileId) {
+        return files.hikeWith(hike.getUserId(), fileId).filter(h -> !h.equals(hike.getId()) && !h.equals(fileId)).isPresent();
     }
 
     /** The hike made for a recording is the same walk as the one that takes its line: with nothing written in it, it goes. */
@@ -308,7 +322,7 @@ public class HikeService {
             throw new BadRequestException("That route does not exist.");
         }
         if (w.routeId() == null && !w.deleted() && (w.title() == null || w.title().isBlank())
-                && w.line() == null && !removesLine(w) && !(stored != null && standsWithoutName(stored))) {
+                && w.line() == null && !(stored != null && (removesLine(w) || standsWithoutName(stored)))) {
             throw new BadRequestException("A hike needs a route, a title or a line.");
         }
         if (w.title() != null && w.title().length() > MAX_TITLE) {
