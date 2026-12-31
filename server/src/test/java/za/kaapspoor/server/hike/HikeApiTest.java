@@ -915,7 +915,8 @@ class HikeApiTest {
             assertEquals(2, told.size());
             JsonNode was = told.get(0).get("id").asText().equals(made.toString()) ? told.get(0) : told.get(1);
             assertEquals(made.toString(), was.get("id").asText());
-            assertEquals(notes.isEmpty(), was.get("deleted").asBoolean());
+            assertEquals(false, was.get("deleted").asBoolean());
+            assertEquals("Hike 14 Jul 2026", was.get("title").asText());
             assertEquals(notes, was.get("notes").asText());
             assertEquals(true, was.get("line").isNull());
             assertThat(stored(made)).containsEntry("line", null).containsEntry("start_zone_id", null);
@@ -930,44 +931,47 @@ class HikeApiTest {
         }
     }
 
-    /** Made, then given one thing of the hiker's own. */
-    @ParameterizedTest
-    @ValueSource(strings = {"photo", "review", "visibility"})
-    void aMadeHikeWithSomethingOfTheHikersIsKeptWithoutItsLine(String what) throws Exception {
+    /** Every recording saved in the app is a hike with its file's id, and may have only a name of the hiker's own. */
+    @Test
+    void aRecordingTheHikerNamedIsNeverDeletedWhenAnotherHikeTakesItsLine() throws Exception {
         String t = register("a@example.com");
-        UUID made = madeFor(t, "");
-        ObjectNode edit = titled("Hike 14 Jul 2026", -30).put("notes", "");
-        switch (what) {
-            case "photo" -> new ShareFixtures(jdbc).photo(me(t), made, null, 60);
-            case "review" -> edit.putObject("review").put("enjoyment", 4);
-            default -> edit.put("visibility", "FRIENDS");
-        }
-        putOk(t, made, edit);
-        ObjectNode b = titled("My walk", 0);
-        b.set("line", line(made));
+        UUID named = upload(t, UUID.randomUUID());
+        ObjectNode b = figures(titled("Up Skeleton Gorge with Dad", -60), 3000, 205).put("notes", "").put("date", "2026-07-14");
+        b.set("line", line(named));
+        JsonNode before = putOk(t, named, b);
+        ObjectNode other = titled("My walk", 0);
+        other.set("line", line(named));
         UUID own = UUID.randomUUID();
-        assertEquals(made.toString(), putOk(t, own, b).get("line").get("fileId").asText());
-        assertThat(stored(made)).containsEntry("file_id", null).containsEntry("line", null);
-        assertEquals(1, jdbc.queryForObject("select count(*) from hike where id = ? and deleted_at is null", Integer.class, made));
-        assertThat(store.keys()).contains(key(t, made));
+        assertEquals(named.toString(), putOk(t, own, other).get("line").get("fileId").asText());
+
+        JsonNode kept = feed(t, "?since=" + before.get("revision").asLong()).get("hikes").get(0);
+        assertEquals(named.toString(), kept.get("id").asText());
+        // All as it was but the line, and the mark of figures that are no longer known to be of any.
+        ObjectNode expected = before.deepCopy();
+        expected.putNull("line").putNull("figuresMark").set("revision", kept.get("revision"));
+        assertEquals(expected, kept);
+        assertThat(stored(named)).containsEntry("file_id", null).containsEntry("line", null).containsEntry("start_zone_id", null)
+                .containsEntry("end_zone_id", null).containsEntry("distance_m", 3000.0);
+        assertThat(store.keys()).contains(key(t, named));
     }
 
     @Test
-    void anEmptyMadeHikeGoesWithItsVisits() throws Exception {
+    void aHikeWhoseLineAnotherTakesKeepsItsVisits() throws Exception {
         String t = register("a@example.com");
         jdbc.update("insert into landmark (id, region, name, kind, location, updated_at)"
                 + " values ('r/peak', 'r', 'Peak', 'peak', 'POINT(18.41 -33.95)', now())");
         UUID file = upload(t, UUID.randomUUID());
-        String live = "select count(*) from visit where hike_id = ? and deleted_at is null";
-        for (UUID id : new UUID[] {file, UUID.randomUUID()}) {
-            ObjectNode b = titled("Walk", 0).put("notes", "").put("startedAt", at(-7200).toString()).put("finishedAt", at(-60).toString());
-            b.set("line", line(file));
-            putOk(t, id, b);
-            assertEquals(1, jdbc.queryForObject(live, Integer.class, id));
-        }
-        assertEquals(0, jdbc.queryForObject(live, Integer.class, file));
-        assertEquals(1, jdbc.queryForObject("select count(*) from visit where hike_id = ? and deleted_at is not null", Integer.class, file));
-        assertEquals(1, jdbc.queryForObject("select count(*) from hike where id = ? and deleted_at is not null", Integer.class, file));
+        String visits = "select id, deleted_at, revision from visit where hike_id = ?";
+        UUID own = UUID.randomUUID();
+        ObjectNode b = titled("Walk", 0).put("notes", "").put("startedAt", at(-7200).toString()).put("finishedAt", at(-60).toString());
+        b.set("line", line(file));
+        putOk(t, file, b);
+        var before = jdbc.queryForList(visits, file);
+        assertThat(before).hasSize(1);
+        putOk(t, own, b);
+        assertEquals(before, jdbc.queryForList(visits, file));
+        assertThat(jdbc.queryForList(visits, own)).hasSize(1);
+        assertEquals(1, jdbc.queryForObject("select count(*) from hike where id = ? and deleted_at is null", Integer.class, file));
     }
 
     @Test
@@ -1104,7 +1108,7 @@ class HikeApiTest {
         assertEquals("My walk", h.get("title").asText());
         assertEquals(made.toString(), h.get("line").get("fileId").asText());
         assertThat(stored(made)).containsEntry("file_id", null).containsEntry("line", null);
-        assertEquals(1, jdbc.queryForObject("select count(*) from hike where id = ? and deleted_at is not null", Integer.class, made));
+        assertEquals(1, jdbc.queryForObject("select count(*) from hike where id = ? and title = 'Hike 14 Jul 2026' and deleted_at is null", Integer.class, made));
         assertThat(store.keys()).contains(key(t, made));
     }
 

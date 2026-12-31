@@ -54,18 +54,6 @@ public class HikeService {
     static final LocalDate EARLIEST_DATE = LocalDate.of(1950, 1, 1);
     private static final Set<String> LINE_SOURCES = Set.of("IMPORTED", "RECORDED");
 
-    /**
-     * SQL: the hiker has done nothing with the hike h that the app made for a recording. Its title was made with it,
-     * and says nothing. The very test the move (V34) made: HikeLinesMigrationTest holds the two together.
-     */
-    static final String NOTHING_WRITTEN = """
-            h.notes = '' and h.description = '' and h.visibility = 'PRIVATE'
-              and num_nonnulls(h.review_difficulty, h.review_enjoyment, h.review_safety, h.review_safety_note, h.review_navigation,
-                               h.review_water, h.review_note) = 0
-              and not exists (select 1 from photo p where p.hike_id = h.id and p.deleted_at is null)
-              and not exists (select 1 from comment c where c.target_type = 'HIKE' and c.target_id = h.id)
-              and not exists (select 1 from reaction r where r.target_type = 'HIKE' and r.target_id = h.id)""";
-
     private static final String LINE_TAKEN = "Another hike has that line.";
     private static final ZoneId SA = ZoneId.of("Africa/Johannesburg");
 
@@ -238,20 +226,16 @@ public class HikeService {
         return files.hikeWith(userId, fileId).filter(h -> !h.equals(id) && !h.equals(fileId)).isPresent();
     }
 
-    /** The hike made for a recording is the same walk as the one that takes its line: with nothing written in it, it goes. */
+    /**
+     * Only the line goes. The hike stays, whatever is in it: every recording saved in the app is a hike under its file's
+     * id, and its name, route and day may be the hiker's own. Its visits stay too: they were made on that walk.
+     */
     private void giveUpLine(UUID userId, UUID id, Instant now) {
         Hike made = hikes.findById(id).orElseThrow();
-        boolean untouched = Boolean.TRUE.equals(
-                jdbc.queryForObject("select " + NOTHING_WRITTEN + " from hike h where h.id = ?", Boolean.class, id));
         made.received(nextRevision(userId), now);
-        if (untouched) {
-            made.scrub(now);
-        } else {
-            made.removeLine();
-        }
+        made.removeLine();
         // Before the other hike is saved: no two live hikes may have one file (hike_file_idx).
         writeLine(hikes.saveAndFlush(made));
-        ticker.retick(userId, id);
     }
 
     private long nextRevision(UUID userId) {

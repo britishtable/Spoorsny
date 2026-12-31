@@ -391,13 +391,6 @@ class HikeLinesMigrationTest {
         return recording;
     }
 
-    /** One made after the move is deleted by the server on the same terms: HikeService.NOTHING_WRITTEN. */
-    @Test
-    void whatCountsAsNothingWrittenIsTheSameHereAndInTheServer() throws Exception {
-        String sql = new ClassPathResource("db/migration/V34__hikes_own_their_lines.sql").getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        assertThat(sql.replaceAll("\\s+", " ")).contains(HikeService.NOTHING_WRITTEN.replaceAll("\\s+", " "));
-    }
-
     @Test
     void theFiguresAreTheSummarysOrTheTracksByTheMark() {
         UUID owner = person();
