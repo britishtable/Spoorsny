@@ -121,16 +121,18 @@ test('the grade range narrows the list, and its heading counts the rows', async 
   const before = await rows(page).count();
   await setRange45(page);
   await expect(rows(page).first()).toBeVisible();
-  const all = await leads(page);
+  // The paths only OpenStreetMap grades close the list with no guide grade to lead them: the range leaves them be.
+  const listed = await leads(page);
+  const all = listed.filter((lead) => lead !== '');
   expect(all.length).toBeGreaterThan(0);
-  expect(all.length).toBeLessThan(before);
+  expect(listed.length).toBeLessThan(before);
   for (const lead of all) {
     // 4, 5, 4/5 and 4-5 lead with a 4 or 5; a range reaching down (3-4) leads with a 3 and runs into 4.
     expect(lead, `lead "${lead}"`).toMatch(/^([45]|3[-/]4)/);
   }
   await expect(listHeading(page)).toHaveText(/·\s*\d+\s*$/);
   const heading = (await listHeading(page).textContent())!;
-  expect(Number(heading.match(/·\s*(\d+)\s*$/)![1])).toBe(all.length);
+  expect(Number(heading.match(/·\s*(\d+)\s*$/)![1])).toBe(listed.length);
   // The range 4-5 overlaps a "4/5" route, which must be listed (Cape Town has no 2-4 or wider).
   await expect(rows(page).filter({ hasText: 'Valken Ravine' }).first()).toContainText(/^4\/5/);
 });
@@ -374,4 +376,19 @@ test.describe('the choices on a phone', () => {
     await page.getByRole('region', { name: 'Overview' }).getByRole('button', { name: /^Stony Point/ }).tap();
     await expect(page.getByRole('heading', { name: 'Stony Point' })).toBeVisible();
   });
+});
+
+test("Scrambles ends with the paths only OpenStreetMap grades, whatever the grade range, and each warns on its page", { tag: '@core' }, async ({ page }) => {
+  await ready(page, '?for=scrambles&grades=1');
+  await expect(page.getByRole('heading', { name: 'Graded by OpenStreetMap only' })).toBeVisible();
+  const row = page.getByRole('link', { name: /The Lost Crusade/ });
+  await expect(row).toContainText('OpenStreetMap grade T3');
+  await row.click();
+  await expect(page.getByTestId('scramble-warning').first()).toContainText('Go with someone who knows it');
+});
+
+test('a scramble drawn only in part says what its line leaves out', { tag: '@core' }, async ({ page }) => {
+  await page.goto('route/table-mountain--front-face-north--ledges');
+  await expect(page.getByRole('heading', { level: 1, name: 'Ledges' })).toBeVisible();
+  await expect(page.getByTestId('not-drawn')).toContainText('the top pitch (about 5 m of rock, usually roped)');
 });

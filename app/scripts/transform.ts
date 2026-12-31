@@ -742,6 +742,7 @@ async function main() {
     notes: Object.fromEntries(regionIds.map((id) => [id, readTrailNotes(dataDir, id).trails as TrailNote[]])),
     sameAs: existsSync(sameAsPath) ? JSON.parse(readFileSync(sameAsPath, 'utf-8')).sameAs : {},
     samePath: existsSync(sameAsPath) ? JSON.parse(readFileSync(sameAsPath, 'utf-8')).samePath ?? {} : {},
+    gaps: JSON.parse(readFileSync(resolve(dataDir, 'route-line-gaps.json'), 'utf-8')).gaps,
     titles: JSON.parse(readFileSync(resolve(dataDir, 'route-titles.json'), 'utf-8')).titles,
     direction: JSON.parse(readFileSync(resolve(dataDir, 'route-direction.json'), 'utf-8'))
   });

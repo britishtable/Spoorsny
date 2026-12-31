@@ -28,6 +28,8 @@ w21 v1 Thighway=path,name=Spruit%20%MTB Nn1,n2
 w22 v1 Thighway=path Nn1,n2
 w23 v1 Thighway=path,name=Permit%20%Peak,access=no,foot=permit Nn1,n2
 w24 v1 Thighway=footway,name=Station%20%Road Nn1,n2
+w25 v1 Thighway=path,name=Short%20%Scramble,sac_scale=demanding_mountain_hiking Nn6,n7
+w26 v1 Thighway=path,name=Short%20%Stroll,sac_scale=mountain_hiking Nn6,n7
 r100 v1 Ttype=route,route=hiking,name=Waymarked%20%Trail Mw20@
 r101 v1 Ttype=route,route=mtb,name=Bike%20%Loop Mw22@
 """
@@ -66,6 +68,11 @@ def test_a_path_closed_to_walkers_is_left_out_but_a_permitted_one_kept():
 
 def test_a_path_shorter_than_the_floor_is_left_out():
     assert 'Short Cut' not in found()
+
+
+def test_a_short_path_graded_a_scramble_is_a_route_and_an_easier_short_one_is_not():
+    assert found()['Short Scramble']['osm']['sac'] == 'demanding_mountain_hiking'
+    assert 'Short Stroll' not in found()
 
 
 def test_a_path_already_a_hiking_route_relation_is_left_out():

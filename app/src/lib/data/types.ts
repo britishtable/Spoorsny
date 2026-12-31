@@ -241,6 +241,8 @@ export interface TrailExtra {
   links: { title: string; host: string; url: string }[];
   /** True on a guide route with no drawn line of its own, which shows the OSM route's line instead. */
   lineFromOsm: boolean;
+  /** What the drawn line leaves out of the route, in a sentence (data/route-line-gaps.json). */
+  notDrawn?: string;
 }
 
 /**

@@ -1,5 +1,5 @@
 {
-  "comment": "Guide routes that are the same route as a named OSM route under a different title, confirmed by the user on 2026-12-14 (first four) and 2026-12-15 (India Venster, Wood Ravine, Lion's Head, after measuring line overlap). Exact title matches need no entry. Never fuzzy. samePath (2026-12-31): the same for a named OSM path, by its way id; the owner confirmed each pair from a table of measured overlaps. different: pairs that overlap on the ground and are not one route, so the duplicate check (app/scripts/route-duplicates.test.ts) stays quiet about them. unconfirmed: pairs outside the Peninsula that read as the same route against the guide's text and the measured overlap (2026-12-31), which the owner could not vouch for first-hand. Both stay listed until someone who knows the route says so; moving one to samePath or sameAs also means moving what data/ holds under the map route's id (lengths, starts, places, summaries).",
+  "comment": "Guide routes that are the same route as a named OSM route under a different title, confirmed by the user on 2026-12-14 (first four) and 2026-12-15 (India Venster, Wood Ravine, Lion's Head, after measuring line overlap). Exact title matches need no entry. Never fuzzy. samePath (2026-12-31): the same for a named OSM path, by its way id; the owner confirmed each pair from a table of measured overlaps. different: pairs that overlap on the ground and are not one route, so the duplicate check (app/scripts/route-duplicates.test.ts) stays quiet about them. unconfirmed: pairs outside the Peninsula that read as the same route against the guide's text and the measured overlap (2026-12-31), which the owner could not vouch for first-hand. Both stay listed until someone who knows the route says so; moving one to samePath or sameAs also means moving what data/ holds under the map route's id (lengths, starts, places, summaries). Guide routes that had no line and whose own path OSM names (Ledges; 2026-12-31) are in samePath so the path's line becomes the route's: what the path leaves out is said in data/route-line-gaps.json.",
   "sameAs": {
     "table-mountain--front-face-north--platteklip-gorge": 2934380,
     "table-mountain--atlantic-west--kasteelspoort": 7057855,
@@ -20,7 +20,10 @@
     "table-mountain--atlantic-west--grotto-fountain-cairn": 456199366,
     "table-mountain--atlantic-west--7-buttresses-apostles-traverse": 1283889642,
     "peninsula--simonstown--swartkops-traverse": 220457899,
-    "peninsula--simonstown--redhill-direct-from-the-sea": 948391241
+    "peninsula--simonstown--redhill-direct-from-the-sea": 948391241,
+    "table-mountain--front-face-north--ledges": 435504200,
+    "table-mountain--atlantic-west--llandudno-buttress": 430209634,
+    "table-mountain--front-face-north--right-face-arrow-face": 453267865
   },
   "different": [
     {

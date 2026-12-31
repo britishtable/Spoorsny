@@ -1,0 +1,9 @@
+{
+  "comment": "What a guide route's drawn line leaves out, where the line is a named OSM path that covers only part of the route (samePath in route-same-as.json). Shown with the line's source on the route's card and page. One plain sentence each, from the guide's own description, a measurement, or the owner; an entry for a route that takes no line from OSM fails the build.",
+  "gaps": {
+    "table-mountain--front-face-north--ledges": {
+      "text": "The line is the scramble from the end of the Knife Edge to where the Silverstream-Ledges Traverse leaves. The way up to the Saddle, the top pitch (about 5 m of rock, usually roped) and the way off above it are not drawn.",
+      "by": "The guide's Location and grade; OSM way 435504200 measured against the plateau path, 2026-12-31; the top pitch's length from the owner, who has climbed it."
+    }
+  }
+}

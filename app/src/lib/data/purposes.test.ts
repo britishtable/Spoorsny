@@ -78,6 +78,15 @@ describe('scrambles', () => {
       { id: 'scrambles', grades: FULL_RANGE });
     expect(rows.map((e) => e.id)).toEqual(['a', 'b', 'c', 'd']);
   });
+  it("lists the paths only OSM grades as scrambles after the guide's, whatever the grade range, easiest first", () => {
+    const osm = (id: string, difficulty: string | null) => ({ ...r(id, null, 'openstreetmap'), difficulty });
+    const rows = purposeRows(
+      [osm('t5', 'Demanding alpine hiking (SAC T5)'), osm('t2', 'Mountain hiking (SAC T2)'), osm('t3', 'Demanding mountain hiking (SAC T3)'), osm('none', null), r('g', '4'), r('easy', '1')],
+      { id: 'scrambles', grades: { lo: 1, hi: 1 } });
+    expect(rows.map((e) => e.id)).toEqual(['easy', 't3', 't5']);
+    // With none of the guide's, OSM's grade alone offers no Scrambles.
+    expect(purposeCount([osm('t5', 'Demanding alpine hiking (SAC T5)')], 'scrambles')).toBe(0);
+  });
   it('with no purpose, returns the entries as they came', () => {
     const es = [r('b', '3'), r('a', null)];
     expect(purposeRows(es, { id: null, grades: FULL_RANGE })).toBe(es);

@@ -56,7 +56,16 @@ export interface PurposeDef {
   landmarks: { keep: string[] } | null;
 }
 
-/** A scramble is a route with a guide scramble grade overlapping the range; OSM difficulty never makes one. */
+/**
+ * A path only OpenStreetMap knows that it grades T3 ("demanding mountain hiking") or harder: a scramble
+ * by OSM's word alone. Scrambles lists these after the guide's, in a group of their own that the grade
+ * range does not narrow, since OSM's scale is not the guide's (the owner, 2026-12-31).
+ * They are listed only where the guide has scrambles too.
+ */
+export const isOsmScramble = (e: Pick<RouteIndexEntry, 'source' | 'difficulty'>): boolean =>
+  e.source === 'openstreetmap' && /\bT[3-6]\b/.test(e.difficulty ?? '');
+
+/** A scramble by the guide: a route with a guide scramble grade overlapping the range. OSM's grade plays no part here. */
 export function isScramble(e: Pick<RouteIndexEntry, 'grade'>, grades: GradeRange): boolean {
   const g = scrambleRange(e.grade);
   return g !== null && g.lo <= grades.hi && g.hi >= grades.lo;
@@ -64,9 +73,18 @@ export function isScramble(e: Pick<RouteIndexEntry, 'grade'>, grades: GradeRange
 
 function scrambleRoutes(entries: RouteIndexEntry[], p: PurposeState): RouteIndexEntry[] {
   const key = (e: RouteIndexEntry) => scrambleRange(e.grade)!;
-  return entries
-    .filter((e) => isScramble(e, p.grades))
-    .sort((a, b) => key(a).lo - key(b).lo || key(a).hi - key(b).hi || a.title.localeCompare(b.title));
+  const guided = entries.some((e) => scrambleRange(e.grade) !== null);
+  const byOsm = (e: RouteIndexEntry) => /\bT([3-6])\b/.exec(e.difficulty ?? '')![1];
+  return [
+    ...entries
+      .filter((e) => isScramble(e, p.grades))
+      .sort((a, b) => key(a).lo - key(b).lo || key(a).hi - key(b).hi || a.title.localeCompare(b.title)),
+    // OSM's own, easiest first; a guide's route is never among them. Only beside the guide's scrambles:
+    // where the guide grades nothing, OSM's word alone does not make Scrambles a choice to offer.
+    ...entries
+      .filter((e) => guided && isOsmScramble(e) && scrambleRange(e.grade) === null)
+      .sort((a, b) => byOsm(a).localeCompare(byOsm(b)) || a.title.localeCompare(b.title))
+  ];
 }
 
 /** A drawn line longer than this is no day's walk, whatever else is known of it. */

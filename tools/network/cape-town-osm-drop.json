@@ -1,0 +1,26 @@
+{
+ "comment": "Named footpaths in the Cape Town box that osm_named_paths.py would list and a person would not. Read by that tool when it rebuilds cape-town-osm-paths.json. They stay drawn on the map: only the route list leaves them out.",
+ "drop": [],
+ "dropWays": [
+  {
+   "way": 453267856,
+   "why": "Union Ravine: a short graded piece that lies on the guide's Right Face - Arrow Face, which is written up and graded. The owner, 2026-12-31: not a route of its own."
+  },
+  {
+   "way": 453267861,
+   "why": "Yellowstone Gully: a short graded piece that lies on the guide's Right Face - Arrow Face, which is written up and graded. The owner, 2026-12-31: not a route of its own."
+  },
+  {
+   "way": 1138069997,
+   "why": "Grove Walk: a short graded piece that lies on the guide's the Lekkerwater Traverse, which is written up and graded. The owner, 2026-12-31: not a route of its own."
+  },
+  {
+   "way": 1157199210,
+   "why": "Victoria Ravine: a short graded piece that lies on the guide's the Pimple Traverse, which is written up and graded. The owner, 2026-12-31: not a route of its own."
+  },
+  {
+   "way": 950067705,
+   "why": "North Peak via Baboon's Armchair: a short graded piece that lies on the guide's North Peak, which is written up and graded. The owner, 2026-12-31: not a route of its own."
+  }
+ ]
+}

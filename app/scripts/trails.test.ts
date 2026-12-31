@@ -205,6 +205,18 @@ describe('trailRoutes: a named OSM path', () => {
     expect(r.routeOf.get('cape-town')!.get('osm-way-9')).toBe(here.id);
   });
 
+  it('gives a guide route with no line the path as its line, and says what the path leaves out', () => {
+    const bare = { ...here, hasLine: false };
+    const f = path(9, 'Echo Valley', [[18.43, -34.1, 300], [18.431, -34.1, 350]]);
+    const go2 = (gaps: Record<string, { text: string }>) =>
+      trailRoutes({ networks: [net('cape-town', [f])], shapes, guides: [...guides, bare], sameAs: {}, samePath: { [bare.id]: 9 }, gaps, notes: {} });
+    const r = go2({ [bare.id]: { text: 'The top pitch is not drawn.' } });
+    expect(r.lines.some((l) => l.properties.routeId === bare.id)).toBe(true);
+    expect([r.merged.get(bare.id)?.lineFromOsm, r.merged.get(bare.id)?.notDrawn]).toEqual([true, 'The top pitch is not drawn.']);
+    // A gap written for a route that takes no line from OSM has outlived its line.
+    expect(() => go2({ 'table-mountain--top': { text: 'x' } })).toThrow(/take no line from OSM/);
+  });
+
   it('refuses a confirmed pair whose guide route or path no longer exists', () => {
     const f = path(9, 'Echo Vally West', [[18.43, -34.1], [18.431, -34.1]]);
     const withPair = (samePath: Record<string, number>) => () =>

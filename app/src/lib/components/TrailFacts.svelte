@@ -19,17 +19,28 @@
             ? 'Line built by Spoorsny: on mapped paths, approximate in places.'
             : 'Line built by Spoorsny: approximate, placed from route descriptions and the terrain, not a mapped path.'
         : trail.lineFromOsm
-          ? "Also a named route in OpenStreetMap: its line here is OpenStreetMap's."
+          ? trail.osmWay != null
+            ? "Also a named path in OpenStreetMap: its line here is that path's."
+            : "Also a named route in OpenStreetMap: its line here is OpenStreetMap's."
           : trail.osmRelation != null
           ? 'Also a named route in OpenStreetMap.'
           : null
   );
+  // OSM's grade is all there is to go on for a path nothing is written about: from T3 up it is a scramble.
+  let scramble = $derived(source === 'openstreetmap' && /SAC T[3-6]/.test(trail.difficulty ?? ''));
 </script>
 
 <div class="trail">
   {#if origin}<p class="origin" class:approx={source === 'kaapspoor' && trail.basis !== 'osm'}>{origin}</p>{/if}
+  {#if trail.notDrawn}<p class="approx" data-testid="not-drawn">{trail.notDrawn}</p>{/if}
   {#if trail.difficulty}
     <p><span class="label">OSM difficulty</span> <span>{trail.difficulty}</span></p>
+  {/if}
+  {#if scramble}
+    <p class="approx" data-testid="scramble-warning">
+      OpenStreetMap grades this as a scramble, and nothing is written about it here. The line shows where it goes,
+      not how hard the moves are or whether a rope is needed. Go with someone who knows it.
+    </p>
   {/if}
   {#if trail.legs.length}
     <ol class="legs">

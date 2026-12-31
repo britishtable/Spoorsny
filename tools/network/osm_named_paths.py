@@ -15,7 +15,8 @@ Left out, because none is a walk to list:
   - paths closed to walkers (access or foot = no/private, unless foot is allowed, a permit
     counting as allowed);
   - a path whose every way is in a hiking route relation: that relation is the route;
-  - anything shorter than MIN_M in all.
+  - anything shorter than MIN_M in all, unless OSM grades any of it a scramble (SCRAMBLE and
+    harder): a scramble is a route to list however short, as Ledges is at 450 m.
   - a name on the region's drop list, <region>-osm-drop.json beside the output, when there is
     one: {"drop": [{"name": ..., "why": ...}]}. It is for what only a person can tell, such as a
     footway that carries its street's name and no pavement tag. "dropWays": [{"way": ..., "why":
@@ -32,6 +33,8 @@ from osm_relations import SAC, WALKING, _runs_inside, chain, parse_opl
 
 FOOT = {'path', 'footway', 'steps'}
 MIN_M = 500
+# From this SAC grade up a named path is a scramble, and no length is too short to list.
+SCRAMBLE = 'demanding_mountain_hiking'
 # Ways of one name this close are one path; further apart, the same name is another place.
 TOGETHER_M = 150
 BIKE_NAME = re.compile(
@@ -99,11 +102,14 @@ def named_paths(nodes, ways, rels, bbox, min_m=MIN_M, drop=frozenset()):
     out = []
     for name, items in by_name.items():
         for group in _groups(items):
-            if sum(_length(g['pts']) for g in group) < min_m or all(g['id'] in hiking for g in group):
+            grades = [g['sac'] for g in group if g['sac'] in SAC]
+            scramble = any(SAC.index(g) >= SAC.index(SCRAMBLE) for g in grades)
+            if all(g['id'] in hiking for g in group):
+                continue
+            if sum(_length(g['pts']) for g in group) < min_m and not scramble:
                 continue
             first = min(g['id'] for g in group)
             osm = {'way': first}
-            grades = [g['sac'] for g in group if g['sac'] in SAC]
             if grades:
                 osm['sac'] = max(grades, key=SAC.index)
             out.append({

@@ -98,6 +98,8 @@ export function trailRoutes(args: {
   sameAs: Record<string, number>;
   /** Guide id → the named OSM path (its way id) that is the same route under another name, confirmed by the owner. */
   samePath?: Record<string, number>;
+  /** Guide id → what its line, taken from OSM, leaves out of the route (data/route-line-gaps.json). */
+  gaps?: Record<string, { text: string }>;
   notes: Record<string, TrailNote[]>;
   /** A title for a network route whose OSM name a reader would not say ('FarmersCliffsWalkMiddle'), by route id. */
   titles?: Record<string, string>;
@@ -117,6 +119,7 @@ export function trailRoutes(args: {
     byWay.set(w, gid);
   }
   const pathsMet = new Set<number>();
+  const gapsMet = new Set<string>();
 
   const result: TrailsResult = { entries: [], content: [], lines: [], merged: new Map(), aliases: new Map(), mergedStats: new Map(), routeOf: new Map() };
   // An OSM route two overlapping regions both hold is one route.
@@ -215,7 +218,9 @@ export function trailRoutes(args: {
       }
       const guideEntry = guideId ? guides.find((g) => g.id === guideId) : undefined;
       if (guideEntry) {
-        result.merged.set(guideId!, { ...extra, lineFromOsm: !guideEntry.hasLine });
+        const gap = !guideEntry.hasLine ? args.gaps?.[guideId!]?.text : undefined;
+        if (gap) gapsMet.add(guideId!);
+        result.merged.set(guideId!, { ...extra, lineFromOsm: !guideEntry.hasLine, ...(gap ? { notDrawn: gap } : {}) });
         // Only a name the network gives: without one, `name` is the group's key, not a name.
         if (p.name != null && !sameRouteName(name, guideEntry.title)) result.aliases.set(guideId!, [...new Set([...(result.aliases.get(guideId!) ?? []), name])]);
         if (!guideEntry.hasLine) {
@@ -251,6 +256,8 @@ export function trailRoutes(args: {
   if (unused.length) throw new Error(`Route titles are written for routes the networks do not make: ${unused.join(', ')}`);
   const unmet = [...byWay].filter(([w]) => !pathsMet.has(w)).map(([w, gid]) => `${gid} (way ${w})`);
   if (unmet.length) throw new Error(`Paths said to be guide routes are not among the networks' named paths: ${unmet.join(', ')}`);
+  const idle = Object.keys(args.gaps ?? {}).filter((id) => !gapsMet.has(id));
+  if (idle.length) throw new Error(`Line gaps are written for routes that take no line from OSM: ${idle.join(', ')}`);
   const undirected = [...Object.keys(direction.keep), ...Object.keys(direction.reverse)].filter((id) => !directed.has(id));
   if (undirected.length) throw new Error(`Route directions are written for routes the networks do not make from OSM: ${undirected.join(', ')}`);
   return result;
@@ -342,6 +349,7 @@ export function withTrails(args: {
   notes: Record<string, TrailNote[]>;
   sameAs: Record<string, number>;
   samePath?: Record<string, number>;
+  gaps?: Record<string, { text: string }>;
   titles?: Record<string, string>;
   direction?: RouteDirection;
 }) {
@@ -358,7 +366,7 @@ export function withTrails(args: {
   }));
   const t = trailRoutes({
     networks: [...raw].map(([regionId, fc]) => ({ regionId, features: fc.features })),
-    shapes: args.shapes, guides: args.guide.index, sameAs: args.sameAs, samePath: args.samePath, notes: args.notes, titles: args.titles, direction: args.direction
+    shapes: args.shapes, guides: args.guide.index, sameAs: args.sameAs, samePath: args.samePath, gaps: args.gaps, notes: args.notes, titles: args.titles, direction: args.direction
   });
   const index = args.guide.index.map((e) => {
     const extra = t.merged.get(e.id);
