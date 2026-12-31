@@ -245,9 +245,12 @@ what people did in between. If the numbers are far off, don't go on to the site:
      do **steps 6 and 7 of "Going back"**, and leave out 3, 4 and 5.
   5. If it says **34**, the data has moved and the server has another fault. **Stop and ask.** There are two choices, and
      no accounts until one is made:
-     - **Carry on forward**, if the counts above are right and the fault is a small one: mend it, turn `server-deploy.yml`
-       on again, and deploy the new server. Nothing is lost. (**Ask before running:**
-       `gh workflow enable server-deploy.yml`, then the push or `gh workflow run server-deploy.yml --ref main`.)
+     - **Carry on forward**, if the counts above are right and the fault is a small one: mend it, and deploy the new server again. Nothing
+       is lost. Two questions, each asked when it comes:
+       1. **Ask before running:** `gh workflow enable server-deploy.yml`
+       2. **Ask before running, as this deploys the server:** the push with the mended code, or, if nothing in the code
+          changed, `gh workflow run server-deploy.yml --ref main`
+
        Fly may make two machines where there are none, and this server is meant for one: if `fly machine list -a spoorsny-api`
        shows two, `fly scale count 1 -a spoorsny-api` (**ask before running**).
      - **Go back in full:** go on from step 3 of "Going back". What was saved since step 3.2 is lost.
@@ -260,7 +263,7 @@ A workflow that is left disabled fails silently: later pushes simply publish not
 |---|---|
 | After 3.1, before the push | Turn the site's workflow on again. **Ask before running:** `gh workflow enable deploy.yml` |
 | After the push, with the server not right yet | Leave `deploy.yml` off for now: `main` holds the new site, and any push would publish it. It goes on again in step 4. |
-| After step 1 of "Going back" | `server-deploy.yml` is off too. Leave both off while `main` holds the release that failed. Step 7 of "Going back" says when each goes on again. |
+| After step 1 of "Going back" | `server-deploy.yml` is off. Leave it off while `main` holds the release that failed, and `deploy.yml` too **if the site had not gone out**. If you had done step 4, `deploy.yml` is on, and stays on. Step 7 of "Going back" says when each goes on again. |
 | After 3.4, with the server right | Don't stop here: nobody can sync hikes until step 4 is done. |
 
 Write down which are off, `deploy.yml` (the site), `server-deploy.yml` (the server) or both. `gh workflow list --all` shows it.
@@ -496,35 +499,128 @@ cd ../spoorsny-before/server && fly deploy --remote-only --ha=false; cd -
 | Steps 3 and 4, and then the copy read 34 | `before-hikes-merge-2` | `before-hikes-merge-3` | `production`, `before-hikes-merge` |
 
 **The workflows.** `server-deploy.yml` is off, and `deploy.yml` too if the site had not gone out. Leave them so while
-`main` holds the release that failed. When the fault is mended, start this runbook again from the top, with the live
+`main` holds the release that failed. If the site had gone out, `deploy.yml` is on, and stays on. When the fault is mended, start this runbook again from the top, with the live
 branch's name in place of `production` and another name for the new way back. Turn `server-deploy.yml` on just before the
 push in step 3.3 (**ask before running:** `gh workflow enable server-deploy.yml`). Step 4 turns the site's on.
 
-**Deleted accounts.** If the database moved, accounts deleted since the copy are back. Delete them again: "After any
-restore" in `docs/runbooks/backup-and-restore.md` says how.
+**The stored files.** If you did step 5, `KAAPSPOOR_MEDIA_ENDPOINT` is still unset: nobody can open or add a photo or a
+line until it is set again. Step 5 says what to do first, and has the command, which asks first.
 
-**The other branches, within 21 days.** They hold people's data, and the privacy page promises that a deleted account is
-gone from every copy within 30 days. Neon's own history can keep what is removed for some days more, so don't wait for the
-last one. Until then keep `production` as it is: it holds what was written after the copy, and is the place to look for it.
+**Deleted accounts. Ask before running.** If the database moved, accounts deleted since the copy are back. Delete them
+again: "After any restore", item 2, in `docs/runbooks/backup-and-restore.md` says how. The list of them is only in
+`production`, so **finish this before `production` is emptied** below.
 
-First make sure which branch is live, by the host the server uses:
+**The other branches: within 21 days of going back.** They hold people's data, and the privacy page promises that a
+deleted account is gone from every copy within 30 days. Until then keep `production` as it is: it holds what was written
+after the copy, and is the place to look for it.
+
+The 21 days are enough only if Neon's history window is **9 days or less**, because its history keeps what is removed for
+that long. Look in the Neon console: the project, Settings, the history window (also called instant restore). If it is
+longer, either set it to 9 days or less there (**ask before changing it:** it also shortens how far back the live database
+can go), or finish in 30 days less the window. With a window of 29 days or more, only shortening it keeps the promise.
+
+#### The check that goes with every removal
+
+`neon` deletes at once and asks nothing, so a wrong name could delete the live database. Remove branches and databases
+only through this, which looks up the address of the very name it is given and refuses the one the server uses. Paste it
+into the window; by itself it does nothing.
 
 ```sh
-fly ssh console -a spoorsny-api -C "printenv SPRING_DATASOURCE_URL"
-neon connection-string <the live branch> --database-name neondb | sed -E 's#^[^@]*@([^/:?]+).*#\1#'
+remove_old() (  # remove_old branch <name>, or remove_old database <name>
+  what="$1" target="$2"
+  host_in() { tr -d '\r' | sed -nE 's#^.*postgres(ql)?://([^/@]*@)?([^/:?,@]+)[:/?].*$#\3#p' | tr 'A-Z' 'a-z' | sed -E 's/^([^.]*)-pooler\./\1./'; }
+  stop() { echo "STOP: $*. Nothing was removed."; exit 1; }
+  case "$what" in branch | database) ;; *) stop "say branch or database first" ;; esac
+  [ -n "$target" ] || stop "no branch was named"
+  live="$(fly ssh console -a spoorsny-api -C "printenv SPRING_DATASOURCE_URL" | host_in)"
+  old="$(neon connection-string "$target" --database-name neondb | host_in)"
+  echo "the server uses: $live"
+  echo "$target is:      $old"
+  [ -n "$live" ] || stop "the server's address could not be read"
+  [ -n "$old" ] || stop "the address of $target could not be read"
+  [ "$(printf '%s\n' "$live" "$old" | wc -l)" -eq 2 ] || stop "more than one address was read"
+  [ "$live" != "$old" ] || stop "$target is the live database"
+  if [ "$what" = branch ]; then neon branches delete "$target"; else neon databases delete neondb --branch "$target"; fi
+)
 ```
 
-**Go on only if both show the same host.** Then:
+#### The spare copy. Ask before running
 
-1. The spare copy. **Ask before running:** `neon branches delete <the spare copy>`.
-2. Each branch no longer used. Neon doesn't delete a branch that another was made from
-   ([its documentation](https://neon.com/docs/manage/branches)), and the live one was made from these. So empty it
-   instead: that removes its database and leaves the live one, which has its own copy, alone.
-   **Ask before running, for each: what was written after the copy is then gone for good.**
+Its name is in the table above.
 
-   ```sh
-   neon databases delete neondb --branch <the branch no longer used>
-   ```
+```sh
+remove_old branch <the spare copy>
+```
+
+**You should see** two different addresses, and then the deleted branch. If it says `STOP`, nothing was removed: find out
+why before trying again.
+
+#### The branches no longer used
+
+Neon doesn't delete a branch that another was made from ([its documentation](https://neon.com/docs/manage/branches)), and
+the live one was made from these. So they are emptied instead: their database is removed, and the branch stays.
+
+**This has never been tried.** The live database is a child of the branch being emptied. It should have a copy of its own
+that this doesn't touch, but nothing tested here shows what Neon does to a child. So try it first on two branches that
+don't matter.
+
+**The try-out. Ask before running:** it makes two Neon branches. They hold real people's data, so finish it the same day.
+
+```sh
+neon branches create --name empty-trial-parent --parent <the live branch> --no-secrets
+neon branches create --name empty-trial-child --parent empty-trial-parent --no-secrets
+```
+
+In the Neon SQL Editor, on **`empty-trial-child`**, run this and write down the three numbers:
+
+```sql
+select (select count(*) from app_user) as people, (select count(*) from hike) as hikes, (select count(*) from photo) as photos;
+```
+
+Then empty its parent (the yes to the try-out covers this, for this name only):
+
+```sh
+remove_old database empty-trial-parent
+```
+
+**You should see** two different addresses and the deleted database. Then:
+
+- On `empty-trial-child`, the same query gives **the same three numbers**. Reload the page first. Look again after ten
+  minutes, when the branch has gone to sleep and has to start afresh.
+- `neon databases list --branch empty-trial-parent` no longer shows `neondb`.
+
+**If the child gives an error or other numbers, stop: don't empty the real ones**, and ask. The live database was not part
+of this.
+
+Delete both, the child first (the same yes covers these two names):
+
+```sh
+neon branches delete empty-trial-child
+neon branches delete empty-trial-parent
+```
+
+**The real ones. Ask before running, for each:** what was written after the copy is then gone for good. Only when:
+
+- the try-out went as it should;
+- the deleted accounts have been deleted again;
+- nobody still needs to look anything up in `production`.
+
+First run the query above on **the live branch**, and write down the numbers. Then:
+
+```sh
+remove_old database <the branch no longer used>
+```
+
+**Straight after**, check that the live database is still whole:
+
+```sh
+curl -s https://api.spoorsny.app/actuator/health
+```
+
+**You should see** `{"status":"UP"…}`, and the same numbers from the query on the live branch, give or take what people did
+in between. Open a hike with a line on the site, too. **If anything is wrong, don't empty another branch.** Stop and ask:
+Neon's own history of the live branch may still reach back to before this ("Going back to a moment" in
+`docs/runbooks/backup-and-restore.md`).
 
 ## When it has gone well
 
