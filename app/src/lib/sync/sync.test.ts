@@ -1446,6 +1446,20 @@ describe('the line of a hike', () => {
 		expect(get(pointsHere).get('file')!.segments).toEqual(climb.segments);
 	});
 
+	it('a recording the hiker named is kept on the account when another hike takes its line', async () => {
+		const h = await record({ visibility: 'PRIVATE', title: 'Up with Ma', routeId: 'r1' });
+		await syncNow();
+		const before = server.hike(h.id)!.revision;
+		await givenToAnother(h);
+		expect(server.hike(h.id)).toMatchObject({ deleted: false, title: 'Up with Ma', routeId: 'r1', line: null, distanceM: h.distanceM });
+		expect(server.hike(h.id)!.revision).toBeGreaterThan(before);
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ deleted: false, title: 'Up with Ma', routeId: 'r1', line: null, pending: false });
+		expect(hike('mine')).toMatchObject({ pending: false, line: { fileId: h.id } });
+		expect(server.hike(h.id)!.deleted).toBe(false);
+		expect(get(pointsHere).has(h.id)).toBe(true);
+	});
+
 	it('a hike another phone added a photo to is not deleted here', async () => {
 		const h = await record({ visibility: 'PRIVATE' });
 		await syncNow();
@@ -1463,7 +1477,6 @@ describe('the line of a hike', () => {
 	it('of two hikes here with one line, the one with the id of its file is left without it, and nothing is sent for that', async () => {
 		const h = await record({ visibility: 'PRIVATE' });
 		await syncNow();
-		server.comments.add(h.id);
 		await givenToAnother(h);
 		await setMeta('syncCursor:user-a', server.hike(h.id)!.revision);
 		const puts = server.hikePuts.length;
@@ -1475,18 +1488,19 @@ describe('the line of a hike', () => {
 		expect(get(pointsHere).has(h.id)).toBe(true);
 	});
 
-	it.each([['deleted', false], ['left without it', true]])('a line that moves to another hike on the account keeps its points here, with storage out of reach: the hike that had it is %s', async (_, written) => {
-		const h = await record({ visibility: 'PRIVATE', notes: written ? 'n' : '' });
+	it.each([['left without it', false], ['then deleted on another phone', true]])('a line that moves to another hike on the account keeps its points here, with storage out of reach: the hike that had it is %s', async (_, deleted) => {
+		const h = await record({ visibility: 'PRIVATE' });
 		await setHikeVisible(h.id, false);
 		await syncNow();
 		await givenToAnother(h);
-		expect(server.hike(h.id)).toMatchObject({ deleted: !written, line: null });
+		if (deleted) server.putHike('user-a', h.id, theirs(h.id, { deleted: true }));
+		expect(server.hike(h.id)).toMatchObject({ deleted, line: null });
 		server.net.r2Get = 500;
 		// The two do not come together.
 		server.setPageSize(1);
 		server.log.length = 0;
 		await syncNow();
-		expect(hike(h.id)).toMatchObject({ deleted: !written, line: null });
+		expect(hike(h.id)).toMatchObject({ deleted, line: null });
 		expect(hike('mine')).toMatchObject({ visible: false, line: { fileId: h.id, uploaded: true } });
 		expect(hike('mine').line!.needsFile).toBeFalsy();
 		expect(await getAllPoints()).toMatchObject([{ id: h.id, segments: climb.segments, marks: climb.marks }]);
@@ -1508,7 +1522,8 @@ describe('the line of a hike', () => {
 		}) as typeof fetch });
 		await signInAs('a');
 		await syncNow();
-		expect(hike(h.id).deleted).toBe(true);
+		expect(hike(h.id)).toMatchObject({ deleted: false, line: null });
+		expect(get(hikes).has('mine')).toBe(false);
 		expect(get(syncState).status).toBe('offline');
 		expect(get(pointsHere).has(h.id)).toBe(true);
 		await syncNow();

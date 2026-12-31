@@ -52,10 +52,8 @@ export function fakeAccount() {
 	/** The size each upload link was signed for: storage takes no other. */
 	const signed = new Map<string, number>();
 	const revisions = new Map<string, number>();
-	/** What is said of a hike and is not in it: its photos, by id, and the hikes with a comment or a reaction. No pull brings them. */
+	/** The photos, by id, as far as which hike each is of; they go with it. No pull brings them. */
 	const photos = new Map<string, { hikeId: string | null; deleted: boolean }>();
-	const comments = new Set<string>();
-	const reactions = new Set<string>();
 	/** When each upload link was asked for, by person. */
 	const asked = new Map<string, number[]>();
 	/**
@@ -173,13 +171,9 @@ export function fakeAccount() {
 		}
 		return file.size;
 	}
-	/** The hike made for a recording, when another takes its line: gone if nothing is written in it. */
+	/** The hike made for a recording, when another takes its line: it stays, whatever is or is not written in it, without the line. */
 	function giveUpLine(owner: string, made: ServerHike): void {
-		// Its title was made with it, and says nothing: NOTHING_WRITTEN in HikeService.
-		const untouched = made.notes === '' && made.description === '' && made.visibility === 'PRIVATE' && !made.review &&
-			![...photos.values()].some((p) => p.hikeId === made.id && !p.deleted) && !comments.has(made.id) && !reactions.has(made.id);
-		const left = { ...made, line: null, figuresMark: null, revision: next('hikes') };
-		hikes.set(made.id, { owner, hike: untouched ? scrub(left) : left });
+		hikes.set(made.id, { owner, hike: { ...made, line: null, figuresMark: null, revision: next('hikes') } });
 	}
 	const scrub = (h: ServerHike): ServerHike => ({
 		...h, deleted: true, date: null, startedAt: null, finishedAt: null, notes: '', title: '', description: '', plan: null, summary: null, review: null,
@@ -244,8 +238,6 @@ export function fakeAccount() {
 		hikes.set(hike.id, { owner, hike });
 		if (hike.deleted) {
 			for (const p of photos.values()) if (p.hikeId === hike.id) p.deleted = true;
-			comments.delete(hike.id);
-			reactions.delete(hike.id);
 		}
 		if (before?.line && before.line.fileId !== hike.line?.fileId) deleteUnused(owner, before.line.fileId);
 		return hike;
@@ -462,7 +454,7 @@ export function fakeAccount() {
 
 	return {
 		fetch, hikes, routes, objects, log, hikePuts, hikeGets, routePuts, reportPuts, confirms, oldCalls, refuse, fail, net, held, key,
-		photos, comments, reactions, putHike, putRoute,
+		photos, putHike, putRoute,
 		/** The hike as the account has it. */
 		hike: (id: string) => hikes.get(id)?.hike,
 		route: (id: string) => routes.get(id)?.route,
