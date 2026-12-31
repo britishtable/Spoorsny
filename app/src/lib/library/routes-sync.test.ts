@@ -5,7 +5,7 @@ import { configureSession, signIn, signOut } from '$lib/account/session';
 import { syntheticWalk } from '$lib/hike/fixtures/synthetic-walk';
 import { getAllOwnRoutes, getAllPoints, getMeta, resetDbForTests, setMeta } from '$lib/journal/db';
 import { exportAll } from '$lib/journal/export-all';
-import { hikes, logHike, setClockForTests, updateHike } from '$lib/journal/store';
+import { deleteHike, hikes, journalLoaded, logHike, removeLine, setClockForTests, updateHike } from '$lib/journal/store';
 import { hydrateOutbox } from '$lib/reports/outbox';
 import { BASE, fakeAccount, memoryStorage, QUOTA_FULL, type FakeAccount, type HikeWrite, type RouteWrite } from '$lib/sync/fake-account';
 import { requeueRefused, syncNow, syncState } from '$lib/sync/sync';
@@ -61,6 +61,7 @@ beforeEach(async () => {
 	await hydrateOutbox();
 	await tracks.resetTracksForTests();
 	await clearLibrary();
+	journalLoaded.set(true);
 	server = fakeAccount();
 	server.net.clock = '2027-06-01T00:00:00.000Z';
 	vi.stubGlobal('fetch', server.fetch);
@@ -138,7 +139,8 @@ describe('routes to follow sync', () => {
 		['storage fails', () => { server.net.r2Put = 503; }, () => { server.net.r2Put = 200; }],
 		['the address is not confirmed', () => { server.net.verified = false; }, () => { server.net.verified = true; }],
 		['too many were sent in an hour', () => { server.net.uploadsAnHour = 0; }, () => { server.net.uploadsAnHour = 30; }]
-	])('a route whose upload failed retries after its backoff, not before: %s', async (_, breakIt, mendIt) => {
+	])('a route whose upload failed retries after its backoff, not before: %s', async (what, breakIt, mendIt) => {
+		const held = { 'storage fails': undefined, 'the address is not confirmed': 'unverified', 'too many were sent in an hour': 'too-many' }[what];
 		const tries = () => sent().filter((l) => l.startsWith('route-upload')).length;
 		const start = Date.now();
 		await signInAs('a');
@@ -147,6 +149,7 @@ describe('routes to follow sync', () => {
 		await syncNow();
 		expect(route(r.id)).toMatchObject({ pending: true, uploaded: false, attempts: 1, nextTryAt: start + 30_000 });
 		expect(route(r.id)!.syncError).toBeUndefined();
+		expect(route(r.id)!.held).toBe(held);
 		expect(server.route(r.id)).toBeUndefined();
 		expect(get(syncState)).toMatchObject({ status: 'idle', routePendingCount: 1 });
 
@@ -163,8 +166,7 @@ describe('routes to follow sync', () => {
 		ahead = 92_000;
 		await syncNow();
 		expect(route(r.id)).toMatchObject({ pending: false, uploaded: true });
-		expect(route(r.id)).not.toHaveProperty('attempts');
-		expect(route(r.id)).not.toHaveProperty('nextTryAt');
+		for (const k of ['attempts', 'nextTryAt', 'held']) expect(route(r.id)).not.toHaveProperty(k);
 	});
 
 	it('the backoff survives a restart', async () => {
@@ -179,7 +181,7 @@ describe('routes to follow sync', () => {
 		expect(route(r.id)).toMatchObject({ pending: true, attempts: 1 });
 	});
 
-	it('409 file-missing sets uploaded false and the next run uploads again', async () => {
+	it('409 file-missing sets uploaded false and a run after its wait uploads again', async () => {
 		const r = await synced();
 		// Storage lost the file; the phone thinks it is there and renames the route.
 		server.objects.clear();
@@ -189,10 +191,29 @@ describe('routes to follow sync', () => {
 		expect(route(r.id)).toMatchObject({ pending: true, uploaded: false, name: 'Day one' });
 		expect(route(r.id)!.syncError).toBeUndefined();
 		expect(points(r.id)!.segments).toEqual(climb.segments);
+		ahead = 31_000;
 		await syncNow();
 		expect(sent()).toEqual([`route:${r.id}`, `route-upload:${r.id}`, `r2put:${r.id}`, `route:${r.id}`]);
 		expect(route(r.id)).toMatchObject({ pending: false, uploaded: true });
 		expect(server.route(r.id)!.name).toBe('Day one');
+	});
+
+	it('storage that keeps losing the file is asked less and less, however often the app syncs', async () => {
+		const start = Date.now();
+		await signInAs('a');
+		const [r] = await addRoutes([climb]);
+		// Every file that goes up is lost at once.
+		server.objects.set = function (this: Map<string, Blob>) { return this; } as typeof server.objects.set;
+		await syncNow();
+		expect(route(r.id)).toMatchObject({ pending: true, uploaded: false, attempts: 1, nextTryAt: start + 30_000 });
+		for (ahead = 30_000; ahead <= 32 * 60_000; ahead += 30_000) await syncNow();
+		// At 0, 30 s, 90 s, 3 min 30, 7 min 30, 15 min 30 and 31 min 30.
+		expect(sent().filter((l) => l.startsWith('route-upload'))).toHaveLength(7);
+		delete (server.objects as Partial<typeof server.objects>).set;
+		ahead = 3 * 60 * 60_000;
+		await syncNow();
+		expect(route(r.id)).toMatchObject({ pending: false, uploaded: true });
+		expect(route(r.id)).not.toHaveProperty('attempts');
 	});
 
 	it('first sign-in uploads the routes from before it once; a second sign-in sends nothing', async () => {
@@ -470,6 +491,49 @@ describe('routes to follow sync', () => {
 		expect(sent().filter((l) => l.startsWith('r2put'))).toHaveLength(1);
 	});
 
+	/** Does this once, when the first file has reached storage and before the app hears so. */
+	function duringUpload(what: () => Promise<unknown>) {
+		let done = false;
+		vi.stubGlobal('fetch', (async (...a: Parameters<typeof fetch>) => {
+			const res = await server.fetch(...a);
+			if (!done && a[1]?.method === 'PUT') { done = true; await what(); }
+			return res;
+		}) as typeof fetch);
+	}
+
+	it('a route whose points change while its file goes up sends the file again, before the record', async () => {
+		await signInAs('a');
+		const [r] = await addRoutes([climb]);
+		const changed = climb.segments.map((s) => s.map(([lon, lat, , at]): typeof s[number] => [lon, lat, 500, at]));
+		duringUpload(() => tracks.applyLine(r.id, (c) => ({ ...c, segments: changed, ascentM: 0 })));
+		await syncNow();
+		expect(sent()).toEqual([`route-upload:${r.id}`, `r2put:${r.id}`]);
+		expect(route(r.id)).toMatchObject({ owner: 'user-a', pending: true, uploaded: false });
+		await syncNow();
+		expect(sent().slice(2)).toEqual([`route-upload:${r.id}`, `r2put:${r.id}`, `route:${r.id}`]);
+		expect(route(r.id)).toMatchObject({ pending: false, uploaded: true });
+		expect((await decodeTrackFile(server.objects.get(server.key('user-a', r.id))!)).segments).toEqual(changed);
+	});
+
+	it('signing out while the file goes up ends the run, and the route is theirs, not the next person\u2019s', async () => {
+		const [r] = await addRoutes([climb]);
+		await signInAs('a');
+		duringUpload(() => signOut());
+		await syncNow();
+		expect(sent()).toEqual([`route-upload:${r.id}`, `r2put:${r.id}`]);
+		expect(route(r.id)).toMatchObject({ owner: 'user-a', pending: true, uploaded: true });
+		await signInAs('b');
+		await syncNow();
+		expect(sent()).toHaveLength(2);
+		expect(get(ownRoutes)).toEqual([]);
+		await signOut();
+		await signInAs('a');
+		await syncNow();
+		// Its file is there already.
+		expect(sent().slice(2)).toEqual([`route:${r.id}`]);
+		expect(route(r.id)).toMatchObject({ pending: false });
+	});
+
 	it('whether it is drawn is never sent, nor lost to what the account has', async () => {
 		const r = await synced();
 		await setRouteVisible(r.id, false);
@@ -551,6 +615,22 @@ describe('a route whose line a hike has', () => {
 		expect(server.log.filter((l) => l.startsWith('route:'))).toEqual([]);
 		expect(await getAllOwnRoutes()).toEqual([]);
 		expect(points(r.id)!.segments).toEqual(climb.segments);
+	});
+
+	it.each([['deleted', deleteHike], ['left without its line', removeLine]])('one walked here whose hike is %s before it was sent is deleted on the account', async (_, undo) => {
+		const r = await synced();
+		const h = await walkedRoute(r.id, '2026-12-01', 'PRIVATE');
+		await undo(h.id);
+		// While the hikes are not read, nobody knows which lines they have.
+		journalLoaded.set(false);
+		await syncNow();
+		expect(server.route(r.id)!.deleted).toBe(false);
+		journalLoaded.set(true);
+		await syncNow();
+		expect(server.route(r.id)!.deleted).toBe(true);
+		expect(server.objects.size).toBe(0);
+		expect(await getAllOwnRoutes()).toEqual([]);
+		expect(sent()).toEqual([`route:${r.id}`]);
 	});
 
 	it('one that the account has and this phone knows only by its hike is not made here', async () => {

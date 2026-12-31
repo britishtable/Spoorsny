@@ -391,7 +391,9 @@ export interface OwnRoute {
   pending: boolean;
   uploaded: boolean;
   needsFile?: boolean;
+  /** Why the account refused it, in its words, and what its file waits for (HikeLine); shown as routeProblem has them. */
   syncError?: string;
+  held?: HikeLine['held'];
   nextTryAt?: number;
   attempts?: number;
 }

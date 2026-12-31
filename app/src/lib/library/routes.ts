@@ -149,14 +149,16 @@ export function timesOn(times: { startedAt: number | null; endedAt: number | nul
 }
 
 /**
- * What stays of a route whose line a hike has taken: null, or of one the account has, a tombstone that is never sent.
- * The hike goes up with the route's file, and by that the account takes the route away itself; a tombstone sent
- * first would take the file with it.
+ * What stays of a route whose line a hike has taken: null, or of one the account has, a tombstone that is not sent
+ * while the hike has the line. The hike goes up with the route's file, and by that the account takes the route away
+ * itself; a tombstone sent first would take the file with it. Should the hike lose the line first, it is sent
+ * (pushRoutes in routes-sync.ts).
  */
 export function givenUp(r: OwnRoute): OwnRoute | null {
   if (!known(r)) return null;
   const left: OwnRoute = { ...r, deleted: true, visible: false, pending: false, uploaded: false, needsFile: false };
   delete left.syncError;
+  delete left.held;
   return left;
 }
 
@@ -200,7 +202,7 @@ export async function walkedRoute(
 /**
  * Writes a hike as the account has it (applyServerHike). A route here with its line's file was walked, on this phone
  * or another: the hike has the line, and the route goes in the same transaction. The routes must have been read.
- * No points go, whatever became of the hike's line: see dropLoosePoints in sync/sync.ts.
+ * No points go, whatever became of the hike's line: those nothing here uses go once the sync has read all the account has to say.
  */
 export async function applyAccountHike(h: Hike): Promise<void> {
   const r = h.deleted || !h.line ? undefined : route(h.line.fileId);

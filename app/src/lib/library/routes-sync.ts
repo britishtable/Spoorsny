@@ -3,7 +3,7 @@ import type { components } from '$lib/api/schema';
 import { api, session } from '$lib/account/session';
 import type { OwnRoute } from '$lib/data/types';
 import { getMeta, setMeta } from '$lib/journal/db';
-import { hikes } from '$lib/journal/store';
+import { hikes, journalLoaded } from '$lib/journal/store';
 import { Offline, problemDetail, request, stillSignedInAs, Stop } from '$lib/sync/errors';
 import { backedOff, fetchLine, sendFile } from '$lib/sync/hike-line';
 import { knownLine, loosen } from '$lib/sync/loose-points';
@@ -36,6 +36,8 @@ const PAGE = 500;
 /** Instants compare as times: the server may drop zero millis. */
 const time = (s: string) => Date.parse(s);
 const record = (id: string) => get(ownRouteRecords).find((r) => r.id === id);
+/** Whether a live hike here, anybody's, has the line. */
+const walked = (id: string) => [...get(hikes).values()].some((h) => !h.deleted && h.line?.fileId === id);
 const hasPoints = (id: string) => get(pointsHere).has(id);
 
 /** The server body, field by field: whether the route is drawn, and all else that is this phone's own, never leaves it. */
@@ -87,6 +89,7 @@ function fromServer(s: ServerRoute, own: OwnRoute | undefined, me: string): OwnR
 	if (waits) {
 		r.pending = own.pending;
 		if (own.syncError !== undefined) r.syncError = own.syncError;
+		if (own.held !== undefined) r.held = own.held;
 		if (own.attempts !== undefined) r.attempts = own.attempts;
 		if (own.nextTryAt !== undefined) r.nextTryAt = own.nextTryAt;
 	}
@@ -101,7 +104,7 @@ function fromServer(s: ServerRoute, own: OwnRoute | undefined, me: string): OwnR
 
 /** Without the fields that only mean something while a route waits to sync. */
 function settled(r: OwnRoute): OwnRoute {
-	const { syncError: _e, nextTryAt: _n, attempts: _a, ...rest } = r;
+	const { syncError: _e, held: _h, nextTryAt: _n, attempts: _a, ...rest } = r;
 	return rest;
 }
 
@@ -120,8 +123,12 @@ async function goes(r: OwnRoute): Promise<void> {
 	await applyRoute(r.id, (c) => (c ? null : undefined), undefined, { keepPoints: true });
 }
 
-/** A failed try: it waits before the next. */
-const backOff = (id: string) => applyRoute(id, (c) => c && { ...c, ...backedOff(c.attempts) });
+/** A failed try: it waits before the next, for what `more` says. */
+const backOff = (id: string, more: Pick<Partial<OwnRoute>, 'held' | 'uploaded'> = {}) => applyRoute(id, (c) => {
+	if (!c) return undefined;
+	const { held: _h, ...rest } = c;
+	return { ...rest, ...backedOff(c.attempts), ...more };
+});
 
 /** The server refused this copy of the route: it is kept, with why, and not sent again until it changes or the next sign-in. */
 const refuse = (sent: OwnRoute, why: string) => applyRoute(sent.id, (c) =>
@@ -135,14 +142,16 @@ async function upload(client: NonNullable<ReturnType<typeof api>>, me: string, r
 	const sent = await sendFile(me, { ...points, name, source, heightsFrom, terrain }, (bytes) =>
 		client.POST('/api/v2/routes/{id}/upload', { params: { path: { id: r.id } }, body: { bytes } }), REFUSED);
 	if (sent.is === 'refused') await refuse(r, sent.why);
-	else if (sent.is === 'failed') await backOff(r.id);
+	else if (sent.is === 'failed') await backOff(r.id, sent.held && { held: sent.held });
 	if (sent.is !== 'uploaded') return false;
 	// The file is under `me` now: claim the route, even if they signed out meanwhile. Only these very points
 	// count as sent; ones changed on the way go up again.
 	await applyRoute(r.id, (c) => {
 		if (!c) return undefined;
 		const next = { ...c, owner: c.owner ?? me };
-		return c.deleted || get(pointsHere).get(r.id)?.segments !== points.segments ? next : { ...settled(next), uploaded: true };
+		if (c.deleted || get(pointsHere).get(r.id)?.segments !== points.segments) return next;
+		// The failures in a row end only once the record is taken: storage may lose the file each time it goes up.
+		return { ...settled(next), uploaded: true, ...(c.attempts !== undefined && { attempts: c.attempts }) };
 	});
 	stillSignedInAs(me);
 	return true;
@@ -172,11 +181,25 @@ async function push(client: NonNullable<ReturnType<typeof api>>, me: string, id:
 	stillSignedInAs(me);
 	const { status } = res.response;
 	const why = problemDetail(res.error, REFUSED);
-	// Storage lost it, or it never got there: the next run sends it again.
-	if (status === 409 && why === FILE_MISSING) await applyRoute(id, (c) => c && { ...c, uploaded: false });
+	// Storage lost it, or it never got there: it goes up again, after a wait.
+	if (status === 409 && why === FILE_MISSING) await backOff(id, { uploaded: false });
 	else if (status === 400 || status === 409) await refuse(sent, why);
 	else if (status === 401) throw new Error(`PUT ${status}`); // the session has already decided
 	else await backOff(id);
+}
+
+/**
+ * A route that a hike took (givenUp), when that hike was deleted or lost its line before the account heard of it: the
+ * account still has the route, and is now told that it is gone. Safe where it was told: a stored tombstone stays as it
+ * is, and a file that a live hike has is kept.
+ */
+async function sendGivenUp(me: string): Promise<void> {
+	// Until the hikes are read, nothing says which lines they have.
+	if (!get(journalLoaded)) return;
+	for (const r of get(ownRouteRecords)) {
+		if (!r.deleted || r.pending || r.syncError !== undefined || r.owner !== me || walked(r.id)) continue;
+		await applyRoute(r.id, (c) => (c?.deleted && !walked(r.id) ? { ...c, pending: true } : undefined));
+	}
 }
 
 /** Sends each route of `me` (or of no account) that waits to sync. One that fails as none should holds back no other; the first such failure is thrown at the end. */
@@ -184,6 +207,7 @@ export async function pushRoutes(me: string): Promise<void> {
 	const client = api();
 	if (!client) return;
 	await loadRoutes();
+	await sendGivenUp(me);
 	const queue = get(ownRouteRecords).filter((r) =>
 		r.pending && (r.owner === null || r.owner === me) &&
 		// One without its points would be sent with no line: it waits for its file.
@@ -235,7 +259,7 @@ export async function pullRoutes(me: string): Promise<boolean> {
 			}
 			if (local?.deleted) continue;
 			// Walked on this phone, and the account has yet to hear of it: the line is the hike's.
-			if (!local && [...get(hikes).values()].some((h) => !h.deleted && h.line?.fileId === s.id)) continue;
+			if (!local && walked(s.id)) continue;
 			if (local?.pending && time(s.updatedAt) < time(local.updatedAt)) continue;
 			if ((await keep(s, me, local)).pending) waiting = true;
 		}

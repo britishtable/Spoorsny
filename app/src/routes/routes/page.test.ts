@@ -102,6 +102,27 @@ describe('Routes to follow', () => {
     expect(get(savedTracks).find((t) => t.id === mine.id)!.visible).toBe(false);
   });
 
+  it.each([
+    [{ held: 'unverified' as const }, 'Verify your email address to keep routes on your account.'],
+    [{ held: 'too-many' as const }, 'Too many uploads for now. It will be tried again later.'],
+    [{ syncError: "Say how big the line's file is: at most 5 MB." }, 'This file is too big to keep on your account.'],
+    [{ syncError: "A route's file can be at most 5 MB." }, 'This file is too big to keep on your account.'],
+    [{ syncError: 'Your hikes and routes fill the 200 MB an account can keep. Delete some to add more.' }, 'Your account is full. Delete some to add more.'],
+    [{ syncError: 'bbox must be [west, south, east, north].' }, 'The account would not take it.']
+  ])('says why the account has not taken a route, in the list and on its page: %o', async (why, says) => {
+    const [bad] = await add([climb, plan]);
+    await applyRoute(bad.id, (r) => ({ ...r!, ...why }));
+    render(Page);
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(within(rows()[0]).getByText(`Couldn't sync: ${says}`)).toBeTruthy();
+    expect(within(rows()[1]).queryByText(/Couldn't sync/)).toBeNull();
+    go(`/routes?id=${bad.id}`);
+    await waitFor(() => expect(nameOf()).toBe('Hex day 2'));
+    expect(screen.getByText(`Couldn't sync: ${says}`)).toBeTruthy();
+    await applyRoute(bad.id, (r) => { const { syncError: _s, held: _h, ...rest } = r!; return rest; });
+    await waitFor(() => expect(screen.queryByText(/Couldn't sync/)).toBeNull());
+  });
+
   it("does not take a hike's line for a route before the hikes are read", async () => {
     await add([climb]);
     journalLoaded.set(false);

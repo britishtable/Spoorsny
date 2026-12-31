@@ -27,7 +27,8 @@
   import { routeHref } from '$lib/library/pages';
   import { linesReady } from '$lib/library/lines-ready';
   import { moveState } from '$lib/library/move-stores';
-  import { addRoutes, deleteRoute, renameRoute, timesOn, walkedRoute } from '$lib/library/routes';
+  import { routeProblem } from '$lib/library/route-problem';
+  import { addRoutes, deleteRoute, ownRouteRecords, renameRoute, timesOn, walkedRoute } from '$lib/library/routes';
   import { ownRoutes, setOnMap } from '$lib/library/store';
   import { GpxError, parseGpx } from '$lib/tracks/gpx';
   import { trackOnMap, trackRegion } from '$lib/tracks/layer';
@@ -64,6 +65,11 @@
   let leaving = $state.raw<SavedTrack | null>(null);
   let open = $derived(leaving ?? ($ready ? ($ownRoutes.find((t) => t.id === openId) ?? null) : null));
   let row = $derived(open ? routeRowOf(open) : null);
+  /** Why each route the account has not taken was not, by its id. */
+  let unsent = $derived(new Map($ownRouteRecords.flatMap((r): [string, string][] => {
+    const why = routeProblem(r);
+    return why === null ? [] : [[r.id, `Couldn't sync: ${why}`]];
+  })));
   let none = $derived($ownRoutes.length === 0);
   let fileInput = $state<HTMLInputElement | null>(null);
   // Saved to an account and signed out: shown and used, but not changed.
@@ -263,6 +269,7 @@
       onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
       onchange={(e) => void rename(e.currentTarget)}></textarea>
     <p class="line">{row.says}</p>
+    {#if unsent.has(open.id)}<p class="error">{unsent.get(open.id)}</p>{/if}
     {#if walking}
       <form onsubmit={saveHike}>
         <label class="field"><span>Day</span>
@@ -346,7 +353,7 @@
       <ul class="ks-group">
         {#each $ownRoutes as t (t.id)}
           {@const r = routeRowOf(t)}
-          <LineRow testid="route-row" href={routeHref(base, t.id)} title={t.name} says={[r.says]} shape={r.shape}
+          <LineRow testid="route-row" href={routeHref(base, t.id)} title={t.name} says={[r.says, ...(unsent.has(t.id) ? [unsent.get(t.id)!] : [])]} shape={r.shape}
             line={{ onMap: t.visible, waiting: r.waiting }} busy={busyOnMap.has(t.id)} onshow={(on) => void turning(t.id, () => setOnMap(t.id, on))} />
         {/each}
       </ul>

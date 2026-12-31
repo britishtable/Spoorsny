@@ -57,7 +57,7 @@ async function phone(account: FakeAccount, before: Before = {}) {
 			await syncNow();
 			expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 0, routePendingCount: 0, routeErrorCount: 0 });
 		}),
-		updateHike: on(journal.updateHike), deleteHike: on(journal.deleteHike), walkedRoute: on(routes.walkedRoute),
+		updateHike: on(journal.updateHike), deleteHike: on(journal.deleteHike), removeLine: on(journal.removeLine), walkedRoute: on(routes.walkedRoute),
 		renameRoute: on(routes.renameRoute), deleteRoute: on(routes.deleteRoute),
 		addRoute: on(async (name: string) => (await routes.addRoutes([{ ...trackOf(), name }]))[0].id),
 		record: on(async (title: string) => {
@@ -225,6 +225,26 @@ describe('two phones on one account', () => {
 		for (const p of [a, b]) expect(p.library()).toEqual({ hikes: [...ALL.hikes, `${id}: file 2`].sort(), routes: [] });
 		expect(account.log.filter((l) => /^(r2|upload|route-upload)/.test(l))).toEqual([]);
 		expect(account.objects.has(account.key(me.id, 'file'))).toBe(true);
+	});
+
+	it.each(ORDERS.flatMap((o) => [[...o, 'deleteHike'], [...o, 'removeLine']] as const))('a route walked on one phone, and undone there before it synced, goes from both; one still walked stays a hike: %s syncs first (%s, %s)', async (_, aFirst, undo) => {
+		const before = { ...synced, tracks: [...synced.tracks, trackOf({ id: 'other', source: 'imported', ...mine })] };
+		const account = reach(await moved(before));
+		const [a, b] = [await phone(account, before), await phone(account, before)];
+		const { id } = await a.walkedRoute('file', '2026-12-20', 'PRIVATE', { title: 'Not after all' });
+		const { id: kept } = await a.walkedRoute('other', '2026-12-20', 'PRIVATE', { title: 'Walked it' });
+		await a[undo](id);
+		await inTurn(a, b, aFirst);
+		const left = undo === 'removeLine' ? [`${id}: none`] : [];
+		for (const p of [a, b]) {
+			expect(p.library()).toEqual({ hikes: [...ALL.hikes, ...left, `${kept}: other 2`].sort(), routes: [] });
+			expect(p.points()).not.toContain('file');
+		}
+		expect(account.route('file')!.deleted).toBe(true);
+		expect(account.objects.has(account.key(me.id, 'file'))).toBe(false);
+		expect(account.hike(kept)!.line!.fileId).toBe('other');
+		expect(account.objects.has(account.key(me.id, 'other'))).toBe(true);
+		expect(account.log.filter((l) => l === 'route:other')).toEqual([]);
 	});
 
 	it.each(ORDERS)('I walked this on one phone is a hike and no route on the other: %s syncs first', async (_, aFirst) => {
