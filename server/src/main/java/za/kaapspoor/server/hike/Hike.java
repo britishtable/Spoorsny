@@ -272,6 +272,10 @@ public class Hike {
         this.figuresMark = null;
     }
 
+    void hideEnds() {
+        this.hideEnds = true;
+    }
+
     /** All four together: they are one measurement. A mark of no figures says nothing. */
     void takeFigures(HikeDtos.HikeWrite w) {
         this.distanceM = w.distanceM();

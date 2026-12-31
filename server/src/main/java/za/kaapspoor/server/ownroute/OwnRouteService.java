@@ -47,7 +47,7 @@ public class OwnRouteService {
     }
 
     @Transactional(readOnly = true)
-    public Signed uploadUrl(UUID userId, UUID id, Long bytes) {
+    public Signed uploadUrl(UUID userId, UUID id, long bytes) {
         if (!isActive(userId)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
@@ -59,11 +59,6 @@ public class OwnRouteService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This route id is already in use.");
         }
         notAHikes(userId, id);
-        if (bytes == null) {
-            // I5: an app from before sizes were sent. It stops sending a route for good on a 400 or 409, and backs
-            // off and retries on anything else, so this keeps the route waiting until the app is updated.
-            throw new ResponseStatusException(HttpStatus.UPGRADE_REQUIRED, "Update Spoorsny to upload this route.");
-        }
         return files.uploadUrl(userId, id, bytes);
     }
 

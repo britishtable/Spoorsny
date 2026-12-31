@@ -75,9 +75,9 @@ public final class HikeDtos {
             Visibility notesVisibility,
             @Schema(description = "Up to 120 characters; defaults to empty") String title,
             @Schema(description = "Up to 5,000 characters; defaults to empty") String description,
-            @Schema(description = "Others don't see where the hike's line starts and ends. True is taken unless"
-                    + " the whole write is older than what is stored and so not taken: the answer then shows the ends, and the"
-                    + " app sends the hiding again as a new edit. False is taken for a new hike, and for one stored as true only with"
+            @Schema(description = "Others don't see where the hike's line starts and ends. True is taken. From a"
+                    + " write older than what is stored it is taken only with a line that the write gives the hike: otherwise the answer"
+                    + " shows the ends, and the app sends the hiding again as a new edit. False is taken for a new hike, and for one stored as true only with"
                     + " showEndsChosen; otherwise the stored true"
                     + " stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is"
                     + " false in a new hike")
@@ -101,7 +101,7 @@ public final class HikeDtos {
                     Boolean showEndsChosen,
             @Schema(description = "Taken once its file is on the account: until then everything else is saved, the stored line"
                     + " stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older"
-                    + " than what is stored gives it, with its figures and nothing else, to a hike that has none. 409 when another"
+                    + " than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none. 409 when another"
                     + " hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it")
                     HikeLineWrite line,
             @Schema(description = "The hiker deleted the line. Taken even from a write older than what is stored, which then"

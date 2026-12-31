@@ -228,8 +228,6 @@ class OwnRouteApiTest {
         upload(a, UUID.randomUUID(), 1).andExpect(jsonPath("$.detail")
                 .value("Your hikes and routes fill the 200 MB an account can keep. Delete some to add more."));
         jdbc.update("update own_route set file_bytes = 100 where id = ?", id);
-        mvc.perform(post("/api/v2/routes/" + id + "/upload").header("Authorization", "Bearer " + a))
-                .andExpect(jsonPath("$.detail").value("Update Spoorsny to upload this route."));
     }
 
     @Test
@@ -312,16 +310,14 @@ class OwnRouteApiTest {
     }
 
     @Test
-    void uploadUrlOverFiveMegabytesIs400AndWithoutASizeAsksForAnUpdate() throws Exception {
+    void uploadUrlOverFiveMegabytesOrWithoutASizeIs400() throws Exception {
         String t = register("a@example.com");
         UUID id = UUID.randomUUID();
-        // I5: builds from before sizes were sent stop trying a track for good on a 400 or 409, but back off and
-        // try again on anything else: 426 keeps their tracks waiting until the app is updated.
         mvc.perform(post("/api/v2/routes/" + id + "/upload").header("Authorization", "Bearer " + t))
-                .andExpect(status().isUpgradeRequired());
+                .andExpect(status().isBadRequest());
         mvc.perform(post("/api/v2/routes/" + id + "/upload").header("Authorization", "Bearer " + t)
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isUpgradeRequired());
+                .andExpect(status().isBadRequest());
         upload(t, id, 0).andExpect(status().isBadRequest());
         upload(t, id, 5_000_001).andExpect(status().isBadRequest());
         upload(t, id, 5_000_000).andExpect(status().isOk());

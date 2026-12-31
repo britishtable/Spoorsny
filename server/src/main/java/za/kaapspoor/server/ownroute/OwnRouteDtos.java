@@ -18,7 +18,7 @@ public final class OwnRouteDtos {
     public enum Source { IMPORTED, RECORDED }
 
     /** The size of the gzipped file about to be uploaded: the signed URL accepts exactly this many bytes. */
-    public record UploadRequest(@Schema(requiredMode = REQUIRED) Long bytes) {}
+    public record UploadRequest(@Schema(requiredMode = REQUIRED) long bytes) {}
 
     /** Everything the client may set. Required fields are checked by the service (a missing one is a 400). */
     public record OwnRouteWrite(

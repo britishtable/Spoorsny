@@ -33,11 +33,10 @@ public class OwnRouteController {
 
     /** A signed PUT for a route's gzipped file, of exactly the declared size. */
     @PostMapping("/{id}/upload")
-    public Signed upload(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-            @RequestBody(required = false) OwnRouteDtos.UploadRequest body) {
+    public Signed upload(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody OwnRouteDtos.UploadRequest body) {
         UUID me = UUID.fromString(jwt.getSubject());
         limits.hit(Limit.UPLOAD_URL_ACCOUNT, me.toString());
-        return service.uploadUrl(me, id, body == null ? null : body.bytes());
+        return service.uploadUrl(me, id, body.bytes());
     }
 
     /** Always 200 with the server's current route, whether or not this write won. */

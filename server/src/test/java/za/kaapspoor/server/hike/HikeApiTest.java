@@ -1015,6 +1015,116 @@ class HikeApiTest {
         assertEquals(file, stored(id).get("file_id"));
     }
 
+    /** The hike's line as a friend is sent it, from its first longitude to its last. */
+    private double[] seenBy(String friend, UUID hike) throws Exception {
+        JsonNode line = json.readTree(mvc.perform(get("/api/v1/hikes/" + hike + "/shared").header("Authorization", "Bearer " + friend))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("line");
+        JsonNode last = line.get(line.size() - 1);
+        return new double[] {line.get(0).get(0).get(0).asDouble(), last.get(last.size() - 1).get(0).asDouble()};
+    }
+
+    /** A finished hike that friends see, with its ends hidden or not. */
+    private ObjectNode friends(String title, long second, boolean hideEnds) {
+        return titled(title, second).put("hideEnds", hideEnds).put("visibility", "FRIENDS")
+                .put("startedAt", at(-7200).toString()).put("finishedAt", at(-3600).toString());
+    }
+
+    @Test
+    void anOlderWriteThatGivesTheLineAlsoHidesItsEnds() throws Exception {
+        String t = register("a@example.com");
+        String friend = register("b@example.com");
+        jdbc.update("update app_user set email_verified = true");
+        new ShareFixtures(jdbc).befriend(me(t), me(friend));
+        for (boolean asked : new boolean[] {true, false}) {
+            UUID id = UUID.randomUUID();
+            putOk(t, id, friends("Newer", 0, false));
+            ObjectNode older = friends("Older", -60, asked);
+            older.set("line", line(upload(t, UUID.randomUUID())));
+            JsonNode h = putOk(t, id, older);
+            assertEquals("Newer", h.get("title").asText());
+            assertEquals(false, h.get("line").isNull());
+            assertEquals(asked, h.get("hideEnds").asBoolean());
+            double[] seen = seenBy(friend, id);
+            if (asked) {
+                assertThat(seen[0]).isGreaterThan(18.401);
+                assertThat(seen[1]).isLessThan(18.429);
+            } else {
+                assertThat(seen).containsExactly(18.40, 18.43);
+            }
+        }
+    }
+
+    @Test
+    void anOlderWriteThatGivesTheLineNeverShowsEndsThatAreHidden() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        putOk(t, id, friends("Newer", 0, true));
+        // Not even one in which the hiker chose it: the later edit is the one that counts.
+        ObjectNode older = friends("Older", -60, false).put("showEndsChosen", true);
+        older.set("line", line(upload(t, UUID.randomUUID())));
+        JsonNode h = putOk(t, id, older);
+        assertEquals(false, h.get("line").isNull());
+        assertEquals(true, h.get("hideEnds").asBoolean());
+    }
+
+    /** Hiding comes only with the line it is for. */
+    @Test
+    void anOlderWriteWhoseLineIsNotTakenHidesNothing() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        JsonNode newer = putOk(t, id, friends("Newer", 0, false));
+        ObjectNode older = friends("Older", -60, true);
+        older.set("line", line(UUID.randomUUID()));
+        assertEquals(newer, putOk(t, id, older));
+    }
+
+    @Test
+    void anOlderWriteThatGivesALineWithNoFiguresClearsTheStoredOnes() throws Exception {
+        String t = register("a@example.com");
+        UUID id = UUID.randomUUID();
+        putOk(t, id, figures(titled("Newer", 0), 2900, 305));
+        ObjectNode older = titled("Older", -60);
+        older.set("line", line(upload(t, UUID.randomUUID())));
+        JsonNode h = putOk(t, id, older);
+        assertEquals(false, h.get("line").isNull());
+        for (String figure : new String[] {"distanceM", "ascentM", "movingS", "figuresMark"}) {
+            assertEquals(true, h.get(figure).isNull(), figure);
+        }
+    }
+
+    @Test
+    void anOlderWriteTakesTheLineFromTheHikeMadeForItsRecording() throws Exception {
+        String t = register("a@example.com");
+        UUID made = madeFor(t, "");
+        UUID own = UUID.randomUUID();
+        putOk(t, own, titled("My walk", 0));
+        ObjectNode older = figures(titled("Older", -60), 3000, 205);
+        older.set("line", line(made));
+        JsonNode h = putOk(t, own, older);
+        assertEquals("My walk", h.get("title").asText());
+        assertEquals(made.toString(), h.get("line").get("fileId").asText());
+        assertThat(stored(made)).containsEntry("file_id", null).containsEntry("line", null);
+        assertEquals(1, jdbc.queryForObject("select count(*) from hike where id = ? and deleted_at is not null", Integer.class, made));
+        assertThat(store.keys()).contains(key(t, made));
+    }
+
+    /** As a newer write of it is: answered with the hike as it is, and the line stays with the hiker's own. */
+    @Test
+    void anOlderWriteOfTheMadeHikeDoesNotTakeTheLineBack() throws Exception {
+        String t = register("a@example.com");
+        UUID made = madeFor(t, "Misty");
+        UUID own = UUID.randomUUID();
+        ObjectNode b = titled("My walk", 0);
+        b.set("line", line(made));
+        putOk(t, own, b);
+        ObjectNode older = titled("Hike 14 Jul 2026", -120).put("notes", "Older");
+        older.set("line", line(made));
+        JsonNode h = putOk(t, made, older);
+        assertEquals("Misty", h.get("notes").asText());
+        assertEquals(true, h.get("line").isNull());
+        assertEquals(made, stored(own).get("file_id"));
+    }
+
     @Test
     void aNewLineDoesNotKeepTheFiguresOfTheLastOne() throws Exception {
         String t = register("a@example.com");

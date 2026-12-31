@@ -150,7 +150,9 @@ public class HikeService {
     /**
      * A write older than the stored hike changes nothing in it but three things: a line the hiker deleted goes, as a
      * deleted hike does; a hike with no line gets the write's, with its figures, for its file may have come up after
-     * another device's edit; and better figures are taken, unless they are of another line than the hike's.
+     * another device's edit; and better figures are taken, unless they are of another line than the hike's. A line given
+     * so has its ends hidden if the write asks for it, since it is that write that lets others see the line; such a
+     * write never shows ends that are hidden.
      */
     private HikeDtos.Hike olderWrite(Hike stored, HikeWrite w, Instant now) {
         UUID file = stored.getFileId();
@@ -159,6 +161,9 @@ public class HikeService {
         if (given.isPresent()) {
             stored.takeLine(w.line(), OwnRouteLines.toWkt(lineOf(w.line())), given.getAsLong());
             stored.takeFigures(w);
+            if (Boolean.TRUE.equals(w.hideEnds())) {
+                stored.hideEnds();
+            }
         } else if (removesLine(w)) {
             if (file == null) {
                 return answer(stored);
