@@ -8,14 +8,14 @@ vi.mock('$lib/native/export', () => ({ shareExport: native.shareExport, shareBlo
 vi.mock('$lib/native/track-health', () => ({ shareRecordingLog: native.shareLog }));
 import Page from './+page.svelte';
 import { hikes, journalLoaded, viewer, replaceAll, logHike } from '$lib/journal/store';
-import { serialize } from '$lib/journal/io';
+import { serialize, serializeOld } from '$lib/journal/io';
 import { hikeOf, trackOf } from '$lib/library/fixtures';
 import { ownHikes, ownRoutes } from '$lib/library/store';
 import { clearLibrary, seed } from '$lib/library/seed-fixtures';
 import { failMove, movedAgain } from '$lib/library/failed-move-fixture';
 import { moveStores } from '$lib/library/move-stores';
 import { getAllHikes } from '$lib/journal/db';
-import { trackGpx, trackRecords } from '$lib/tracks/store';
+import { trackRecords } from '$lib/tracks/store';
 import { configureSession, restoreSession, defaultHikeVisibility, type StoredSession } from '$lib/account/session';
 
 const json = (body: unknown, status = 200) =>
@@ -95,7 +95,7 @@ describe('settings', () => {
     journalLoaded.set(true);
     render(Page);
     const t = trackOf({ id: 'brought', name: 'Morning' });
-    const text = serialize({ hikes: [], routeNotes: [], tracks: [{ id: t.id, name: t.name, source: t.source, addedAt: t.addedAt, gpx: trackGpx(t) }] });
+    const text = serializeOld({ hikes: [], routeNotes: [], lines: [t] });
     const file = new File([text], 'spoorsny-data.json', { type: 'application/json' });
     vi.spyOn(file, 'text').mockResolvedValue(text);
     const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
@@ -118,7 +118,7 @@ describe('settings', () => {
       await fireEvent.change(input);
       await fireEvent.click(screen.getByLabelText('Replace'));
       await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
-      expect((await screen.findByRole('alertdialog')).textContent).toContain("A hike's line goes with it");
+      expect((await screen.findByRole('alertdialog')).textContent).toContain('Hikes not in the file are deleted from this phone, with their lines.');
       await fireEvent.click(screen.getByRole('button', { name: 'Replace them' }));
       await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: /apply import/i }).disabled).toBe(true));
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -138,10 +138,7 @@ describe('settings', () => {
       const ids = ['in-file', 'pointed-at', 'neither'];
       await seed(ids.map((id) => hikeOf({ id: `h-${id}`, trackId: id })), ids.map((id) => trackOf({ id })));
       const t = trackOf({ id: 'in-file' });
-      await replaceWith(serialize({
-        hikes: [hikeOf({ id: 'theirs', trackId: 'pointed-at' })], routeNotes: [],
-        tracks: [{ id: t.id, name: t.name, source: t.source, addedAt: t.addedAt, gpx: trackGpx(t) }]
-      }));
+      await replaceWith(serializeOld({ hikes: [hikeOf({ id: 'theirs', trackId: 'pointed-at' })], routeNotes: [], lines: [t] }));
       expect(live()).toEqual(['in-file', 'pointed-at']);
       expect(get(ownHikes).find((o) => o.hike.id === 'theirs')?.line?.id).toBe('pointed-at');
     });
@@ -252,7 +249,7 @@ describe('settings', () => {
     await waitFor(() => expect(get(trackRecords).find((t) => t.id === id)).toMatchObject({ name: 'Back', pending: true, owner: null }));
   });
 
-  it('exports version 3 under spoorsny-data.json', async () => {
+  it('exports version 4 under spoorsny-data.json', async () => {
     await logHike({ routeId: 'r1', date: '2026-07-01', notes: 'n' });
     let blob: Blob | undefined;
     URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return 'blob:x'; });
@@ -270,7 +267,7 @@ describe('settings', () => {
       r.readAsText(blob!);
     });
     const out = JSON.parse(text);
-    expect(out.version).toBe(3);
+    expect(out.version).toBe(4);
     expect(out.hikes).toHaveLength(1);
   });
 
@@ -328,7 +325,7 @@ describe('settings', () => {
     expect(JSON.parse(text).hikes.map((x: { id: string }) => x.id)).toEqual(['free']);
   });
 
-  it('exports everything as it was before the update, where the update could not be finished', async () => {
+  it('Export everything works while the move has failed: the old stores, as version 3', async () => {
     await failMove([hikeOf({ id: 'h1', trackId: 't1', title: 'Old walk' }), hikeOf({ id: 'theirs', owner: 'u2' })], [trackOf({ id: 't1' }), trackOf({ id: 'r1', source: 'imported' })]);
     let blob: Blob | undefined;
     URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return 'blob:x'; });
@@ -343,6 +340,7 @@ describe('settings', () => {
       r.readAsText(blob!);
     });
     const out = JSON.parse(text);
+    expect(out.version).toBe(3);
     expect(out.hikes).toMatchObject([{ id: 'h1', trackId: 't1', title: 'Old walk' }]);
     expect(out.tracks.map((t: { id: string }) => t.id).sort()).toEqual(['r1', 't1']);
     await movedAgain(moveStores);
@@ -376,7 +374,7 @@ describe('settings', () => {
       await fireEvent.click(screen.getByRole('button', { name: /export my data/i }));
       await waitFor(() => expect(native.shareExport).toHaveBeenCalledOnce());
       const out = JSON.parse(native.shareExport.mock.calls[0][0]);
-      expect(out.version).toBe(3);
+      expect(out.version).toBe(4);
       expect(out.hikes).toHaveLength(1);
       expect(click).not.toHaveBeenCalled();
       click.mockRestore();
@@ -764,7 +762,7 @@ describe('settings: comments and reactions in the export', () => {
 
   it('with no signal still saves the rest, and says what is missing', async () => {
     const out = await exported(false);
-    expect(out.version).toBe(3);
+    expect(out.version).toBe(4);
     expect(out.comments).toEqual([]);
     expect(await screen.findByText("Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.")).toBeTruthy();
   });

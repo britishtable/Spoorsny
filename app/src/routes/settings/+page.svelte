@@ -323,7 +323,7 @@
           <p class="ks-row-title" id="replace-title">Replace what's on this phone?</p>
           <p class="ks-row-about" id="replace-about">
             This removes {count(confirming.hikes, 'hike', 'hikes')} and {count(confirming.notes, 'route note', 'route notes')}
-            from this phone and puts the file's in their place. A hike's line goes with it, unless the file has that line.
+            from this phone and puts the file's in their place. Hikes not in the file are deleted from this phone, with their lines.
             {#if confirming.fromAccount > 0}
               {count(confirming.fromAccount, 'of them is', 'of them are')} saved to your account and will be deleted there too.
             {/if}

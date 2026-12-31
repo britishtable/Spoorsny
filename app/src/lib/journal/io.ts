@@ -1,9 +1,10 @@
 import {
   DIFFICULTY_GRADED, DIFFICULTY_UNGRADED, NAVIGATION_ANSWERS,
   SAFETY_ANSWERS, WATER_ANSWERS,
-  type Hike, type JournalPlan, type OwnRoute, type Review, type RouteNotes, type Visibility
+  type Hike, type HikeLine, type JournalPlan, type OwnRoute, type Review, type RouteNotes, type Visibility
 } from '../data/types';
-import { asOldHike, moveOf, type OldHike, type Points } from '../library/move';
+import { keptSummary } from '../library/figures';
+import { asLine, moveOf, notYetTaken, pointsOf, routeOf, type OldHike, type Points } from '../library/move';
 import { givenUp, replaceLibrary } from '../library/routes';
 import { hikesWithPhotos } from '../photos/store';
 import { get } from 'svelte/store';
@@ -16,23 +17,25 @@ import type { Visit } from '../visits/store';
 import type { components } from '../api/schema';
 
 export interface Data { hikes: Hike[]; routeNotes: RouteNotes[] }
-/** What an export file of version 3 or before holds: its lines are apart (tracksOf). */
-export interface OldData { hikes: OldHike[]; routeNotes: RouteNotes[] }
+/** What an export file of version 3 or before holds: its lines are apart, still to be read (tracksOf). */
+export interface OldData { hikes: OldHike[]; routeNotes: RouteNotes[]; tracks: unknown[] }
+/** What one of version 4 holds: each hike with its line, whose GPX is still to be read, under the line's id, and the routes to follow (tracksOf). */
+export interface FileData extends Data { gpx: Map<string, string>; routes: unknown[] }
 
-/** A line in an export file, a hike's or a route's. */
+/** A route to follow in an export file, and in one of version 3 any line, a hike's too. */
 export interface ExportedTrack { id: string; name: string; source: SavedTrack['source']; addedAt: number; gpx: string }
 
 /**
- * The viewer's and unowned lines as GPX (the same lock as exportableHikes). A track whose
- * points are not on the phone is fetched with `ensure`, which resolves to the filled track,
+ * The viewer's and unowned lines with their points (the same lock as exportableHikes). One whose
+ * points are not on the phone is fetched with `ensure`, which resolves to the filled line,
  * or undefined or throws when it cannot; those are counted in `leftOut`. No `ensure` (signed
  * out): all of them are.
  */
-export async function collectTracks(
+export async function collectLines(
   all: SavedTrack[], viewer: string | null,
   ensure: ((id: string) => Promise<SavedTrack | undefined>) | null
-): Promise<{ tracks: ExportedTrack[]; leftOut: number }> {
-  const tracks: ExportedTrack[] = [];
+): Promise<{ lines: SavedTrack[]; leftOut: number }> {
+  const lines: SavedTrack[] = [];
   let leftOut = 0;
   for (const t of all.filter((x) => !x.deleted && (x.owner === null || x.owner === viewer))) {
     let full: SavedTrack | undefined = t;
@@ -44,44 +47,38 @@ export async function collectTracks(
       }
       if (!full || full.needsFile || full.segments.length === 0) { leftOut++; continue; }
     }
-    tracks.push({ id: full.id, name: full.name, source: full.source, addedAt: full.addedAt, gpx: trackGpx(full) });
+    lines.push(full);
   }
-  return { tracks, leftOut };
+  return { lines, leftOut };
 }
 
-/** The entries for tracks in an export file, as they stand; none in one that has none or cannot be read. */
-function tracksIn(json: string): unknown[] {
+/** The points in a GPX of our own; null for one that cannot be read. An export holds one line in each: its segments and marks stay together. */
+function readGpx(gpx: string, name: string): { name: string } & Pick<SavedTrack, 'segments' | 'marks'> | null {
   try {
-    const list = (JSON.parse(json) as { tracks?: unknown } | null)?.tracks;
-    return Array.isArray(list) ? list : [];
+    const parsed = parseGpx(gpx, name);
+    return { name: parsed[0].name, segments: parsed.flatMap((p) => p.segments), marks: parsed.flatMap((p) => p.marks) };
   } catch {
-    return [];
+    return null;
   }
 }
 
 /**
- * The lines in a version 3 export, as the tracks they were: on no account and waiting to be sent.
- * An entry that is malformed or whose GPX doesn't read is skipped and counted.
+ * The lines listed in an export (its tracks before version 4, its routes since), as tracks: on no account and waiting
+ * to be sent. An entry that is malformed or whose GPX doesn't read is skipped and counted.
  */
-export function tracksOf(json: string): { tracks: SavedTrack[]; skipped: number } {
+function tracksOf(entries: unknown[]): { tracks: SavedTrack[]; skipped: number } {
   const tracks = new Map<string, SavedTrack>();
   let skipped = 0;
-  for (const x of tracksIn(json)) {
+  for (const x of entries) {
     const t = x as Partial<ExportedTrack> | null;
     if (
       !t || typeof t.id !== 'string' || !t.id || typeof t.name !== 'string' || typeof t.gpx !== 'string' ||
       (t.source !== 'imported' && t.source !== 'recorded') || typeof t.addedAt !== 'number' || !Number.isFinite(t.addedAt)
     ) { skipped++; continue; }
-    let parsed;
-    try {
-      parsed = parseGpx(t.gpx, t.name);
-    } catch {
-      skipped++;
-      continue;
-    }
+    const read = readGpx(t.gpx, t.name);
+    if (!read) { skipped++; continue; }
     if (tracks.has(t.id)) continue;
-    // An export holds one line per entry; its segments and marks stay together.
-    const line = { name: t.name.trim() || parsed[0].name, segments: parsed.flatMap((p) => p.segments), marks: parsed.flatMap((p) => p.marks) };
+    const line = { ...read, name: t.name.trim() || read.name };
     tracks.set(t.id, {
       ...line, id: t.id, source: t.source, addedAt: t.addedAt, ...measure(line), visible: true, updatedAt: now(), deleted: false,
       owner: null, pending: true, uploaded: false
@@ -90,32 +87,51 @@ export function tracksOf(json: string): { tracks: SavedTrack[]; skipped: number 
   return { tracks: [...tracks.values()], skipped };
 }
 
+/** What a file brings: hikes with their lines, routes, and the points of both that are in it. `made`: ids of the hikes that are not in it, made for its recordings. */
+interface Brought { hikes: Hike[]; routes: OwnRoute[]; points: Points[]; made: ReadonlySet<string> }
+
 /**
- * Reads an export file into what is on this device: the hikes and the notes by `merge`, and the lines by the moving
- * rule, as a phone's own were (library/move.ts). A line is only ever added: one that is here stays as it is and with
- * the hike that has it, and one whose hike was deleted here is not brought back. What is here is read from the device
- * and all of it written in one go: what is in memory may be behind, or not have been read. Refused where the hikes
- * could not be given their lines (NotMovedError).
+ * Reads an export file into what is on this device: the hikes and the notes by `merge`, and what is in one from before
+ * version 4 by the moving rule first, as a phone's own were (library/move.ts). A route is only ever added: one that is
+ * here stays as it is, and one deleted here is not brought back. What is here is read from the device and all of it
+ * written in one go: what is in memory may be behind, or not have been read. Refused where the hikes could not be
+ * given their lines (NotMovedError). `skipped`: the lines in the file that could not be read.
  */
 export async function importFile(json: string, mode: 'merge' | 'replace'): Promise<{ skipped: number }> {
   const file = parse(json);
-  const { tracks: inFile, skipped } = tracksOf(json);
+  const listed = tracksOf('routes' in file ? file.routes : file.tracks);
+  let { skipped } = listed;
+  const points: Points[] = [];
+  if ('routes' in file) {
+    for (const [id, gpx] of file.gpx) {
+      const read = readGpx(gpx, '');
+      if (read) points.push({ id, segments: read.segments, marks: read.marks });
+      else skipped++;
+    }
+  }
   // Memory follows what is written once it has been read.
   await loadTracks();
   const withPhotos = await hikesWithPhotos().catch(() => new Set<string>());
   const me = get(viewerNow);
-  await replaceLibrary((stored) => withFile(stored, file, inFile, mode, me, withPhotos));
+  await replaceLibrary((stored) => {
+    const brought = 'routes' in file
+      ? { hikes: file.hikes, routes: listed.tracks.map(routeOf), points: [...points, ...listed.tracks.map(pointsOf)], made: new Set<string>() }
+      : movedIn(stored, file, listed.tracks, me, withPhotos);
+    return withFile(stored, brought, file.routeNotes, mode, me);
+  });
   return { skipped };
 }
 
-/** What is on the device once a file is read into it. Pure. */
-function withFile(
-  stored: Stored, file: OldData, inFile: SavedTrack[], mode: 'merge' | 'replace', me: string | null, withPhotos: ReadonlySet<string>
-): Replacement {
-  const current: Data = { hikes: stored.hikes, routeNotes: [...notesByRoute(stored.routeNotes).values()] };
-  const here = new Map(stored.points.map((p) => [p.id, p]));
-  const local = new Map(current.hikes.map((h) => [h.id, h]));
-  const lines = new Map(linesOf(stored.hikes, stored.routes, here).map((t) => [t.id, t]));
+const linesHere = (stored: Stored): Map<string, SavedTrack> =>
+  new Map(linesOf(stored.hikes, stored.routes, new Map(stored.points.map((p) => [p.id, p]))).map((t) => [t.id, t]));
+
+/**
+ * The hikes and lines of a file from before version 4, moved. A line that is here is taken as it is here, and one
+ * whose hike was deleted here is not brought back.
+ */
+function movedIn(stored: Stored, file: OldData, inFile: SavedTrack[], me: string | null, withPhotos: ReadonlySet<string>): Brought {
+  const local = new Map(stored.hikes.map((h) => [h.id, h]));
+  const lines = linesHere(stored);
   const routes = new Map(stored.routes.map((r) => [r.id, r]));
 
   // Deleted here, or another account's: neither the file's hike nor its line takes the place of what is here.
@@ -133,35 +149,79 @@ function withFile(
   const has = new Set(given.map((t) => t.id));
   for (const id of wanted) if (id !== null && !has.has(id) && lines.has(id) && usable(id)) given.push(lines.get(id)!);
 
-  const deleted = new Set([...current.hikes, ...file.hikes].filter((h) => h.deleted).map((h) => h.id));
+  const deleted = new Set([...stored.hikes, ...file.hikes].filter((h) => h.deleted).map((h) => h.id));
   const moved = moveOf(coming, given, deleted, withPhotos);
-  // One of two hikes of the same recording in the file is left out, never deleted here.
-  const hikes = moved.hikes.filter((h) => !h.deleted || deleted.has(h.id));
-  const merged = merge(current, { hikes, routeNotes: file.routeNotes }, mode, me);
+  const inTheFile = new Set(file.hikes.map((h) => h.id));
+  return {
+    ...moved,
+    // One of two hikes of the same recording in the file is left out, never deleted here.
+    hikes: moved.hikes.filter((h) => !h.deleted || deleted.has(h.id)),
+    made: new Set(moved.hikes.map((h) => h.id).filter((id) => !inTheFile.has(id)))
+  };
+}
 
-  // A line is one hike's: that of the one that has it here, else the first in the file's order.
+const samePoints = (a: Points, b: Points): boolean =>
+  (a.segments === b.segments || JSON.stringify(a.segments) === JSON.stringify(b.segments)) &&
+  (a.marks === b.marks || JSON.stringify(a.marks) === JSON.stringify(b.marks));
+
+/** What is on the device once `brought` is read into it. Pure. */
+function withFile(stored: Stored, brought: Brought, routeNotes: RouteNotes[], mode: 'merge' | 'replace', me: string | null): Replacement {
+  const local = new Map(stored.hikes.map((h) => [h.id, h]));
+  const here = new Map(stored.points.map((p) => [p.id, p]));
+  const lines = linesHere(stored);
+  const routes = new Map(stored.routes.map((r) => [r.id, r]));
+  const inFile = new Map(brought.points.map((p) => [p.id, p]));
+  // `merge` hands on the line of the hike it takes one from as it is.
+  const fileLines = new Map(brought.hikes.flatMap((h) => (h.line ? [[h.line, h.line.fileId] as const] : [])));
+  const merged = merge({ hikes: stored.hikes, routeNotes: [...notesByRoute(stored.routeNotes).values()] }, { hikes: brought.hikes, routeNotes }, mode, me);
+
+  const points: Points[] = [];
+  /** The hike with its line as it is on this device: the points here stay, unless the file's hike is taken and brings others. */
+  const settled = (h: Hike & { line: HikeLine }): Hike => {
+    const { line } = h;
+    const [l, kept, p] = [lines.get(line.fileId), here.get(line.fileId), inFile.get(line.fileId)];
+    const ofFile = fileLines.has(line);
+    if (p && (ofFile ? !kept || !samePoints(p, kept) : !kept)) {
+      points.push(p);
+      if (ofFile) return { ...h, line: { ...line, needsFile: false }, visible: l?.visible ?? h.visible };
+      // The heights are those of the points that came.
+      const theirs = [...fileLines.keys()].find((x) => x.fileId === line.fileId);
+      return { ...h, line: { ...line, heightsFrom: theirs?.heightsFrom, terrain: theirs?.terrain, needsFile: false } };
+    }
+    if (!ofFile) return h;
+    if (!l) return { ...h, line: { ...line, needsFile: !kept } };
+    const own = asLine(l);
+    return { ...h, line: notYetTaken(own.line), visible: own.visible };
+  };
+
+  // A line is one hike's: that of the one that has it here, else of the hiker's own before the one made for the
+  // recording (under its id), else the first in the file's order.
   const holders = new Set<string>();
-  const out: Hike[] = [];
-  const has1 = (h: Hike) => h.line !== null && local.get(h.id)?.line?.fileId === h.line.fileId;
-  for (const h of [...merged.hikes.filter(has1), ...merged.hikes.filter((x) => !has1(x))]) {
-    const id = h.line?.fileId;
-    if (id === undefined || h.deleted) { out.push(h); continue; }
-    if (!holders.has(id)) { holders.add(id); out.push(h); continue; }
+  const place = ({ id, line }: Hike) => (line && local.get(id)?.line?.fileId === line.fileId ? 0 : id === line?.fileId ? 2 : 1);
+  const hikes = [...merged.hikes].sort((a, b) => place(a) - place(b)).flatMap((h): Hike[] => {
+    const { line } = h;
+    if (!line || h.deleted) return [h];
+    const l = lines.get(line.fileId);
+    // Another account's here is not the file's to give.
+    if (!holders.has(line.fileId) && !(fileLines.has(line) && l && isLocked(l, me))) {
+      holders.add(line.fileId);
+      return [settled({ ...h, line })];
+    }
     // Made for a recording that is another's here: the same walk twice.
-    if (!local.has(h.id) && !file.hikes.some((f) => f.id === h.id)) continue;
+    if (brought.made.has(h.id) && !local.has(h.id)) return [];
     const without: Hike = { ...h, line: null, visible: false };
     delete without.measuredOn;
-    out.push(without);
-  }
+    return [without];
+  });
 
-  const taken = [...holders].flatMap((id) => { const r = routes.get(id); return r && !r.deleted ? [r] : []; });
-  const added = moved.routes.filter((r) => !r.deleted && !holders.has(r.id) && !routes.has(r.id))
+  // One deleted here and not yet on the account is not sent as such either: the hike's file would go with it.
+  const taken = [...holders].flatMap((id) => { const r = routes.get(id); return r && (!r.deleted || r.pending) ? [r] : []; });
+  const added = brought.routes.filter((r) => !r.deleted && !holders.has(r.id) && !routes.has(r.id))
     .map((r): OwnRoute => ({ ...r, owner: r.owner ?? me, pending: true }));
-  const live = new Set([...holders, ...added.map((r) => r.id)]);
   return {
-    hikes: out, routeNotes: merged.routeNotes,
+    hikes, routeNotes: merged.routeNotes,
     routes: [...added, ...taken.flatMap((r) => givenUp(r) ?? [])], routesGone: taken.filter((r) => !givenUp(r)).map((r) => r.id),
-    points: moved.points.filter((p): p is Points => live.has(p.id) && !here.has(p.id))
+    points: [...points, ...added.flatMap((r) => (here.has(r.id) ? [] : (inFile.get(r.id) ?? [])))]
   };
 }
 
@@ -225,21 +285,47 @@ export function exportableVisits(
 export type ExportedWords = components['schemas']['MyWords'];
 
 /** `premium` is what the account keeps about the viewer's Premium; left out of the file when there is none. Import leaves it alone. */
-export function serialize(
-  d: { hikes: (Hike | OldHike)[]; routeNotes: RouteNotes[]; tracks?: ExportedTrack[]; visits?: ExportedVisit[]; words?: ExportedWords; premium?: components['schemas']['PremiumRecord'] }
-): string {
-  const hikes = d.hikes.filter((h) => !h.deleted).map((h) => ('trackId' in h ? h : asOldHike(h))).map((h) => {
-    const { owner: _o, pending: _p, syncError: _s, mapPictureCurrent: _m, routeFirstWaiting: _w, repairSent: _r, showEndsChosen: _e, hideEndsChosen: _h, ...rest } = h;
-    return rest;
+interface Exporting {
+  routeNotes: RouteNotes[];
+  /** With their points (collectLines). */
+  lines?: SavedTrack[];
+  visits?: ExportedVisit[]; words?: ExportedWords; premium?: components['schemas']['PremiumRecord'];
+}
+
+const exportedLine = (t: SavedTrack): ExportedTrack => ({ id: t.id, name: t.name, source: t.source, addedAt: t.addedAt, gpx: trackGpx(t) });
+
+const fileOf = (version: 3 | 4, d: Exporting, own: object): string => JSON.stringify({
+  version, exportedAt: new Date().toISOString(), ...own,
+  routeNotes: d.routeNotes.map(({ owner: _o, pending: _p, syncError: _s, ...rest }) => rest),
+  visits: d.visits ?? [], comments: d.words?.comments ?? [], reactions: d.words?.reactions ?? [], premium: d.premium
+}, null, 2);
+
+/** What this phone alone keeps of a hike, in either version. */
+function lessOwn<H extends Hike | OldHike>(h: H) {
+  const { owner: _o, pending: _p, syncError: _s, mapPictureCurrent: _m, routeFirstWaiting: _w, repairSent: _r, showEndsChosen: _e, hideEndsChosen: _h, ...rest } = h;
+  return rest;
+}
+
+/** The export file: each hike with its figures, its line and the line's GPX, and the routes to follow. A hike whose points are not in `lines` has no GPX. */
+export function serialize(d: Exporting & { hikes: Hike[] }): string {
+  const lines = new Map((d.lines ?? []).map((t) => [t.id, t]));
+  const walked = new Set<string>();
+  const hikes = d.hikes.filter((h) => !h.deleted).map((h) => {
+    const { line, lineRemoved: _l, visible: _v, ...rest } = lessOwn(h);
+    if (!line) return { ...rest, line };
+    const { fileId, source, startedAt, endedAt, bbox, heightsFrom, terrain } = line;
+    walked.add(fileId);
+    const full = lines.get(fileId);
+    // Kept beside a recording's own, the map's heights are not in the file, and are read again where it is imported.
+    const heights = full?.mapHeights ? {} : { heightsFrom, terrain };
+    return { ...rest, line: { fileId, source, startedAt, endedAt, bbox, ...heights }, gpx: full && trackGpx(full) };
   });
-  const routeNotes = d.routeNotes.map((n) => {
-    const { owner: _o, pending: _p, syncError: _s, ...rest } = n;
-    return rest;
-  });
-  return JSON.stringify(
-    { version: 3, exportedAt: new Date().toISOString(), hikes, routeNotes, tracks: d.tracks ?? [], visits: d.visits ?? [],
-      comments: d.words?.comments ?? [], reactions: d.words?.reactions ?? [], premium: d.premium }, null, 2
-  );
+  return fileOf(4, d, { hikes, routes: [...lines.values()].filter((t) => !walked.has(t.id)).map(exportedLine) });
+}
+
+/** The export of hikes that have not been given their lines (library/move-stores.ts), as it was then: version 3. */
+export function serializeOld(d: Exporting & { hikes: OldHike[] }): string {
+  return fileOf(3, d, { hikes: d.hikes.filter((h) => !h.deleted).map(lessOwn), tracks: (d.lines ?? []).map(exportedLine) });
 }
 
 const VIS: Visibility[] = ['PRIVATE', 'FRIENDS', 'PUBLIC'];
@@ -328,7 +414,46 @@ function toNotes(x: unknown): RouteNotes | null {
   return out;
 }
 
-export function parse(json: string): OldData {
+/** A hike's line in a version 4 file, without its points; undefined when malformed. */
+function toLine(x: unknown): HikeLine | null | undefined {
+  if (x === null) return null;
+  if (typeof x !== 'object') return undefined;
+  const { fileId, source, startedAt, endedAt, bbox, heightsFrom, terrain } = x as Record<string, unknown>;
+  const isNumOrNull = (v: unknown) => v === null || typeof v === 'number';
+  if (
+    typeof fileId !== 'string' || !fileId || (source !== 'recorded' && source !== 'imported') || !isNumOrNull(startedAt) || !isNumOrNull(endedAt) ||
+    !Array.isArray(bbox) || bbox.length !== 4 || !bbox.every(isNumOrNull)
+  ) return undefined;
+  const line: HikeLine = {
+    fileId, source, startedAt: startedAt as number | null, endedAt: endedAt as number | null,
+    // JSON has no Infinity: a line whose points were never here has no bounds.
+    bbox: bbox.includes(null) ? [Infinity, Infinity, -Infinity, -Infinity] : (bbox as HikeLine['bbox']), uploaded: false, needsFile: true
+  };
+  if (heightsFrom === 'map') line.heightsFrom = 'map';
+  if (typeof terrain === 'number') line.terrain = terrain;
+  return line;
+}
+
+function toWalk(x: unknown): Hike | null {
+  if (typeof x !== 'object' || x === null) return null;
+  const h = x as Record<string, unknown>;
+  const line = toLine(h.line);
+  if (line === undefined || ![h.distanceM, h.ascentM, h.movingS, h.measuredOn].every(isNum) || !isStr(h.gpx)) return null;
+  // All else is as it was in version 3.
+  const old = toHike({ ...h, trackId: line?.fileId ?? null }, 3);
+  if (!old) return null;
+  const { trackId: _, summary, ...rest } = old;
+  const figure = (v: unknown) => (v ?? null) as number | null;
+  const hike: Hike = {
+    ...rest, line: old.deleted ? null : line, distanceM: figure(h.distanceM), ascentM: figure(h.ascentM), movingS: figure(h.movingS), visible: !old.deleted && line !== null
+  };
+  if (typeof h.measuredOn === 'number') hike.measuredOn = h.measuredOn;
+  if (summary?.actual) hike.summary = keptSummary(summary);
+  return hike;
+}
+
+/** Reads an export file of any version. The lines in it are left as they are written (importFile). */
+export function parse(json: string): OldData | FileData {
   let data: unknown;
   try {
     data = JSON.parse(json);
@@ -336,21 +461,32 @@ export function parse(json: string): OldData {
     throw new Error('Not valid JSON.');
   }
   if (typeof data !== 'object' || data === null) throw new Error('Not a Spoorsny export.');
-  const obj = data as { version?: unknown; entries?: unknown; hikes?: unknown; routeNotes?: unknown };
+  const obj = data as { version?: unknown; entries?: unknown; hikes?: unknown; routeNotes?: unknown; tracks?: unknown; routes?: unknown };
 
   if (obj.version === 1 && Array.isArray(obj.entries)) {
-    return convertJournal(obj.entries, now(), () => crypto.randomUUID());
+    return { ...convertJournal(obj.entries, now(), () => crypto.randomUUID()), tracks: [] };
   }
-  if ((obj.version === 2 || obj.version === 3) && Array.isArray(obj.hikes) && Array.isArray(obj.routeNotes)) {
-    const version = obj.version;
-    const hikes = obj.hikes.map((x) => toHike(x, version));
-    const notes = obj.routeNotes.map(toNotes);
-    if (hikes.some((h) => h === null) || notes.some((n) => n === null)) {
-      throw new Error('The file contains a malformed hike.');
+  const { version } = obj;
+  if ((version === 2 || version === 3 || version === 4) && Array.isArray(obj.hikes) && Array.isArray(obj.routeNotes)) {
+    const routeNotes = whole(obj.routeNotes.map(toNotes));
+    if (version !== 4) {
+      return { hikes: whole(obj.hikes.map((x) => toHike(x, version))), routeNotes, tracks: Array.isArray(obj.tracks) ? obj.tracks : [] };
     }
-    return { hikes: hikes as OldHike[], routeNotes: notes as RouteNotes[] };
+    const hikes = whole(obj.hikes.map(toWalk));
+    const gpx = new Map<string, string>();
+    (obj.hikes as { gpx?: string | null }[]).forEach((x, i) => {
+      const { line } = hikes[i];
+      if (line && typeof x.gpx === 'string') gpx.set(line.fileId, x.gpx);
+    });
+    return { hikes, routeNotes, gpx, routes: Array.isArray(obj.routes) ? obj.routes : [] };
   }
   throw new Error('Not a Spoorsny export.');
+}
+
+/** All of them, or none is taken. */
+function whole<T>(all: (T | null)[]): T[] {
+  if (all.some((x) => x === null)) throw new Error('The file contains a malformed hike.');
+  return all as T[];
 }
 
 function newer<T extends { updatedAt: string }>(a: T | undefined, b: T): T {
@@ -358,11 +494,17 @@ function newer<T extends { updatedAt: string }>(a: T | undefined, b: T): T {
   return a && Date.parse(a.updatedAt) > Date.parse(b.updatedAt) ? a : b;
 }
 
-/** The hike that wins, with the line the other copy of it has where it has none itself and the hiker did not remove it: a file may be without its line. */
+/**
+ * The hike that wins, with what the other copy of it has that is better: its line, where it has none itself and the
+ * hiker did not remove it (a file may be without its line), and the figures of the same line, where they have a
+ * greater mark. Those go by the mark alone, whichever is the later (figuresMark in tracks/walked.ts).
+ */
 function withLineOf(win: Hike, other: Hike | undefined): Hike {
-  if (win.line || win.lineRemoved || win.deleted || !other?.line) return win;
+  if (win.lineRemoved || win.deleted || !other?.line) return win;
   const { line, distanceM, ascentM, movingS, measuredOn, visible } = other;
-  return { ...win, line, distanceM, ascentM, movingS, measuredOn, visible, pending: true };
+  if (!win.line) return { ...win, line, distanceM, ascentM, movingS, measuredOn, visible, pending: true };
+  if (win.line.fileId !== line.fileId || (measuredOn ?? -1) <= (win.measuredOn ?? -1)) return win;
+  return { ...win, distanceM, ascentM, movingS, measuredOn, pending: true };
 }
 
 /**
@@ -423,7 +565,7 @@ function tombstone(h: Hike, now: string): Hike {
  * What Replace would remove, for its confirm step: the hikes and route notes on this phone it
  * takes away, and how many of those are saved to the viewer's account and leave it too.
  */
-export function replaceEffect(current: Data, incoming: Data | OldData, viewer: string | null): { hikes: number; notes: number; fromAccount: number } {
+export function replaceEffect(current: Data, incoming: { hikes: { id: string }[]; routeNotes: RouteNotes[] }, viewer: string | null): { hikes: number; notes: number; fromAccount: number } {
   const incomingIds = new Set(incoming.hikes.map((h) => h.id));
   const gone = current.hikes.filter((h) => !h.deleted && (h.owner === null || h.owner === viewer) && !incomingIds.has(h.id));
   const incomingRoutes = new Set(incoming.routeNotes.map((n) => n.routeId));

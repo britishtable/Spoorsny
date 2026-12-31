@@ -1,7 +1,6 @@
 import type { Hike, HikeLine, OwnRoute } from '$lib/data/types';
 import type { MeasuredSummary } from '$lib/hike/summary';
 import type { SavedTrack } from '$lib/tracks/store';
-import { measuredSummary } from './figures';
 import { adoptionOf, library } from './rule';
 
 /**
@@ -34,12 +33,6 @@ function present<T extends object>(of: T): T {
   return Object.fromEntries(Object.entries(of).filter(([, v]) => v !== undefined)) as T;
 }
 
-/** A hike as an export file of version 3 has it: its line under `trackId`, its figures in its summary. */
-export function asOldHike(h: Hike): OldHike {
-  const { line, lineRemoved: _l, distanceM: _d, ascentM: _a, movingS: _m, measuredOn: _on, visible: _v, summary: _s, ...rest } = h;
-  return present({ ...rest, trackId: line?.fileId ?? null, summary: measuredSummary(h) ?? undefined });
-}
-
 /** The mark of a track's figures as the account has it: 0 for those from the map with nothing noted (sync/sync.ts). */
 const markOf = (t: SavedTrack): number | undefined => t.measuredOn ?? (t.heightsFrom === 'map' ? 0 : undefined);
 
@@ -52,7 +45,7 @@ const lineOf = (t: SavedTrack): HikeLine => present({
 });
 
 /** The line of a hike still to go up: the account may not have it as that hike's, though it has the file. */
-const notYetTaken = (line: HikeLine | null): HikeLine | null => (line?.uploaded ? { ...line, untaken: true } : line);
+export const notYetTaken = (line: HikeLine | null): HikeLine | null => (line?.uploaded ? { ...line, untaken: true } : line);
 
 /** What a hike has of this line, as its own. */
 export const asLine = (t: SavedTrack): Pick<Hike, 'line' | 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn' | 'visible'> =>
@@ -130,13 +123,13 @@ const tombstoneOf = (t: SavedTrack): Hike => present({
 });
 
 /** `seq`: addTracks wrote it and never said so. */
-const routeOf = (t: SavedTrack & { seq?: number }): OwnRoute => present({
+export const routeOf = (t: SavedTrack & { seq?: number }): OwnRoute => present({
   id: t.id, name: t.name, source: t.source, addedAt: t.addedAt, seq: t.seq, distanceM: t.distanceM, ascentM: t.ascentM, bbox: t.bbox,
   heightsFrom: t.heightsFrom, terrain: t.terrain, measuredOn: markOf(t), visible: t.visible, updatedAt: t.updatedAt, deleted: t.deleted,
   owner: t.owner, pending: t.pending, uploaded: t.uploaded, needsFile: t.needsFile, syncError: t.syncError, nextTryAt: t.nextTryAt, attempts: t.attempts, repairSent: t.repairSent
 });
 
-const pointsOf = ({ id, segments, marks, mapHeights }: SavedTrack): Points => present({ id, segments, marks, mapHeights });
+export const pointsOf = ({ id, segments, marks, mapHeights }: SavedTrack): Points => present({ id, segments, marks, mapHeights });
 
 /**
  * `tombstones`: ids of deleted hikes not among `hikes`. `withPhotos`: ids of hikes that have a live photo on this phone.
