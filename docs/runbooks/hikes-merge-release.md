@@ -4,11 +4,11 @@ This release changes how every hike in the live database is stored. The change (
 itself, when the new server starts. It can't be run backwards. So a copy of the database is kept first, and the
 change is tried on another copy before the real one.
 
-The order: **the way back, the trial, the server, the site, the phone.** Do it in one sitting, at a quiet time
-when nobody is likely to be saving a hike.
+The order: **the way back, the trial, the server, the site, the phone.** The server goes first and is looked at before
+the site follows. Do it in one sitting, at a quiet time when nobody is likely to be saving a hike.
 
-Steps marked **Ask before running** need the owner's yes at that moment, each one. A yes to one is not a yes to the
-next.
+Everything that changes something outside this computer is marked **Ask before running**, and needs the owner's yes at
+that moment. A yes to one is not a yes to the next, nor to the same command a second time. What isn't marked only reads.
 
 **Where things stand (31 December 2026).** The trial has been rehearsed on one computer with made-up hikes. Nothing
 here has been run against Neon, Fly.io or GitHub: the commands for those come from their tools' own help. Where one
@@ -17,16 +17,17 @@ answers differently from what is written here, stop and ask.
 ## Before you start
 
 - The work is merged into `main` on this computer, **not pushed**, and its tests pass, the full browser tests too.
-- Docker is running, and `neon`, `fly` and `gh` are signed in (`neon me`, `fly auth whoami`, `gh auth status`).
+- Docker is running, a JDK of version 21 or newer is installed (`java -version`), and `neon`, `fly` and `gh` are signed in (`neon me`, `fly auth whoami`, `gh auth status`).
 - On your phone, with the app you have now: open it with signal, and see on the Account page that it has synced.
   Then Settings, **Export my data**, and send the file somewhere that isn't the phone.
 - Write down how many hikes and how many routes to follow the phone shows.
 
-Run everything in **Git Bash**, from the repository's folder, in **one window**: later steps use what earlier ones
-set. If you close the window, do step 1.1 again.
+Run everything in **Git Bash**, from the repository's folder, in **one window**: later steps use names that earlier ones
+set. Whenever you open a new window, run the block "In a new window" at the end of step 1.2 first.
 
 ```sh
 cd /c/Users/keega/Documents/KaapSpoor
+git fetch origin
 git status -sb | head -1
 ls server/src/main/resources/db/migration | sort -V | tail -1
 ```
@@ -46,7 +47,9 @@ fly ssh console -a spoorsny-api -C "printenv SPRING_DATASOURCE_URL"
 ```
 
 **You should see** a name like `ep-something-12345.eu-central-1.aws.neon.tech`, and then the address the server uses,
-with the same name in it. The password is in neither.
+with the same name in it. The first never has the password. The second has none if the secret was set as
+`server/README.md` describes, with the password in a secret of its own; if you do see one there, don't copy that line
+anywhere.
 
 **If the two names differ, stop.** The trial refuses the live database by this name, so it has to be right. If one
 only has `-pooler` in it, that is the same database.
@@ -66,10 +69,23 @@ Don't go on without a way back.
 
 Never run the trial on this branch, and don't give it an expiry date: the server may come to depend on it.
 
+**In a new window**, at any later step, run this first:
+
+```sh
+cd /c/Users/keega/Documents/KaapSpoor
+host_of() { sed -E 's#^[^@]*@([^/:?]+).*#\1#'; }
+export LIVE_HOST="$(neon connection-string production --database-name neondb | host_of)"
+export WAY_BACK_HOST="$(neon connection-string before-hikes-merge --database-name neondb | host_of)"
+echo "live: $LIVE_HOST   way back: $WAY_BACK_HOST"
+```
+
+Both must be there, and differ.
+
 ### 1.3 Write down what the server runs now
 
 ```sh
 fly releases -a spoorsny-api --image | head -4
+git fetch origin
 git rev-parse --short origin/main
 ```
 
@@ -79,7 +95,7 @@ commit. Going back needs the image.
 ## 2. The trial. Ask before running
 
 A second copy, which the trial changes and which is then thrown away. It holds real people's hikes: delete it the
-same day.
+same day. The yes to this step covers making, resetting and deleting `trial-hikes-merge`, and no other branch.
 
 ```sh
 neon branches create --name trial-hikes-merge --parent production --no-secrets
@@ -88,19 +104,24 @@ server/scripts/trial-migration.sh
 ```
 
 It takes a minute or two, prints no password, and refuses the live database, the way back, and any database that
-isn't at `V33`.
+isn't at `V33`. If it prints "Note: WAY_BACK_HOST is not set", stop it with Ctrl+C and run the block "In a new window"
+in step 1.2: without that it can't tell the way back from the trial's copy.
 
 **You should see** the counts before, the change, the counts after, and:
 
 ```
-yes  1. no live hike is lost
-yes  2. every track is a hike's line, a hike made for it, or a route to follow
+yes  1. no live hike is lost, and each still says what it said
+yes  2. every track is its own hike's line, a hike made for it, or a route to follow
 yes  3. every moved line has the hide zones it had, and they are where they were
-yes  4. the files' bytes are the same
+yes  4. the files' sizes recorded in the database are the same
 yes  5. no hike has a line and no file
+yes  6. every moved line has its times, distance, climb and moving time
 
-All five checks say yes.
+All six checks say yes.
 ```
+
+Check 4 compares the sizes recorded in the database; the files themselves aren't touched or looked at. In check 6, a hike
+that already had better measured figures of its own keeps those instead of the track's, as intended.
 
 Then read the counts, before you say yes to anything more:
 
@@ -127,7 +148,7 @@ where h.deleted_at is null and h.track_id = h.id
 It lists every duplicate, the empty ones too. (One can also be kept because of a comment, a reaction or who may see
 it, which this doesn't show.)
 
-**If you don't see five times yes:**
+**If you don't see six times yes:**
 
 | It says | Do this |
 |---|---|
@@ -144,23 +165,29 @@ neon branches delete trial-hikes-merge
 unset TRIAL_DATABASE_URL
 ```
 
-## 3. The server and the site: one push
+## 3. The server
 
-Pushing `main` starts both, side by side:
+Pushing `main` would normally start two things side by side: **Deploy server** and **Deploy app**, which publishes the
+site. Here the site is held back, so that the server can be looked at first.
 
-- **Deploy server** runs the server's tests, fetches the lists of routes and landmarks **from the live site**, and
-  deploys. `V34` runs as the new server starts.
-- **Deploy app** runs the app's tests, builds the site and publishes it.
+**In the minutes between the two, hikes don't sync.** The old site and app are told "This version of the app can no
+longer sync. Update it and nothing is lost."; an app from before this release shows only that syncing failed. What people
+write stays on their own device, waiting, and nothing written is lost. Don't start until you have time to see step 5
+through.
 
-Neither waits for the other, and either may finish first. Both orders are safe, and in between, hikes don't sync:
+### 3.1 Hold the site back. Ask before running
 
-- **New server, old site or app:** it gets "This version of the app can no longer sync. Update it and nothing is
-  lost." An app from before this release shows only that syncing failed. What people log stays on their phone.
-- **New site, old server:** the site asks at addresses the old server doesn't have. Syncing fails and is tried again.
+```sh
+gh workflow disable deploy.yml
+gh run list --workflow deploy.yml --limit 5
+```
 
-So the two must follow each other straight away. Don't push until you have time to see both finish.
+**You should see** no run that is `in_progress` or `queued`: turning it off doesn't stop one already going. If there is
+one, wait until it ends (`gh run watch <its number>`).
 
-### 3.1 Bring the way back up to date. Ask before running
+**From here until step 4, no push publishes the site.** If you stop, read "If you stop part-way" below.
+
+### 3.2 Bring the way back up to date. Ask before running
 
 Whatever is saved after this copy is lost if you go back, so make it the last thing before the push.
 
@@ -171,7 +198,7 @@ neon branches reset before-hikes-merge --parent
 **You should see** the branch with a new time. It keeps its host. If this fails, the older copy is still there:
 either try again or accept that going back loses what was saved since step 1.2.
 
-### 3.2 Push. Ask before running: this deploys the server and publishes the site
+### 3.3 Push. Ask before running: this deploys the server
 
 ```sh
 git push origin main
@@ -179,9 +206,15 @@ sleep 10
 gh run list --branch main --limit 5
 ```
 
-**You should see** "Deploy server" and "Deploy app" running. Follow each with `gh run watch <its number>`.
+**You should see** "Deploy server" running, and **no** new "Deploy app". Follow it with `gh run watch <its number>`. It
+runs the server's tests, fetches the lists of routes and landmarks from the live site, and deploys. `V34` runs as the new
+server starts.
 
-### 3.3 When "Deploy server" is green
+If "Deploy app" is running too, it wasn't held back: `gh run cancel <its number>` (**ask before running**), and go on.
+
+### 3.4 Look at it, before the site
+
+When "Deploy server" is green:
 
 ```sh
 curl -s https://api.spoorsny.app/actuator/health
@@ -196,36 +229,59 @@ select count(*) filter (where deleted_at is null) as hikes,
 ```
 
 **You should see** `34`, `true`, and the trial's numbers for "live hikes" and "live hikes with a line", give or take
-what people did in between.
+what people did in between. If the numbers are far off, don't go on to the site: this is the cheapest moment to go back.
 
 **If "Deploy server" is red:**
 
-- **Red before the step `flyctl deploy`:** the old server is still running and live is unchanged. But if the site has
-  gone out, nobody syncs until this is right. If it failed fetching a list from the site, wait for "Deploy app" to
-  finish and run it again: `gh workflow run server-deploy.yml --ref main`.
-- **Red at `flyctl deploy`:** run the first query above. If it says **33**, the change didn't happen and the data is
-  as it was: do "Going back", **leaving out its step 2**, because the database doesn't need to move. If it says
-  **34**, the data has moved and the server has another fault: `fly logs -a spoorsny-api`, and stop and ask.
+- **Red before the step `flyctl deploy`:** the old server is still running, live is unchanged and everyone still syncs.
+  Look at why (`gh run view <its number> --log-failed`). If it was a passing fault, run it again. **Ask before running:**
+  `gh workflow run server-deploy.yml --ref main`.
+- **Red at `flyctl deploy`:** run the first query above. If it says **33**, the change didn't happen and the data is as
+  it was: do steps 1 and 6 of "Going back" only, because the database doesn't need to move. If it says **34**, the data
+  has moved and the server has another fault: `fly logs -a spoorsny-api`, and stop and ask.
 
-### 3.4 When "Deploy app" is green
+### If you stop part-way
 
-Open https://spoorsny.app in a **private window**, sign in, and look at Hikes and Routes to follow. A window that was
-already open has the old site until it is reloaded.
+A workflow that is left disabled fails silently: later pushes simply publish nothing.
 
-**If "Deploy app" is red**, the old site is still up and can't sync hikes with the new server. Look at why
-(`gh run view <its number> --log-failed`). If it was a passing fault, run it again: `gh run rerun <its number> --failed`.
+| You stopped | Do this |
+|---|---|
+| After 3.1, before the push | Turn the site's workflow on again. **Ask before running:** `gh workflow enable deploy.yml` |
+| After the push, with the server not right yet | Leave it off for now: `main` holds the new site, and any push would publish it. Write down that it is off. It goes on again in step 4, or after "Going back" when a mended release goes out. |
+| After 3.4, with the server right | Don't stop here: nobody can sync hikes until step 4 is done. |
 
-**Run the server's deploy once more if this release adds routes or landmarks.** The server takes both lists from the
-site as it was when the deploy fetched them, so one that ran before the site was published has the older lists
-(`server/README.md`, Hosting). Running it again is safe: `V34` is not run twice.
+`gh workflow list --all` shows which are off.
+
+## 4. The site, straight after. Ask before running: this publishes it
+
+```sh
+gh workflow enable deploy.yml
+gh workflow run deploy.yml --ref main
+sleep 10
+gh run list --workflow deploy.yml --limit 3
+```
+
+**You should see** a "Deploy app" run. Follow it with `gh run watch <its number>`. It runs the app's tests, builds the
+site and publishes it.
+
+When it is green, open https://spoorsny.app in a **private window**, sign in, and look at Hikes and Routes to follow. A
+window that was already open has the old site until it is reloaded.
+
+**If it is red**, the old site is still up and can't sync hikes. Look at why (`gh run view <its number> --log-failed`).
+If it was a passing fault, run it again. **Ask before running, as this publishes the site:**
+`gh run rerun <its number> --failed`.
+
+**The lists of routes and landmarks.** The server takes both from the live site at the moment it is deployed. Because it
+goes first here, it has the lists of the old site. This release changes neither: on 31 December 2026 nothing that makes
+them (`data/`, `tools/tiles/regions.json`, `app/scripts/transform.ts` and the 33 files it uses) differed between
+`origin/main` and this work. If other work that adds routes or landmarks goes out with it, deploy the server once more when the site
+is up (`server/README.md`, Hosting). `V34` is not run twice. **Ask before running:**
 
 ```sh
 gh workflow run server-deploy.yml --ref main
 ```
 
-On 31 December 2026 this work changes neither list, so it isn't needed unless other work goes out with it.
-
-## 4. The phone, straight after. Ask before running
+## 5. The phone, straight after. Ask before running
 
 Until it has the new app, the phone can't sync hikes. Plug it in, unlock it, then:
 
@@ -241,7 +297,7 @@ Open the app with signal. It moves its own hikes the first time it starts.
 **If it says "The update could not be finished"**, the hikes are safe. Tap Try again. If it still can't, tap Export
 everything, keep the file, and stop.
 
-## 5. What to look at
+## 6. What to look at
 
 On the phone, and then on the site:
 
@@ -266,62 +322,136 @@ On the phone, and then on the site:
 ## Going back
 
 For when hikes are wrong or missing and can't be put right in place. For anything smaller, a fix on top is safer.
+None of this has been tried: it is read from the code and the tools' help. Decide the same day, as every hour adds to
+what is lost.
 
-**What is lost.** The database goes back to the moment of step 3.1. **Anything anyone wrote to their account after
-that is gone from it:** hikes, notes, photos, comments, friends, new accounts, a changed password. A hike made on a
-phone stays on that phone, but the phone believes the account has it, and won't send it again until it is changed.
-The longer you wait, the more is lost. Decide the same day.
+### What is lost
 
-**The site and the phone don't go back.** The new app has already moved what each phone and browser holds, and the old
-one can't open that. Leave the new ones. With the old server their hikes don't sync, and nothing on them is lost.
+**If the site has not gone out yet (before step 4)**, the old site and the old app go on as before, once the old server is
+back. Only what reached accounts between step 3.2 and now is gone. Leave the site's workflow off.
 
-This is read from the code; nobody has tried it.
+**If the site or the phone has the new version**, all of this is true:
 
-### 1. Stop the new server from coming back. Ask before running
+- **The accounts go back to the moment of step 3.2.** Everything written to them since is gone from them: hikes, notes,
+  photos, comments, friends, new accounts, a changed password. A hike made on a phone stays on that phone, but the phone
+  believes that the account has it, and won't send it again until it is changed.
+- **The site and the phone can't go back.** The new version has already moved what each device holds, and the old one
+  can't open that. Leave the new one on them.
+- **Updated phones and browsers can't finish a sync at all until a mended release is out.** That is everything, not only
+  hikes. Each sync stops when it asks the old server for hikes, before it fetches routes to follow, "Been here" ticks,
+  photos or notes on routes. If a hike is waiting to be sent it stops even sooner, before sending ticks and photos too.
+  What is on the device stays there and can be used.
+- **Changes from another device may be missed, even after the mended release.** Each device remembers how far it had read,
+  and the restored account's numbers are lower than that. Nobody has tested this: "After any restore", item 3, in
+  `docs/runbooks/backup-and-restore.md`.
+- **A photo or a line that someone deleted since the copy comes back as a record without its file.** The file was deleted
+  from storage at the time, and storage has no copy. It shows as something that can't be opened.
 
-Any later push that touches `server/` would deploy it again, onto the way back, and change that too.
+### 1. Stop the new server from being deployed again. Ask before running
+
+Any later push that touches `server/` would put it back, onto the way back, and change that too.
 
 ```sh
 gh workflow disable server-deploy.yml
+gh run list --workflow server-deploy.yml --limit 5
 ```
 
-### 2. Point the server at the way back. Ask before running
+**You should see** no run that is `in_progress` or `queued`: turning it off doesn't stop one already going. If there is
+one, wait until it ends before you go on.
 
-`--stage` matters. Without it Fly restarts the **new** server on the way-back copy at once, which runs `V34` on the
-only good copy.
+### 2. Take the new server down. Ask before running
+
+From here until step 6 there are no accounts at all; the maps and routes still work.
 
 ```sh
+fly scale count 0 -a spoorsny-api --yes
+fly machine list -a spoorsny-api
+```
+
+**You should see** no machines. This removes the machine rather than only stopping it, because Fly starts a stopped one
+again at the next request (`fly.toml`, `auto_start_machines`), and the new server must not start once the address
+points at the way back: it would run `V34` on it. Nothing is stored on the machine, and step 6 makes a new one.
+
+**If one is still listed, stop.** Don't do step 4 while it is there.
+
+### 3. Copy the way back. Ask before running
+
+It is the only good copy, and the server is about to write to it. First look: in the Neon SQL Editor, on
+**`before-hikes-merge`**:
+
+```sql
+select max(version::int) from flyway_schema_history where success;
+```
+
+**It must say `33`.** If it says `34`, that copy has been changed: stop and ask, and touch nothing more. Neon's own history
+may still reach back to before the change (`docs/runbooks/backup-and-restore.md`, "Going back to a moment"), for as little
+as 6 hours.
+
+```sh
+neon branches create --name before-hikes-merge-2 --parent before-hikes-merge --no-secrets
+neon branches list
+```
+
+**You should see** both. If it can't be made, stop: don't point the server at the only copy.
+
+### 4. Point the server at the way back. Ask before running
+
+`--stage` saves the address without starting anything. Nothing is sent if any part of the address is missing.
+
+```sh
+way_back=before-hikes-merge
 host_of() { sed -E 's#^[^@]*@([^/:?]+).*#\1#'; }
-back="$(neon connection-string before-hikes-merge --database-name neondb)"
-fly secrets import -a spoorsny-api --stage <<END
-SPRING_DATASOURCE_URL="jdbc:postgresql://$(echo "$back" | host_of)/neondb?sslmode=require"
-SPRING_DATASOURCE_USERNAME="$(echo "$back" | sed -E 's#^[^/]*//([^:]+):.*#\1#')"
-SPRING_DATASOURCE_PASSWORD="$(echo "$back" | sed -E 's#^[^/]*//[^:]+:([^@]+)@.*#\1#')"
+back="$(neon connection-string "$way_back" --database-name neondb)"
+address='^postgres(ql)?://([^:/@]+):([^:/@]+)@([^:/@?]+)/neondb'
+if [[ "$back" =~ $address ]]; then
+  fly secrets import -a spoorsny-api --stage <<END
+SPRING_DATASOURCE_URL="jdbc:postgresql://${BASH_REMATCH[4]}/neondb?sslmode=require"
+SPRING_DATASOURCE_USERNAME="${BASH_REMATCH[2]}"
+SPRING_DATASOURCE_PASSWORD="${BASH_REMATCH[3]}"
 END
-fly secrets unset -a spoorsny-api --stage KAAPSPOOR_MEDIA_ENDPOINT
+  echo "Pointed at ${BASH_REMATCH[4]}"
+else
+  echo "STOP: Neon gave no address for $way_back. Nothing was changed."
+fi
 unset back
 ```
 
-**You should see** that the secrets are staged, and not that machines were updated.
+**You should see** that the secrets are staged, and "Pointed at" with the way back's name, not the live one. If it says
+`STOP`, or `fly` gave an error, don't go on.
 
-The last secret is the address of the stored files. Without it the server can't tidy up: it would delete the files of
+### 5. Keep the server from tidying up. Ask before running
+
+```sh
+fly secrets unset -a spoorsny-api --stage KAAPSPOOR_MEDIA_ENDPOINT
+```
+
+This secret is the address of the stored files. Without it the server can't tidy up: it would delete the files of
 everything added since the copy (`docs/runbooks/backup-and-restore.md`, "After any restore"). Photos and lines can't
 be opened or added meanwhile. Before you set it again, copy the files somewhere safe or accept losing them. Its value
 is in the Cloudflare dashboard: R2, the bucket `spoorsny-media`, Settings, S3 API, without the bucket's name.
 
-### 3. Run the server from before. Ask before running
+### 6. Run the server from before. Ask before running
 
-With the image you wrote down in step 1.3:
+With the image you wrote down in step 1.3. Check it against your note first: the new one would change the copy.
 
 ```sh
 cd server && fly deploy -a spoorsny-api --ha=false --image registry.fly.io/spoorsny-api:deployment-…; cd ..
 curl -s https://api.spoorsny.app/actuator/health
 ```
 
-**You should see** `{"status":"UP"…}`. In the Neon SQL Editor, on `before-hikes-merge`, the newest `version` in
-`flyway_schema_history` must still be `33`.
+**You should see** `{"status":"UP"…}`. Then run step 3's query again, on `before-hikes-merge` (on `production`, if you
+came here from step 3.4 with the database at 33).
 
-**If the image is gone**, build the commit you wrote down:
+- **`33`:** the old server is running on the data from before. Go to step 7.
+- **`34`:** the new server was started, and has changed this copy. `before-hikes-merge-2` is still good:
+  1. Do step 2 again, so that nothing is running.
+  2. Find out which image was wrong: `fly releases -a spoorsny-api --image`. The right one is older than this release.
+  3. Copy the good one, as in step 3: `neon branches create --name before-hikes-merge-3 --parent before-hikes-merge-2 --no-secrets`
+     (**ask before running**).
+  4. Do step 4 again with `way_back=before-hikes-merge-2`, and then this step with the right image. From then on
+     `before-hikes-merge-2` is the live database.
+
+**If the image is gone**, build the commit you wrote down (the same yes covers it):
 
 ```sh
 git worktree add ../spoorsny-before <the commit>
@@ -330,22 +460,32 @@ curl -fsSL -o ../spoorsny-before/server/landmark-index.json https://spoorsny.app
 cd ../spoorsny-before/server && fly deploy --remote-only --ha=false; cd -
 ```
 
-### 4. Afterwards
+### 7. Afterwards
 
-- `before-hikes-merge` is now the live database. **Don't delete or reset it.** Keep `production` as it is: it holds
-  what was written since, and is where to look for it.
+- The branch that the server now uses is the live database. **Don't delete or reset it.** Keep `production` as it is: it
+  holds what was written since, and is where to look for it.
+- Delete the spare copy when all is well, and within 28 days. **Ask before running:**
+  `neon branches delete before-hikes-merge-2` (not if the server uses that one).
 - Accounts deleted since the copy are back. Delete them again: "After any restore" in
   `docs/runbooks/backup-and-restore.md` says how.
-- When the fault is mended, start this runbook again from the top, with `before-hikes-merge` in place of `production`,
-  another name for the new way back, and `gh workflow enable server-deploy.yml` before the push.
+- **Two workflows may be off:** `server-deploy.yml`, and `deploy.yml` if the site had not gone out. Leave them so while
+  `main` holds the release that failed, and write it down.
+- When the fault is mended, start this runbook again from the top, with the live branch's name in place of `production`
+  and another name for the new way back. Turn `server-deploy.yml` on just before the push in step 3.3 (**ask before
+  running:** `gh workflow enable server-deploy.yml`); step 4 turns the site's on.
 
 ## When it has gone well
+
+Check that both workflows are on: `gh workflow list --all`.
 
 Keep the way back for a week or two, then delete it. **By 28 days at the latest:** it holds the data of anyone who
 deletes their account in the meantime, and the privacy page promises that is gone within 30.
 
+**Ask before running: this removes the way back for good.** Only if you did not go back; otherwise it is the live
+database.
+
 ```sh
-neon branches delete before-hikes-merge   # only if you did not go back
+neon branches delete before-hikes-merge
 ```
 
 ## The rehearsal
@@ -354,5 +494,5 @@ neon branches delete before-hikes-merge   # only if you did not go back
 cases that the change is tested on. It also proves that the trial refuses what it must, and that each check can say
 no. It touches nothing live. Run it again if `V34` or the trial changes.
 
-Last run on 31 December 2026: 32 live hikes became 41 (13 made for recordings, 4 empty duplicates deleted), and all
-five checks said yes.
+Last run on 31 December 2026: 32 live hikes became 41 (13 made for recordings, 4 empty duplicates deleted), and all six
+checks said yes.

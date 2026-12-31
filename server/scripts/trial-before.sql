@@ -31,7 +31,7 @@ select format('%8s  %s', n, what) from (values
     (5, (select count(*) from hike where deleted_at is not null), 'deleted hikes'),
     (6, (select count(*) from track where deleted_at is not null), 'deleted tracks'),
     (7, (select count(*) from hide_zone), 'hide zones'),
-    (8, (select coalesce(sum(file_bytes), 0) from track), 'bytes in files'),
+    (8, (select coalesce(sum(file_bytes), 0) from track), 'bytes in files, by the sizes recorded in the database'),
     (9, (select count(*) from trial.twin where not used), 'duplicate hikes with nothing in them, which V34 deletes'),
     (10, (select count(*) from trial.twin where used), 'duplicate hikes with something in them, which V34 keeps')
 ) as c (i, n, what) order by i;

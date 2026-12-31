@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rehearses trial-migration.sh on this computer alone: a throwaway database at V33 with the moving rule's cases in it,
-# then what the script must refuse, the trial itself, and proof that each of its five checks can say no.
+# then what the script must refuse, the trial itself, and proof that each of its six checks can say no.
 # Touches no live system, and removes the container it starts.
 #
 #   server/scripts/rehearse-trial.sh
@@ -8,19 +8,21 @@
 # Needs Docker and a JDK.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-box="$(docker run -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=rehearsal postgis/postgis:18-3.6)"
+# Written in an address as not%2Fto%2Fbe%2Fseen: the script has to read it right, and never print it.
+password=not/to/be/seen
+box="$(docker run -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$password" postgis/postgis:18-3.6)"
 out="$(mktemp)"
 trap 'docker rm -f "$box" >/dev/null; rm -f "$out"; echo; echo "Removed the container ${box:0:12}."' EXIT
 step() { printf '\n######## %s\n' "$*"; }
 fail() { echo "THE REHEARSAL FAILED: $*"; exit 1; }
 port="$(docker port "$box" 5432/tcp | head -1 | sed 's/.*://' | tr -d '\r')"
-sql() { docker exec -i -e PGPASSWORD=rehearsal "$box" psql -h 127.0.0.1 -U postgres -d "$1" -X -qAt -v ON_ERROR_STOP=1 | tr -d '\r'; }
+sql() { docker exec -i -e PGPASSWORD="$password" "$box" psql -h 127.0.0.1 -U postgres -d "$1" -X -qAt -v ON_ERROR_STOP=1 | tr -d '\r'; }
 
 step "A database at V33 with the cases in it (container ${box:0:12})"
 # Over TCP: the image answers on its socket alone while it is still setting itself up.
 for _ in $(seq 60); do docker exec "$box" pg_isready -q -h 127.0.0.1 && break; sleep 1; done
 sql postgres <<<'create database copy template template0'
-(cd "$here/.." && FLYWAY_URL="jdbc:postgresql://127.0.0.1:$port/copy" FLYWAY_USER=postgres FLYWAY_PASSWORD=rehearsal \
+(cd "$here/.." && FLYWAY_URL="jdbc:postgresql://127.0.0.1:$port/copy" FLYWAY_USER=postgres FLYWAY_PASSWORD="$password" \
   ./mvnw -B org.flywaydb:flyway-maven-plugin:migrate -Dflyway.target=33 \
   -Dflyway.locations=filesystem:src/main/resources/db/migration) >"$out" 2>&1 || { tail -40 "$out"; fail "V1 to V33 did not run"; }
 grep 'Successfully applied' "$out"
@@ -32,7 +34,8 @@ grep 'Successfully applied' "$out"
 } | sql copy
 sql postgres <<<'create database empty template template0'
 
-at="postgresql://postgres:rehearsal@127.0.0.1:$port"
+at="postgresql://postgres:not%2Fto%2Fbe%2Fseen@127.0.0.1:$port"
+no_password() { if grep -qE 'not(/|%2F)to(/|%2F)be|s3cret' "$out"; then fail "it printed the password"; fi; }
 # refused <what it is> <what it must say> VAR=value...
 refused() {
   local what="$1" says="$2" code=0
@@ -41,7 +44,7 @@ refused() {
   env -u LIVE_HOST -u WAY_BACK_HOST -u TRIAL_DATABASE_URL "$@" "$here/trial-migration.sh" >"$out" 2>&1 || code=$?
   cat "$out"
   [ "$code" = 2 ] && grep -q "$says" "$out" || fail "it was not refused (exit $code)"
-  if grep -qE 'rehearsal|s3cret' "$out"; then fail "it printed the password"; fi
+  no_password
 }
 
 step "What it refuses"
@@ -58,7 +61,9 @@ refused "a database with no history" "no migration history" LIVE_HOST="$live" TR
 
 step "The trial"
 export LIVE_HOST="$live" TRIAL_DATABASE_URL="$at/copy"
-"$here/trial-migration.sh" || fail "the trial did not say yes"
+"$here/trial-migration.sh" 2>&1 | tee "$out" || fail "the trial did not say yes"
+no_password
+echo "(The password is nowhere in that.)"
 
 step "Run again on the same database"
 refused "already migrated" "it stands at V34, not V33" LIVE_HOST="$live" TRIAL_DATABASE_URL="$at/copy"
@@ -74,9 +79,20 @@ can_say_no() {
 can_say_no 1 "update hike set deleted_at = now() where title = 'With friends'"
 can_say_no 1 "update hike set notes = '' where notes <> ''"
 can_say_no 2 "delete from own_route where id = (select id from own_route where deleted_at is null limit 1)"
+can_say_no 1 "update hike set review_note = null where title = 'With friends'"
+can_say_no 1 "update hike set plan = null where title = 'With friends'"
+can_say_no 1 "update hike set summary = summary - 'version' where title = 'With friends'"
+# Two hikes of one person, each with the other's line and all that goes with it. No trigger, so that nothing else differs.
+can_say_no 2 "drop index hike_file_idx; set local session_replication_role = replica;
+  update hike h set (file_id, line, line_bbox, line_source, line_started_at, line_ended_at, distance_m, ascent_m, moving_s, figures_mark, file_bytes, start_zone_id, end_zone_id)
+    = (o.file_id, o.line, o.line_bbox, o.line_source, o.line_started_at, o.line_ended_at, o.distance_m, o.ascent_m, o.moving_s, o.figures_mark, o.file_bytes, o.start_zone_id, o.end_zone_id)
+  from hike o where (h.title, o.title) in (('With friends', 'Another walk'), ('Another walk', 'With friends'))"
 can_say_no 3 "update hike set start_zone_id = end_zone_id where title = 'With friends'"
 can_say_no 3 "update hide_zone set radius_m = 1 where id = (select min(id) from hide_zone)"
 can_say_no 4 "update hike set file_bytes = file_bytes + 1 where title = 'With friends'"
 can_say_no 5 "update hike set file_id = null where title = 'With friends'"
+can_say_no 6 "update hike set distance_m = 3001, ascent_m = 21, moving_s = 7201, figures_mark = 103 where title = 'With friends'"
+can_say_no 6 "update hike set moving_s = moving_s + 1 where title = 'One walk'"
+can_say_no 6 "update hike set line_started_at = null where title = 'With friends'"
 
 printf '\nThe rehearsal went as it should.\n'

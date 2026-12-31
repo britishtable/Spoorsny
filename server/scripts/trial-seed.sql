@@ -36,22 +36,28 @@ select i.id, s.person, t ->> 'name', t ->> 'source', (t ->> 'addedAt')::timestam
        10, (t ->> 'terrain')::integer, now(), case when (t ->> 'deleted')::boolean then now() end, 1, now()
 from seed.a_case s, jsonb_array_elements(c -> 'tracks') t join seed.name i on i.name = t ->> 'id' where i.number = s.number;
 
--- The one person more: a hike friends see, an imported line of another place, a recording with no line, a duplicate with
--- nothing in it and one with notes.
+-- The one person more: a reviewed hike friends see, with better figures of its own than its track's; one whose track's are better;
+-- an imported line of another place; a recording with no line; a duplicate with nothing in it and one with notes.
 insert into app_user (id, email, display_name, created_at, hike_revision)
 values ('ffffffff-0000-4000-9000-000000000000', 'more@example.com', 'M', now(), 40);
-insert into track (id, user_id, name, source, added_at, started_at, ended_at, distance_m, ascent_m, moving_s, line, file_bytes, client_updated_at, revision, received_at)
+insert into track (id, user_id, name, source, added_at, started_at, ended_at, distance_m, ascent_m, moving_s, line, file_bytes, terrain, client_updated_at, revision, received_at)
 select format('ffffffff-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid, 'ffffffff-0000-4000-9000-000000000000', 'A track', source, now(),
-       '2026-12-01T08:00:00Z', '2026-12-01T10:00:00Z', 3000, 20, 7200, ST_GeogFromText(line), 1000 + n, now(), 1, now()
+       '2026-12-01T08:00:00Z', '2026-12-01T10:00:00Z', 3000 + n, 20 + n, 7200 + n, ST_GeogFromText(line), 1000 + n, 103, now(), 1, now()
 from (values (1, 'RECORDED', 'MULTILINESTRING((19.1 -33.5, 19.15 -33.52))'), (2, 'IMPORTED', 'MULTILINESTRING((20.1 -33.2, 20.2 -33.3))'),
              (3, 'RECORDED', null), (4, 'RECORDED', 'MULTILINESTRING((19.1 -33.5, 19.2 -33.6))'),
              (5, 'RECORDED', 'MULTILINESTRING((21.1 -33.5, 21.2 -33.6))')) as t (n, source, line);
 insert into hike (id, user_id, visibility, notes_visibility, title, notes, hiked_on, track_id, client_updated_at, revision, received_at)
 select id::uuid, 'ffffffff-0000-4000-9000-000000000000', visibility, 'PRIVATE', title, notes, '2026-12-01', track_id::uuid, now(), 7, now()
 from (values ('ffffffff-0000-4000-a000-000000000001', 'FRIENDS', 'With friends', '', 'ffffffff-0000-4000-8000-000000000001'),
-             ('ffffffff-0000-4000-a000-000000000004', 'PRIVATE', 'My own', '', 'ffffffff-0000-4000-8000-000000000004'),
+             ('ffffffff-0000-4000-a000-000000000004', 'PRIVATE', 'One walk', '', 'ffffffff-0000-4000-8000-000000000004'),
              ('ffffffff-0000-4000-8000-000000000004', 'PRIVATE', 'Hike', '', 'ffffffff-0000-4000-8000-000000000004'),
-             ('ffffffff-0000-4000-a000-000000000005', 'PRIVATE', 'My own', '', 'ffffffff-0000-4000-8000-000000000005'),
+             ('ffffffff-0000-4000-a000-000000000005', 'PRIVATE', 'Another walk', '', 'ffffffff-0000-4000-8000-000000000005'),
              ('ffffffff-0000-4000-8000-000000000005', 'PRIVATE', 'Hike', 'Saw a klipspringer', 'ffffffff-0000-4000-8000-000000000005'))
      as h (id, visibility, title, notes, track_id);
+update hike set plan = '{"main": "a", "reversed": false}', review_note = 'Muddy', review_enjoyment = 4,
+    summary = '{"version": 1, "actual": {"distanceM": 5000, "ascentM": 300.4, "movingS": 6000, "elapsedS": 9000, "stoppedS": 3000, "terrain": 203}}'
+where title = 'With friends';
+update hike set summary = '{"version": 1, "actual": {"distanceM": 4000, "ascentM": 200, "movingS": 5000, "elapsedS": 8000, "stoppedS": 3000, "terrain": 3}}'
+where title = 'One walk';
+set client_min_messages = warning;
 drop schema seed cascade;

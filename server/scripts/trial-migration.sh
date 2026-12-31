@@ -11,7 +11,7 @@
 # It changes the database it is given: V34 is applied to it, and a schema `trial` holds what was there before.
 #
 # Needs Docker (for psql) and a JDK (for Flyway, by the Maven wrapper: the version and files the server itself uses).
-# Exit: 0 all five checks say yes; 1 a check says no, or something failed; 2 refused, with nothing changed.
+# Exit: 0 all six checks say yes; 1 a check says no, or something failed; 2 refused, with nothing changed.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 from=33
@@ -53,6 +53,7 @@ user="$(decoded "$user")" password="$(decoded "$password")"
 if [ -n "${WAY_BACK_HOST:-}" ] && [ "$(plain_host "$host")" = "$(plain_host "$WAY_BACK_HOST")" ]; then
   refuse "$host is the way back, which must stay as it is."
 fi
+[ -n "${WAY_BACK_HOST:-}" ] || echo "Note: WAY_BACK_HOST is not set, so this can't tell whether it was given the way back. Set it if there is one."
 
 # The answers below are about V34 alone.
 newest="$(ls "$here"/../src/main/resources/db/migration | sed -nE 's/^V([0-9]+)__.*\.sql$/\1/p' | sort -n | tail -1)"
@@ -99,8 +100,8 @@ sql <<<"select 'It took ' || execution_time || ' ms.' from flyway_schema_history
 step "After (V$to)"
 answers="$(sql <"$here/trial-after.sql")"
 printf '%s\n' "$answers"
-if [ "$(grep -c '^yes  ' <<<"$answers")" = 5 ] && ! grep -q '^no   ' <<<"$answers"; then
-  printf '\nAll five checks say yes.\n'
+if [ "$(grep -c '^yes  ' <<<"$answers")" = 6 ] && ! grep -q '^no   ' <<<"$answers"; then
+  printf '\nAll six checks say yes.\n'
 else
   printf '\nNOT GOOD: a check says no. Do not release.\n'
   exit 1
