@@ -2,22 +2,21 @@ import { derived, get, writable, type Readable } from 'svelte/store';
 import type { components } from '$lib/api/schema';
 import type { Hike, HikeLine } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
-import { hikes, visibleHikes, applyServerHike, onLocalWrite, now, scrubbed } from '$lib/journal/store';
+import { hikes, visibleHikes, applyServerHike, onLocalWrite, now, syncProblem } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { keptSummary, measuredSummary, sameFigures, withSummary } from '$lib/library/figures';
-import { untouched } from '$lib/library/move';
-import { pointsHere } from '$lib/library/points';
+import { deletePoints, pointsHere } from '$lib/library/points';
 import { applyAccountHike, applyRoute, loadRoutes, onRouteWrite, ownRouteRecords } from '$lib/library/routes';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
 import { summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { simplify } from '$lib/tracks/simplify';
-import { applyLine, loadTracks, trackRecords } from '$lib/tracks/store';
+import { applyLine, loadTracks, trackRecords, type SavedTrack } from '$lib/tracks/store';
 import { copyOf } from '$lib/tracks/walked';
 import { repairFigures } from './figures';
 import { backedOff, downloadLine, LINE_TAKEN, uploadLine } from './hike-line';
 import { pullNotes, pushNotes } from './notes';
-import { applyServerPhoto, hikesWithPhotos, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
+import { applyServerPhoto, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
 import { pullPhotos, pushPhotos } from '$lib/photos/sync';
 import { mayUploadPhotos, photosWifiOnly } from '$lib/photos/settings';
 import { applyServerVisit, loadVisits, onVisitWrite, visitRecords } from '$lib/visits/store';
@@ -37,7 +36,7 @@ export const ROUTES_SYNC = false as boolean;
 
 /**
  * pendingCount: hikes waiting to upload, or whose line's file is. errorCount: hikes the server refused, or whose line
- * it did (each carries syncError). The route, photo and visit counts say the same of routes to follow, photos and ticked places.
+ * it did (each says why: syncProblem). The route, photo and visit counts say the same of routes to follow, photos and ticked places.
  */
 export interface SyncState {
 	status: SyncStatus; pendingCount: number; errorCount: number;
@@ -65,8 +64,8 @@ export const syncState: Readable<SyncState> = derived([engine, session, visibleH
 	const myVisits = $visits.filter((x) => x.owner === null || x.owner === me);
 	return {
 		status: me === null || api() === null ? 'off' : ours ? $e.status : 'idle',
-		pendingCount: mine.filter((h) => !h.syncError && (h.pending || (h.line && !h.line.uploaded && $points.has(h.line.fileId)))).length,
-		errorCount: mine.filter((h) => h.syncError).length,
+		pendingCount: mine.filter((h) => !syncProblem(h) && (h.pending || (h.line && !h.line.uploaded && $points.has(h.line.fileId)))).length,
+		errorCount: mine.filter((h) => syncProblem(h)).length,
 		routePendingCount: myRoutes.filter((t) => t.pending && !t.syncError).length,
 		routeErrorCount: myRoutes.filter((t) => t.syncError).length,
 		photoPendingCount: myPhotos.filter((p) => p.pending && !p.syncError).length,
@@ -143,7 +142,7 @@ function lineFromServer(s: ServerHike, local: Hike | undefined): HikeLine | null
 	const here = get(pointsHere).has(theirs.fileId);
 	const same = own?.fileId === theirs.fileId ? own : undefined;
 	// Points that came here with another record of this walk.
-	const drawn = same ?? (here ? get(trackRecords).find((t) => t.id === theirs.fileId) : undefined);
+	const drawn = same ?? (here ? knownLine(theirs.fileId) : undefined);
 	// Changed here since the account had them: they go up again. Not so where all that changed is the map's
 	// heights, and the account's figures are better.
 	const outdone = same?.heightsFrom === 'map' && (s.figuresMark ?? 0) > (local?.measuredOn ?? 0);
@@ -194,11 +193,10 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	const removing = own?.lineRemoved === true && !own.line && s.line !== null;
 	h.line = removing ? null : lineFromServer(s, own);
 	const sameLine = (h.line?.fileId ?? null) === (own?.line?.fileId ?? null);
-	if (h.line) h.visible = sameLine ? own!.visible : (get(trackRecords).find((t) => t.id === h.line!.fileId)?.visible ?? true);
+	if (h.line) h.visible = sameLine ? own!.visible : (knownLine(h.line.fileId)?.visible ?? true);
 	// Not heard of there yet: the line goes with the next push.
 	if (removing) Object.assign(h, { lineRemoved: true, pending: true });
 	if (h.line?.untaken) h.pending = true;
-	if (h.line && !h.line.uploaded && h.line.refused) h.syncError = h.line.refused;
 
 	const theirs = { distanceM: s.distanceM ?? null, ascentM: s.ascentM ?? null, movingS: s.movingS ?? null, measuredOn: s.figuresMark ?? undefined };
 	const none = theirs.distanceM === null && theirs.ascentM === null && theirs.movingS === null;
@@ -233,10 +231,13 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	return h;
 }
 
-/** Writes the account's copy, or what is made of it, in the place of `local`. Points go only with a line that is gone from the hike. */
+/** Writes the account's copy, or what is made of it, in the place of `local`. The points of a line it no longer has stay for now (dropLoosePoints). */
 async function keep(h: Hike, local: Hike | undefined): Promise<void> {
 	const before = local?.line;
-	await applyAccountHike(h, before && before.fileId !== h.line?.fileId ? { pointsGone: before.fileId } : undefined);
+	if (before && before.fileId !== h.line?.fileId && get(pointsHere).has(before.fileId)) {
+		loose.set(before.fileId, { heightsFrom: before.heightsFrom, terrain: before.terrain, visible: local.visible });
+	}
+	await applyAccountHike(h);
 	// Heights now known to be the map's are made sound, as every change of a line has them (applyLine).
 	if (h.line?.heightsFrom && before?.fileId === h.line.fileId && !before.heightsFrom && !h.line.needsFile) await applyLine(h.line.fileId, (c) => ({ ...c }));
 }
@@ -351,33 +352,36 @@ async function push(client: Client, me: string): Promise<void> {
 }
 
 /**
- * The same walk as two hikes on this phone: one made for its recording, whose id is the file's, and the hiker's own,
- * which the account has with the line. The one made goes if nothing is written in it, and else is left without the
- * line. True when one now waits to be sent.
+ * Two hikes here with one line, once the account has it with the hiker's other hike: the one whose id is the file's,
+ * made with the recording, is left without it on this phone, as it is there. Nothing is sent for that, and it is
+ * never deleted here: what is written in it, or said of it on another phone, only the account knows.
  */
-async function settleTwins(me: string): Promise<boolean> {
-	let waiting = false;
-	let withPhotos: Set<string> | undefined;
+async function settleTwins(me: string): Promise<void> {
 	for (const own of [...get(hikes).values()]) {
 		if (own.deleted || own.owner !== me || !own.line || own.pending || !own.line.uploaded || own.line.untaken || own.id === own.line.fileId) continue;
-		const { fileId } = own.line;
-		const twin = () => {
-			const h = get(hikes).get(fileId);
-			return h && !h.deleted && h.line?.fileId === fileId && (h.owner === null || h.owner === me) ? h : undefined;
-		};
-		if (!twin()) continue;
-		withPhotos ??= await hikesWithPhotos();
-		const made = twin();
-		if (!made) continue;
-		if (untouched(made, withPhotos)) {
-			waiting = true;
-			await applyServerHike({ ...scrubbed(made), owner: me, updatedAt: now(), pending: true });
-		} else {
-			const { measuredOn: _on, repairSent: _r, ...rest } = made;
-			await applyServerHike({ ...rest, line: null, visible: false });
-		}
+		const made = get(hikes).get(own.line.fileId);
+		if (!made || made.deleted || made.line?.fileId !== own.line.fileId || (made.owner !== null && made.owner !== me)) continue;
+		const { measuredOn: _on, repairSent: _r, ...rest } = made;
+		await applyServerHike({ ...rest, line: null, visible: false });
 	}
-	return waiting;
+}
+
+/** Lines that hikes here have lost to what the account sent, whose points are still here, with what is known of them. */
+const loose = new Map<string, Pick<SavedTrack, 'heightsFrom' | 'terrain' | 'visible'>>();
+
+/** What is known of a line whose points are here, whoever has it or had it. */
+const knownLine = (fileId: string) => get(trackRecords).find((t) => t.id === fileId) ?? loose.get(fileId);
+
+/**
+ * Deletes the points of lines the account took from hikes here, unless a live hike or route has them. Only once all it
+ * has to say is applied: a line may have moved to a hike that comes later, and its file may not be had again.
+ */
+async function dropLoosePoints(): Promise<void> {
+	for (const id of [...loose.keys()]) {
+		const had = [...get(hikes).values()].some((h) => !h.deleted && h.line?.fileId === id) || get(ownRouteRecords).some((r) => !r.deleted && r.id === id);
+		if (!had) await deletePoints(id);
+		loose.delete(id);
+	}
 }
 
 /** Takes the account's changes since last time, then the files of lines still without their points. True when a hike now waits to be sent. */
@@ -403,7 +407,7 @@ async function pull(client: Client, me: string): Promise<boolean> {
 		await setMeta(key, since);
 		if (!res.data.hasMore) break;
 	}
-	if (await settleTwins(me)) waiting = true;
+	await settleTwins(me);
 	for (const h of [...get(hikes).values()]) {
 		if (!h.deleted && h.owner === me && h.line && !get(pointsHere).has(h.line.fileId)) await downloadLine(h);
 	}
@@ -462,6 +466,7 @@ async function runOnce(): Promise<void> {
 		await flushOutbox(client, me);
 		stillSignedInAs(me);
 		if (await pull(client, me)) await push(client, me);
+		await dropLoosePoints();
 		if (ROUTES_SYNC) {
 			// Task 7: pull the routes to follow, then their files.
 		}
@@ -479,6 +484,7 @@ async function runOnce(): Promise<void> {
 		if (await repairFigures(me)) {
 			await uploadLines(me);
 			await push(client, me);
+			await dropLoosePoints();
 			// Task 7: and the routes put right.
 		}
 		engine.set({ user: me, status: 'idle', lastSyncedAt: now(), message: null });
@@ -498,12 +504,12 @@ async function runOnce(): Promise<void> {
  */
 export function requeueRefused(me: string): Promise<void> {
 	const refused = [...get(hikes).values()].filter(
-		(h) => h.syncError && (!h.pending || h.line?.refused) && (h.owner === null || h.owner === me)
+		(h) => ((h.syncError && !h.pending) || h.line?.refused) && (h.owner === null || h.owner === me)
 	);
 	const hikesDone = Promise.all(refused.map((h) => {
 		const line = h.line && { ...h.line };
 		delete line?.nextTryAt;
-		return applyServerHike({ ...h, line, pending: true });
+		return applyServerHike({ ...h, line, pending: h.pending || h.syncError !== undefined });
 	}));
 	// At app start the routes may not be read yet.
 	const routesDone = !ROUTES_SYNC ? undefined : loadRoutes().then(() => Promise.all(get(ownRouteRecords)

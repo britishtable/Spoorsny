@@ -53,7 +53,7 @@ export async function sendFile(
 	}
 }
 
-/** A line's file from storage, by the link `sign` gives; null when it cannot be had now. Throws with no signal. */
+/** A line's file from storage, by the link `sign` gives; null when it cannot be had now. Throws where the account is out of reach. */
 export async function fetchFile(
 	me: string, sign: () => Promise<{ data?: Signed; response: Response }>
 ): Promise<Awaited<ReturnType<typeof decodeTrackFile>> | null> {
@@ -61,8 +61,9 @@ export async function fetchFile(
 	stillSignedInAs(me);
 	if (!res.data?.url) return null;
 	const { url, headers } = res.data;
-	const got = await request(() => fetch(url, { headers: headers ?? {} }));
-	if (!got.ok) return null;
+	// Only storage is out of reach: this file waits, and the run goes on.
+	const got = await fetch(url, { headers: headers ?? {} }).catch(() => null);
+	if (!got?.ok) return null;
 	const file = await decodeTrackFile(await got.blob());
 	stillSignedInAs(me);
 	return file.segments.length ? file : null;
@@ -76,7 +77,7 @@ async function change(id: string, fileId: string, fn: (h: Hike & { line: HikeLin
 
 /**
  * Sends the file of a hike's line. `later`: it could not go now, and waits. `refused`: the account will not have it,
- * and why is kept on the hike; it is tried again after a wait, as room may be made. The hike itself goes either way.
+ * and why is kept with the line; it is tried again after a wait, as room may be made. The hike itself goes either way.
  */
 export async function uploadLine(hike: Hike): Promise<'uploaded' | 'later' | 'refused'> {
 	const client = api();
@@ -97,7 +98,7 @@ export async function uploadLine(hike: Hike): Promise<'uploaded' | 'later' | 're
 		await change(hike.id, fileId, (h) => {
 			const next = { ...h, line: { ...h.line, ...backedOff(h.line.attempts) } };
 			// The hike made for a recording that the hiker's own hike has: nothing for them to do.
-			if (sent.why !== LINE_TAKEN || h.id !== fileId) next.syncError = next.line.refused = sent.why;
+			if (sent.why !== LINE_TAKEN || h.id !== fileId) next.line.refused = sent.why;
 			return next;
 		});
 		return 'refused';
@@ -107,8 +108,7 @@ export async function uploadLine(hike: Hike): Promise<'uploaded' | 'later' | 're
 	await change(hike.id, fileId, (h) => {
 		const next = { ...h, owner: h.owner ?? me };
 		if (get(pointsHere).get(fileId)?.segments !== points.segments) return next;
-		const { attempts: _a, nextTryAt: _n, refused, ...rest } = h.line;
-		if (h.syncError === refused) delete next.syncError;
+		const { attempts: _a, nextTryAt: _n, refused: _r, ...rest } = h.line;
 		return { ...next, line: { ...rest, uploaded: true, untaken: true }, pending: true };
 	});
 	stillSignedInAs(me);
@@ -117,7 +117,7 @@ export async function uploadLine(hike: Hike): Promise<'uploaded' | 'later' | 're
 
 /**
  * Fetches the file of a line that is here without its points, and gives it them; points already here are never
- * replaced. Leaves the line waiting where the file cannot be had. Throws with no signal, and once signed out.
+ * replaced. Leaves the line waiting where the file cannot be had. Throws where the account is out of reach, and once signed out.
  */
 export async function downloadLine(hike: Hike): Promise<void> {
 	const client = api();

@@ -81,15 +81,15 @@ export async function discardOutboxItem(id: string): Promise<void> {
 
 /**
  * A report naming a hike the server doesn't hold yet (still queued, or refused) must wait:
- * sent now it would be refused for good. It goes on a later run, once the hike is accepted. One refused only
- * for its line's file is there without the line.
+ * sent now it would be refused for good. It goes on a later run, once the hike is accepted. One whose
+ * line's file was refused (`line.refused`) may be there without the line: only its own state counts.
  * Exported so the UI can say why such a report hasn't gone yet; the UI passes its `$hikes` so the
  * line follows the hike as it syncs.
  */
 export function waitsOnHike(item: OutboxItem, known: Map<string, Hike> = get(hikes)): boolean {
 	if (item.kind !== 'report' || !item.body.hikeId) return false;
 	const h = known.get(item.body.hikeId);
-	return h !== undefined && (h.pending || (h.syncError !== undefined && h.syncError !== h.line?.refused));
+	return h !== undefined && (h.pending || h.syncError !== undefined);
 }
 
 /** The fetch itself failed: no signal. The flush stops and everything stays queued. */

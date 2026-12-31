@@ -1032,7 +1032,8 @@ describe('the line of a hike', () => {
 		expect(server.hikePuts[0].body).not.toHaveProperty('line');
 		expect(server.hike(h.id)).toMatchObject({ notes: 'windy', distanceM: h.distanceM, line: null });
 		expect(hike(h.id)).toMatchObject({ pending: false, line: { fileId: h.id, uploaded: false, attempts: 1, nextTryAt: start + 30_000 } });
-		expect(hike(h.id).syncError).toBe(says);
+		expect(hike(h.id).syncError).toBeUndefined();
+		expect(hike(h.id).line!.refused).toBe(says);
 		expect(get(pointsHere).get(h.id)!.segments).toEqual(climb.segments);
 		// Never "All synced" while its line is only here.
 		expect(get(syncState)).toMatchObject(says ? { errorCount: 1, pendingCount: 0 } : { errorCount: 0, pendingCount: 1 });
@@ -1089,12 +1090,14 @@ describe('the line of a hike', () => {
 		const h = await logHike({ id: 'mine', routeId: null, date: null, notes: 'mine', title: 'Mine' }, newLine('file', climb, 'recorded'));
 		await syncNow();
 		expect(server.hike(h.id)).toMatchObject({ notes: 'mine', line: null });
-		expect(hike(h.id)).toMatchObject({ pending: false, syncError: LINE_TAKEN, line: { fileId: 'file', uploaded: false } });
+		expect(hike(h.id)).toMatchObject({ pending: false, line: { fileId: 'file', uploaded: false, refused: LINE_TAKEN } });
+		expect(hike(h.id).syncError).toBeUndefined();
+		expect(get(syncState).errorCount).toBe(1);
 		// Kept through the next sync, and a change of the hiker's still goes.
 		await updateHike(h.id, { notes: 'changed' });
 		await syncNow();
 		expect(server.hike(h.id)).toMatchObject({ notes: 'changed', line: null });
-		expect(hike(h.id)).toMatchObject({ pending: false, syncError: LINE_TAKEN });
+		expect(hike(h.id)).toMatchObject({ pending: false, line: { refused: LINE_TAKEN } });
 		expect(server.hike('other')!.line!.fileId).toBe('file');
 		await deleteHike('other');
 		await syncNow();
@@ -1114,7 +1117,7 @@ describe('the line of a hike', () => {
 		await syncNow();
 		expect(server.hikePuts.map((p) => !!p.body.line)).toEqual([true, false]);
 		expect(server.hike('mine')).toMatchObject({ title: 'Mine', line: null });
-		expect(hike('mine')).toMatchObject({ pending: false, syncError: LINE_TAKEN, line: { uploaded: false } });
+		expect(hike('mine')).toMatchObject({ pending: false, line: { uploaded: false, refused: LINE_TAKEN } });
 		expect(get(pointsHere).has('file')).toBe(true);
 	});
 
@@ -1182,13 +1185,17 @@ describe('the line of a hike', () => {
 		expect(sent().filter((l) => !/^(file|r2get)/.test(l))).toEqual([]);
 	});
 
-	it('a file download with no signal ends the run offline', async () => {
+	it('storage out of reach for a download: the line waits, and the rest of the run goes on', async () => {
 		await fromAnotherPhone('h1');
 		server.net.r2Down = true;
 		await syncNow();
-		expect(get(syncState).status).toBe('offline');
+		expect(get(syncState).status).toBe('idle');
+		expect(server.log).toContain('visits:get');
+		expect(server.log).toContain('photos:get');
 		expect(hike('h1').line).toMatchObject({ needsFile: true });
 		server.net.r2Down = false;
+		await syncNow();
+		expect(hike('h1').line!.needsFile).toBeFalsy();
 	});
 
 	it('a pulled tombstone removes the points, whatever waits here', async () => {
@@ -1379,18 +1386,22 @@ describe('the line of a hike', () => {
 	});
 
 	it('times are compared as times', async () => {
+		const other = await logHike({ routeId: 'r1', date: null, notes: '' });
 		const h = await record();
+		server.net.verified = false;
 		await syncNow();
-		// Microseconds on the account, from before it kept milliseconds: later than this copy as a string, and the same time.
+		await updateHike(other.id, { notes: 'n' });
+		// Microseconds, from before the account kept milliseconds. As text it sorts before the very same time here.
 		const row = server.hikes.get(h.id)!;
 		row.hike = { ...row.hike, updatedAt: '2026-11-18T13:00:05.123456Z', title: 'Account', revision: 50 };
-		await syncNow();
-		expect(hike(h.id)).toMatchObject({ title: 'Account', updatedAt: '2026-11-18T13:00:05.123Z' });
-		setClockForTests(() => '2026-11-18T13:00:05.500Z');
-		await updateHike(h.id, { title: 'Mine' });
-		await syncNow();
-		expect(server.hike(h.id)!.title).toBe('Mine');
-		expect(hike(h.id)).toMatchObject({ title: 'Mine', pending: false });
+		const open = server.hold();
+		const run = syncNow();
+		await vi.waitFor(() => expect(server.held.count).toBe(1)); // the other hike's PUT is on its way
+		setClockForTests(() => '2026-11-18T13:00:05.123Z');
+		await updateHike(h.id, { title: 'Mine' }); // waiting when the pull comes
+		open();
+		await run;
+		expect(hike(h.id)).toMatchObject({ title: 'Account', updatedAt: '2026-11-18T13:00:05.123Z', pending: false });
 	});
 
 	it('an unexpected failure with a file still sends the hikes, then shows as an error', async () => {
@@ -1411,22 +1422,175 @@ describe('the line of a hike', () => {
 		server.net.r2Get = 200;
 		const made = await exportAll();
 		expect(made.leftOut).toBe(0);
-		expect(JSON.parse(made.json).tracks).toHaveLength(1);
+		expect(JSON.parse(made.json).hikes[0].gpx).toContain('<trkpt');
 		expect(server.log.filter((l) => l.startsWith('file:'))).toHaveLength(3);
 	});
 
-	it('the hike made for a recording that the hiker has another hike of goes without a word, whoever has the file', async () => {
+	/** The account gives this phone's recording's line to another hike that the phone has not heard of. */
+	async function givenToAnother(h: Hike): Promise<void> {
+		server.putHike('user-a', 'mine', write({ title: 'Mine', line: server.hike(h.id)!.line as never, updatedAt: later }));
+		expect(server.hike('mine')!.line!.fileId).toBe(h.id);
+	}
+
+	it('a recording the hiker named is never deleted because another hike has its line', async () => {
 		await fromAnotherPhone('file');
 		server.putHike('user-a', 'mine', write({ title: 'Mine', line: theirs('file').line, updatedAt: later }));
 		server.hikes.delete('file');
-		await logHike({ id: 'file', routeId: null, date: null, notes: '', title: 'Climb', visibility: 'PRIVATE' }, newLine('file', climb, 'recorded'));
+		await logHike({ id: 'file', routeId: 'r1', date: '2026-11-18', notes: '', title: 'Up with Ma', visibility: 'PRIVATE' }, newLine('file', climb, 'recorded'));
 		await syncNow();
-		expect([...get(hikes).values()].filter((h) => !h.deleted).map((h) => h.id)).toEqual(['mine']);
+		await syncNow();
+		for (const h of [hike('file'), server.hike('file')!]) expect(h).toMatchObject({ deleted: false, title: 'Up with Ma', routeId: 'r1', date: '2026-11-18', line: null });
+		expect(hike('file')).toMatchObject({ pending: false });
+		expect(hike('mine')).toMatchObject({ line: { fileId: 'file' } });
 		expect(get(syncState)).toMatchObject({ status: 'idle', errorCount: 0, pendingCount: 0 });
-		expect(server.hike('file')).toMatchObject({ deleted: true });
 		expect(get(pointsHere).get('file')!.segments).toEqual(climb.segments);
-		expect(server.hike('mine')!.line!.fileId).toBe('file');
-		expect(server.objects.size).toBe(1);
+	});
+
+	it('a hike another phone added a photo to is not deleted here', async () => {
+		const h = await record({ visibility: 'PRIVATE' });
+		await syncNow();
+		server.photos.set('p1', { hikeId: h.id, deleted: false });
+		await givenToAnother(h);
+		// This phone has read past what became of its own.
+		await setMeta('syncCursor:user-a', server.hike(h.id)!.revision);
+		await syncNow();
+		await syncNow();
+		expect(server.hike(h.id)).toMatchObject({ deleted: false, title: 'Climb', line: null });
+		expect(server.photos.get('p1')!.deleted).toBe(false);
+		expect(hike(h.id)).toMatchObject({ deleted: false, title: 'Climb', line: null });
+	});
+
+	it('of two hikes here with one line, the one with the id of its file is left without it, and nothing is sent for that', async () => {
+		const h = await record({ visibility: 'PRIVATE' });
+		await syncNow();
+		server.comments.add(h.id);
+		await givenToAnother(h);
+		await setMeta('syncCursor:user-a', server.hike(h.id)!.revision);
+		const puts = server.hikePuts.length;
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ deleted: false, line: null, visible: false, pending: false, distanceM: h.distanceM, updatedAt: h.updatedAt });
+		expect(hike(h.id)).not.toHaveProperty('measuredOn');
+		expect(hike('mine')).toMatchObject({ pending: false, line: { fileId: h.id, uploaded: true } });
+		expect(server.hikePuts).toHaveLength(puts);
+		expect(get(pointsHere).has(h.id)).toBe(true);
+	});
+
+	it.each([['deleted', false], ['left without it', true]])('a line that moves to another hike on the account keeps its points here, with storage out of reach: the hike that had it is %s', async (_, written) => {
+		const h = await record({ visibility: 'PRIVATE', notes: written ? 'n' : '' });
+		await setHikeVisible(h.id, false);
+		await syncNow();
+		await givenToAnother(h);
+		expect(server.hike(h.id)).toMatchObject({ deleted: !written, line: null });
+		server.net.r2Get = 500;
+		// The two do not come together.
+		server.setPageSize(1);
+		server.log.length = 0;
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ deleted: !written, line: null });
+		expect(hike('mine')).toMatchObject({ visible: false, line: { fileId: h.id, uploaded: true } });
+		expect(hike('mine').line!.needsFile).toBeFalsy();
+		expect(await getAllPoints()).toMatchObject([{ id: h.id, segments: climb.segments, marks: climb.marks }]);
+		expect(server.log.filter((l) => /^(file|r2get)/.test(l))).toEqual([]);
+	});
+
+	it('a run that ends between the two keeps the points for the next', async () => {
+		const h = await record({ visibility: 'PRIVATE' });
+		await syncNow();
+		await givenToAnother(h);
+		server.net.r2Get = 500;
+		server.setPageSize(1);
+		const { fetch: real } = server;
+		let pulls = 0;
+		configureSession({ storage: memoryStorage(), baseUrl: BASE, fetch: (async (...a: Parameters<typeof fetch>) => {
+			const url = a[0] instanceof Request ? a[0].url : String(a[0]);
+			if (/v2\/hikes\?/.test(url) && ++pulls === 2) throw new TypeError('Failed to fetch');
+			return real(...a);
+		}) as typeof fetch });
+		await signInAs('a');
+		await syncNow();
+		expect(hike(h.id).deleted).toBe(true);
+		expect(get(syncState).status).toBe('offline');
+		expect(get(pointsHere).has(h.id)).toBe(true);
+		await syncNow();
+		expect(hike('mine').line!.needsFile).toBeFalsy();
+		expect((await getAllPoints()).map((p) => p.id)).toEqual([h.id]);
+	});
+
+	it('a hike edited here before the one that took its line is heard of keeps the points too', async () => {
+		const h = await record({ visibility: 'PRIVATE', notes: 'n' });
+		await syncNow();
+		await givenToAnother(h);
+		server.net.r2Get = 500;
+		await updateHike(h.id, { notes: 'more' });
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ notes: 'more', line: null, pending: false });
+		expect(hike('mine').line!.needsFile).toBeFalsy();
+		expect(get(pointsHere).get(h.id)!.segments).toEqual(climb.segments);
+	});
+
+	it('another line in place of one only this phone has: that one is kept, and goes up', async () => {
+		const start = Date.now();
+		vi.spyOn(Date, 'now').mockImplementation(() => start);
+		server.net.verified = false;
+		const h = await record();
+		await syncNow();
+		await fromAnotherPhone('file');
+		const { line } = theirs('file');
+		server.hikes.delete('file');
+		server.putHike('user-a', h.id, theirs(h.id, { title: 'Theirs', line }));
+		expect(server.hike(h.id)!.line!.fileId).toBe('file');
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ title: 'Theirs', line: { fileId: h.id, uploaded: false } });
+		expect(get(pointsHere).get(h.id)!.segments).toEqual(climb.segments);
+		server.net.verified = true;
+		vi.mocked(Date.now).mockImplementation(() => start + 31_000);
+		await syncNow();
+		expect(server.hike(h.id)).toMatchObject({ title: 'Theirs', line: { fileId: h.id } });
+		expect(hike(h.id)).toMatchObject({ title: 'Theirs', pending: false, line: { fileId: h.id, uploaded: true } });
+		expect(get(pointsHere).get(h.id)!.segments).toEqual(climb.segments);
+	});
+
+	it('past the uploads of an hour the rest wait, and the run goes on', async () => {
+		const start = Date.now();
+		vi.spyOn(Date, 'now').mockImplementation(() => start);
+		const all: Hike[] = [];
+		for (let i = 0; i < 32; i++) all.push(await record());
+		await syncNow();
+		expect(server.objects.size).toBe(30);
+		const waiting = all.filter((h) => !hike(h.id).line!.uploaded);
+		expect(waiting).toHaveLength(2);
+		for (const h of waiting) {
+			expect(hike(h.id)).toMatchObject({ pending: false, line: { attempts: 1, nextTryAt: start + 30_000 } });
+			expect(server.hike(h.id)).toMatchObject({ title: 'Climb', line: null });
+		}
+		expect(server.log).toContain('visits:get');
+		expect(server.log).toContain('photos:get');
+		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 2, errorCount: 0 });
+		vi.mocked(Date.now).mockImplementation(() => start + 61 * 60_000);
+		await syncNow();
+		expect(server.objects.size).toBe(32);
+		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0 });
+	});
+
+	it('a file the account refuses never hides that it refused the hike, and what is said of the hike waits', async () => {
+		const h = await record();
+		const report = await fileReport({ routeId: 'r1', category: 'FIRE', hikeId: h.id });
+		server.refuse.add(h.id);
+		server.net.r2Put = 503;
+		await syncNow();
+		expect(hike(h.id).syncError).toBe('That route does not exist.');
+		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
+		server.net.quota = 10;
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ syncError: 'That route does not exist.', line: { uploaded: false, refused: QUOTA_FULL } });
+		expect(server.reportPuts).toEqual([]);
+		expect(await getOutboxFor('user-a')).toMatchObject([{ id: report }]);
+		server.refuse.clear();
+		await requeueRefused('user-a');
+		await syncNow();
+		expect(hike(h.id).syncError).toBeUndefined();
+		expect(server.reportPuts.map((r) => r.id)).toEqual([report]);
+		expect(get(syncState)).toMatchObject({ errorCount: 1 });
 	});
 
 	it('storage out of reach, and the account not: the hike goes, and its file with the next sync', async () => {

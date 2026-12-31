@@ -108,6 +108,9 @@ export function ownTitle(h: Hike): string {
 /** What a hike is called where its route's name is not known: its own title, else what there is to say. */
 export const hikeName = (h: Hike): string => (h.routeId !== null && !h.title.trim() ? 'Hike' : ownTitle(h));
 
+/** Why the hike, or the file of its line, could not sync. */
+export const syncProblem = (h: Hike): string | undefined => h.syncError ?? h.line?.refused;
+
 /** May this hike be reviewed: live, not in progress, not dated after `today` (YYYY-MM-DD). */
 export function canReview(h: Pick<Hike, 'deleted' | 'startedAt' | 'finishedAt' | 'date'>, today: string): boolean {
   if (h.deleted) return false;
@@ -243,12 +246,16 @@ export async function replaceAll(to: Replacement | ((stored: Stored) => Replacem
 }
 
 /** What is written with a hike, in one transaction. Points that go are of a line it no longer has. */
-type With = Omit<TakenLine, 'fields'> & { pointsGone?: string };
+type With = Omit<TakenLine, 'fields'> & {
+  pointsGone?: string;
+  /** The points of a hike deleted stay: another hike may be about to have its line (sync/sync.ts). */
+  keepPoints?: true;
+};
 
 /** Optimistic write of one hike; rolls back only if this call's value is still current. A deleted hike's points go with it. */
 async function writeHike(hike: Hike, w: With = {}): Promise<void> {
   const previous = get(hikes).get(hike.id);
-  const left = w.pointsGone ?? (hike.deleted ? previous?.line?.fileId : undefined);
+  const left = w.pointsGone ?? (hike.deleted && !w.keepPoints ? previous?.line?.fileId : undefined);
   // The same walk may be here as two hikes until the account says which has the line.
   const gone = [...get(hikes).values()].some((h) => h.id !== hike.id && !h.deleted && h.line?.fileId === left) ? undefined : left;
   // Update the store first so the UI and a reload in between agree; its points before it, or it would look like one without.
@@ -488,7 +495,7 @@ export async function applyServerRouteNotes(n: RouteNotes): Promise<void> {
 
 /**
  * Writes a hike as given: no updatedAt or pending change, no listeners. For what the server says, and what is this
- * phone's own; `w.points` are its line's, where they came too. Deleted, its points here go.
+ * phone's own; `w.points` are its line's, where they came too. Deleted, its points here go, unless `w.keepPoints`.
  */
 export async function applyServerHike(h: Hike, w?: With): Promise<void> {
   const waiting = beforeWrite();

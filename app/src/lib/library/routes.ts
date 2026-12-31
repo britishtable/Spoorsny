@@ -199,12 +199,13 @@ export async function walkedRoute(
 /**
  * Writes a hike as the account has it (applyServerHike). A route here with its line's file was walked, on this phone
  * or another: the hike has the line, and the route goes in the same transaction. The routes must have been read.
+ * No points go, whatever became of the hike's line: see dropLoosePoints in sync/sync.ts.
  */
-export async function applyAccountHike(h: Hike, w?: { pointsGone?: string }): Promise<void> {
+export async function applyAccountHike(h: Hike): Promise<void> {
   const r = h.deleted || !h.line ? undefined : route(h.line.fileId);
-  if (!r || r.deleted) return applyServerHike(h, w);
+  if (!r || r.deleted) return applyServerHike(h, { keepPoints: true });
   const left = givenUp(r);
-  const saving = applyServerHike(h, { ...w, routes: left ? [left] : [], routesGone: left ? [] : [r.id] });
+  const saving = applyServerHike(h, { routes: left ? [left] : [], routesGone: left ? [] : [r.id] });
   follow(r.id, left);
   try {
     await saving;

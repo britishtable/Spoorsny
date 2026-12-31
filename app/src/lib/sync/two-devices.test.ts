@@ -128,18 +128,21 @@ describe('two phones on one account', () => {
 		expect(a.library()).toEqual(all);
 		expect(b.library()).toEqual(all);
 		expect([...account.hikes.keys()].sort()).toEqual(['free', 'h1', 'h2', 'new']);
-		// Only the new one's file went up.
-		expect(account.log.filter((l) => l.startsWith('r2put'))).toEqual(['r2put:new']);
+		// Only the new one's file went up, and only it came down: the points of the rest were here.
+		expect(account.log.filter((l) => l.startsWith('r2'))).toEqual(['r2put:new', 'r2get:new']);
 	});
 
-	it.each(ORDERS)('a phone that had the recording and not its hike makes no second hike of it: %s syncs first', async (_, aFirst) => {
+	it.each(ORDERS)('a phone that had the recording and not its hike gives the line to that hike, and deletes nothing: %s syncs first', async (_, aFirst) => {
 		const all: Before = { hikes: [hikeOf({ id: 'h1', trackId: 't1', owner: me.id, title: 'Mine' })], tracks: [trackOf({ id: 't1', ...mine })] };
 		const account = reach(await moved(all));
 		const a = await phone(account, all);
 		const b = await phone(account, { tracks: all.tracks });
 		expect(b.library().hikes).toEqual(['t1: t1 2']);
 		await inTurn(a, b, aFirst);
-		for (const p of [a, b]) expect(p.library()).toEqual({ hikes: ['h1: t1 2'], routes: [] });
+		expect(a.library()).toEqual({ hikes: ['h1: t1 2'], routes: [] });
+		// Whose doing its own hike of it is, the phone cannot know: it stays, on this phone alone, without the line.
+		expect(b.library()).toEqual({ hikes: ['h1: t1 2', 't1: none'], routes: [] });
+		expect(account.log.filter((l) => /^(r2|file|hike:|upload)/.test(l))).toEqual([]);
 		expect([...account.hikes.values()].filter((r) => !r.hike.deleted).map((r) => r.hike.id)).toEqual(['h1']);
 		expect(account.objects.size).toBe(1);
 	});
@@ -152,6 +155,7 @@ describe('two phones on one account', () => {
 		await b.sync();
 		await b.sync();
 		expect(b.library().hikes).toEqual(['h1: t1 2', 't1: none']);
+		expect(account.log.filter((l) => l.startsWith('r2'))).toEqual([]);
 		expect(account.hike('t1')).toMatchObject({ notes: 'the gate was shut', deleted: false, line: null });
 		expect(account.hike('h1')!.line!.fileId).toBe('t1');
 	});

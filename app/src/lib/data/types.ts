@@ -298,7 +298,7 @@ export interface HikeLine {
   uploaded: boolean;
   /** Its file is there, and no answer has yet shown this hike with the line: an answer without one does not mean it was removed. This phone's own. */
   untaken?: true;
-  /** Why the account refused the file. The hike is there without its line, and this is its `syncError`. This phone's own. */
+  /** Why the account refused the file. Not the hike's own `syncError`: that may well be on the account, without its line. This phone's own. */
   refused?: string;
   /** Came from the account without its points; they download on the next sync. */
   needsFile?: boolean;

@@ -3,7 +3,7 @@
   import { apiBaseUrl } from '$lib/api/config';
   import {
     activeHike, hikes as allHikes, hikesForRoute, visibleRouteNotes, setRouteNotes, startHike,
-    logHike, updateHike, ActiveHikeError, viewer, isLocked, ownTitle,
+    logHike, updateHike, ActiveHikeError, viewer, isLocked, ownTitle, syncProblem,
     setReview, canReview, byHand, visibilityOf, localDate, ReviewNotAllowedError, InvalidReviewError, LockedHikeError
   } from '../journal/store';
   import { DIFFICULTY_WORDS } from '../reviews/reviews';
@@ -513,7 +513,7 @@
             {#if h.notes}<p class="notes">{clip(h.notes)}</p>{/if}
             <SharedLine hike={h} />
             {#if h.review}<p class="review-line">{reviewSummary(h.review)}</p>{/if}
-            {#if h.syncError}<p class="err">Couldn't sync: {h.syncError}</p>
+            {#if syncProblem(h)}<p class="err">Couldn't sync: {syncProblem(h)}</p>
             {:else if h.pending && $syncState.status !== 'off'}
               <p class="hint">{$syncState.status === 'offline' ? 'Will send when you have signal' : 'Not synced yet'}</p>
             {/if}

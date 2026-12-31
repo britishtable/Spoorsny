@@ -23,6 +23,9 @@ export const USERS: Record<string, { id: string; displayName: string; initials: 
 export const LINE_TAKEN = 'Another hike has that line.';
 export const QUOTA_FULL = 'Your hikes and routes fill the 200 MB an account can keep. Delete some to add more.';
 const MAX_FILE_BYTES = 5_000_000;
+const HOUR = 60 * 60_000;
+/** The day in South Africa, as the server reads a date. */
+const saDay = (at: number) => new Date(at + 2 * HOUR).toISOString().slice(0, 10);
 
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -49,6 +52,12 @@ export function fakeAccount() {
 	/** The size each upload link was signed for: storage takes no other. */
 	const signed = new Map<string, number>();
 	const revisions = new Map<string, number>();
+	/** What is said of a hike and is not in it: its photos, by id, and the hikes with a comment or a reaction. No pull brings them. */
+	const photos = new Map<string, { hikeId: string | null; deleted: boolean }>();
+	const comments = new Set<string>();
+	const reactions = new Set<string>();
+	/** When each upload link was asked for, by person. */
+	const asked = new Map<string, number[]>();
 	/**
 	 * Every call that matters in the order it came: "upload:<file>", "r2put:<file>", "hike:<id>", "hikes:get", "file:<hike>",
 	 * "r2get:<file>", "route-upload:<id>", "route:<id>", "routes:get", "route-file:<id>", "visit:<id>", "visits:get",
@@ -72,6 +81,8 @@ export function fakeAccount() {
 		/** What all the files of a person may come to. */
 		quota: 200_000_000,
 		maxFile: MAX_FILE_BYTES,
+		/** Upload links a person may ask for in an hour. */
+		uploadsAnHour: 30,
 		/** Storage does not answer the server, which then saves a hike without its line. */
 		headBroken: false,
 		/** The figures of a hike stay as the account has them, whatever is sent. */
@@ -112,13 +123,32 @@ export function fakeAccount() {
 		const stands = stored && (w.lineRemoved || stored.line || (stored.routeId === null && !stored.title.trim()));
 		if (!w.routeId && !w.deleted && !w.title?.trim() && !w.line && !stands) bad('A hike needs a route, a title or a line.');
 		if ((w.title ?? '').length > 120) bad('A title can be at most 120 characters.');
+		if ((w.description ?? '').length > 5000) bad('A description can be at most 5000 characters.');
+		if (w.notes.length > 5000) bad('Notes can be at most 5000 characters.');
+		if (w.date && (w.date < '1950-01-01' || w.date > saDay(now() + 24 * HOUR))) bad('The date must be between 1950-01-01 and tomorrow.');
+		if (w.finishedAt) {
+			if (!w.startedAt) bad('A finished hike needs a start time.');
+			else if (ms(w.finishedAt) < ms(w.startedAt)) bad('A hike cannot finish before it starts.');
+		}
+		if (w.review && !w.deleted) checkReview(w, w.review, bad);
+		if ([w.plan?.approach, w.plan?.main, w.plan?.exit].some((leg) => (leg ?? '').length > 200)) bad('Plan route ids can be at most 200 characters.');
+		if (w.summary && new Blob([JSON.stringify(w.summary)]).size > 64 * 1024) bad('A hike summary can be at most 64 KB.');
 		if (w.deleted) return;
 		for (const [n, most, whole] of [[w.distanceM, 5_000_000, false], [w.ascentM, 100_000, true], [w.movingS, 2_592_000, true], [w.figuresMark, 10_000, true]] as const) {
 			if (n != null && !(n >= 0 && n <= most && (!whole || Number.isInteger(n)))) bad('A figure is out of range.');
 		}
 		if (!w.line) return;
 		if (w.lineRemoved) bad('A write cannot both bring a line and remove it.');
+		if (w.line.startedAt && w.line.endedAt && ms(w.line.endedAt) < ms(w.line.startedAt)) bad('A line cannot end before it starts.');
 		checkLine(w.line.bbox, w.line.line);
+	}
+	function checkReview(w: HikeWrite, r: NonNullable<HikeWrite['review']>, bad: (detail: string) => never): void {
+		if (r.difficulty == null && r.enjoyment == null && r.safety == null && r.navigation == null && r.water == null && !r.note?.trim()) bad('A review needs at least one answer.');
+		if (r.enjoyment != null && (r.enjoyment < 1 || r.enjoyment > 5)) bad('Enjoyment is a rating from 1 to 5.');
+		if ((r.note ?? '').length > 2000 || (r.safetyNote ?? '').length > 1000) bad('That review is too long.');
+		if (r.safetyNote != null && r.safety == null) bad('Say whether it felt safe before saying what happened.');
+		if (w.startedAt && !w.finishedAt) bad('Finish the hike before reviewing it.');
+		if (w.date && w.date > saDay(now())) bad("You can review a hike once it's happened.");
 	}
 	function checkLine(bbox: number[] | null | undefined, line: number[][][] | null | undefined): void {
 		if (bbox && (bbox.length !== 4 || !bbox.every(Number.isFinite))) throw new Refused(400, 'bbox must be [west, south, east, north].');
@@ -145,7 +175,9 @@ export function fakeAccount() {
 	}
 	/** The hike made for a recording, when another takes its line: gone if nothing is written in it. */
 	function giveUpLine(owner: string, made: ServerHike): void {
-		const untouched = made.notes === '' && made.description === '' && made.visibility === 'PRIVATE' && !made.review;
+		// Its title was made with it, and says nothing: NOTHING_WRITTEN in HikeService.
+		const untouched = made.notes === '' && made.description === '' && made.visibility === 'PRIVATE' && !made.review &&
+			![...photos.values()].some((p) => p.hikeId === made.id && !p.deleted) && !comments.has(made.id) && !reactions.has(made.id);
 		const left = { ...made, line: null, figuresMark: null, revision: next('hikes') };
 		hikes.set(made.id, { owner, hike: untouched ? scrub(left) : left });
 	}
@@ -210,6 +242,11 @@ export function fakeAccount() {
 	}
 	function keep(owner: string, hike: ServerHike, before: ServerHike | undefined): ServerHike {
 		hikes.set(hike.id, { owner, hike });
+		if (hike.deleted) {
+			for (const p of photos.values()) if (p.hikeId === hike.id) p.deleted = true;
+			comments.delete(hike.id);
+			reactions.delete(hike.id);
+		}
 		if (before?.line && before.line.fileId !== hike.line?.fileId) deleteUnused(owner, before.line.fileId);
 		return hike;
 	}
@@ -223,6 +260,12 @@ export function fakeAccount() {
 		return json({ url: `${R2}/${encodeURIComponent(key(owner, fileId))}`, headers: { 'Content-Type': 'application/gzip' }, expiresAt: '2099-01-01T00:00:00Z' });
 	}
 	const download = (owner: string, fileId: string) => json({ url: `${R2}/${encodeURIComponent(key(owner, fileId))}`, headers: {}, expiresAt: '2099-01-01T00:00:00Z' });
+	/** A limit on the person, met before anything else is looked at. */
+	const countUpload = (owner: string) => {
+		const lately = (asked.get(owner) ?? []).filter((at) => at > Date.now() - HOUR);
+		if (lately.length >= net.uploadsAnHour) throw new Refused(429, 'Too many requests. Try again later.');
+		asked.set(owner, [...lately, Date.now()]);
+	};
 	const verify = () => { if (!net.verified) throw new Refused(403, 'Confirm your email address first.'); };
 
 	/** Writes a route to follow as PUT /api/v2/routes/{id} does. */
@@ -295,6 +338,7 @@ export function fakeAccount() {
 		if ((m = at(/^\/api\/v2\/hikes\/([^/]+)\/line\/upload$/, 'POST'))) {
 			const { bytes, fileId } = await req.json();
 			log.push(`upload:${fileId}`);
+			countUpload(user);
 			verify();
 			if (heldByAnother(user, m[1], fileId)) throw new Refused(409, LINE_TAKEN);
 			return sign(user, fileId, bytes);
@@ -319,6 +363,7 @@ export function fakeAccount() {
 		}
 		if ((m = at(/^\/api\/v2\/routes\/([^/]+)\/upload$/, 'POST'))) {
 			log.push(`route-upload:${m[1]}`);
+			countUpload(user);
 			verify();
 			const row = routes.get(m[1]);
 			if (row && (row.owner !== user || row.route.deleted)) throw new Refused(409, 'This route id is already in use.');
@@ -365,6 +410,7 @@ export function fakeAccount() {
 			const w = await req.json();
 			log.push(`photo:${m[1]}`);
 			if (w.hikeId && !hikes.has(w.hikeId)) throw new Refused(409, 'Add the hike first.');
+			photos.set(m[1], { hikeId: w.hikeId ?? null, deleted: w.deleted === true });
 			return json({ ...w, id: m[1], revision: 1 });
 		}
 		if (p === '/api/v1/photos' && method === 'GET') {
@@ -416,7 +462,7 @@ export function fakeAccount() {
 
 	return {
 		fetch, hikes, routes, objects, log, hikePuts, hikeGets, routePuts, reportPuts, confirms, oldCalls, refuse, fail, net, held, key,
-		putHike, putRoute,
+		photos, comments, reactions, putHike, putRoute,
 		/** The hike as the account has it. */
 		hike: (id: string) => hikes.get(id)?.hike,
 		route: (id: string) => routes.get(id)?.route,

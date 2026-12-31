@@ -88,7 +88,7 @@ function hikeOf(h: OldHike, t: SavedTrack | null, removed: SavedTrack | undefine
  * Whether the hiker has done nothing with a hike that was made for them. One device may have made it, and listed it,
  * before their own hike of the walk came from another. Its title was made with it, and says nothing.
  */
-export const untouched = (h: Pick<Hike, 'id' | 'notes' | 'description' | 'review' | 'visibility'>, withPhotos: ReadonlySet<string>): boolean =>
+const untouched = (h: Pick<Hike, 'id' | 'notes' | 'description' | 'review' | 'visibility'>, withPhotos: ReadonlySet<string>): boolean =>
   h.notes === '' && h.description === '' && !h.review && h.visibility === 'PRIVATE' && !withPhotos.has(h.id);
 
 /**
