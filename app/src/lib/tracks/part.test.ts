@@ -191,4 +191,27 @@ describe('moving the ends', () => {
     expect(placeNear(places, [18.402, -33.95], 9)).toBe(9);
     expect(placeNear(places, [18.402, -33.95], 1)).toBe(2);
   });
+
+  // Points 4.6 m apart, as a phone records them.
+  const dense = (i: number, north = 0): TrackPt => [18.4 + i * 0.00005, -33.95 + north, null, null];
+  const timed = (points: TrackPt[]) => placesOf([points.map((p, i): TrackPt => [p[0], p[1], p[2], T0 + i * 1000])]);
+  const oneWay = timed(Array.from({ length: 101 }, (_, i) => dense(i)));
+  // Out over 0 to 100, and back 11 m beside it over 101 to 201.
+  const outAndBack = timed(Array.from({ length: 202 }, (_, i) => (i <= 100 ? dense(i) : dense(201 - i, 0.0001))));
+
+  it('where the line passes once, a handle goes to the nearest place, however close the others are', () => {
+    expect(placeNear(oneWay, oneWay[100].at, 50)).toBe(100);
+    expect(placeNear(oneWay, oneWay[0].at, 50)).toBe(0);
+    expect(placeNear(oneWay, oneWay[53].at, 50)).toBe(53);
+  });
+
+  it('over both legs at once, a handle stays on its own, at the place nearest the pointer', () => {
+    expect(placeNear(outAndBack, outAndBack[50].at, 160)).toBe(151);
+    expect(placeNear(outAndBack, outAndBack[151].at, 40)).toBe(50);
+  });
+
+  it("can be dropped on the recording's own first and last place, where both legs meet", () => {
+    expect(placeNear(outAndBack, outAndBack[0].at, 20)).toBe(0);
+    expect(placeNear(outAndBack, outAndBack[201].at, 180)).toBe(201);
+  });
 });

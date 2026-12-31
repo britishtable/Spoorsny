@@ -117,17 +117,31 @@ export function placesAt(places: Place[], part: PartEnds | null | undefined): { 
   return { first: only, last: only };
 }
 
-/** The place nearest `at`; of those within 30 m of the nearest, the one closest to `now` along the recording. */
+/**
+ * Where a handle at `now` goes when it is dropped at `at`: the nearest place. Where the line passes that spot more than
+ * once (the places within 30 m of the nearest, each run of neighbours being one pass), the nearest place on the pass
+ * closest to `now` along the recording, so that on a way out and back a handle stays on its leg.
+ */
 export function placeNear(places: Place[], at: [number, number], now: number): number {
   const away = places.map((p) => haversineM(p.at, at));
   let nearest = 0;
   away.forEach((m, i) => { if (m < away[nearest]) nearest = i; });
   const here = places[now]?.alongM;
   if (here === undefined) return nearest;
-  let best = nearest;
   const apart = (i: number) => Math.abs(places[i].alongM - here);
-  places.forEach((p, i) => {
-    if (haversineM(p.at, places[nearest].at) <= 30 && apart(i) < apart(best)) best = i;
-  });
+  let best = nearest;
+  let bestApart = Infinity;
+  for (let i = 0; i < places.length; i++) {
+    if (haversineM(places[i].at, places[nearest].at) > 30) continue;
+    // One pass: its place nearest `at`, and how far the pass is from `now`.
+    let own = i;
+    let ownApart = apart(i);
+    while (i + 1 < places.length && haversineM(places[i + 1].at, places[nearest].at) <= 30) {
+      i++;
+      if (away[i] < away[own] || (away[i] === away[own] && apart(i) < apart(own))) own = i;
+      ownApart = Math.min(ownApart, apart(i));
+    }
+    if (ownApart < bestApart || (ownApart === bestApart && away[own] < away[best])) [best, bestApart] = [own, ownApart];
+  }
   return best;
 }
