@@ -76,6 +76,34 @@ select id from hike where summary is not null or (track_id is not null and delet
 union
 select hike_id from line_of;
 
+-- A hike made for a recording that another live hike of theirs points at, the track live or not, is the same walk twice.
+-- The app never lists it, by the two track ids; those go, so it is deleted, and scrubbed as HikeService does.
+create temporary table twin_hike on commit drop as
+select h.id, h.user_id
+from hike h
+where h.deleted_at is null and h.track_id = h.id
+  and exists (select 1 from hike o where o.user_id = h.user_id and o.track_id = h.id and o.id <> h.id and o.deleted_at is null);
+
+update hike h
+set deleted_at = now(), received_at = now(), title = '', description = '', notes = '', hiked_on = null, started_at = null,
+    finished_at = null, plan = null, summary = null, route_first = false, review_difficulty = null, review_enjoyment = null,
+    review_safety = null, review_safety_note = null, review_navigation = null, review_water = null, review_note = null
+from twin_hike w
+where w.id = h.id;
+
+-- The places it ticked go with it, as when any hike is deleted: the other hike has its own.
+update visit v
+set deleted_at = now(), client_updated_at = now(), received_at = now(), revision = u.visit_revision + x.n
+from (select v.id, row_number() over (partition by v.user_id order by v.revision, v.id) as n
+      from visit v join twin_hike w on w.id = v.hike_id where v.deleted_at is null) x,
+     app_user u
+where v.id = x.id and u.id = v.user_id;
+
+update app_user u
+set visit_revision = m.top
+from (select user_id, max(revision) as top from visit group by user_id) m
+where m.user_id = u.id and m.top > u.visit_revision;
+
 -- The zones go with the line, so that it is cut where it was: made anew, they would be other circles.
 update hike h
 set line = t.line, line_bbox = t.bbox, line_source = t.source, line_started_at = t.started_at, line_ended_at = t.ended_at,

@@ -300,6 +300,59 @@ class HikeLinesMigrationTest {
         return jdbc.queryForObject("select revision from hike where id = ?", Long.class, hike);
     }
 
+    /** A hike as the app makes one for a recording: under the recording's id. */
+    private void made(UUID owner, UUID recording) {
+        jdbc.update("update hike set id = ?, notes = 'n', description = 'd', plan = '{}', review_note = 'r', review_enjoyment = 3, route_first = true,"
+                + " started_at = now(), finished_at = now() where id = ?", recording, hike(owner, recording, summary(203)));
+    }
+
+    @Test
+    void aHiddenTwinIsDeletedWithANewRevision() {
+        UUID owner = person();
+        UUID live = track(owner, "RECORDED", WALK, null);
+        UUID gone = track(owner, "RECORDED", null, null, null, null);
+        jdbc.update("update track set deleted_at = now() where id = ?", gone);
+        UUID missing = UUID.randomUUID();
+        List<UUID> twins = List.of(live, gone, missing);
+        List<UUID> own = new ArrayList<>();
+        for (UUID recording : twins) {
+            made(owner, recording);
+            own.add(hike(owner, recording, null));
+        }
+        // Not a twin: the other hike on its recording is deleted, or is another person's.
+        UUID alone = track(owner, "RECORDED", WALK, null);
+        made(owner, alone);
+        jdbc.update("update hike set deleted_at = now() where id = ?", hike(owner, alone, null));
+        hike(person(), alone, null);
+        // The places it ticked go with it, each told of; the other hike's stay.
+        jdbc.update("insert into landmark (id, region, name, kind, location, updated_at) values ('r/a', 'r', 'A', 'peak', 'POINT(18.4 -34)', now()),"
+                + " ('r/b', 'r', 'B', 'peak', 'POINT(18.4 -34)', now())");
+        jdbc.update("update app_user set visit_revision = 10 where id = ?", owner);
+        String visit = "insert into visit (id, user_id, landmark_id, hike_id, client_updated_at, revision, received_at)"
+                + " values (gen_random_uuid(), ?, ?, ?, now(), 5, now())";
+        jdbc.update(visit, owner, "r/a", live);
+        jdbc.update(visit, owner, "r/b", live);
+        jdbc.update(visit, owner, "r/a", own.get(0));
+        migrate();
+
+        for (UUID twin : twins) {
+            assertThat(jdbc.queryForObject("select deleted_at is not null and title = '' and description = '' and notes = '' and not route_first"
+                    + " and num_nonnulls(hiked_on, started_at, finished_at, plan, summary, review_note, review_enjoyment, line, file_id, distance_m,"
+                    + " figures_mark) = 0 and client_updated_at = '2026-12-01T12:00:00Z' from hike where id = ?", Boolean.class, twin)).isTrue();
+            assertThat(revision(twin)).isGreaterThan(40);
+        }
+        assertThat(jdbc.queryForObject("select count(*) from hike where user_id = ? and deleted_at is null", Integer.class, owner)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("select file_id from hike where id = ?", UUID.class, own.get(0))).isEqualTo(live);
+        assertThat(jdbc.queryForMap("select file_id, notes, deleted_at from hike where id = ?", alone))
+                .containsEntry("file_id", alone).containsEntry("notes", "n").containsEntry("deleted_at", null);
+        assertThat(jdbc.queryForObject("select hike_revision from app_user where id = ?", Long.class, owner))
+                .isEqualTo(jdbc.queryForObject("select max(revision) from hike where user_id = ?", Long.class, owner));
+        assertThat(jdbc.queryForList("select revision from visit where hike_id = ? and deleted_at is not null order by revision", Long.class, live))
+                .containsExactly(11L, 12L);
+        assertThat(jdbc.queryForObject("select revision from visit where hike_id = ? and deleted_at is null", Long.class, own.get(0))).isEqualTo(5);
+        assertThat(jdbc.queryForObject("select visit_revision from app_user where id = ?", Long.class, owner)).isEqualTo(12);
+    }
+
     @Test
     void theFiguresAreTheSummarysOrTheTracksByTheMark() {
         UUID owner = person();

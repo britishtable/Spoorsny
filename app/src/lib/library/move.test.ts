@@ -31,15 +31,13 @@ describe('the cases the server’s move is run on too', () => {
     const moved = moveOf(hikes, tracks, new Set(tombstones));
     const startOf = (id: string) => tracks.find((t) => t.id === id)!.startedAt!;
     const made = [...expected.adopt, ...expected.pair.map((p) => ({ id: p.trackId, date: saDate(startOf(p.trackId)) }))];
-    // One made for a recording that another hike has is not listed. It is kept all the same, with no line.
-    const listed = new Set(expected.hikes.map((h) => h.id));
-    const unlisted = hikes.filter((h) => !h.deleted && !listed.has(h.id)).map((h) => ({ id: h.id, line: null }));
-
-    expect(byId(live(moved).map(lineOf))).toEqual(byId([...expected.hikes, ...unlisted, ...made.map(({ id }) => ({ id, line: id }))]));
+    expect(byId(live(moved).map(lineOf))).toEqual(byId([...expected.hikes, ...made.map(({ id }) => ({ id, line: id }))]));
     for (const { id, date } of made) {
       expect(moved.hikes.find((h) => h.id === id)).toMatchObject({ date, visibility: 'PRIVATE', routeId: null });
     }
-    expect(moved.hikes.filter((h) => h.deleted).map((h) => h.id)).toEqual(hikes.filter((h) => h.deleted).map((h) => h.id));
+    // One made for a recording that another hike has is not listed: it is deleted.
+    const listed = new Set(expected.hikes.map((h) => h.id));
+    expect(moved.hikes.filter((h) => h.deleted).map((h) => h.id)).toEqual(hikes.filter((h) => !listed.has(h.id)).map((h) => h.id));
     // None of the cases has a recording the rule counts as unread: that is tested below.
     expect(expected.unread).toBe(0);
     expect(moved.routes.filter((r) => !r.deleted).map((r) => r.id)).toEqual(expected.routes);
@@ -121,6 +119,34 @@ describe('a hike made for a recording', () => {
   });
   it('is the hiker’s alone, by their own choice as far as the account is told, with its ends shown', () => {
     expect(only(moveOf([], [trackOf()]))).toMatchObject({ visibility: 'PRIVATE', shareConfirmed: true, hideEnds: false, notes: '' });
+  });
+});
+
+describe('a hike made for a recording that another hike has is deleted by the move', () => {
+  const twin = hikeOf({
+    id: 't', trackId: 't', routeId: 'r', owner: 'me', notes: 'n', description: 'd', summary: summaryOf(), plan: { reversed: false }, routeFirst: true,
+    startedAt: '2026-12-01T08:00:00.000Z', finishedAt: '2026-12-01T10:00:00.000Z', syncError: 'No.'
+  });
+  const own = hikeOf({ id: 'own', trackId: 't', owner: 'me' });
+  const gone = trackOf({ id: 't', deleted: true, segments: [] });
+  it.each([
+    ['with the track here', [trackOf({ id: 't', visible: true })], 't'], ['with it deleted', [gone], null],
+    ['with its deletion waiting to sync', [{ ...gone, pending: true }], null], ['with it missing', [], null]
+  ])('%s', (_, tracks, line) => {
+    const { hikes, points } = moveOf([twin, own], tracks);
+    expect(hikes.map(lineOf)).toEqual([{ id: 't', line: null }, { id: 'own', line }]);
+    // As deleteHike leaves one, its clock as it was: a tombstone wins by being one.
+    expect(hikes[0]).toEqual({
+      id: 't', routeId: 'r', title: '', description: '', hideEnds: false, date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
+      startedAt: null, finishedAt: null, updatedAt: twin.updatedAt, deleted: true, owner: 'me', pending: true,
+      line: null, distanceM: null, ascentM: null, movingS: null, visible: false
+    });
+    expect(hikes[1].deleted).toBe(false);
+    // The line's points are kept once, for the other hike.
+    expect(points.map((p) => p.id)).toEqual(line ? ['t'] : []);
+  });
+  it('but not once that other hike is itself deleted', () => {
+    expect(only(moveOf([twin, { ...own, deleted: true }], [trackOf({ id: 't' })]))).toMatchObject({ id: 't', notes: 'n', line: { fileId: 't' } });
   });
 });
 

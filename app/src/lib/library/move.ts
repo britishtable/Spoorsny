@@ -72,6 +72,16 @@ function hikeOf(h: OldHike, t: SavedTrack | null, removed: SavedTrack | undefine
   });
 }
 
+/**
+ * A hike made for a recording that another hike has: the same walk twice. The rule never lists it, and after the move
+ * nothing would say what it is, so it goes, scrubbed as deleteHike scrubs.
+ */
+function twinOf(h: OldHike): MovedHike {
+  const { plan: _plan, review: _review, summary: _summary, routeFirst: _routeFirst, syncError: _syncError, ...rest } = h;
+  const blank = { title: '', description: '', notes: '', date: null, startedAt: null, finishedAt: null };
+  return { ...hikeOf({ ...rest, ...blank, deleted: true }, null, undefined), pending: true };
+}
+
 const BLANK = {
   routeId: null, title: '', description: '', hideEnds: false, date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
   startedAt: null, finishedAt: null
@@ -120,7 +130,8 @@ export function moveOf(hikes: OldHike[], tracks: SavedTrack[], tombstones: Reado
 
   return {
     hikes: [
-      ...hikes.map((h) => hikeOf(h, lines.get(h.id) ?? null, removedFrom(h))),
+      // A live hike the rule leaves out is a twin.
+      ...hikes.map((h) => (h.deleted || lines.has(h.id) ? hikeOf(h, lines.get(h.id) ?? null, removedFrom(h)) : twinOf(h))),
       ...tracks.filter((t) => making.has(t.id)).map(madeFor),
       ...[...waiting.values()].filter((t) => t.source === 'recorded' && !pointedAt.has(t.id) && !taken.has(t.id)).map(tombstoneOf)
     ],

@@ -312,9 +312,9 @@
         {
           "id": "a-track",
           "fileId": null,
-          "date": "2026-12-01",
-          "title": "A walk",
-          "deleted": false
+          "date": null,
+          "title": "",
+          "deleted": true
         },
         {
           "id": "own",
@@ -386,9 +386,9 @@
         {
           "id": "t1",
           "fileId": null,
-          "date": "2026-12-01",
-          "title": "A walk",
-          "deleted": false
+          "date": null,
+          "title": "",
+          "deleted": true
         },
         {
           "id": "newer",
@@ -519,9 +519,9 @@
         {
           "id": "t1",
           "fileId": null,
-          "date": "2026-12-01",
-          "title": "A walk",
-          "deleted": false
+          "date": null,
+          "title": "",
+          "deleted": true
         },
         {
           "id": "own",
