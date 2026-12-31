@@ -236,6 +236,15 @@ describe('what a line brings with it', () => {
     expect(moveOf([], [trackOf({ source: 'imported', ...mine, pending: true, uploaded: true })]).routes[0])
       .toMatchObject({ owner: 'me', pending: true, uploaded: true });
   });
+  // The file went up and the record of it was refused, or that of its hike.
+  it.each([
+    ['its line', {}, { syncError: 'No.' }], ['the hike', { syncError: 'No.' }, {}]
+  ])('the account is not taken to have a line where it refused %s', (_, h, t) => {
+    const track = trackOf({ id: 't', owner: 'me', uploaded: true, ...t });
+    expect(only(moveOf([hikeOf({ trackId: 't', owner: 'me', ...h })], [track])))
+      .toMatchObject({ pending: false, syncError: 'No.', line: { uploaded: true, untaken: true } });
+    if ('syncError' in t) expect(only(moveOf([], [track]))).toMatchObject({ syncError: 'No.', line: { uploaded: true, untaken: true } });
+  });
   it('a line the account refused is still known to be refused, unless its hike waits to be sent', () => {
     const refused = trackOf({ id: 't', syncError: 'Too big.' });
     expect(only(moveOf([hikeOf({ trackId: 't' })], [refused])).syncError).toBe('Too big.');

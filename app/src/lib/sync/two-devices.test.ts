@@ -297,4 +297,32 @@ describe('what the move must not take for the account’s', () => {
 		expect(account.route('t1')).toMatchObject({ deleted: false });
 		expect(account.objects.has(account.key(me.id, 't1'))).toBe(true);
 	});
+
+	it('a line whose record the account refused, its file swept since: it stays, and goes up again', async () => {
+		// As the old sync left one: the file up, the record not taken. The account's hike points at a line it never had.
+		const refused = { ...track, syncError: 'A line can have at most 2000 points.' };
+		const account = reach(await moved({ hikes: [h1] }));
+		const a = await phone(account, { hikes: [h1], tracks: [refused] });
+		await a.run();
+		expect(a.points()).toEqual(['t1']);
+		expect(a.library().hikes).toEqual(['h1: t1 2']);
+		wait();
+		await a.run();
+		wait();
+		await a.sync();
+		expect(a.library().hikes).toEqual(['h1: t1 2']);
+		expect(account.hike('h1')!.line!.fileId).toBe('t1');
+		expect(account.objects.has(account.key(me.id, 't1'))).toBe(true);
+	});
+
+	it('a hike the account refused does not take the line off the hike the account made of the recording', async () => {
+		const account = reach(await moved({ tracks: [track] }));
+		const own = { ...h1, id: 'own', syncError: 'That route does not exist.' };
+		account.refuse.add('own');
+		const a = await phone(account, { hikes: [own], tracks: [track] });
+		await a.run();
+		await a.run();
+		expect(a.library().hikes).toEqual(['own: t1 2', 't1: t1 2']);
+		expect(account.hike('t1')!.line!.fileId).toBe('t1');
+	});
 });

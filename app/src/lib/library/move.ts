@@ -54,7 +54,7 @@ const lineOf = (t: SavedTrack): HikeLine => present({
   uploaded: t.uploaded, needsFile: t.needsFile, nextTryAt: t.nextTryAt, attempts: t.attempts
 });
 
-/** The line of a hike still to go up: the account may not have it as that hike's, though it has the file. */
+/** The line of a hike still to go up, or refused: the account may not have it as that hike's, though it has the file. */
 export const notYetTaken = (line: HikeLine | null): HikeLine | null => (line?.uploaded ? { ...line, untaken: true } : line);
 
 /** What a hike has of this line, as its own. */
@@ -80,11 +80,13 @@ function hikeOf(h: OldHike, t: SavedTrack | null, removed: SavedTrack | undefine
   const { trackId: _, summary, ...rest } = h;
   const { figures, summarys } = figuresOf(h, t);
   const pending = h.pending || (t?.pending ?? false) || removed !== undefined;
+  // Of one refused, the hike or the record of its line, the account may have the file and nothing that says whose it is.
+  const told = !pending && h.syncError === undefined && t?.syncError === undefined;
   return present({
     ...rest,
     // Of a copy with those very figures.
     repairSent: summarys ? h.repairSent : undefined,
-    line: pending ? notYetTaken(t && lineOf(t)) : t && lineOf(t), lineRemoved: removed && (true as const), ...figures, visible: t?.visible ?? false,
+    line: told ? t && lineOf(t) : notYetTaken(t && lineOf(t)), lineRemoved: removed && (true as const), ...figures, visible: t?.visible ?? false,
     summary: summary && { ...summary, actual: { elapsedS: summary.actual.elapsedS, stoppedS: summary.actual.stoppedS } },
     // A line on an account makes its hike that account's: it would go up to the next person's otherwise.
     owner: h.owner ?? t?.owner ?? null,
