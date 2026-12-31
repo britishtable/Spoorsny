@@ -8,11 +8,11 @@ test.describe.configure({ timeout: 90_000 });
 
 // Real data, from the committed guide and network: a grade-1 path (a day hike and a scramble at
 // grade 1), a grade-3 scramble (never a day hike), a path only OpenStreetMap knows, one it rates
-// T5 (no day hike), and a guide the guide gives no grade.
+// T4 (no day hike), and a guide the guide gives no grade.
 const GRADE_1_TITLE = 'Platteklip Gorge';
 const GRADE_3_TITLE = 'Blinkwater Ravine';
 const OSM_ONLY_TITLE = 'Pipe Track';
-const HARD_PATH_TITLE = 'Woody Buttress';
+const HARD_PATH_TITLE = 'Porcupine Ravine';
 const UNGRADED_TITLE = 'Fountain Ledges';
 
 async function ready(page: Page, path = '', region = 'cape-town'): Promise<void> {
