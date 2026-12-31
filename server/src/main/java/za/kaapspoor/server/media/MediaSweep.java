@@ -24,6 +24,7 @@ public class MediaSweep {
 
     private static final Logger log = LoggerFactory.getLogger(MediaSweep.class);
 
+    /** The files behind hikes' lines and routes to follow, under the name both had once. */
     static final String TRACKS = "tracks/";
     static final String PHOTOS = "photos/";
     static final String AVATARS = "avatars/";
@@ -59,7 +60,8 @@ public class MediaSweep {
     /** @return how many objects were deleted */
     public int sweep() {
         Set<String> live = new HashSet<>(jdbc.query(
-                "select user_id, id from track where deleted_at is null",
+                "select user_id, file_id from hike where file_id is not null and deleted_at is null"
+                        + " union select user_id, id from own_route where deleted_at is null",
                 (rs, n) -> TRACKS + rs.getObject(1) + "/" + rs.getObject(2) + SUFFIX));
         for (String[] ids : jdbc.query("select user_id, id from photo where deleted_at is null",
                 (rs, n) -> new String[] {rs.getObject(1).toString(), rs.getObject(2).toString()})) {
@@ -100,11 +102,12 @@ public class MediaSweep {
 
     /** Whether a live row points at this key now: one may have been saved since the live set was read. */
     private boolean liveNow(String key) {
-        UUID[] track = trackIds(key);
-        if (track != null) {
+        UUID[] line = lineIds(key);
+        if (line != null) {
             return Boolean.TRUE.equals(jdbc.queryForObject(
-                    "select exists (select 1 from track where user_id = ? and id = ? and deleted_at is null)",
-                    Boolean.class, track[0], track[1]));
+                    "select exists (select 1 from hike where user_id = ? and file_id = ? and deleted_at is null)"
+                            + " or exists (select 1 from own_route where user_id = ? and id = ? and deleted_at is null)",
+                    Boolean.class, line[0], line[1], line[0], line[1]));
         }
         UUID[] photo = photoIds(key);
         if (photo != null) {
@@ -127,8 +130,8 @@ public class MediaSweep {
         return false;
     }
 
-    /** The user and track id of a key shaped tracks/{user}/{id}.json.gz, or null for any other key. */
-    private static UUID[] trackIds(String key) {
+    /** The user and file id of a key shaped tracks/{user}/{id}.json.gz, or null for any other key. */
+    private static UUID[] lineIds(String key) {
         if (!key.startsWith(TRACKS) || !key.endsWith(SUFFIX)) {
             return null;
         }

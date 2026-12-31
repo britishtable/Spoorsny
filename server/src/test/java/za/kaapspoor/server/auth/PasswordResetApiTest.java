@@ -216,22 +216,23 @@ class PasswordResetApiTest {
         return mallory;
     }
 
-    /** A hike with a review, a track with its stored file, a report, an answer and a route note, as the registrant might leave them. */
-    private String plantHikeTrackAndReport(UUID user) {
+    /** A hike with a review and a line with its stored file, a report, an answer and a route note, as the registrant might leave them. */
+    private String plantHikeAndReport(UUID user) {
         jdbc.update("insert into route (id, title, area, graded, updated_at) values ('claim-r', 'R', '{Cape Town}', true, now())"
                 + " on conflict (id) do nothing");
-        UUID hike = UUID.randomUUID(), track = UUID.randomUUID(), report = UUID.randomUUID();
+        UUID hike = UUID.randomUUID(), file = UUID.randomUUID(), report = UUID.randomUUID();
         jdbc.update("insert into hike (id, user_id, route_id, visibility, notes_visibility, client_updated_at, revision,"
-                + " received_at, review_note) values (?, ?, 'claim-r', 'PUBLIC', 'PRIVATE', now(), 1, now(), 'lovely')", hike, user);
-        jdbc.update("insert into track (id, user_id, name, source, added_at, distance_m, file_bytes, client_updated_at,"
-                + " revision, received_at) values (?, ?, 'T', 'RECORDED', now(), 1000, 100, now(), 1, now())", track, user);
+                + " received_at, review_note, file_id, file_bytes, line) values (?, ?, 'claim-r', 'PUBLIC', 'PRIVATE', now(), 1, now(), 'lovely',"
+                + " ?, 100, ST_GeogFromText('MULTILINESTRING((18.4 -33.95, 18.45 -33.95))'))", hike, user, file);
+        jdbc.update("insert into own_route (id, user_id, name, source, added_at, distance_m, file_bytes, client_updated_at,"
+                + " revision, received_at) values (?, ?, 'T', 'IMPORTED', now(), 1000, 100, now(), 1, now())", UUID.randomUUID(), user);
         jdbc.update("insert into report (id, user_id, route_id, hike_id, category, observed_at, received_at)"
                 + " values (?, ?, 'claim-r', ?, 'FIRE', now(), now())", report, user, hike);
         jdbc.update("insert into report_confirmation (report_id, user_id, answer, answered_at) values (?, ?, 'GONE', now())",
                 report, user);
         jdbc.update("insert into route_note (user_id, route_id, notes, client_updated_at, revision, received_at)"
                 + " values (?, 'claim-r', 'park at the gate', now(), 1, now())", user);
-        String key = "tracks/" + user + "/" + track + ".json.gz";
+        String key = "tracks/" + user + "/" + file + ".json.gz";
         store.put(key, 100, clock.instant());
         return key;
     }
@@ -260,7 +261,7 @@ class PasswordResetApiTest {
         register("sam@example.com");
         UUID sam = idOf("sam@example.com");
         buildFriendsAround(sam);
-        String trackFile = plantHikeTrackAndReport(sam);
+        String lineFile = plantHikeAndReport(sam);
         List<String> photoFiles = plantPhotos(sam);
         jdbc.update("update app_user set display_name = 'Something Rude', default_hike_visibility = 'PUBLIC' where id = ?", sam);
 
@@ -268,12 +269,12 @@ class PasswordResetApiTest {
         assertThat(status("password-reset/confirm", Map.of("token", mailedToken(), "password", "a-brand-new-password")))
                 .isEqualTo(204);
 
-        // Hikes, tracks and their files, and reports made before the address was proven go too.
+        // Hikes, routes to follow and their files, and reports made before the address was proven go too.
         assertThat(count("select count(*) from hike where user_id = ?", sam)).isZero();
-        assertThat(count("select count(*) from track where user_id = ?", sam)).isZero();
+        assertThat(count("select count(*) from own_route where user_id = ?", sam)).isZero();
         assertThat(count("select count(*) from report where user_id = ?", sam)).isZero();
         assertThat(count("select count(*) from report_confirmation where user_id = ?", sam)).isZero();
-        assertThat(store.keys()).doesNotContain(trackFile);
+        assertThat(store.keys()).doesNotContain(lineFile);
         // The registrant's planning notes are not left for the owner to find.
         assertThat(count("select count(*) from route_note where user_id = ?", sam)).isZero();
         // Photos go with their hikes, tombstones too, and their files after.
@@ -299,7 +300,7 @@ class PasswordResetApiTest {
         UUID sam = idOf("sam@example.com");
         jdbc.update("update app_user set email_verified = true where id = ?", sam);
         buildFriendsAround(sam);
-        String trackFile = plantHikeTrackAndReport(sam);
+        String lineFile = plantHikeAndReport(sam);
         jdbc.update("update app_user set default_hike_visibility = 'PUBLIC' where id = ?", sam);
 
         status("password-reset", Map.of("email", "sam@example.com"));
@@ -310,9 +311,9 @@ class PasswordResetApiTest {
         assertThat(count("select count(*) from friend_invite where user_id = ?", sam)).isZero();
         assertThat(jdbc.queryForObject("select searchable from app_user where id = ?", Boolean.class, sam)).isTrue();
         assertThat(count("select count(*) from hike where user_id = ?", sam)).isEqualTo(1);
-        assertThat(count("select count(*) from track where user_id = ?", sam)).isEqualTo(1);
+        assertThat(count("select count(*) from own_route where user_id = ?", sam)).isEqualTo(1);
         assertThat(count("select count(*) from route_note where user_id = ?", sam)).isEqualTo(1);
-        assertThat(store.keys()).contains(trackFile);
+        assertThat(store.keys()).contains(lineFile);
         assertThat(jdbc.queryForObject("select default_hike_visibility from app_user where id = ?", String.class, sam))
                 .isEqualTo("PUBLIC");
     }

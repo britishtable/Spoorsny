@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
  * else, preparing it in advance: so everything that reaches other people is dropped, as the friends design
  * requires that nobody becomes a friend without saying yes. Friendships, requests either way, blocks the
  * account made and its invite links go, and name search is switched off again. Blocks others made of this
- * account are theirs and stay. Its hikes (with their reviews), tracks (with their stored files) and reports,
+ * account are theirs and stay. Its hikes (with their reviews and lines), routes to follow (all with their stored files) and reports,
  * all made before the claim, go too: otherwise the registrant's content would carry the owner's name. These
  * use the account deletion's own paths. So do the tester code they used and their free offline map, which say
  * where and with whom they hike. The registrant's private route notes go with them. The registrant's name and default sharing are replaced too, so the
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  * ({@code TokenService.revokeAllForUser}).
  *
  * <p>A real owner who never verified and then resets their password loses the server copy of their hikes
- * and tracks as well; their phone keeps its own copies.
+ * and routes as well; their phone keeps its own copies.
  */
 @Component
 public class ClaimedAccount {
@@ -44,7 +44,7 @@ public class ClaimedAccount {
         jdbc.update("update app_user set searchable = false, default_hike_visibility = 'FRIENDS', display_name = ?"
                 + " where id = ?", displayName, userId);
         avatars.clear(userId);
-        deletion.removeTracks(userId);
+        deletion.removeLines(userId);
         deletion.removeHikesAndReports(userId);
         // The registrant's planning notes are a stranger's words in the owner's account: they go as well.
         jdbc.update("delete from route_note where user_id = ?", userId);

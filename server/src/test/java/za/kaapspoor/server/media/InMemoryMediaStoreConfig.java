@@ -19,6 +19,8 @@ public class InMemoryMediaStoreConfig {
     public static class InMemoryMediaStore implements MediaStore {
         private final Map<String, StoredObject> objects = new TreeMap<>();
         public boolean failing;
+        /** Storage does not answer when it is asked what it has. */
+        public boolean unreachable;
         /** The Content-Length each upload URL was signed for, by key. */
         public final Map<String, Long> signedBytes = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -68,6 +70,7 @@ public class InMemoryMediaStoreConfig {
 
         @Override
         public Optional<StoredObject> head(String key) {
+            if (unreachable) throw new IllegalStateException("media storage is down");
             return Optional.ofNullable(objects.get(key));
         }
 

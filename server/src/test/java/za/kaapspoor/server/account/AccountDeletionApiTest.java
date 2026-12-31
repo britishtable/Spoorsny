@@ -24,6 +24,7 @@ import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
+import za.kaapspoor.server.ownroute.LineFiles;
 import za.kaapspoor.server.media.MediaSweep;
 import za.kaapspoor.server.premium.TesterCodeService;
 
@@ -77,13 +78,23 @@ class AccountDeletionApiTest {
         return id;
     }
 
-    private UUID track(UUID user, String key) {
+    private UUID ownRoute(UUID user) {
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into track (id, user_id, name, source, added_at, distance_m, file_bytes,"
+        jdbc.update("insert into own_route (id, user_id, name, source, added_at, distance_m, file_bytes,"
                 + " client_updated_at, revision, received_at)"
-                + " values (?, ?, 'Walk', 'RECORDED', now(), 100, 10, now(), 1, now())", id, user);
-        store.put(key == null ? "tracks/" + user + "/" + id + ".json.gz" : key, 10, java.time.Instant.now());
+                + " values (?, ?, 'Walk', 'IMPORTED', now(), 100, 10, now(), 1, now())", id, user);
+        store.put(LineFiles.key(user, id), 10, java.time.Instant.now());
         return id;
+    }
+
+    /** Gives the hike a line, from one place to another 4.6 km east; returns its file's key. */
+    private String line(UUID user, UUID hike) {
+        UUID file = UUID.randomUUID();
+        jdbc.update("update hike set line = ST_GeogFromText('MULTILINESTRING((18.4 -33.95, 18.45 -33.95))'), line_source = 'RECORDED',"
+                + " line_bbox = '{18.4,-33.95,18.45,-33.95}', line_started_at = now(), line_ended_at = now(), distance_m = 4600, ascent_m = 20,"
+                + " moving_s = 3600, figures_mark = 205, file_id = ?, file_bytes = 10 where id = ?", file, hike);
+        store.put(LineFiles.key(user, file), 10, java.time.Instant.now());
+        return LineFiles.key(user, file);
     }
 
     private UUID photo(UUID user, UUID hikeId) {
@@ -260,46 +271,63 @@ class AccountDeletionApiTest {
     }
 
     @Test
-    void accountDeletionRemovesTracksAndTheirFiles() throws Exception {
+    void accountDeletionRemovesRoutesToFollowAndTheirFiles() throws Exception {
         Member m = register("sam@example.com", "Sam van Wyk");
         Member other = register("thandi@example.com", "Thandi");
-        track(m.id(), null);
-        track(m.id(), null);
-        UUID theirs = track(other.id(), null);
+        ownRoute(m.id());
+        ownRoute(m.id());
+        UUID theirs = ownRoute(other.id());
 
-        // Tracks are private, so they go even when contributions stay.
+        // They are private, so they go even when contributions stay.
         assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
 
-        assertThat(count("select count(*) from track where user_id = ?", m.id())).isZero();
-        assertThat(count("select count(*) from track where user_id = ?", other.id())).isEqualTo(1);
+        assertThat(count("select count(*) from own_route where user_id = ?", m.id())).isZero();
+        assertThat(count("select count(*) from own_route where user_id = ?", other.id())).isEqualTo(1);
         assertThat(store.keys()).containsExactly("tracks/" + other.id() + "/" + theirs + ".json.gz");
     }
 
     @Test
-    void accountDeletionRemovesTheHiddenZonesOfItsTracks() throws Exception {
-        Member m = register("sam@example.com", "Sam van Wyk");
-        Member other = register("thandi@example.com", "Thandi");
-        track(m.id(), null);
-        track(other.id(), null);
-        jdbc.update("update track set line = ST_GeogFromText('MULTILINESTRING((18.4 -33.95, 18.45 -33.95))')");
-        assertThat(count("select count(*) from hide_zone where user_id = ?", m.id())).isEqualTo(2);
+    void deletingTheAccountRemovesHikeFilesByFileId() throws Exception {
+        for (boolean remove : new boolean[] {false, true}) {
+            Member m = register("sam" + remove + "@example.com", "Sam van Wyk");
+            Member other = register("thandi" + remove + "@example.com", "Thandi");
+            String reviewed = line(m.id(), hike(m.id(), true));
+            String plain = line(m.id(), hike(m.id(), false));
+            String theirs = line(other.id(), hike(other.id(), false));
+            assertThat(store.keys()).contains(reviewed, plain, theirs);
 
-        assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
+            assertThat(delete(m, "correct-horse", remove)).isEqualTo(204);
 
-        assertThat(count("select count(*) from hide_zone where user_id = ?", m.id())).isZero();
-        assertThat(count("select count(*) from hide_zone where user_id = ?", other.id())).isEqualTo(2);
+            assertThat(store.keys()).contains(theirs).doesNotContain(reviewed, plain);
+        }
+    }
+
+    @Test
+    void accountDeletionRemovesTheHiddenZonesOfItsHikes() throws Exception {
+        for (boolean remove : new boolean[] {false, true}) {
+            Member m = register("sam" + remove + "@example.com", "Sam van Wyk");
+            Member other = register("thandi" + remove + "@example.com", "Thandi");
+            line(m.id(), hike(m.id(), true));
+            line(other.id(), hike(other.id(), true));
+            assertThat(count("select count(*) from hide_zone where user_id = ?", m.id())).isEqualTo(2);
+
+            assertThat(delete(m, "correct-horse", remove)).isEqualTo(204);
+
+            assertThat(count("select count(*) from hide_zone where user_id = ?", m.id())).isZero();
+            assertThat(count("select count(*) from hide_zone where user_id = ?", other.id())).isEqualTo(2);
+        }
     }
 
     @Test
     void deletionSurvivesStorageBeingDownAndTheSweepFinishesTheJob() throws Exception {
         Member m = register("sam@example.com", "Sam van Wyk");
-        UUID t = track(m.id(), null);
+        UUID t = ownRoute(m.id());
         String key = "tracks/" + m.id() + "/" + t + ".json.gz";
         store.failing = true;
 
         assertThat(delete(m, "correct-horse", true)).isEqualTo(204);
 
-        assertThat(count("select count(*) from track where user_id = ?", m.id())).isZero();
+        assertThat(count("select count(*) from own_route where user_id = ?", m.id())).isZero();
         assertThat(store.keys()).containsExactly(key);
         store.failing = false;
         store.put(key, 10, java.time.Instant.now().minus(java.time.Duration.ofHours(30)));
@@ -516,15 +544,16 @@ class AccountDeletionApiTest {
     }
 
     @Test
-    void keptReviewedHikesLoseTheirTrackLink() throws Exception {
+    void keptReviewedHikesLoseTheirLineAndAllThatCameWithIt() throws Exception {
         Member m = register("sam@example.com", "Sam van Wyk");
         UUID reviewed = hike(m.id(), true);
-        UUID t = track(m.id(), null);
-        jdbc.update("update hike set track_id = ? where id = ?", t, reviewed);
+        line(m.id(), reviewed);
 
         assertThat(delete(m, "correct-horse", false)).isEqualTo(204);
 
-        assertThat(jdbc.queryForObject("select track_id from hike where id = ?", UUID.class, reviewed)).isNull();
+        assertThat(count("select count(*) from hike where id = ? and review_note = 'lovely ridge' and file_bytes = 0 and num_nonnulls(line, line_bbox,"
+                + " line_source, line_started_at, line_ended_at, distance_m, ascent_m, moving_s, figures_mark, file_id, start_zone_id,"
+                + " end_zone_id) = 0", reviewed)).isEqualTo(1);
     }
 
     @Test

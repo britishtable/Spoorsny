@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Object storage for tracks and photos. The server signs URLs; clients move the bytes, but for a hike's map picture. */
+/** Object storage for the files behind lines and for photos. The server signs URLs; clients move the bytes, but for a hike's map picture. */
 public interface MediaStore {
     record Signed(String url, Map<String, String> headers, Instant expiresAt) {}
 

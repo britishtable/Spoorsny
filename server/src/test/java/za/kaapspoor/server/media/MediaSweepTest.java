@@ -44,7 +44,7 @@ class MediaSweepTest {
         store.failing = false;
         jdbc.update("delete from photo");
         jdbc.update("delete from hike where user_id in (select id from app_user where email = 'sweep@example.com')");
-        jdbc.update("delete from track");
+        jdbc.update("delete from own_route");
         jdbc.update("delete from app_user where email = 'sweep@example.com'");
         store.keys().forEach(store::delete);
     }
@@ -53,11 +53,11 @@ class MediaSweepTest {
         return "tracks/" + user + "/" + id + ".json.gz";
     }
 
-    private UUID track(boolean tombstone) {
+    private UUID ownRoute(boolean tombstone) {
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into track (id, user_id, name, source, added_at, distance_m, file_bytes,"
+        jdbc.update("insert into own_route (id, user_id, name, source, added_at, distance_m, file_bytes,"
                 + " client_updated_at, deleted_at, revision, received_at)"
-                + " values (?, ?, 'Walk', 'RECORDED', now(), 100, 10, now(), ?, 1, now())",
+                + " values (?, ?, 'Walk', 'IMPORTED', now(), 100, 10, now(), ?, 1, now())",
                 id, user, tombstone ? java.sql.Timestamp.from(Instant.now()) : null);
         return id;
     }
@@ -127,7 +127,7 @@ class MediaSweepTest {
 
     @Test
     void sweepKeepsLiveAndFreshObjects() {
-        UUID live = track(false);
+        UUID live = ownRoute(false);
         store.put(key(live), 10, ago(Duration.ofDays(30)));
         String fresh = "tracks/" + user + "/" + UUID.randomUUID() + ".json.gz";
         store.put(fresh, 10, ago(Duration.ofHours(2)));
@@ -138,15 +138,44 @@ class MediaSweepTest {
 
     @Test
     void sweepRemovesOldOrphansAndTombstones() {
-        UUID live = track(false);
+        UUID live = ownRoute(false);
         store.put(key(live), 10, ago(Duration.ofDays(30)));
         String orphan = "tracks/" + user + "/" + UUID.randomUUID() + ".json.gz";
         store.put(orphan, 10, ago(Duration.ofHours(25)));
-        UUID dead = track(true);
+        UUID dead = ownRoute(true);
         store.put(key(dead), 10, ago(Duration.ofHours(25)));
 
         assertThat(sweep.sweep()).isEqualTo(2);
         assertThat(store.keys()).containsExactly(key(live));
+    }
+
+    /** A hike with a line, of whose id its file's says nothing. */
+    private UUID hikesFile(boolean tombstone) {
+        UUID file = UUID.randomUUID();
+        jdbc.update("insert into hike (id, user_id, visibility, notes_visibility, client_updated_at, revision, received_at, file_id, file_bytes,"
+                + " deleted_at) values (gen_random_uuid(), ?, 'PRIVATE', 'PRIVATE', now(), 1, now(), ?, 10, ?)",
+                user, file, tombstone ? java.sql.Timestamp.from(Instant.now()) : null);
+        return file;
+    }
+
+    @Test
+    void aLiveHikesFileIsKeptAndAnOrphanIsSwept() {
+        UUID live = hikesFile(false);
+        UUID hidden = hikesFile(false);
+        jdbc.update("update hike set hidden_at = now() where file_id = ?", hidden);
+        UUID deleted = hikesFile(true);
+        UUID orphan = UUID.randomUUID();
+        for (UUID file : new UUID[] {live, hidden, deleted, orphan}) {
+            store.put(key(file), 10, ago(Duration.ofDays(30)));
+        }
+        // The right file under someone else's name is nobody's.
+        store.put("tracks/" + UUID.randomUUID() + "/" + live + ".json.gz", 10, ago(Duration.ofDays(30)));
+
+        assertThat(sweep.sweep()).isEqualTo(3);
+        assertThat(store.keys()).containsExactlyInAnyOrder(key(live), key(hidden));
+        // Saved after the live set was read: looked at again before it goes.
+        assertThat(sweep.sweep(java.util.Set.of())).isZero();
+        assertThat(store.keys()).hasSize(2);
     }
 
     @Test
@@ -160,7 +189,7 @@ class MediaSweepTest {
 
     @Test
     void anotherUsersIdDoesNotKeepAnObjectAlive() {
-        UUID live = track(false);
+        UUID live = ownRoute(false);
         String wrongOwner = "tracks/" + UUID.randomUUID() + "/" + live + ".json.gz";
         store.put(wrongOwner, 10, ago(Duration.ofHours(30)));
 
@@ -168,9 +197,9 @@ class MediaSweepTest {
     }
 
     @Test
-    void aTrackSavedAfterTheLiveSetWasReadKeepsItsFile() {
+    void aRouteSavedAfterTheLiveSetWasReadKeepsItsFile() {
         // The record lands between reading the live set and deleting: the sweep looks again first.
-        UUID late = track(false);
+        UUID late = ownRoute(false);
         store.put(key(late), 10, ago(Duration.ofDays(2)));
 
         assertThat(sweep.sweep(java.util.Set.of())).isZero();

@@ -16,6 +16,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.hikemap.MapPictures;
 import za.kaapspoor.server.media.MediaStore;
+import za.kaapspoor.server.ownroute.LineFiles;
 import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.premium.PlayFarewell;
 import za.kaapspoor.server.social.SocialCleanup;
@@ -79,9 +80,9 @@ public class AccountDeletionService {
         jdbc.update("delete from email_verification where user_id = ?", userId);
         jdbc.update("delete from identity where user_id = ?", userId);
 
-        // Tracks are private, so they go whatever is decided about the rest.
-        removeTracks(userId);
-        // Route notes are private planning notes, like tracks: they go whatever is decided about the rest.
+        // Lines are private, and routes to follow too, so they go whatever is decided about the rest.
+        removeLines(userId);
+        // Route notes are private planning notes, like routes to follow: they go whatever is decided about the rest.
         jdbc.update("delete from route_note where user_id = ?", userId);
         // Photos go too, whoever could see them, and must go before any hike row they point at.
         removePhotos(userId);
@@ -103,7 +104,7 @@ public class AccountDeletionService {
             jdbc.update("update hike set share_confirmed = finished_at is not null or (started_at is null and share_confirmed),"
                     + " notes = '', title = '', description = '', plan = null,"
                     + " summary = null, route_first = false,"
-                    + " started_at = null, finished_at = null, track_id = null where user_id = ?", userId);
+                    + " started_at = null, finished_at = null where user_id = ?", userId);
         }
 
         // Who they knew goes whatever is decided about the rest. Reports they filed lose their name but stay;
@@ -130,14 +131,21 @@ public class AccountDeletionService {
     }
 
     /**
-     * Deletes every track of the user, and the hidden zones made for where they start and end. Their files follow once the transaction commits; if storage is down
-     * the daily sweep finds them. Also used when a never-verified account is claimed ({@link ClaimedAccount}).
+     * Deletes every route to follow of the user, and the line of every hike with its figures, and then the hidden zones
+     * made for where hikes start and end, which the hikes point at. The files follow once the transaction commits; if
+     * storage is down the daily sweep finds them. Also used when a never-verified account is claimed ({@link ClaimedAccount}).
      */
-    void removeTracks(UUID userId) {
-        List<String> trackKeys = jdbc.query("delete from track where user_id = ? returning id",
-                (rs, n) -> "tracks/" + userId + "/" + rs.getObject(1) + ".json.gz", userId);
+    void removeLines(UUID userId) {
+        List<String> keys = jdbc.query("select file_id from hike where user_id = ? and file_id is not null"
+                        + " union select id from own_route where user_id = ?",
+                (rs, n) -> LineFiles.key(userId, rs.getObject(1, UUID.class)), userId, userId);
+        jdbc.update("delete from own_route where user_id = ?", userId);
+        // Writing the line takes its zones off the hike (V34's trigger).
+        jdbc.update("update hike set line = null, line_bbox = null, line_source = null, line_started_at = null, line_ended_at = null,"
+                + " distance_m = null, ascent_m = null, moving_s = null, figures_mark = null, file_id = null, file_bytes = 0"
+                + " where user_id = ?", userId);
         jdbc.update("delete from hide_zone where user_id = ?", userId);
-        deleteObjectsAfterCommit(trackKeys);
+        deleteObjectsAfterCommit(keys);
     }
 
     /**
