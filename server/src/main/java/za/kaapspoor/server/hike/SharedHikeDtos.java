@@ -39,7 +39,7 @@ public final class SharedHikeDtos {
     /**
      * One hike in full. line is segments of [longitude, latitude], without the hidden ends for anyone but
      * the owner, and for the owner too when they ask for it as friends get it; bbox is [west, south, east, north] of the line that is sent. The distance and climb are for
-     * the line that is sent ({@link FiguresOthersSee}), and endsHidden says when that is less than the whole track; the time is the whole hike's.
+     * the line that is sent ({@link FiguresOthersSee}), and endsHidden says when that is less than the whole line; the time is the whole hike's.
      */
     public record SharedHike(
             @Schema(requiredMode = REQUIRED) UUID id,
@@ -58,7 +58,7 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED) double[][][] line,
             @Schema(requiredMode = REQUIRED) double[] bbox,
             @Schema(requiredMode = REQUIRED) List<SharedPhoto> photos,
-            @Schema(requiredMode = REQUIRED, description = "The line leaves off where the track starts and ends, and the distance and climb are for the part sent; the time is the whole hike's")
+            @Schema(requiredMode = REQUIRED, description = "The line leaves off where the hike starts and ends, and the distance and climb are for the part sent; the time is the whole hike's")
                     boolean endsHidden,
             @Schema(requiredMode = REQUIRED, description = "It has no start and finish time: its owner logged it by hand")
                     boolean loggedByHand,
@@ -98,7 +98,7 @@ public final class SharedHikeDtos {
             @Schema(requiredMode = REQUIRED, types = {"string", "null"}, description = "Changes whenever the line does")
                     String stamp) {}
 
-    /** One row of the list of friends' hikes: the figures (distance and climb for the part of the track the reader is shown, the whole time) and the
+    /** One row of the list of friends' hikes: the figures (distance and climb for the part of the line the reader is shown, the whole time) and the
      * first photos, and no line. */
     public record FriendHike(
             @Schema(requiredMode = REQUIRED) UUID id,

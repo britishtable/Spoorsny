@@ -53,7 +53,7 @@ class MapPictureUploadTest {
                 .get("accessToken").asText();
         UUID me = jdbc.queryForObject("update app_user set email_verified = true returning id", UUID.class);
         ShareFixtures f = new ShareFixtures(jdbc);
-        UUID hike = f.hike(me, "FRIENDS", f.track(me, wkt(run(0, 0, 0, 3000, 50))));
+        UUID hike = f.hike(me, "FRIENDS", wkt(run(0, 0, 0, 3000, 50)));
         HttpHeaders auth = new HttpHeaders();
         auth.setBearerAuth(token);
         String stamp = http.exchange("/api/v1/hikes/" + hike + "/as-friends", HttpMethod.GET, new HttpEntity<>(auth),

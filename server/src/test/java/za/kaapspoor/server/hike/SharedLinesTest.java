@@ -18,7 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 
-/** The line someone else gets: no part of it within 300 m of where the track starts or ends. HiddenZonesTest
+/** The line someone else gets: no part of it within 300 m of where the hike starts or ends. HiddenZonesTest
  * has what the place it stops gives away. */
 @SpringBootTest
 @Import(TestcontainersConfig.class)
@@ -50,7 +50,7 @@ class SharedLinesTest {
     }
 
     private UUID hikeOn(List<double[]> points) {
-        return f.hike(owner, "FRIENDS", f.track(owner, wkt(points)));
+        return f.hike(owner, "FRIENDS", wkt(points));
     }
 
     private static int points(double[][][] line) {
@@ -145,32 +145,7 @@ class SharedLinesTest {
     }
 
     @Test
-    void aTrackOfAnotherUserGivesNoLine() {
-        UUID other = f.user("Other");
-        UUID theirs = f.track(other, wkt(north2km()));
-        UUID hike = f.hike(owner, "FRIENDS", theirs);
-        assertThat(lines.lineFor(friend, hike)).isNull();
-        assertThat(lines.lineFor(owner, hike)).isNull();
-        assertThat(lines.lineFor(other, hike)).isNull();
-    }
-
-    @Test
-    void aTrackNotHereYetGivesNoLine() {
-        UUID hike = f.hike(owner, "FRIENDS", UUID.randomUUID());
-        assertThat(lines.lineFor(friend, hike)).isNull();
-        assertThat(lines.lineFor(owner, hike)).isNull();
-    }
-
-    @Test
-    void aDeletedTrackGivesNoLine() {
-        UUID track = f.track(owner, wkt(north2km()));
-        UUID hike = f.hike(owner, "FRIENDS", track);
-        jdbc.update("update track set deleted_at = now() where id = ?", track);
-        assertThat(lines.lineFor(friend, hike)).isNull();
-    }
-
-    @Test
-    void aHikeWithNoTrackGivesNoLine() {
+    void aHikeWithNoLineGivesNone() {
         assertThat(lines.lineFor(friend, f.hike(owner, "FRIENDS", null))).isNull();
     }
 }

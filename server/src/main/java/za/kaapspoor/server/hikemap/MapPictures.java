@@ -31,7 +31,7 @@ import za.kaapspoor.server.web.BadRequestException;
  * line's stamp ({@link SharedLines}). It is current only while that is still the hike's stamp:
  *
  * <ul>
- *   <li>triggers (V31) mark it stale in the very transaction that changes the line, and a stale one is never listed
+ *   <li>triggers (V31, V34) mark it stale in the very transaction that changes the line, and a stale one is never listed
  *       or served;
  *   <li>the write that changed the line then drops the row and its file ({@link #dropStale});
  *   <li>and the stamp itself is worked out again each time the file is asked for.
@@ -121,7 +121,7 @@ public class MapPictures {
     }
 
     private void record(UUID me, UUID hikeId, UUID fileId, PictureFile file, long bytes, String stamp) {
-        // The lock every write of a hike or a track takes: the line cannot change between this look and the row.
+        // The lock every write of a hike takes: the line cannot change between this look and the row.
         if (!lock(me)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
@@ -215,10 +215,10 @@ public class MapPictures {
     }
 
     /**
-     * Deletes the pictures that a write of this person's hikes or tracks has just made stale, with their files once it
+     * Deletes the pictures that a write of this person's hikes has just made stale, with their files once it
      * commits. Called in that write's transaction, which holds the user-row lock.
      *
-     * @param written the hike being written, which has its new revision already; null when it is a track
+     * @param written the hike being written, which has its new revision already; null when none is
      */
     @Transactional
     public void dropStale(UUID owner, UUID written) {

@@ -96,9 +96,9 @@ class SharedHikeApiTest {
         return json.readTree(shared(token, hike).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
     }
 
-    /** A finished hike of the owner's on a track 2 km due north, a vertex every 50 m. */
-    private UUID hikeWithTrack(String visibility) {
-        return f.hike(owner, visibility, f.track(owner, wkt(run(0, 0, 0, 2000, 50))));
+    /** A finished hike of the owner's with a line 2 km due north, a vertex every 50 m. */
+    private UUID hikeWithLine(String visibility) {
+        return f.hike(owner, visibility, wkt(run(0, 0, 0, 2000, 50)));
     }
 
     private static int points(JsonNode line) {
@@ -111,7 +111,7 @@ class SharedHikeApiTest {
 
     @Test
     void aFriendGetsTheHikeWithItsFigures() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         jdbc.update("update hike set description = 'Up the gorge and down the ravine', hiked_on = '2026-07-14',"
                 + " review_enjoyment = 5, review_note = 'Lovely' where id = ?", hike);
         JsonNode h = sharedOk(b, hike);
@@ -138,7 +138,7 @@ class SharedHikeApiTest {
         assertThat(h.get("line").size()).isEqualTo(1);
         JsonNode bbox = h.get("bbox");
         assertThat(bbox.size()).isEqualTo(4);
-        // The box is the sent line's, so it too stops short of where the track starts and ends.
+        // The box is the sent line's, so it too stops short of where the hike starts and ends.
         JsonNode first = h.get("line").get(0).get(0);
         JsonNode last = h.get("line").get(0).get(h.get("line").get(0).size() - 1);
         assertThat(bbox.get(1).asDouble()).isEqualTo(first.get(1).asDouble());
@@ -154,7 +154,7 @@ class SharedHikeApiTest {
 
     @Test
     void theOwnerGetsMineTrue() throws Exception {
-        UUID hike = hikeWithTrack("PRIVATE");
+        UUID hike = hikeWithLine("PRIVATE");
         JsonNode h = sharedOk(a, hike);
         assertThat(h.get("mine").asBoolean()).isTrue();
         assertThat(h.get("person").get("displayName").asText()).isEqualTo("Sam van Wyk");
@@ -165,7 +165,12 @@ class SharedHikeApiTest {
         assertThat(h.get("endsHidden").asBoolean()).isFalse();
     }
 
-    /** The figures of the summary the owner's phone made. A stand is not walked, so its distance is not quite the track's. */
+    /** The figures as the owner's phone sends them: the hike's own, with the times in the summary. */
+    private void measured(UUID hike, double distanceM, int ascentM, int elapsedS) {
+        jdbc.update("update hike set distance_m = ?, ascent_m = ? where id = ?", distanceM, ascentM, hike);
+        summarised(hike, "{\"elapsedS\":" + elapsedS + ",\"stoppedS\":3990}");
+    }
+
     private void summarised(UUID hike, String actual) {
         jdbc.update("update hike set summary = ('{\"version\":1,\"actual\":' || ? || '}')::jsonb where id = ?", actual, hike);
     }
@@ -191,11 +196,11 @@ class SharedHikeApiTest {
 
     @Test
     void withItsEndsShownOthersGetExactlyTheFiguresItsOwnerReads() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         jdbc.update("update hike set hide_ends = false where id = ?", hike);
-        // Before there is a summary: the track's own, and from start to finish.
+        // Before there is a summary: from start to finish.
         figures(sharedOk(b, hike), 12400, 860, 5 * 3600);
-        summarised(hike, "{\"distanceM\":12150,\"ascentM\":845,\"elapsedS\":17990,\"movingS\":14000,\"stoppedS\":3990}");
+        measured(hike, 12150, 845, 17990);
         for (JsonNode h : new JsonNode[] {sharedOk(b, hike), sharedOk(a, hike), asFriendsOk(a, hike), listed(b)}) {
             figures(h, 12150, 845, 17990);
         }
@@ -207,8 +212,8 @@ class SharedHikeApiTest {
 
     @Test
     void withItsEndsHiddenOthersGetTheWholeTimeAndPartOfTheDistanceAndItsOwnersTotalsStayWhole() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
-        summarised(hike, "{\"distanceM\":12150,\"ascentM\":845,\"elapsedS\":17990,\"movingS\":14000,\"stoppedS\":3990}");
+        UUID hike = hikeWithLine("FRIENDS");
+        measured(hike, 12150, 845, 17990);
         for (JsonNode h : new JsonNode[] {sharedOk(b, hike), asFriendsOk(a, hike), listed(b), withoutEndsOk(hike)}) {
             assertThat(h.get("durationS").asInt()).isEqualTo(17990);
             assertThat(h.get("distanceM").asDouble()).isPositive().isLessThan(0.6 * 12150);
@@ -222,7 +227,7 @@ class SharedHikeApiTest {
     @Test
     void theSwitchGivesOthersTheWholeDistanceAndClimbBesideTheSameCutLine() throws Exception {
         assertThat(FiguresOthersSee.NOW).isEqualTo(FiguresOthersSee.SHOWN_PART);
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         JsonNode part = sharedOk(b, hike);
         ReflectionTestUtils.setField(sharedHikes, "othersSee", FiguresOthersSee.WHOLE_HIKE);
         try {
@@ -240,23 +245,23 @@ class SharedHikeApiTest {
     }
 
     @Test
-    void aSummaryWithNoSoundFiguresFallsBackToTheTrack() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+    void aSummaryGivesItsTimeWhenItIsSoundAndNoOtherFigure() throws Exception {
+        UUID hike = hikeWithLine("FRIENDS");
         jdbc.update("update hike set hide_ends = false where id = ?", hike);
         for (String actual : new String[] {"null", "[]", "\"x\"", "{}",
-                "{\"distanceM\":\"12\",\"ascentM\":null,\"elapsedS\":0}",
-                "{\"distanceM\":1e400,\"ascentM\":-1,\"elapsedS\":1e400}"}) {
+                "{\"distanceM\":12,\"ascentM\":1,\"elapsedS\":0}",
+                "{\"distanceM\":1e400,\"ascentM\":-1,\"elapsedS\":1e400}", "{\"elapsedS\":\"12\"}"}) {
             summarised(hike, actual);
             figures(sharedOk(b, hike), 12400, 860, 5 * 3600);
         }
     }
 
     @Test
-    void aHikeWithNoTimesOfItsOwnTookAsLongAsItsTrackAndNeverItsMovingTime() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+    void aHikeWithNoTimesOfItsOwnTookAsLongAsItsLineAndNeverItsMovingTime() throws Exception {
+        UUID hike = hikeWithLine("FRIENDS");
         jdbc.update("update hike set started_at = null, finished_at = null, hiked_on = '2026-07-14', share_confirmed = true where id = ?", hike);
         assertThat(sharedOk(b, hike).get("durationS").isNull()).isTrue();
-        jdbc.update("update track set started_at = '2026-07-14T06:00:00Z', ended_at = '2026-07-14T10:30:00Z'");
+        jdbc.update("update hike set line_started_at = '2026-07-14T06:00:00Z', line_ended_at = '2026-07-14T10:30:00Z'");
         assertThat(sharedOk(b, hike).get("durationS").asInt()).isEqualTo(16200);
     }
 
@@ -279,7 +284,7 @@ class SharedHikeApiTest {
 
     @Test
     void theOwnerCanAskForWhatFriendsGetAndGetsExactlyThat() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         f.photo(owner, hike, ShareFixtures.at(0, 1000), 600);
         UUID atHome = f.photo(owner, hike, ShareFixtures.at(0, 50), 900);
         UUID takenDown = f.photo(owner, hike, ShareFixtures.at(0, 1000), 300);
@@ -300,9 +305,9 @@ class SharedHikeApiTest {
 
     @Test
     void theOwnerAskingForWhatFriendsGetIsTold404WhileFriendsGetNothing() throws Exception {
-        asFriends(a, hikeWithTrack("PRIVATE")).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
+        asFriends(a, hikeWithLine("PRIVATE")).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
         asFriends(a, f.hike(owner, "FRIENDS", null, null)).andExpect(status().isNotFound());
-        UUID hike = hikeWithTrack("PUBLIC");
+        UUID hike = hikeWithLine("PUBLIC");
         asFriends(a, hike).andExpect(status().isOk());
         jdbc.update("update hike set hidden_at = now() where id = ?", hike);
         asFriends(a, hike).andExpect(status().isNotFound());
@@ -311,15 +316,15 @@ class SharedHikeApiTest {
 
     @Test
     void askingForWhatFriendsGetChangesNothingForAnyoneElse() throws Exception {
-        UUID friends = hikeWithTrack("FRIENDS");
+        UUID friends = hikeWithLine("FRIENDS");
         assertThat(asFriendsOk(b, friends)).isEqualTo(sharedOk(b, friends));
         asFriends(c, friends).andExpect(status().isNotFound());
-        assertThat(asFriendsOk(c, hikeWithTrack("PUBLIC")).get("endsHidden").asBoolean()).isTrue();
+        assertThat(asFriendsOk(c, hikeWithLine("PUBLIC")).get("endsHidden").asBoolean()).isTrue();
     }
 
     @Test
     void withHideEndsOffTheFiguresAreTheWholeHikes() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         jdbc.update("update hike set hide_ends = false where id = ?", hike);
         JsonNode h = sharedOk(b, hike);
         assertThat(points(h.get("line"))).isEqualTo(41);
@@ -329,15 +334,15 @@ class SharedHikeApiTest {
 
     @Test
     void aHikeThatNeverLeavesItsHiddenZoneHasNoLineAndNoFigures() throws Exception {
-        UUID hike = f.hike(owner, "FRIENDS", f.track(owner, wkt(run(0, 0, 0, 280, 20))));
+        UUID hike = f.hike(owner, "FRIENDS", wkt(run(0, 0, 0, 280, 20)));
         nothingOfWhere(sharedOk(b, hike));
     }
 
     @Test
     void aHikeWithoutItsZonesSendsOthersNoLineNoBoxNoPinsAndNoFigures() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         UUID mid = f.photo(owner, hike, ShareFixtures.at(0, 1000), 600);
-        jdbc.update("update track set end_zone_id = null");
+        jdbc.update("update hike set end_zone_id = null");
         JsonNode h = sharedOk(b, hike);
         nothingOfWhere(h);
         assertThat(photo(h, mid).get("pin").isNull()).isTrue();
@@ -354,14 +359,14 @@ class SharedHikeApiTest {
 
     @Test
     void aStrangerGetsAnEveryoneHikeAndNotAFriendsOne() throws Exception {
-        shared(c, hikeWithTrack("PUBLIC")).andExpect(status().isOk())
+        shared(c, hikeWithLine("PUBLIC")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.person.relation").value("NONE"));
-        shared(c, hikeWithTrack("FRIENDS")).andExpect(status().isNotFound());
+        shared(c, hikeWithLine("FRIENDS")).andExpect(status().isNotFound());
     }
 
     @Test
     void notAllowedAndUnknownAreTheSame404() throws Exception {
-        UUID hidden = hikeWithTrack("PRIVATE");
+        UUID hidden = hikeWithLine("PRIVATE");
         UUID unknown = UUID.randomUUID();
         String notAllowed = shared(b, hidden).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value(NOT_FOUND)).andReturn().getResponse().getContentAsString();
@@ -372,7 +377,7 @@ class SharedHikeApiTest {
 
     @Test
     void theBodyNeverCarriesNotesOrTheSummary() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         jdbc.update("update hike set notes = 'SECRET-NOTE', route_id = 'share-r',"
                 + " summary = '{\"line\":[[18.4,-33.95]],\"text\":\"SECRET-SUMMARY\"}'::jsonb where id = ?", hike);
         jdbc.update("insert into route_note (user_id, route_id, notes, client_updated_at, revision, received_at)"
@@ -386,7 +391,7 @@ class SharedHikeApiTest {
 
     @Test
     void noClockTimesAreSent() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         String body = shared(b, hike).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(body).doesNotContain("startedAt").doesNotContain("finishedAt").doesNotContain("updatedAt")
                 .doesNotContain("endedAt").doesNotContain("addedAt");
@@ -395,7 +400,7 @@ class SharedHikeApiTest {
     }
 
     @Test
-    void aHikeWithNoTrackHasNoLineAndKeepsItsRoute() throws Exception {
+    void aHikeWithNoLineKeepsItsRoute() throws Exception {
         UUID hike = f.hike(owner, "FRIENDS", null);
         String route = "share-r";
         jdbc.update("update hike set route_id = ? where id = ?", route, hike);
@@ -405,23 +410,26 @@ class SharedHikeApiTest {
         assertThat(h.get("routeId").asText()).isEqualTo(route);
         assertThat(h.get("distanceM").isNull()).isTrue();
         assertThat(h.get("ascentM").isNull()).isTrue();
-        // With no track, the time is from when it started to when it finished: five hours in the fixture.
+        // With no line, the time is from when it started to when it finished: five hours in the fixture.
         assertThat(h.get("durationS").asInt()).isEqualTo(5 * 3600);
     }
 
     @Test
-    void aTrackThatIsSomeoneElsesGivesNoLineAndNoFigures() throws Exception {
-        UUID theirs = f.track(stranger, wkt(run(0, 0, 0, 2000, 50)));
-        UUID hike = f.hike(owner, "FRIENDS", theirs);
-        JsonNode h = sharedOk(b, hike);
-        assertThat(h.get("line").isNull()).isTrue();
-        assertThat(h.get("distanceM").isNull()).isTrue();
-        assertThat(h.get("ascentM").isNull()).isTrue();
+    void othersAreToldDistanceOnlyForAHikeWithALine() throws Exception {
+        UUID noLine = f.hike(owner, "FRIENDS", null);
+        UUID withLine = hikeWithLine("FRIENDS");
+        jdbc.update("update hike set hide_ends = false, distance_m = 9100, ascent_m = 410");
+        figures(sharedOk(b, withLine), 9100, 410, 5 * 3600);
+        for (JsonNode h : new JsonNode[] {sharedOk(b, noLine), asFriendsOk(a, noLine)}) {
+            assertThat(h.get("distanceM").isNull()).isTrue();
+            assertThat(h.get("ascentM").isNull()).isTrue();
+        }
+        assertThat(stats(b).get("distanceM").asDouble()).isEqualTo(9100);
     }
 
     @Test
     void theLineIsTheTrimmedOne() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         JsonNode mine = sharedOk(a, hike).get("line");
         JsonNode theirs = sharedOk(b, hike).get("line");
         assertThat(points(mine)).isEqualTo(41);
@@ -433,7 +441,7 @@ class SharedHikeApiTest {
 
     @Test
     void endingTheFriendshipMakesIt404() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         shared(b, hike).andExpect(status().isOk());
         jdbc.update("delete from friendship");
         shared(b, hike).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
@@ -441,7 +449,7 @@ class SharedHikeApiTest {
 
     @Test
     void makingItJustMeMakesIt404() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         shared(b, hike).andExpect(status().isOk());
         jdbc.update("update hike set visibility = 'PRIVATE' where id = ?", hike);
         shared(b, hike).andExpect(status().isNotFound());
@@ -449,14 +457,14 @@ class SharedHikeApiTest {
 
     @Test
     void blockByTheOwnerMakesIt404() throws Exception {
-        UUID hike = hikeWithTrack("PUBLIC");
+        UUID hike = hikeWithLine("PUBLIC");
         f.block(owner, friend);
         shared(b, hike).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
     }
 
     @Test
     void blockByTheViewerMakesIt404() throws Exception {
-        UUID hike = hikeWithTrack("PUBLIC");
+        UUID hike = hikeWithLine("PUBLIC");
         f.block(friend, owner);
         shared(b, hike).andExpect(status().isNotFound());
     }
@@ -466,18 +474,18 @@ class SharedHikeApiTest {
         UUID unfinished = f.hike(owner, "FRIENDS", null, null);
         shared(b, unfinished).andExpect(status().isNotFound());
         shared(a, unfinished).andExpect(status().isOk()).andExpect(jsonPath("$.date").isEmpty());
-        UUID deleted = hikeWithTrack("FRIENDS");
+        UUID deleted = hikeWithLine("FRIENDS");
         jdbc.update("update hike set deleted_at = now() where id = ?", deleted);
         shared(b, deleted).andExpect(status().isNotFound());
         shared(a, deleted).andExpect(status().isNotFound());
-        UUID hidden = hikeWithTrack("FRIENDS");
+        UUID hidden = hikeWithLine("FRIENDS");
         jdbc.update("update hike set hidden_at = now() where id = ?", hidden);
         shared(b, hidden).andExpect(status().isNotFound());
     }
 
     @Test
     void anUnverifiedAccountOpensNobodyElsesHike() throws Exception {
-        UUID hike = hikeWithTrack("PUBLIC");
+        UUID hike = hikeWithLine("PUBLIC");
         String d = p.registerUnverified("d@example.com");
         shared(d, hike).andExpect(status().isForbidden());
         // The same answer for a hike that isn't there, so nothing is learnt from it.
@@ -495,7 +503,7 @@ class SharedHikeApiTest {
 
     @Test
     void aFriendGetsThePhotosWithThumbnailLinks() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         UUID late = f.photo(owner, hike, ShareFixtures.at(0, 1200), 100);
         UUID early = f.photo(owner, hike, ShareFixtures.at(0, 800), 5000);
         UUID undated = f.photo(owner, hike, null, 0);
@@ -518,7 +526,7 @@ class SharedHikeApiTest {
 
     @Test
     void aPhotosTimeIsItsOwnersOnly() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         UUID id = f.photo(owner, hike, ShareFixtures.at(0, 1000), 600);
         JsonNode theirs = sharedOk(b, hike);
         assertThat(photo(theirs, id).get("takenAt").isNull()).isTrue();
@@ -528,7 +536,7 @@ class SharedHikeApiTest {
 
     @Test
     void aPhotoInsideAHiddenEndHasNoPinForAFriend() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         UUID atTheDoor = f.photo(owner, hike, ShareFixtures.at(0, 100), 600);
         UUID atTheFinish = f.photo(owner, hike, ShareFixtures.at(20, 1900), 60);
         JsonNode h = sharedOk(b, hike);
@@ -540,7 +548,7 @@ class SharedHikeApiTest {
 
     @Test
     void aPhotoInsideAHiddenEndKeepsItsPinForItsOwner() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         UUID atTheDoor = f.photo(owner, hike, ShareFixtures.at(0, 100), 600);
         JsonNode pin = photo(sharedOk(a, hike), atTheDoor).get("pin");
         assertThat(pin.get(0).asDouble()).isCloseTo(ShareFixtures.at(0, 100)[0], org.assertj.core.api.Assertions.within(1e-6));
@@ -549,7 +557,7 @@ class SharedHikeApiTest {
 
     @Test
     void aPhotoMidHikeKeepsItsPin() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         UUID mid = f.photo(owner, hike, ShareFixtures.at(0, 1000), 600);
         JsonNode pin = photo(sharedOk(b, hike), mid).get("pin");
         assertThat(pin.size()).isEqualTo(2);
@@ -558,7 +566,7 @@ class SharedHikeApiTest {
 
     @Test
     void aPinJustOutsideTheHiddenZoneIsSentAndOneJustInsideIsNot() throws Exception {
-        UUID hike = f.hike(owner, "FRIENDS", f.track(owner, wkt(run(0, 0, 0, 5000, 50))));
+        UUID hike = f.hike(owner, "FRIENDS", wkt(run(0, 0, 0, 5000, 50)));
         // 400 m from the start: past the 300 m promised, and inside the zone wherever its centre fell.
         UUID beacon = f.photo(owner, hike, ShareFixtures.at(0, 400), 700);
         UUID inside = f.photo(owner, hike, fromStartZone(690), 600);
@@ -569,16 +577,16 @@ class SharedHikeApiTest {
         assertThat(photo(h, outside).get("pin").isNull()).isFalse();
     }
 
-    /** A point so many metres due south of the centre of the track's start zone. */
+    /** A point so many metres due south of the centre of the hike's start zone. */
     private double[] fromStartZone(double metres) {
         return jdbc.queryForObject("select ST_X(p), ST_Y(p) from (select ST_Project(z.centre, ?, pi())::geometry as p"
-                        + " from track t join hide_zone z on z.id = t.start_zone_id) x",
+                        + " from hike h join hide_zone z on z.id = h.start_zone_id) x",
                 (rs, n) -> new double[] {rs.getDouble(1), rs.getDouble(2)}, metres);
     }
 
     @Test
     void withHideEndsOffEveryPinIsSent() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         jdbc.update("update hike set hide_ends = false where id = ?", hike);
         UUID atTheDoor = f.photo(owner, hike, ShareFixtures.at(0, 100), 600);
         UUID mid = f.photo(owner, hike, ShareFixtures.at(0, 1000), 500);
@@ -588,20 +596,17 @@ class SharedHikeApiTest {
     }
 
     @Test
-    void withNoTrackOfItsOwnNoPinIsSentToOthers() throws Exception {
+    void withNoLineNoPinIsSentToOthers() throws Exception {
         // Nothing says where this hike's ends are, so no pin can be shown to be outside them.
-        UUID noTrack = f.hike(owner, "FRIENDS", null);
-        UUID first = f.photo(owner, noTrack, ShareFixtures.at(0, 1000), 600);
-        UUID theirs = f.hike(owner, "FRIENDS", f.track(stranger, wkt(run(0, 0, 0, 2000, 50))));
-        UUID second = f.photo(owner, theirs, ShareFixtures.at(0, 1000), 600);
-        assertThat(photo(sharedOk(b, noTrack), first).get("pin").isNull()).isTrue();
-        assertThat(photo(sharedOk(b, theirs), second).get("pin").isNull()).isTrue();
-        assertThat(photo(sharedOk(a, noTrack), first).get("pin").isNull()).isFalse();
+        UUID noLine = f.hike(owner, "FRIENDS", null);
+        UUID first = f.photo(owner, noLine, ShareFixtures.at(0, 1000), 600);
+        assertThat(photo(sharedOk(b, noLine), first).get("pin").isNull()).isTrue();
+        assertThat(photo(sharedOk(a, noLine), first).get("pin").isNull()).isFalse();
     }
 
     @Test
     void aHiddenPhotoIsLeftOutForOthers() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         UUID kept = f.photo(owner, hike, ShareFixtures.at(0, 1000), 600);
         UUID hidden = f.photo(owner, hike, ShareFixtures.at(0, 1100), 500);
         jdbc.update("update photo set hidden_at = now() where id = ?", hidden);
@@ -613,7 +618,7 @@ class SharedHikeApiTest {
 
     @Test
     void aDeletedPhotoIsLeftOut() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         UUID deleted = f.photo(owner, hike, ShareFixtures.at(0, 1000), 600);
         jdbc.update("update photo set deleted_at = now() where id = ?", deleted);
         assertThat(sharedOk(b, hike).get("photos").size()).isZero();
@@ -630,7 +635,7 @@ class SharedHikeApiTest {
 
     @Test
     void theOwnerGetsTheirHikeWithoutItsEndsJustAsAFriendSeesIt() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         JsonNode mine = withoutEndsOk(hike);
         JsonNode friends = sharedOk(b, hike);
         assertThat(points(mine.get("line"))).isPositive();
@@ -644,7 +649,7 @@ class SharedHikeApiTest {
 
     @Test
     void theEndsAreCutThereWhateverTheServerHasForHideTheEnds() throws Exception {
-        UUID hike = hikeWithTrack("FRIENDS");
+        UUID hike = hikeWithLine("FRIENDS");
         JsonNode hidden = withoutEndsOk(hike);
         jdbc.update("update hike set hide_ends = false where id = ?", hike);
         assertThat(withoutEndsOk(hike)).isEqualTo(hidden);
@@ -652,10 +657,9 @@ class SharedHikeApiTest {
 
     @Test
     void aHikeInsideItsHiddenZoneOrWithoutZonesIsGivenWithNoLineAndNoFigures() throws Exception {
-        UUID small = f.hike(owner, "FRIENDS", f.track(owner, wkt(run(0, 0, 0, 200, 50))));
-        UUID unzoned = hikeWithTrack("FRIENDS");
-        jdbc.update("update track set start_zone_id = null, end_zone_id = null where id ="
-                + " (select track_id from hike where id = ?)", unzoned);
+        UUID small = f.hike(owner, "FRIENDS", wkt(run(0, 0, 0, 200, 50)));
+        UUID unzoned = hikeWithLine("FRIENDS");
+        jdbc.update("update hike set start_zone_id = null, end_zone_id = null where id = ?", unzoned);
         for (UUID hike : new UUID[] {small, unzoned}) {
             JsonNode h = withoutEndsOk(hike);
             for (String field : new String[] {"line", "distanceM", "ascentM"}) {
@@ -666,13 +670,11 @@ class SharedHikeApiTest {
     }
 
     @Test
-    void onlyTheOwnerGetsAHikeWithoutItsEndsAndOnlyOnceItsTrackIsHere() throws Exception {
-        UUID everyones = hikeWithTrack("PUBLIC");
+    void onlyTheOwnerGetsAHikeWithoutItsEndsAndOnlyOnceItsLineIsHere() throws Exception {
+        UUID everyones = hikeWithLine("PUBLIC");
         withoutEnds(b, everyones).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
         withoutEnds(a, UUID.randomUUID()).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(NOT_FOUND));
         withoutEnds(a, f.hike(owner, "FRIENDS", null)).andExpect(status().isNotFound());
-        // It names a track that has not been sent yet.
-        withoutEnds(a, f.hike(owner, "FRIENDS", UUID.randomUUID())).andExpect(status().isNotFound());
         jdbc.update("update hike set deleted_at = now() where id = ?", everyones);
         withoutEnds(a, everyones).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/hikes/" + everyones + "/without-ends")).andExpect(status().isUnauthorized());
@@ -680,7 +682,7 @@ class SharedHikeApiTest {
 
     @Test
     void signedOutIs401() throws Exception {
-        UUID hike = hikeWithTrack("PUBLIC");
+        UUID hike = hikeWithLine("PUBLIC");
         mvc.perform(get("/api/v1/hikes/" + hike + "/shared")).andExpect(status().isUnauthorized());
     }
 }

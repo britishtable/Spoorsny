@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 
 /**
- * Landmarks placed by jdbc, and visits and tracks made through the API, for the visit tests and their
+ * Landmarks placed by jdbc, and visits made through the API, for the visit tests and their
  * neighbours. Positions are given as metres north and east of {@link #LON}, {@link #LAT}.
  */
 public final class VisitFixtures {
@@ -111,39 +111,25 @@ public final class VisitFixtures {
         return json.readTree(s);
     }
 
-    /** A track body whose line runs through the given points, each [metres east, metres north] of the origin. */
-    public ObjectNode trackBody(Instant updatedAt, double[]... pointsM) {
+    /**
+     * A recording's line for a hike's write, through the given points, each [metres east, metres north] of the origin.
+     * Its file is put in storage.
+     */
+    public ObjectNode line(UUID userId, double[]... pointsM) {
+        return line(userId, UUID.randomUUID(), pointsM);
+    }
+
+    public ObjectNode line(UUID userId, UUID fileId, double[]... pointsM) {
+        store.put("tracks/" + userId + "/" + fileId + ".json.gz", 1000, Instant.now());
         ObjectNode n = json.createObjectNode();
-        n.put("name", "Morning walk");
+        n.put("fileId", fileId.toString());
         n.put("source", "RECORDED");
-        n.put("addedAt", updatedAt.toString());
-        n.put("startedAt", updatedAt.minusSeconds(3600).toString());
-        n.put("endedAt", updatedAt.toString());
-        n.put("distanceM", 2000);
-        n.put("ascentM", 100);
-        n.put("movingS", 3000);
         n.putArray("bbox").add(18.3).add(-34.1).add(18.5).add(-33.9);
         ArrayNode seg = n.putArray("line").addArray();
         for (double[] p : pointsM) {
             seg.addArray().add(lon(p[0])).add(lat(p[1]));
         }
-        n.put("updatedAt", updatedAt.toString());
-        n.put("deleted", false);
         return n;
-    }
-
-    /** Plants the track's file and records it, with a line through the given points. */
-    public void putTrack(String token, UUID userId, UUID id, Instant updatedAt, double[]... pointsM) throws Exception {
-        putTrack(token, userId, id, trackBody(updatedAt, pointsM));
-    }
-
-    public void putTrack(String token, UUID userId, UUID id, ObjectNode body) throws Exception {
-        store.put("tracks/" + userId + "/" + id + ".json.gz", 1000, Instant.now());
-        mvc.perform(put("/api/v1/tracks/" + id)
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(body)))
-                .andExpect(status().isOk());
     }
 
     /** A photo's write with a by-hand visit as its parent. It sends a pin, which the server must ignore. */

@@ -76,11 +76,9 @@ class SharedHikeTicksApiTest {
         v.landmark(HOME_HUT, "hut", 100, 10);
         v.landmark(FAR_HUT, "hut", 1500, 10);
         Instant now = clock.instant();
-        UUID track = UUID.randomUUID();
-        v.putTrack(owner, ownerId, track, now, new double[] {0, 0}, new double[] {1000, 0}, new double[] {3000, 0});
         hike = UUID.randomUUID();
         ObjectNode body = f.hikeBody("FRIENDS", now, true);
-        body.put("trackId", track.toString());
+        body.set("line", v.line(ownerId, new double[] {0, 0}, new double[] {1000, 0}, new double[] {3000, 0}));
         body.put("hideEnds", true);
         f.putHike(owner, hike, body).andExpect(status().isOk());
         UUID byHand = v.tick(owner, HOME_HUT, "PUBLIC", now);

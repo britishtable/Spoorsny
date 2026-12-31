@@ -38,7 +38,7 @@ public class SharedHikeController {
 
     /**
      * The caller's own hike without its ends, whatever its "hide the ends" says here: the phone may have just
-     * changed it. 404 for anyone else's hike, and until the hike and its track's line have been sent.
+     * changed it. 404 for anyone else's hike, and until the hike and its line have been sent.
      */
     @GetMapping("/hikes/{id}/without-ends")
     public HikeWithoutEnds hikeWithoutEnds(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

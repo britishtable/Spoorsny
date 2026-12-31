@@ -6,22 +6,20 @@ import static za.kaapspoor.server.hike.ShareFixtures.at;
 import static za.kaapspoor.server.hike.ShareFixtures.run;
 import static za.kaapspoor.server.hike.ShareFixtures.wkt;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
-import java.util.regex.MatchResult;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.testcontainers.containers.PostgreSQLContainer;
+import za.kaapspoor.server.OldDatabase;
 import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 
@@ -44,6 +42,7 @@ class HiddenZonesTest {
 
     @Autowired SharedLines lines;
     @Autowired JdbcTemplate jdbc;
+    @Autowired PostgreSQLContainer<?> postgres;
 
     ShareFixtures f;
     UUID owner;
@@ -87,7 +86,7 @@ class HiddenZonesTest {
     }
 
     private UUID hikeOn(UUID who, List<double[]> points) {
-        return f.hike(who, "PUBLIC", f.track(who, wkt(points)));
+        return f.hike(who, "PUBLIC", wkt(points));
     }
 
     /** [metres east, metres north] of the fixtures' known point. */
@@ -153,11 +152,11 @@ class HiddenZonesTest {
     void manyHikesFromOneHomeAllStopAtTheSameBoundaryWhichIsNotCentredOnIt() {
         List<double[]> stops = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
-            List<double[]> track = loop(0, 0);
-            UUID hike = hikeOn(owner, track);
+            List<double[]> walk = loop(0, 0);
+            UUID hike = hikeOn(owner, walk);
             double[][][] line = lines.lineFor(friend, hike);
-            assertThat(f.metresFrom(line, track.get(0))).isGreaterThan(299.9);
-            assertThat(f.metresFrom(line, track.get(track.size() - 1))).isGreaterThan(299.9);
+            assertThat(f.metresFrom(line, walk.get(0))).isGreaterThan(299.9);
+            assertThat(f.metresFrom(line, walk.get(walk.size() - 1))).isGreaterThan(299.9);
             stops.addAll(stops(hike));
         }
         assertThat(zones(owner)).isEqualTo(1);
@@ -211,8 +210,8 @@ class HiddenZonesTest {
         int people = 40;
         for (int i = 0; i < people; i++) {
             UUID who = f.user("Person " + i);
-            f.track(who, wkt(run(0, 0, 0, 3000, 50)));
-            f.track(who, wkt(run(8000, 0, 8000, 3000, 50)));
+            f.hike(who, "PUBLIC", wkt(run(0, 0, 0, 3000, 50)));
+            f.hike(who, "PUBLIC", wkt(run(8000, 0, 8000, 3000, 50)));
             List<double[]> centres = jdbc.query("select ST_X(centre::geometry), ST_Y(centre::geometry) from hide_zone"
                             + " where user_id = ? and ST_DWithin(centre, ST_GeogFromText(?), 300) or"
                             + " user_id = ? and ST_DWithin(centre, ST_GeogFromText(?), 300) order by 1",
@@ -236,93 +235,90 @@ class HiddenZonesTest {
 
     @Test
     void theDoorOneDayAndTheGateTheNextAreOnePlace() {
-        f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
+        f.hike(owner, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
         assertThat(zones(owner)).isEqualTo(2);
-        f.track(owner, wkt(run(0, 140, 3000, 100, 50)));
+        f.hike(owner, "PUBLIC", wkt(run(0, 140, 3000, 100, 50)));
         assertThat(zones(owner)).isEqualTo(2);
     }
 
     @Test
     void anotherPlaceGetsItsOwnZone() {
-        f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
-        f.track(owner, wkt(run(0, 200, 3000, 0, 50)));
+        f.hike(owner, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
+        f.hike(owner, "PUBLIC", wkt(run(0, 200, 3000, 0, 50)));
         assertThat(zones(owner)).isEqualTo(3);
     }
 
     @Test
     void twoPeopleFromOneHouseHaveZonesOfTheirOwn() {
-        f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
-        f.track(friend, wkt(run(0, 0, 3000, 0, 50)));
+        f.hike(owner, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
+        f.hike(friend, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
         assertThat(zones(owner)).isEqualTo(2);
         assertThat(zones(friend)).isEqualTo(2);
         assertThat(jdbc.queryForObject("select count(distinct ST_AsText(centre)) from hide_zone", Integer.class)).isEqualTo(4);
     }
 
     @Test
-    void savingATrackAgainKeepsItsZones() {
-        UUID track = f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
-        String before = zonesOf(track);
-        jdbc.update("update track set line = line, name = 'Renamed' where id = ?", track);
-        assertThat(zonesOf(track)).isEqualTo(before);
+    void savingALineAgainKeepsItsZones() {
+        UUID hike = f.hike(owner, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
+        String before = zonesOf(hike);
+        jdbc.update("update hike set line = line, title = 'Renamed' where id = ?", hike);
+        assertThat(zonesOf(hike)).isEqualTo(before);
         assertThat(zones(owner)).isEqualTo(2);
     }
 
-    private String zonesOf(UUID track) {
-        return jdbc.queryForObject("select start_zone_id || ' ' || end_zone_id from track where id = ?", String.class, track);
+    private String zonesOf(UUID hike) {
+        return jdbc.queryForObject("select start_zone_id || ' ' || end_zone_id from hike where id = ?", String.class, hike);
     }
 
     @Test
-    void aTrackWhoseZoneIsMissingShowsOthersNoLine() {
-        UUID track = f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
-        UUID hike = f.hike(owner, "PUBLIC", track);
+    void aHikeWhoseZoneIsMissingShowsOthersNoLine() {
+        UUID hike = f.hike(owner, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
         assertThat(lines.lineFor(friend, hike)).isNotNull();
         for (String column : new String[] {"start_zone_id", "end_zone_id"}) {
-            jdbc.update("update track set " + column + " = null where id = ?", track);
+            jdbc.update("update hike set " + column + " = null where id = ?", hike);
             assertThat(lines.lineFor(friend, hike)).isNull();
             assertThat(lines.lineFor(owner, hike)).isNotNull();
-            jdbc.update("update track set line = line where id = ?", track);
+            jdbc.update("update hike set line = line where id = ?", hike);
             assertThat(lines.lineFor(friend, hike)).isNotNull();
         }
     }
 
     @Test
     void aZoneThatDoesNotCoverTheEndShowsOthersNoLine() {
-        UUID track = f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
-        UUID hike = f.hike(owner, "PUBLIC", track);
+        UUID hike = f.hike(owner, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
         // Someone else's zone, and one that has come away from the end it is for.
-        f.track(friend, wkt(run(0, 0, 3000, 0, 50)));
-        jdbc.update("update track set start_zone_id = (select min(id) from hide_zone where user_id = ?) where id = ?", friend, track);
+        f.hike(friend, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
+        jdbc.update("update hike set start_zone_id = (select min(id) from hide_zone where user_id = ?) where id = ?", friend, hike);
         assertThat(lines.lineFor(friend, hike)).isNull();
-        jdbc.update("update track set line = line where id = ?", track);
+        jdbc.update("update hike set line = line where id = ?", hike);
         assertThat(lines.lineFor(friend, hike)).isNotNull();
-        jdbc.update("update hide_zone set centre = ST_Project(centre, 1000, 0) where id = (select start_zone_id from track where id = ?)", track);
+        jdbc.update("update hide_zone set centre = ST_Project(centre, 1000, 0) where id = (select start_zone_id from hike where id = ?)", hike);
         assertThat(lines.lineFor(friend, hike)).isNull();
     }
 
     @Test
-    void whenAZoneCannotBeMadeTheTrackIsStillSavedAndOthersSeeNoLine() {
+    void whenAZoneCannotBeMadeTheHikeIsStillSavedAndOthersSeeNoLine() {
         jdbc.execute("alter function hide_zone_for(uuid, geography, bigint) rename to hide_zone_for_away");
-        UUID track;
+        UUID hike;
         try {
-            track = f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
+            hike = f.hike(owner, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
         } finally {
             jdbc.execute("alter function hide_zone_for_away(uuid, geography, bigint) rename to hide_zone_for");
         }
-        UUID hike = f.hike(owner, "PUBLIC", track);
         assertThat(lines.lineFor(friend, hike)).isNull();
         assertThat(lines.lineFor(owner, hike)).isNotNull();
-        // The next time the track is written it gets them.
-        jdbc.update("update track set line = line where id = ?", track);
+        // The next time the line is written it gets them.
+        jdbc.update("update hike set line = line where id = ?", hike);
         assertThat(lines.lineFor(friend, hike)).isNotNull();
     }
 
     @Test
-    void theSpotIsForgottenWithTheLastTrackThatUsedItAndTheBoundaryIsNot() {
-        UUID first = f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
-        UUID second = f.track(owner, wkt(run(10, 0, 3000, 10, 50)));
-        jdbc.update("update track set deleted_at = now(), line = null where id = ?", first);
+    void theSpotIsForgottenWithTheLastHikeThatUsedItAndTheBoundaryIsNot() {
+        UUID first = f.hike(owner, "PUBLIC", wkt(run(0, 0, 3000, 0, 50)));
+        UUID second = f.hike(owner, "PUBLIC", wkt(run(10, 0, 3000, 10, 50)));
+        jdbc.update("update hike set deleted_at = now(), line = null where id = ?", first);
         assertThat(anchors()).isEqualTo(2);
-        jdbc.update("update track set deleted_at = now(), line = null where id = ?", second);
+        jdbc.update("update hike set deleted_at = now(), line = null where id = ?", second);
         assertThat(zones(owner)).isEqualTo(2);
         assertThat(anchors()).isZero();
         assertThat(zonesOf(second)).isNull();
@@ -330,7 +326,7 @@ class HiddenZonesTest {
         for (int i = 0; i < 10; i++) {
             double[] s = scattered(0, 0);
             double[] e = scattered(3000, 0);
-            f.track(owner, wkt(run(s[0], s[1], e[0], e[1], 50)));
+            f.hike(owner, "PUBLIC", wkt(run(s[0], s[1], e[0], e[1], 50)));
         }
         assertThat(zones(owner)).isEqualTo(2);
     }
@@ -339,35 +335,33 @@ class HiddenZonesTest {
         return jdbc.queryForObject("select count(*) from hide_zone where anchor is not null", Integer.class);
     }
 
+    /** V25 on a database that stands at V24 with recordings in it, which V34 then makes hikes of, zones and all. */
     @Test
-    void tracksFromBeforeZonesGetTheirsWhenTheMigrationRuns() throws Exception {
-        List<UUID> hikes = new ArrayList<>();
-        for (int i = 0; i < 5; i++) {
-            hikes.add(hikeOn(owner, loop(0, 0)));
-        }
-        UUID noLine = f.track(owner, wkt(run(0, 0, 3000, 0, 50)));
-        jdbc.update("update track set line = null where id = ?", noLine);
-        // The tables as they were before the migration, with these rows in them.
-        jdbc.execute("drop trigger hike_map_picture_stale on track");
-        jdbc.execute("alter table track drop column start_zone_id, drop column end_zone_id");
-        jdbc.execute("drop trigger track_hide_zones on track");
-        jdbc.execute("drop function track_hide_zones(), hide_zone_for(uuid, geography, bigint), hide_zone_random()");
-        jdbc.execute("drop table hide_zone");
-        jdbc.execute(new ClassPathResource("db/migration/V25__hide_zones.sql").getContentAsString(StandardCharsets.UTF_8));
-        // V31's triggers on the columns and the table that went are put back, for the tests that use this database next.
-        String later = new ClassPathResource("db/migration/V31__hike_map_picture.sql").getContentAsString(StandardCharsets.UTF_8);
-        List<String> triggers = Pattern.compile("create trigger hike_map_picture_stale after update on (track|hide_zone)[^;]+;")
-                .matcher(later).results().map(MatchResult::group).toList();
-        assertThat(triggers).hasSize(2);
-        triggers.forEach(jdbc::execute);
+    void tracksFromBeforeZonesGetTheirsWhenTheMigrationRuns() {
+        try (OldDatabase old = new OldDatabase(postgres, jdbc, "24")) {
+            UUID who = new ShareFixtures(old.jdbc).user("Owner");
+            for (int i = 0; i < 5; i++) {
+                recording(old.jdbc, who, wkt(loop(0, 0)));
+            }
+            recording(old.jdbc, who, null);
 
-        assertThat(jdbc.queryForObject("select count(*) from track where line is not null"
-                + " and (start_zone_id is null or end_zone_id is null)", Integer.class)).isZero();
-        assertThat(zones(owner)).isEqualTo(1);
-        for (UUID hike : hikes) {
-            double[][][] line = lines.lineFor(friend, hike);
-            assertThat(line).isNotNull();
-            assertThat(f.metresFrom(line, at(0, 0))).isGreaterThan(300 - SCATTER_M);
+            old.migrate("34");
+
+            assertThat(old.jdbc.queryForObject("select count(*) from hide_zone", Integer.class)).isEqualTo(1);
+            old.jdbc.update("update hike set hide_ends = true");
+            List<UUID> hikes = old.jdbc.queryForList("select id from hike", UUID.class);
+            assertThat(hikes).hasSize(5);
+            for (UUID hike : hikes) {
+                double[][][] line = new SharedLines(old.jdbc).lineFor(null, hike);
+                assertThat(line).isNotNull();
+                assertThat(f.metresFrom(line, at(0, 0))).isGreaterThan(300 - SCATTER_M);
+            }
         }
+    }
+
+    private static void recording(JdbcTemplate at, UUID who, String line) {
+        at.update("insert into track (id, user_id, name, source, added_at, started_at, ended_at, distance_m, line, file_bytes, client_updated_at,"
+                + " revision, received_at) values (gen_random_uuid(), ?, 'A walk', 'RECORDED', now(), now() - interval '3 hours', now(), 12400,"
+                + " ST_GeogFromText(?), 10, now(), 1, now())", who, line);
     }
 }

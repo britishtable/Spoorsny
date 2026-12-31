@@ -24,12 +24,11 @@ public class VisitAccess {
 
     /**
      * True when the visit's hike hides its ends and the landmark is not shown to lie outside them, which
-     * needs the hike's own live track and both its zones. Aliases v and h.
+     * needs the hike's line and both its zones. Aliases v and h.
      */
     private static final String IN_HIDDEN_END = "(v.hike_id is not null and h.hide_ends and not exists ("
-            + "select 1 from track t join landmark l on l.id = v.landmark_id"
-            + " where t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null and "
-            + HiddenEnds.outsideSql("l.location", "t") + "))";
+            + "select 1 from landmark l where l.id = v.landmark_id and "
+            + HiddenEnds.outsideSql("l.location", "h") + "))";
 
     /** True when the visit, its hike or its owner is deleted. Aliases v, h and u. */
     private static final String GONE = "(v.deleted_at is not null or u.deleted_at is not null"

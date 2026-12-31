@@ -134,7 +134,7 @@ class FriendsHikesApiTest {
     void listsFriendsFinishedSharedHikesNewestFirst() throws Exception {
         UUID oldest = hike(sam, "FRIENDS", 1);
         UUID middle = hike(thandi, "PUBLIC", 2);
-        UUID newest = f.hike(sam, "FRIENDS", f.track(sam, wkt(run(0, 0, 0, 2000, 50))), base.plus(3, ChronoUnit.DAYS));
+        UUID newest = f.hike(sam, "FRIENDS", wkt(run(0, 0, 0, 2000, 50)), base.plus(3, ChronoUnit.DAYS));
         LocalDate day = base.atZone(SA).toLocalDate().plusDays(4);
         jdbc.update("update hike set hiked_on = ? where id = ?", day, newest);
         JsonNode page = page("");
@@ -146,7 +146,7 @@ class FriendsHikesApiTest {
         assertThat(first.get("person").get("relation").asText()).isEqualTo("FRIEND");
         assertThat(first.get("title").asText()).isEqualTo("Tokai loop");
         assertThat(first.get("date").asText()).isEqualTo(day.toString());
-        // The figures are for the part of the track a friend is shown, the same as when the hike is opened.
+        // The figures are for the part of the line a friend is shown, the same as when the hike is opened.
         JsonNode opened = json.readTree(mvc.perform(get("/api/v1/hikes/" + newest + "/shared")
                 .header("Authorization", "Bearer " + token)).andReturn().getResponse().getContentAsString());
         assertThat(first.get("distanceM").asDouble()).isBetween(500.0, 7000.0);
@@ -155,7 +155,7 @@ class FriendsHikesApiTest {
         }
         assertThat(first.get("photoCount").asInt()).isZero();
         assertThat(first.get("firstPhotos").size()).isZero();
-        // No track: no distance or climb, and the time is start to finish.
+        // No line: no distance or climb, and the time is start to finish.
         JsonNode last = page.get("hikes").get(2);
         assertThat(last.get("distanceM").isNull()).isTrue();
         assertThat(last.get("durationS").asInt()).isEqualTo(5 * 3600);
@@ -163,7 +163,7 @@ class FriendsHikesApiTest {
 
     @Test
     void theListCarriesNoLineNotesSummaryOrClockTimes() throws Exception {
-        UUID id = f.hike(sam, "FRIENDS", f.track(sam, wkt(run(0, 0, 0, 2000, 50))), base);
+        UUID id = f.hike(sam, "FRIENDS", wkt(run(0, 0, 0, 2000, 50)), base);
         jdbc.update("update hike set notes = 'SECRET-NOTE', description = 'A story',"
                 + " summary = '{\"text\":\"SECRET-SUMMARY\"}'::jsonb where id = ?", id);
         f.photo(sam, id, ShareFixtures.at(0, 1000), 600);
@@ -375,7 +375,7 @@ class FriendsHikesApiTest {
 
     @Test
     void firstPhotosAreAtMostThreeAndUnpinned() throws Exception {
-        UUID id = f.hike(sam, "FRIENDS", f.track(sam, wkt(run(0, 0, 0, 2000, 50))), base);
+        UUID id = f.hike(sam, "FRIENDS", wkt(run(0, 0, 0, 2000, 50)), base);
         List<String> made = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
             made.add(f.photo(sam, id, ShareFixtures.at(0, 1000), 5000 - i * 100).toString());

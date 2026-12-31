@@ -65,11 +65,9 @@ class VisitAccessSwitchedOffTest {
         relations.befriend(owner, friend);
         v.landmark("cape-town/hut", "hut", 1000, 10);
 
-        UUID track = UUID.randomUUID();
-        v.putTrack(a, owner, track, clock.instant(), new double[] {0, 0}, new double[] {2000, 0});
         UUID hike = UUID.randomUUID();
         ObjectNode b = f.hikeBody("PUBLIC", clock.instant(), true);
-        b.put("trackId", track.toString());
+        b.set("line", v.line(owner, new double[] {0, 0}, new double[] {2000, 0}));
         f.putHike(a, hike, b).andExpect(status().isOk());
         UUID fromHike = v.visitOf(hike, "cape-town/hut");
         UUID byHand = v.tick(a, "cape-town/hut", "PUBLIC", clock.instant());

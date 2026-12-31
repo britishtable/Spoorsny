@@ -13,7 +13,7 @@ public final class ProfileDtos {
 
     /**
      * hikes counts every hike walked that the reader is shown; distanceM and ascentM add up the figures the reader
-     * is shown for each, and a hike with no track adds nothing. The places are the reader's own only, for now:
+     * is shown for each, and a hike with no line adds nothing. The places are the reader's own only, for now:
      * for anyone else's profile they are 0.
      */
     public record Stats(

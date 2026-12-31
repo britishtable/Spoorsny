@@ -85,11 +85,9 @@ class VisitPhotoApiTest {
 
     /** A finished hike along a line that passes the hut, and the visit it ticked. */
     private UUID hikeVisit() throws Exception {
-        UUID track = UUID.randomUUID();
-        v.putTrack(a, me, track, at(0), new double[] {0, 400}, new double[] {2000, 400});
         UUID hike = UUID.randomUUID();
         ObjectNode b = f.hikeBody("FRIENDS", at(0), true);
-        b.put("trackId", track.toString());
+        b.set("line", v.line(me, new double[] {0, 400}, new double[] {2000, 400}));
         f.putHike(a, hike, b).andExpect(status().isOk());
         return v.visitOf(hike, HUT);
     }

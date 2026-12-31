@@ -78,11 +78,9 @@ class ProfilePlacesApiTest {
 
     /** A finished Everyone hike, its ends shown, past the hut and the peak. */
     private UUID hike(Instant at) throws Exception {
-        UUID track = UUID.randomUUID();
-        v.putTrack(a, owner, track, at, new double[] {0, 0}, new double[] {4000, 0});
         UUID id = UUID.randomUUID();
         ObjectNode b = p.hikeBody("PUBLIC", at, true);
-        b.put("trackId", track.toString());
+        b.set("line", v.line(owner, new double[] {0, 0}, new double[] {4000, 0}));
         b.put("hideEnds", false);
         p.putHike(a, id, b).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
         assertThat(v.tickedBy(id)).containsExactly(HUT, PEAK);

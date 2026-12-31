@@ -82,7 +82,7 @@ class MapPictureApiTest {
     String c;
     UUID owner;
     UUID friend;
-    UUID track;
+    UUID file;
     UUID hike;
 
     @BeforeEach
@@ -97,9 +97,9 @@ class MapPictureApiTest {
         owner = p.userId(A);
         friend = p.userId(B);
         f.befriend(owner, friend);
-        track = f.track(owner, wkt(run(0, 0, 0, 3000, 50)));
+        file = UUID.randomUUID();
         hike = UUID.randomUUID();
-        write(body(true)).andExpect(status().isOk());
+        writeLine(run(0, 0, 0, 3000, 50));
     }
 
     @AfterEach
@@ -161,7 +161,7 @@ class MapPictureApiTest {
     private ObjectNode body(boolean hideEnds) {
         clock.advance(1);
         ObjectNode n = p.hikeBody("FRIENDS", clock.instant(), true);
-        n.put("trackId", track.toString()).put("hideEnds", hideEnds).put("showEndsChosen", !hideEnds);
+        n.put("hideEnds", hideEnds).put("showEndsChosen", !hideEnds);
         return n;
     }
 
@@ -238,20 +238,17 @@ class MapPictureApiTest {
         assertThat(mine().get("mapPictureCurrent").asBoolean()).isFalse();
     }
 
-    private ObjectNode trackBody(List<double[]> line) {
-        clock.advance(1);
-        ObjectNode n = json.createObjectNode();
-        n.put("name", "A walk").put("source", "RECORDED").put("addedAt", clock.instant().toString())
-                .put("distanceM", 12400).put("updatedAt", clock.instant().toString()).put("deleted", false);
+    private ObjectNode withLine(ObjectNode body, List<double[]> line) {
+        ObjectNode n = body.putObject("line").put("fileId", file.toString()).put("source", "RECORDED");
         ArrayNode segment = n.putArray("line").addArray();
         line.forEach(at -> segment.addArray().add(at[0]).add(at[1]));
-        return n;
+        return body;
     }
 
-    private void writeTrack(ObjectNode body) throws Exception {
-        store.put("tracks/" + owner + "/" + track + ".json.gz", 10, Instant.now());
-        mvc.perform(put("/api/v1/tracks/" + track).header("Authorization", "Bearer " + a)
-                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))).andExpect(status().isOk());
+    /** The hike as the app writes it with its ends hidden and this line, whose file is in storage. */
+    private void writeLine(List<double[]> line) throws Exception {
+        store.put("tracks/" + owner + "/" + file + ".json.gz", 10, Instant.now());
+        write(withLine(body(true), line)).andExpect(status().isOk());
     }
 
     // The stamp
@@ -272,7 +269,7 @@ class MapPictureApiTest {
         // The far end only, inside its hidden zone or out of it: the middle of the line moves.
         List<double[]> line = run(0, 0, 0, 3000, 50);
         line.set(30, ShareFixtures.at(20, 1500));
-        writeTrack(trackBody(line));
+        writeLine(line);
         assertThat(stamp()).isNotBlank().isNotEqualTo(hidden);
     }
 
@@ -280,7 +277,7 @@ class MapPictureApiTest {
     void theStampChangesWithTheZoneTheLineIsCutAt() throws Exception {
         String before = stamp();
         String url = pictured();
-        jdbc.update("update hide_zone set radius_m = 900 where id = (select start_zone_id from track where id = ?)", track);
+        jdbc.update("update hide_zone set radius_m = 900 where id = (select start_zone_id from hike where id = ?)", hike);
         assertThat(stamp()).isNotEqualTo(before);
         gone(url);
     }
@@ -288,7 +285,7 @@ class MapPictureApiTest {
     @Test
     void aLineThatIsAllHiddenHasNoStampAndTakesNoPicture() throws Exception {
         String old = stamp();
-        jdbc.update("update track set line = ST_GeogFromText(?) where id = ?", wkt(run(0, 0, 0, 400, 50)), track);
+        jdbc.update("update hike set line = ST_GeogFromText(?) where id = ?", wkt(run(0, 0, 0, 400, 50)), hike);
         assertThat(stamp()).isNull();
         for (String s : new String[] {old, "null", ""}) {
             assertThat(send(a, hike, JPEG, s).andReturn().getResponse().getStatus()).isIn(400, 409);
@@ -333,7 +330,7 @@ class MapPictureApiTest {
 
     @Test
     void aShortWalkWithItsEndsShownHasAPictureUntilTheyAreHidden() throws Exception {
-        jdbc.update("update track set line = ST_GeogFromText(?) where id = ?", wkt(run(0, 0, 0, 400, 50)), track);
+        jdbc.update("update hike set line = ST_GeogFromText(?) where id = ?", wkt(run(0, 0, 0, 400, 50)), hike);
         write(body(false)).andExpect(status().isOk());
         String url = pictured();
         assertThat(open(url).getStatus()).isEqualTo(200);
@@ -400,7 +397,7 @@ class MapPictureApiTest {
         JsonNode with = read(ask(a, "/hikes?since=" + before)).get("hikes");
         assertThat(with).hasSize(1);
         assertThat(with.get(0).get("mapPictureCurrent").asBoolean()).isTrue();
-        writeTrack(trackBody(run(0, 0, 0, 4000, 50)));
+        writeLine(run(0, 0, 0, 4000, 50));
         JsonNode without = read(ask(a, "/hikes?since=" + with.get(0).get("revision").asLong())).get("hikes");
         assertThat(without).hasSize(1);
         assertThat(without.get(0).get("mapPictureCurrent").asBoolean()).isFalse();
@@ -555,23 +552,19 @@ class MapPictureApiTest {
     }
 
     @Test
-    void itStopsHoweverTheHikeOrItsTrackIsWritten() throws Exception {
+    void itStopsHoweverTheHikeIsWritten() throws Exception {
         for (String change : new String[] {
             "update hike set hide_ends = not hide_ends",
-            "update hike set track_id = null",
-            "update track set line = ST_Multi(ST_Reverse(line::geometry))::geography",
-            "update track set start_zone_id = null",
-            "update track set deleted_at = now()",
-            "delete from track",
+            "update hike set line = null",
+            "update hike set line = ST_Multi(ST_Reverse(line::geometry))::geography",
+            "update hike set start_zone_id = null",
         }) {
             String url = pictured();
             jdbc.update(change);
             gone(url);
             // Put back as it was, for the next.
             jdbc.update("delete from hike_map_picture");
-            jdbc.update("delete from track");
-            track = f.track(owner, wkt(run(0, 0, 0, 3000, 50)));
-            write(body(true)).andExpect(status().isOk());
+            writeLine(run(0, 0, 0, 3000, 50));
         }
     }
 
@@ -591,33 +584,21 @@ class MapPictureApiTest {
     @Test
     void aNewLineOrNoLineStopsIt() throws Exception {
         String url = pictured();
-        writeTrack(trackBody(run(0, 0, 0, 4000, 50)));
+        writeLine(run(0, 0, 0, 4000, 50));
         gone(url);
         assertThat(files()).isEmpty();
 
         String next = pictured();
-        ObjectNode del = trackBody(run(0, 0, 0, 4000, 50));
-        writeTrack(del.put("deleted", true));
+        write(body(true).put("lineRemoved", true)).andExpect(status().isOk());
         gone(next);
         assertThat(files()).isEmpty();
         assertThat(rows()).isZero();
     }
 
     @Test
-    void takingTheTrackOffTheHikeStopsIt() throws Exception {
+    void aHikeRenamedAndSentWithTheSameLineKeepsIt() throws Exception {
         String url = pictured();
-        ObjectNode body = body(true);
-        body.putNull("trackId");
-        write(body).andExpect(status().isOk());
-        gone(url);
-        assertThat(files()).isEmpty();
-    }
-
-    @Test
-    void aTrackThatIsOnlyRenamedKeepsIt() throws Exception {
-        writeTrack(trackBody(run(0, 0, 0, 3000, 50)));
-        String url = pictured();
-        writeTrack(trackBody(run(0, 0, 0, 3000, 50)).put("name", "Another name"));
+        write(withLine(body(true), run(0, 0, 0, 3000, 50)).put("title", "Another name")).andExpect(status().isOk());
         assertThat(open(url).getStatus()).isEqualTo(200);
         assertThat(mine().get("mapPictureCurrent").asBoolean()).isTrue();
     }
@@ -678,7 +659,7 @@ class MapPictureApiTest {
         assertThat(saved.get("mapPictureCurrent").asBoolean()).isTrue();
         assertThat(listed().get("routeFirst").asBoolean()).isTrue();
         assertThat(read(ask(b, "/hikes/" + hike + "/shared")).get("routeFirst").asBoolean()).isTrue();
-        // One from before titles and tracks were sent.
+        // One from before titles were sent.
         clock.advance(1);
         ObjectNode oldest = p.hikeBody("FRIENDS", clock.instant(), true);
         oldest.remove("title");

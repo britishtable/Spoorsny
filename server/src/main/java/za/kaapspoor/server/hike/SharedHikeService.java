@@ -42,13 +42,12 @@ import za.kaapspoor.server.hikemap.MapPictures;
 import za.kaapspoor.server.photo.PhotoService;
 import za.kaapspoor.server.social.SocialCounts;
 import za.kaapspoor.server.social.SocialCounts.Counts;
-import za.kaapspoor.server.track.TrackService;
 import za.kaapspoor.server.web.BadRequestException;
 
 /**
  * Hikes as other people get them. Every read asks {@link HikeAccess} first, and selects only the columns
  * that may be shown: the notes are never read here, so they cannot be sent. Of the phone's summary only the
- * owner's own distance, climb and time are read, as numbers, and the times a hike started and finished only to
+ * owner's own time is read, as a number, and the times a hike started and finished only to
  * work out its day and how long it took. Only a verified account may open someone else's hike.
  */
 @Service
@@ -61,30 +60,26 @@ public class SharedHikeService {
     private static final String WHOLE = "(h.user_id = :me and :whole)";
 
     /**
-     * The whole hike's figures, the very ones its owner reads: those of the summary their phone made, and for a hike
-     * with none the track's. The time is from start to finish, never the time spent moving. Distance and climb are
-     * the track's to give, so there are none without one; nor is there a time for a hike with no times and no track.
+     * The whole hike's figures, the very ones its owner reads. Distance and climb are the line's to give, so there are
+     * none for a hike with no line on the account. The time is from start to finish, never the time spent moving: that of
+     * the summary the owner's phone made, else worked out. There is none for a hike with no times and no line.
      */
-    private static final String WHOLE_FIGURES = "case when t.id is not null then coalesce("
-            + ownersFigure("distanceM", TrackService.MAX_DISTANCE_M) + ", t.distance_m)::double precision end as distance_m,"
-            + " case when t.id is not null then coalesce(round(" + ownersFigure("ascentM", TrackService.MAX_ASCENT_M)
-            + ")::integer, t.ascent_m) end as ascent_m,"
-            + " case when t.id is not null or h.finished_at is not null then coalesce("
+    private static final String WHOLE_FIGURES = "case when h.file_id is not null then h.distance_m end as distance_m,"
+            + " case when h.file_id is not null then h.ascent_m end as ascent_m,"
+            + " case when h.file_id is not null or h.finished_at is not null then coalesce("
             + "nullif(round(" + ownersFigure("elapsedS", Integer.MAX_VALUE) + "), 0), "
-            + "case when coalesce(h.finished_at, t.ended_at) >= coalesce(h.started_at, t.started_at) then least(" + Integer.MAX_VALUE
-            + ", round(extract(epoch from coalesce(h.finished_at, t.ended_at) - coalesce(h.started_at, t.started_at)))) end"
+            + "case when coalesce(h.finished_at, h.line_ended_at) >= coalesce(h.started_at, h.line_started_at) then least(" + Integer.MAX_VALUE
+            + ", round(extract(epoch from coalesce(h.finished_at, h.line_ended_at) - coalesce(h.started_at, h.line_started_at)))) end"
             + ")::integer end as elapsed_s";
 
-    /** What a hike's figures are worked out from: the whole hike's, and how much of the track's line :me is shown. */
+    /** What a hike's figures are worked out from: the whole hike's, and how much of its line :me is shown. */
     private static final String FIGURES = WHOLE_FIGURES + """
-            , t.id as track_id,
-              case when %s or not h.hide_ends or t.line is null then 1
-                   else %s end as shown_share""".formatted(WHOLE, HiddenEnds.shownShareSql("t"));
+            , case when %s or not h.hide_ends or h.line is null then 1
+                   else %s end as shown_share""".formatted(WHOLE, HiddenEnds.shownShareSql("h"));
 
     /**
-     * The track is joined only when it is the hike's owner's and live: hike.track_id has no foreign key.
      * started_at and finished_at are read to work out the day and the time taken, and go no further.
-     * shown_share is how much of the track's line :me is shown: {@link FiguresOthersSee} says what that does to
+     * shown_share is how much of the hike's line :me is shown: {@link FiguresOthersSee} says what that does to
      * the distance and climb.
      */
     private static final String COLUMNS = """
@@ -94,22 +89,19 @@ public class SharedHikeService {
               h.route_first, mp.file_id as map_file, mp.width as map_width, mp.height as map_height,
               %s
             """.formatted(FIGURES);
-    private static final String OWN_TRACK =
-            " left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null ";
     /**
      * The hike's current map picture, one look by primary key. Whatever changes the line makes it stale in the same
      * transaction (V31), so no line is read here to compare stamps; opening the file does that.
      */
     private static final String MAP_PICTURE = " left join hike_map_picture mp on mp.hike_id = h.id and not mp.stale ";
 
-    private static final String ONE = "select " + COLUMNS + " from hike h" + OWN_TRACK + MAP_PICTURE
+    private static final String ONE = "select " + COLUMNS + " from hike h" + MAP_PICTURE
             + "where h.id = :id and h.deleted_at is null";
 
-    /** The caller's own hike's track, and how much of it is left without its ends. */
+    /** The caller's own hike's line, and how much of it is left without its ends. */
     private static final String WITHOUT_ENDS = "select " + WHOLE_FIGURES + ", "
-            + HiddenEnds.shownShareSql("t") + " as shown_share"
-            + " from hike h join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null"
-            + " where h.id = ? and h.user_id = ? and h.deleted_at is null and t.line is not null";
+            + HiddenEnds.shownShareSql("h") + " as shown_share"
+            + " from hike h where h.id = ? and h.user_id = ? and h.deleted_at is null and h.line is not null";
 
     /** True when :me has reported the row's hike h: a reported hike is not shown to its reporter again. */
     private static final String REPORTED_BY_ME = "exists (select 1 from content_report cr"
@@ -121,7 +113,7 @@ public class SharedHikeService {
     private static final String DAY = "coalesce(h.hiked_on, (h.finished_at at time zone '" + SA.getId() + "')::date, date '" + NO_DAY + "')";
 
     /** The walked hikes :me may be shown, but for those :me has reported: the rest of a query that starts with hike h. */
-    private static final String SHOWN_TO_ME = " join app_user u on u.id = h.user_id" + OWN_TRACK + MAP_PICTURE
+    private static final String SHOWN_TO_ME = " join app_user u on u.id = h.user_id" + MAP_PICTURE
             + "where " + HikeAccess.doneSql() + " and h.deleted_at is null and " + HikeAccess.visibleSql()
             + " and not " + REPORTED_BY_ME;
     private static final String PAGE =
@@ -156,7 +148,7 @@ public class SharedHikeService {
     /**
      * The live photos of some hikes, as :me gets them. Anyone but the owner is not given a photo an admin
      * has hidden or one they reported themselves, and gets a pin only when it is shown to lie outside the hidden
-     * ends: with no track of the owner's own, or no zones for it, there is nothing to measure against, so no
+     * ends: with no line, or no zones for it, there is nothing to measure against, so no
      * pin is sent. With :whole false the owner is given what a friend would be.
      */
     private static final String PHOTOS = """
@@ -164,19 +156,18 @@ public class SharedHikeService {
               %s as mine, ST_X(p.pin::geometry) as lon, ST_Y(p.pin::geometry) as lat,
               case when p.pin is null then false
                    when %s then true
-                   when t.line is null then false
+                   when h.line is null then false
                    when not h.hide_ends then true
                    when %s then true
                    else false end as pinned
             from photo p
             join hike h on h.id = p.hike_id and h.user_id = p.user_id
-            left join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null
             where p.hike_id in (:hikes) and p.deleted_at is null
               and (%s or (p.hidden_at is null and not exists (
                     select 1 from content_report cr
                     where cr.reporter_id = :me and cr.target_type = 'PHOTO' and cr.target_id = p.id)))
             order by p.hike_id, p.taken_at nulls last, p.id
-            """.formatted(WHOLE, WHOLE, HiddenEnds.outsideSql("p.pin", "t"), WHOLE);
+            """.formatted(WHOLE, WHOLE, HiddenEnds.outsideSql("p.pin", "h"), WHOLE);
 
     /** True while the hike's owner's friends may open it. */
     private static final String OPEN_TO_FRIENDS = "select exists (select 1 from hike h join app_user u on u.id = h.user_id"
@@ -287,7 +278,7 @@ public class SharedHikeService {
         return page(me, OF_ONE, owner, before, limit);
     }
 
-    /** How many hikes, and the distance and climb of those with a track. */
+    /** How many hikes, and the distance and climb of those with a line. */
     public record Totals(int hikes, double distanceM, int ascentM) {}
 
     /**
@@ -432,7 +423,7 @@ public class SharedHikeService {
                 : new MapPicture(mapPictures.url(me, r.id(), r.mapFile()), r.mapWidth(), r.mapHeight());
     }
 
-    /** The distance to give someone shown this much of the line; null with no track, or when they are given none of it. */
+    /** The distance to give someone shown this much of the line; null with no line, or when they are given none of it. */
     private Double distance(ResultSet rs, double lineShown) throws SQLException {
         return shown((Double) rs.getObject("distance_m"), othersSee.shareOf(lineShown));
     }

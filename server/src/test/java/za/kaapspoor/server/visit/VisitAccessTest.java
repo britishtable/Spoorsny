@@ -99,11 +99,9 @@ class VisitAccessTest {
 
     /** A finished hike along the 2 km test line, shared as given; returns the hike. */
     private UUID hike(String visibility) throws Exception {
-        UUID track = UUID.randomUUID();
-        v.putTrack(a, owner, track, at(0), new double[] {0, 0}, new double[] {2000, 0});
         UUID hike = UUID.randomUUID();
         ObjectNode b = f.hikeBody(visibility, at(0), true);
-        b.put("trackId", track.toString());
+        b.set("line", v.line(owner, new double[] {0, 0}, new double[] {2000, 0}));
         f.putHike(a, hike, b).andExpect(status().isOk());
         return hike;
     }
@@ -172,7 +170,6 @@ class VisitAccessTest {
                 java.sql.Timestamp.class, visit).toInstant();
 
         ObjectNode b = f.hikeBody("PRIVATE", at(60), true);
-        b.put("trackId", jdbc.queryForObject("select track_id from hike where id = ?", UUID.class, hike).toString());
         f.putHike(a, hike, b).andExpect(status().isOk());
 
         assertFalse(sees(other, visit));
@@ -258,7 +255,7 @@ class VisitAccessTest {
 
     @Test
     void aVisitInsideAHiddenEndIsOwnerOnly() throws Exception {
-        v.landmark("cape-town/by-the-gate", "hut", 120, 0);   // 120 m from the track's first point
+        v.landmark("cape-town/by-the-gate", "hut", 120, 0);   // 120 m from the line's first point
         v.landmark("cape-town/by-the-car", "hut", 1900, 20);  // 100 m from its last
         v.landmark("cape-town/past-the-gate", "hut", 400, 0); // past the 300 m promised, inside the zone all the same
         v.landmark("cape-town/along", "hut", 1000, 0);        // halfway
@@ -278,7 +275,7 @@ class VisitAccessTest {
         assertTrue(sees(owner, gate));
 
         // Without its zones nothing is known to be outside them.
-        jdbc.update("update track set start_zone_id = null");
+        jdbc.update("update hike set start_zone_id = null");
         assertFalse(sees(other, along));
         assertTrue(sees(owner, along));
 

@@ -81,7 +81,7 @@ class ProfileApiTest {
         store.keys().forEach(store::delete);
     }
 
-    /** Three Friends hikes, an Everyone and a Just me one with tracks, one unfinished, and one with no track. */
+    /** Three Friends hikes, an Everyone and a Just me one with lines, one unfinished, and one with no line. */
     private void sixHikes() {
         pf.tracked(owner, "FRIENDS", 6);
         pf.tracked(owner, "FRIENDS", 7);
@@ -213,21 +213,11 @@ class ProfileApiTest {
     }
 
     @Test
-    void aHikeWithNoTrackCountsAsAHikeAndAddsNoDistance() throws Exception {
+    void aHikeWithNoLineCountsAsAHikeAndAddsNoDistance() throws Exception {
         f.hike(owner, "FRIENDS", null);
         JsonNode s = stats(friend);
         assertThat(s.get("hikes").asInt()).isEqualTo(1);
         assertThat(s.get("distanceM").asDouble()).isZero();
-    }
-
-    @Test
-    void aTrackOfAnotherUserAddsNothing() throws Exception {
-        UUID theirs = f.track(friendId, ShareFixtures.wkt(ShareFixtures.run(0, 0, 6000, 0, 50)));
-        f.hike(owner, "FRIENDS", theirs);
-        for (String token : new String[] {a, friend}) {
-            assertThat(stats(token).get("hikes").asInt()).isEqualTo(1);
-            assertThat(stats(token).get("distanceM").asDouble()).isZero();
-        }
     }
 
     @Test

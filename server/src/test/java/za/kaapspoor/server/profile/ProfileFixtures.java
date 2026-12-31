@@ -49,9 +49,9 @@ final class ProfileFixtures {
         return out;
     }
 
-    /** A finished hike with its ends hidden and a straight track of {@code km} (12.4 km and 860 m up by its own figures). */
+    /** A finished hike with its ends hidden and a straight line of {@code km} (12.4 km and 860 m up by its own figures). */
     UUID tracked(UUID owner, String visibility, double km) {
-        return f.hike(owner, visibility, f.track(owner, ShareFixtures.wkt(ShareFixtures.run(0, 0, km * 1000, 0, 50))));
+        return f.hike(owner, visibility, ShareFixtures.wkt(ShareFixtures.run(0, 0, km * 1000, 0, 50)));
     }
 
     void hikedOn(UUID hike, LocalDate day) {

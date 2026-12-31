@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Ticks the landmarks a finished hike's track passes: within {@link #NEAR_M} of its stored line, or
- * {@link #NEAR_PEAK_M} for peaks and viewpoints. Worked out again whenever the hike or its track is written,
+ * Ticks the landmarks a finished hike's line passes: within {@link #NEAR_M} of it, or
+ * {@link #NEAR_PEAK_M} for peaks and viewpoints. Worked out again whenever the hike is written,
  * so the ticks follow the line, without bringing back one its owner unticked.
  */
 @Component
@@ -26,15 +26,13 @@ public class VisitTicker {
 
     /**
      * The landmarks the hike passes, each with whether it is retired. Empty unless the hike is finished
-     * and not deleted and its track is live, has a line and is the hike's owner's: hike.track_id has no
-     * foreign key, so a hike can name anyone's track id, and that must tick nothing.
+     * and not deleted and has a line.
      */
     private static final String PASSED = """
             select l.id, l.retired_at is not null
             from hike h
-            join track t on t.id = h.track_id and t.user_id = h.user_id and t.deleted_at is null and t.line is not null
             join landmark l on l.kind <> 'trailhead'
-                and ST_DWithin(l.location, t.line, case when l.kind in ('peak', 'viewpoint') then %d else %d end)
+                and ST_DWithin(l.location, h.line, case when l.kind in ('peak', 'viewpoint') then %d else %d end)
             where h.id = ? and h.user_id = ? and h.finished_at is not null and h.deleted_at is null
             """.formatted(NEAR_PEAK_M, NEAR_M);
 
@@ -49,8 +47,8 @@ public class VisitTicker {
     private record Existing(UUID id, boolean live, boolean unticked) {}
 
     /**
-     * Brings the hike's visits in line with what its track passes now. Called inside the hike's or the
-     * track's own write, which holds the user-row lock: every row added or changed gets its own new
+     * Brings the hike's visits in line with what its line passes now. Called inside the hike's own
+     * write, which holds the user-row lock: every row added or changed gets its own new
      * revision, and rows left alone keep theirs.
      */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -123,16 +121,5 @@ public class VisitTicker {
                     ps.setTimestamp(4, now);
                     ps.setObject(5, id);
                 });
-    }
-
-    /** Reticks every live hike of the user that names this track. Called by the track's own write. */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void retickHikesOf(UUID userId, UUID trackId) {
-        List<UUID> hikes = jdbc.queryForList(
-                "select id from hike where user_id = ? and track_id = ? and deleted_at is null order by id",
-                UUID.class, userId, trackId);
-        for (UUID hike : hikes) {
-            retick(userId, hike);
-        }
     }
 }

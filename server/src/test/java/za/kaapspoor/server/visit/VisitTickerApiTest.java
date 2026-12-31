@@ -27,8 +27,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import za.kaapspoor.server.MutableClock;
 import za.kaapspoor.server.TestClockConfig;
 import za.kaapspoor.server.TestData;
@@ -45,7 +43,6 @@ import za.kaapspoor.server.photo.PhotoFixtures;
 class VisitTickerApiTest {
 
     static final String A = "a@example.com";
-    static final String B = "b@example.com";
     static final double[] START = {0, 0};
     static final double[] END = {2000, 0};
 
@@ -54,8 +51,6 @@ class VisitTickerApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired MutableClock clock;
     @Autowired InMemoryMediaStore store;
-    @Autowired VisitTicker ticker;
-    @Autowired PlatformTransactionManager txManager;
 
     PhotoFixtures f;
     VisitFixtures v;
@@ -87,23 +82,25 @@ class VisitTickerApiTest {
         return clock.instant().plusSeconds(secondsFromNow);
     }
 
-    private ObjectNode hikeBody(UUID track, Instant at, boolean finished) {
+    /** A hike along the test line. */
+    private ObjectNode hikeBody(Instant at, boolean finished) {
+        return hikeBody(at, finished, START, END);
+    }
+
+    private ObjectNode hikeBody(Instant at, boolean finished, double[]... pointsM) {
         ObjectNode b = f.hikeBody("FRIENDS", at, finished);
-        b.put("trackId", track.toString());
+        b.set("line", v.line(me, pointsM));
         return b;
     }
 
-    /** A track along the test line, then a finished hike that follows it. */
     private UUID finishedHike() throws Exception {
-        UUID track = UUID.randomUUID();
-        v.putTrack(a, me, track, at(0), START, END);
         UUID hike = UUID.randomUUID();
-        f.putHike(a, hike, hikeBody(track, at(0), true)).andExpect(status().isOk());
+        write(hike, hikeBody(at(0), true));
         return hike;
     }
 
-    private UUID trackOf(UUID hike) {
-        return jdbc.queryForObject("select track_id from hike where id = ?", UUID.class, hike);
+    private void write(UUID hike, ObjectNode body) throws Exception {
+        f.putHike(a, hike, body).andExpect(status().isOk());
     }
 
     @Test
@@ -160,7 +157,7 @@ class VisitTickerApiTest {
         long revision = v.revisionOf(v.visitOf(hike, "cape-town/hut"));
         v.retire("cape-town/hut");
 
-        ObjectNode again = hikeBody(trackOf(hike), at(60), true);
+        ObjectNode again = f.hikeBody("FRIENDS", at(60), true);
         again.put("title", "Renamed");
         f.putHike(a, hike, again).andExpect(status().isOk());
 
@@ -171,58 +168,31 @@ class VisitTickerApiTest {
     @Test
     void anUnfinishedHikeTicksNothing() throws Exception {
         v.landmark("cape-town/hut", "hut", 1000, 10);
-        UUID track = UUID.randomUUID();
-        v.putTrack(a, me, track, at(0), START, END);
         UUID hike = UUID.randomUUID();
-        f.putHike(a, hike, hikeBody(track, at(0), false)).andExpect(status().isOk());
+        write(hike, hikeBody(at(0), false));
         assertEquals(List.of(), v.tickedBy(hike));
 
         // Finishing it ticks.
-        f.putHike(a, hike, hikeBody(track, at(60), true)).andExpect(status().isOk());
+        write(hike, f.hikeBody("FRIENDS", at(60), true));
         assertEquals(List.of("cape-town/hut"), v.tickedBy(hike));
     }
 
     @Test
-    void aHikeWithNoTrackTicksNothing() throws Exception {
+    void aHikeWithNoLineTicksNothing() throws Exception {
         v.landmark("cape-town/hut", "hut", 1000, 10);
         UUID hike = f.hike(a, "FRIENDS", at(0));
         assertEquals(List.of(), v.tickedBy(hike));
     }
 
     @Test
-    void theTrackArrivingAfterTheHikeTicks() throws Exception {
+    void theLineArrivingAfterTheHikeTicks() throws Exception {
         v.landmark("cape-town/hut", "hut", 1000, 10);
-        UUID track = UUID.randomUUID();
-        UUID hike = UUID.randomUUID();
-        f.putHike(a, hike, hikeBody(track, at(0), true)).andExpect(status().isOk());
+        UUID hike = f.hike(a, "FRIENDS", at(0));
         assertEquals(List.of(), v.tickedBy(hike));
 
-        v.putTrack(a, me, track, at(1), START, END);
+        write(hike, hikeBody(at(1), true));
 
         assertEquals(List.of("cape-town/hut"), v.tickedBy(hike));
-    }
-
-    @Test
-    void trackOfAnotherUserTicksNothing() throws Exception {
-        v.landmark("cape-town/hut", "hut", 1000, 10);
-        UUID track = UUID.randomUUID();
-        v.putTrack(a, me, track, at(0), START, END);
-        String b = f.register(B);
-        UUID other = f.userId(B);
-        UUID hike = f.hike(b, "FRIENDS", at(0));
-        // The API refuses a track that is someone else's, so the id is put there directly.
-        ObjectNode named = hikeBody(track, at(1), true);
-        f.putHike(b, hike, named).andExpect(status().isBadRequest());
-        jdbc.update("update hike set track_id = ? where id = ?", track, hike);
-
-        new TransactionTemplate(txManager).executeWithoutResult(s -> ticker.retick(other, hike));
-        assertEquals(List.of(), v.tickedBy(hike));
-        assertEquals(0, v.feed(b, "").get("visits").size());
-
-        // Nor does A's own write of the track tick B's hike.
-        v.putTrack(a, me, track, at(2), START, END);
-        assertEquals(List.of(), v.tickedBy(hike));
-        assertEquals(0, jdbc.queryForObject("select count(*) from visit", Integer.class));
     }
 
     @Test
@@ -236,7 +206,7 @@ class VisitTickerApiTest {
         long leaves = v.revisionOf(v.visitOf(hike, "cape-town/leaves"));
 
         // The line now turns north at 500 m east instead of carrying on.
-        v.putTrack(a, me, trackOf(hike), at(60), START, new double[] {500, 0}, new double[] {500, 1000});
+        write(hike, hikeBody(at(60), true, START, new double[] {500, 0}, new double[] {500, 1000}));
 
         assertEquals(List.of("cape-town/arrives", "cape-town/stays"), v.tickedBy(hike));
         assertEquals(stays, v.revisionOf(v.visitOf(hike, "cape-town/stays")));
@@ -263,11 +233,11 @@ class VisitTickerApiTest {
         assertEquals(hike.toString(), gone.get("hikeId").asText());
         assertEquals(List.of("cape-town/cave"), v.tickedBy(hike));
 
-        // Writing the hike again, and its track, works the ticks out again: the untick stands.
-        ObjectNode again = hikeBody(trackOf(hike), at(60), true);
+        // Writing the hike again, and its line, works the ticks out again: the untick stands.
+        ObjectNode again = f.hikeBody("FRIENDS", at(60), true);
         again.put("title", "Renamed");
         f.putHike(a, hike, again).andExpect(status().isOk());
-        v.putTrack(a, me, trackOf(hike), at(61), START, END);
+        write(hike, hikeBody(at(61), true));
         assertEquals(List.of("cape-town/cave"), v.tickedBy(hike));
         // The hike itself is untouched.
         assertTrue(jdbc.queryForObject("select deleted_at is null from hike where id = ?", Boolean.class, hike));
@@ -283,9 +253,9 @@ class VisitTickerApiTest {
         UUID hike = finishedHike();
         UUID visit = v.visitOf(hike, "cape-town/hut");
 
-        v.putTrack(a, me, trackOf(hike), at(60), START, new double[] {500, 0});
+        write(hike, hikeBody(at(60), true, START, new double[] {500, 0}));
         assertEquals(List.of(), v.tickedBy(hike));
-        v.putTrack(a, me, trackOf(hike), at(120), START, END);
+        write(hike, hikeBody(at(120), true));
 
         assertEquals(List.of("cape-town/hut"), v.tickedBy(hike));
         // The same visit, alive again under a new revision.
@@ -321,12 +291,10 @@ class VisitTickerApiTest {
     }
 
     @Test
-    void deletingTheTrackTakesTheTicksWithIt() throws Exception {
+    void removingTheLineTakesTheTicksWithIt() throws Exception {
         v.landmark("cape-town/hut", "hut", 1000, 10);
         UUID hike = finishedHike();
-        ObjectNode gone = v.trackBody(at(60), START, END);
-        gone.put("deleted", true);
-        v.putTrack(a, me, trackOf(hike), gone);
+        write(hike, f.hikeBody("FRIENDS", at(60), true).put("lineRemoved", true));
         assertEquals(List.of(), v.tickedBy(hike));
     }
 
@@ -353,12 +321,11 @@ class VisitTickerApiTest {
             v.landmark("cape-town/cairn-" + i, "place", 10 + i * 19, 5);
         }
         v.landmark("cape-town/far", "place", 1000, 400);
-        UUID track = UUID.randomUUID();
-        v.putTrack(a, me, track, at(0), START, END);
         UUID hike = UUID.randomUUID();
+        ObjectNode body = hikeBody(at(0), true);
 
         assertTimeout(Duration.ofSeconds(2),
-                () -> f.putHike(a, hike, hikeBody(track, at(0), true)).andExpect(status().isOk()));
+                () -> f.putHike(a, hike, body).andExpect(status().isOk()));
 
         assertEquals(100, v.tickedBy(hike).size());
         assertEquals(100, jdbc.queryForObject("select count(distinct revision) from visit where hike_id = ?",
