@@ -1,9 +1,10 @@
 <script lang="ts">
   import { get } from 'svelte/store';
   import { base } from '$app/paths';
-  import { hikes, routeNotes, viewer } from '$lib/journal/store';
-  import { exportAll, handOver } from '$lib/journal/export-all';
-  import { importFile, parse, replaceEffect } from '$lib/journal/io';
+  import { viewer } from '$lib/journal/store';
+  import { exportAll, handOver, PREMIUM_LEFT_OUT, WORDS_LEFT_OUT } from '$lib/journal/export-all';
+  import { notMoved } from '$lib/hike/not-moved';
+  import { importEffect, importFile } from '$lib/journal/io';
   import { NATIVE } from '$lib/native/flag';
   import { largerText } from '$lib/text-scale';
   import { pocketAlerts } from '$lib/hike/pocket';
@@ -34,10 +35,6 @@
   let leftOut = $state(0);
   let wordsLeftOut = $state(false);
   let premiumLeftOut = $state(false);
-
-  function current() {
-    return { hikes: [...get(hikes).values()], routeNotes: [...get(routeNotes).values()] };
-  }
 
   async function exportData() {
     if (exporting) return;
@@ -202,7 +199,7 @@
   }
 
   /** What Replace would remove, shown before it runs; null when not asking. */
-  let confirming = $state<ReturnType<typeof replaceEffect> | null>(null);
+  let confirming = $state<Awaited<ReturnType<typeof importEffect>> | null>(null);
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   // A change of mode puts the question away: "Replace them" must never run a merge.
   $effect(() => { void mode; confirming = null; });
@@ -213,16 +210,17 @@
     // As asked, whatever is chosen while it runs.
     const [text, how] = [pending, mode];
     try {
-      const incoming = parse(text);
       if (how === 'replace' && !confirmed) {
-        confirming = replaceEffect(current(), incoming, get(viewer));
+        const effect = await importEffect(text);
+        // Another file or way chosen meanwhile: this is no longer what is asked.
+        if (pending === text && mode === how) confirming = effect;
         return;
       }
       confirming = null;
       await importFile(text, how);
       pending = null;
     } catch (err) {
-      error = (err as Error).message;
+      error = notMoved(err, false) ?? (err as Error).message;
     }
   }
 </script>
@@ -293,8 +291,8 @@
       {#if leftOut > 0}<p class="ks-muted" role="status">{leftOut === 1
         ? "1 hike or route line wasn't on this device and couldn't be downloaded, so it's not in this file."
         : `${leftOut} hike or route lines weren't on this device and couldn't be downloaded, so they're not in this file.`}</p>{/if}
-      {#if wordsLeftOut}<p class="ks-muted" role="status">Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.</p>{/if}
-      {#if premiumLeftOut}<p class="ks-muted" role="status">What we keep about your Premium couldn't be downloaded, so it's not in this file. Try again with signal.</p>{/if}
+      {#if wordsLeftOut}<p class="ks-muted" role="status">{WORDS_LEFT_OUT}</p>{/if}
+      {#if premiumLeftOut}<p class="ks-muted" role="status">{PREMIUM_LEFT_OUT}</p>{/if}
       {#if exportError}<p class="error" role="alert">Couldn't export your data. Try again.</p>{/if}
     </section>
     <section>
@@ -337,7 +335,7 @@
           </div>
         </div>
       {/if}
-      {#if error}<p class="error">{error}</p>{/if}
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
     </section>
   </div>
 

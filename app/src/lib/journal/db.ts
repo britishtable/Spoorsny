@@ -165,12 +165,12 @@ export async function getPoints(id: string): Promise<Points | undefined> {
 export interface LibraryWrite { hikes?: Hike[]; routes?: OwnRoute[]; routesGone?: string[]; points?: Points[]; pointsGone?: string[] }
 type Ask = (p: Promise<unknown>) => void;
 /** One transaction, all of it or none. One write refused at once leaves those asked for before it to fail with the abort. */
-async function allOrNone(tx: { done: Promise<void>; abort(): void }, write: (ask: Ask) => void): Promise<void> {
+async function allOrNone(tx: { done: Promise<void>; abort(): void }, write: (ask: Ask) => void | Promise<void>): Promise<void> {
   // An abort is told by what is thrown below.
   tx.done.catch(() => {});
   const asked: Promise<unknown>[] = [];
   try {
-    write((p) => { p.catch(() => {}); asked.push(p); });
+    await write((p) => { p.catch(() => {}); asked.push(p); });
     await Promise.all(asked);
   } catch (e) {
     try { tx.abort(); } catch { /* already over */ }
@@ -201,14 +201,27 @@ export async function getAllRouteNotes(): Promise<RouteNotes[]> {
   return (await db()).getAll('routeNotes');
 }
 
-/** The hikes and the notes are these from now on; routes and points are added, and points of `pointsGone` go. */
-export async function replaceAllData(
-  d: { hikes: Hike[]; routeNotes: RouteNotes[]; routes?: OwnRoute[]; routesGone?: string[]; points?: Points[]; pointsGone?: string[] }
-): Promise<void> {
+/** All of the hikes, notes, routes and points on this device. */
+export interface Stored { hikes: Hike[]; routeNotes: RouteNotes[]; routes: OwnRoute[]; points: Points[] }
+/** The hikes and the notes there are to be, and the routes and points to add or take away. */
+export interface Replacement { hikes: Hike[]; routeNotes: RouteNotes[]; routes?: OwnRoute[]; routesGone?: string[]; points?: Points[] }
+
+/**
+ * The hikes and the notes are these from now on; routes and points are added, and the points of a hike's line that no
+ * hike or route given has go. `make` is given what is on the device in the transaction that replaces it, so nothing
+ * that memory does not have is lost. Gives what was written, and whose points went.
+ */
+export async function replaceAllData(make: (stored: Stored) => Replacement): Promise<Replacement & { pointsGone: string[] }> {
   await beforeWrite();
   const tx = (await db()).transaction(['walks', 'routeNotes', 'ownRoutes', 'points'], 'readwrite');
   const [hikes, notes, routes, points] = [tx.objectStore('walks'), tx.objectStore('routeNotes'), tx.objectStore('ownRoutes'), tx.objectStore('points')];
-  await allOrNone(tx, (ask) => {
+  let made: (Replacement & { pointsGone: string[] }) | undefined;
+  await allOrNone(tx, async (ask) => {
+    const [ofHikes, ofNotes, ofRoutes, ofPoints] = await Promise.all([hikes.getAll(), notes.getAll(), routes.getAll(), points.getAll()]);
+    const d = make({ hikes: ofHikes, routeNotes: ofNotes, routes: ofRoutes, points: ofPoints });
+    const kept = new Set([...d.hikes.flatMap((h) => h.line?.fileId ?? []), ...(d.routes ?? []).filter((r) => !r.deleted).map((r) => r.id)]);
+    const pointsGone = ofHikes.flatMap((h) => (h.line && !kept.has(h.line.fileId) ? [h.line.fileId] : []));
+    made = { ...d, pointsGone };
     ask(hikes.clear());
     ask(notes.clear());
     for (const h of d.hikes) ask(hikes.put(h));
@@ -216,8 +229,9 @@ export async function replaceAllData(
     for (const r of d.routes ?? []) ask(routes.put(r));
     for (const id of d.routesGone ?? []) ask(routes.delete(id));
     for (const p of d.points ?? []) ask(points.put(p));
-    for (const id of d.pointsGone ?? []) ask(points.delete(id));
+    for (const id of pointsGone) ask(points.delete(id));
   });
+  return made!;
 }
 
 export async function putOutboxItem(item: OutboxItem): Promise<void> {

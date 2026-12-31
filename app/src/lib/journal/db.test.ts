@@ -151,7 +151,7 @@ describe('hikes db', () => {
   it('replaceAllData replaces the hikes and the notes', async () => {
     await writeLibrary({ hikes: [walk], points: [points] });
     await putRouteNotes({ routeId: 'old', notes: '', updatedAt: 'x' });
-    await replaceAllData({ hikes: [walkOf({ id: 'new' })], routeNotes: [{ routeId: 'new', notes: 'q', updatedAt: 'y' }], pointsGone: ['h1'] });
+    await replaceAllData(() => ({ hikes: [walkOf({ id: 'new' })], routeNotes: [{ routeId: 'new', notes: 'q', updatedAt: 'y' }] }));
     expect((await getAllHikes()).map((h) => h.id)).toEqual(['new']);
     expect(await getAllPoints()).toEqual([]);
     expect((await getAllRouteNotes()).map((n) => n.routeId)).toEqual(['new']);

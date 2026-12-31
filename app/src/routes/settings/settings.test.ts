@@ -13,6 +13,8 @@ import { hikeOf, trackOf } from '$lib/library/fixtures';
 import { ownHikes, ownRoutes } from '$lib/library/store';
 import { clearLibrary, seed } from '$lib/library/seed-fixtures';
 import { failMove, movedAgain } from '$lib/library/failed-move-fixture';
+import { moveStores } from '$lib/library/move-stores';
+import { getAllHikes } from '$lib/journal/db';
 import { trackGpx, trackRecords } from '$lib/tracks/store';
 import { configureSession, restoreSession, defaultHikeVisibility, type StoredSession } from '$lib/account/session';
 
@@ -161,6 +163,33 @@ describe('settings', () => {
       await replaceWith(none);
       expect(live()).toEqual(['theirs', 'walked']);
       expect([...get(hikes).keys()]).toEqual(['h-a']);
+    });
+
+    const ask = async (how: 'Merge' | 'Replace') => {
+      render(Page);
+      const file = new File([none], 'x.json');
+      vi.spyOn(file, 'text').mockResolvedValue(none);
+      const input = screen.getByLabelText(/import file/i) as HTMLInputElement;
+      Object.defineProperty(input, 'files', { value: [file] });
+      await fireEvent.change(input);
+      await fireEvent.click(screen.getByLabelText(how));
+      await fireEvent.click(screen.getByRole('button', { name: /apply import/i }));
+    };
+
+    it('asks about the hikes that are on the device, whatever has been read of them', async () => {
+      await seed([hikeOf({ id: 'h1', trackId: 't1' })], [trackOf({ id: 't1' })]);
+      hikes.set(new Map());
+      await ask('Replace');
+      expect((await screen.findByRole('alertdialog')).textContent).toMatch(/1 hike\b/);
+    });
+
+    it.each(['Merge', 'Replace'] as const)('%s is refused, and said why, while the update could not be finished', async (how) => {
+      await failMove([hikeOf({ id: 'h1', trackId: 't1' })], [trackOf({ id: 't1' })]);
+      await ask(how);
+      expect((await screen.findByRole('alert')).textContent).toBe('The update could not be finished, so this cannot be saved yet. Open Hikes and choose Try again.');
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      await movedAgain(moveStores);
+      expect((await getAllHikes()).map((x) => x.id)).toEqual(['h1']);
     });
 
     it('removes no hike when it cannot all be written, and says so', async () => {
@@ -316,7 +345,7 @@ describe('settings', () => {
     const out = JSON.parse(text);
     expect(out.hikes).toMatchObject([{ id: 'h1', trackId: 't1', title: 'Old walk' }]);
     expect(out.tracks.map((t: { id: string }) => t.id).sort()).toEqual(['r1', 't1']);
-    await movedAgain(() => {});
+    await movedAgain(moveStores);
   });
 
   it('offers no recording log on the website, which does not record', () => {

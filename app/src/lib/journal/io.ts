@@ -4,14 +4,14 @@ import {
   type Hike, type JournalPlan, type OwnRoute, type Review, type RouteNotes, type Visibility
 } from '../data/types';
 import { asOldHike, moveOf, type OldHike, type Points } from '../library/move';
-import { pointsHere } from '../library/points';
-import { givenUp, ownRouteRecords, replaceLibrary } from '../library/routes';
+import { givenUp, replaceLibrary } from '../library/routes';
 import { hikesWithPhotos } from '../photos/store';
 import { get } from 'svelte/store';
 import { asSummary, cleanPlan, cleanReview, convertJournal, isPlan } from './convert';
-import { loadTracks, measure, trackGpx, trackRecords, type SavedTrack } from '../tracks/store';
+import { linesOf, loadTracks, measure, trackGpx, type SavedTrack } from '../tracks/store';
 import { parseGpx } from '../tracks/gpx';
-import { canReview, hikes as hikesHere, isLocked, localDate, now, reviewProblem, routeNotes as notesHere, scrubbed, viewer as viewerNow } from './store';
+import { getAllHikes, getAllRouteNotes, type Replacement, type Stored } from './db';
+import { canReview, isLocked, localDate, notesByRoute, now, reviewProblem, scrubbed, viewer as viewerNow } from './store';
 import type { Visit } from '../visits/store';
 import type { components } from '../api/schema';
 
@@ -93,18 +93,30 @@ export function tracksOf(json: string): { tracks: SavedTrack[]; skipped: number 
 /**
  * Reads an export file into what is on this device: the hikes and the notes by `merge`, and the lines by the moving
  * rule, as a phone's own were (library/move.ts). A line is only ever added: one that is here stays as it is and with
- * the hike that has it, and one whose hike was deleted here is not brought back. Everything is written in one go.
+ * the hike that has it, and one whose hike was deleted here is not brought back. What is here is read from the device
+ * and all of it written in one go: what is in memory may be behind, or not have been read. Refused where the hikes
+ * could not be given their lines (NotMovedError).
  */
 export async function importFile(json: string, mode: 'merge' | 'replace'): Promise<{ skipped: number }> {
   const file = parse(json);
   const { tracks: inFile, skipped } = tracksOf(json);
+  // Memory follows what is written once it has been read.
   await loadTracks();
   const withPhotos = await hikesWithPhotos().catch(() => new Set<string>());
   const me = get(viewerNow);
-  const current: Data = { hikes: [...get(hikesHere).values()], routeNotes: [...get(notesHere).values()] };
+  await replaceLibrary((stored) => withFile(stored, file, inFile, mode, me, withPhotos));
+  return { skipped };
+}
+
+/** What is on the device once a file is read into it. Pure. */
+function withFile(
+  stored: Stored, file: OldData, inFile: SavedTrack[], mode: 'merge' | 'replace', me: string | null, withPhotos: ReadonlySet<string>
+): Replacement {
+  const current: Data = { hikes: stored.hikes, routeNotes: [...notesByRoute(stored.routeNotes).values()] };
+  const here = new Map(stored.points.map((p) => [p.id, p]));
   const local = new Map(current.hikes.map((h) => [h.id, h]));
-  const lines = new Map(get(trackRecords).map((t) => [t.id, t]));
-  const routes = new Map(get(ownRouteRecords).map((r) => [r.id, r]));
+  const lines = new Map(linesOf(stored.hikes, stored.routes, here).map((t) => [t.id, t]));
+  const routes = new Map(stored.routes.map((r) => [r.id, r]));
 
   // Deleted here, or another account's: neither the file's hike nor its line takes the place of what is here.
   const closed = (h: OldHike) => { const l = local.get(h.id); return !!l && (l.deleted || isLocked(l, me)); };
@@ -146,13 +158,18 @@ export async function importFile(json: string, mode: 'merge' | 'replace'): Promi
   const added = moved.routes.filter((r) => !r.deleted && !holders.has(r.id) && !routes.has(r.id))
     .map((r): OwnRoute => ({ ...r, owner: r.owner ?? me, pending: true }));
   const live = new Set([...holders, ...added.map((r) => r.id)]);
-  const here = get(pointsHere);
-  await replaceLibrary({
+  return {
     hikes: out, routeNotes: merged.routeNotes,
     routes: [...added, ...taken.flatMap((r) => givenUp(r) ?? [])], routesGone: taken.filter((r) => !givenUp(r)).map((r) => r.id),
     points: moved.points.filter((p): p is Points => live.has(p.id) && !here.has(p.id))
-  });
-  return { skipped };
+  };
+}
+
+/** What Replace with this file would remove of what is on the device (replaceEffect). Refused as an import is. */
+export async function importEffect(json: string): Promise<ReturnType<typeof replaceEffect>> {
+  const incoming = parse(json);
+  const [hikes, notes] = [await getAllHikes(), await getAllRouteNotes()];
+  return replaceEffect({ hikes, routeNotes: [...notesByRoute(notes).values()] }, incoming, get(viewerNow));
 }
 
 /**

@@ -1,26 +1,30 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { openDB } from 'idb';
+import { get } from 'svelte/store';
 import { vi } from 'vitest';
-import { getOldHikes, resetDbForTests } from '$lib/journal/db';
-import { hikes, hydrate, journalLoaded } from '$lib/journal/store';
+import * as db from '$lib/journal/db';
+import { hikes, journalLoaded } from '$lib/journal/store';
 import { resetPointsForTests } from '$lib/library/points';
-import { loadTracks, resetTracksForTests, type SavedTrack } from '$lib/tracks/store';
+import { resetTracksForTests, type SavedTrack } from '$lib/tracks/store';
 import * as move from './move';
 import type { OldHike } from './move';
-import { moveStores, resetMoveForTests } from './move-stores';
+import { moveState, resetMoveForTests } from './move-stores';
+import { startLibrary } from './start';
 
 let real: { mockRestore(): void } | null = null;
+let stop: (() => void) | null = null;
 
-/** The app opened on hikes and lines from before the move, which could not be made: as startLibrary leaves it. */
+/** The app started on hikes and lines from before the move, which could not be made. */
 export async function failMove(old: OldHike[], tracks: SavedTrack[] = []): Promise<void> {
-  await resetDbForTests();
+  stop?.();
+  await db.resetDbForTests();
   await resetTracksForTests();
   resetPointsForTests();
   resetMoveForTests();
   globalThis.indexedDB = new IDBFactory();
   hikes.set(new Map());
   journalLoaded.set(false);
-  await getOldHikes();
+  await db.getOldHikes();
   const raw = await openDB('kaapspoor');
   for (const h of old) await raw.put('hikes', h);
   raw.close();
@@ -28,14 +32,25 @@ export async function failMove(old: OldHike[], tracks: SavedTrack[] = []): Promi
   for (const t of tracks) await lines.put('tracks', t);
   lines.close();
   real = vi.spyOn(move, 'moveOf').mockImplementation(() => { throw new Error('no'); });
-  await moveStores();
+  stop = startLibrary(Promise.resolve(), () => {});
+  await vi.waitFor(() => { if (get(moveState) !== 'failed') throw new Error('not yet'); });
 }
 
-/** The next try can make it; `again` asks for it. What it moved is then read, as startLibrary does. */
+/**
+ * The next try can make it; `again` asks for it. What it moved is read by the app's own start, and by nothing here:
+ * the lines a moment after the hikes, as on a phone with many.
+ */
 export async function movedAgain(again: () => unknown): Promise<void> {
   real?.mockRestore();
+  const late = <T>(read: () => Promise<T>) => async () => { const got = await read(); await new Promise((r) => setTimeout(r, 40)); return got; };
+  const { getAllPoints, getAllOwnRoutes } = { ...db };
+  const slow = [
+    vi.spyOn(db, 'getAllPoints').mockImplementation(late(getAllPoints)), vi.spyOn(db, 'getAllOwnRoutes').mockImplementation(late(getAllOwnRoutes))
+  ];
   await again();
-  await vi.waitFor(async () => { if ((await moveStores()) !== 'done') throw new Error('not yet'); });
-  await hydrate();
-  await loadTracks();
+  await vi.waitFor(() => { if (get(moveState) !== 'done' || !get(journalLoaded)) throw new Error('not yet'); });
+  // Read by now, or on their way: these are no longer called.
+  for (const s of slow) s.mockRestore();
+  stop?.();
+  stop = null;
 }

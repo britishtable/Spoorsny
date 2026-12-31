@@ -25,6 +25,10 @@ export interface Exported {
   premiumLeftOut: boolean;
 }
 
+/** Said of an export without them. */
+export const WORDS_LEFT_OUT = "Your comments and reactions couldn't be downloaded, so they're not in this file. Try again with signal.";
+export const PREMIUM_LEFT_OUT = "What we keep about your Premium couldn't be downloaded, so it's not in this file. Try again with signal.";
+
 /**
  * Everything of the viewer's as one file. Where the hikes could not be given their lines (library/move-stores.ts)
  * it is read from the stores they were in before, which are as they were.

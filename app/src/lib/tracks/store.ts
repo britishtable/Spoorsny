@@ -122,17 +122,20 @@ const hasLine = (h: Hike): h is Hike & { line: HikeLine } => !h.deleted && h.lin
 /** Whether the device has been read: until then an absent line is not known to be gone. */
 export const tracksLoaded: Readable<boolean> = derived([pointsLoaded, routesLoaded, journalLoaded], (all) => all.every(Boolean));
 
+/** The live lines of these hikes and routes, in the order they are listed. */
+export function linesOf(all: Iterable<Hike>, routes: OwnRoute[], points: ReadonlyMap<string, Points>): SavedTrack[] {
+  const walked = [...all].filter(hasLine);
+  const owned = new Set(walked.map((h) => h.line.fileId));
+  return [
+    ...walked.map((h) => hikeLine(h, points.get(h.line.fileId))),
+    ...routes.filter((r) => !r.deleted && !owned.has(r.id)).map((r) => routeLine(r, points.get(r.id)))
+  ].sort(lineOrder);
+}
+
 /** Every live line on the device, a hike's (its id is the hike's `line.fileId`) or a route's, other accounts' too. None until they have been read (loadTracks). */
 export const trackRecords: Readable<SavedTrack[]> = derived(
-  [hikes, ownRouteRecords, pointsHere, pointsLoaded, routesLoaded], ([$hikes, $routes, $points, ...read]) => {
-    if (!read.every(Boolean)) return [];
-    const walked = [...$hikes.values()].filter(hasLine);
-    const owned = new Set(walked.map((h) => h.line.fileId));
-    return [
-      ...walked.map((h) => hikeLine(h, $points.get(h.line.fileId))),
-      ...$routes.filter((r) => !r.deleted && !owned.has(r.id)).map((r) => routeLine(r, $points.get(r.id)))
-    ].sort(lineOrder);
-  }
+  [hikes, ownRouteRecords, pointsHere, pointsLoaded, routesLoaded],
+  ([$hikes, $routes, $points, ...read]) => (read.every(Boolean) ? linesOf($hikes.values(), $routes, $points) : [])
 );
 /**
  * The lines to show: those on no account, the viewer's, or (signed out) any account's.

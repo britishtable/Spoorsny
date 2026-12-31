@@ -447,6 +447,31 @@ describe('import of a file', () => {
     expect(get(a.routes.ownRouteRecords)).toMatchObject([{ id: 'r1', owner: 'u1', pending: true }]);
   });
 
+  it.each([['is empty', new Map()], ['is behind', new Map([['h1', walkOf({ id: 'h1', title: 'Before' })]])]])('a merge is with what is on the device, where memory %s', async (_, memory) => {
+    const a = await load();
+    await a.seed([hikeOf({ id: 'h1', trackId: 't1', title: 'Now' })], [trackOf({ id: 't1' }), imported('r1')]);
+    await a.journal.applyServerRouteNotes({ routeId: 'n1', notes: 'gate code', updatedAt: '2026-12-01T00:00:00.000Z' });
+    // As a read of the hikes that failed leaves them, or another tab's change.
+    a.journal.hikes.set(memory);
+    a.journal.routeNotes.set(new Map());
+    await a.io.importFile(await holding([hikeOf({ id: 'new' })]), 'merge');
+    for (const at of [a, await load(false)]) {
+      expect([at.live(), at.routeIds()]).toEqual([[['h1', 't1'], ['new', null]], ['r1']]);
+      expect(at.own('h1')!.title).toBe('Now');
+      expect(get(at.journal.routeNotes).get('n1')?.notes).toBe('gate code');
+      expect(get(at.lines.trackRecords).find((t) => t.id === 't1')!.segments).toEqual(trackOf().segments);
+    }
+  });
+
+  it('a replace takes away the points of what is on the device, where memory is empty', async () => {
+    const a = await load();
+    await a.seed([hikeOf({ id: 'h1', trackId: 't1' })], [trackOf({ id: 't1' })]);
+    a.journal.hikes.set(new Map());
+    await a.io.importFile(await holding([hikeOf({ id: 'new' })]), 'replace');
+    const db = await import('./db');
+    expect([(await db.getAllHikes()).map((x) => x.id), await db.getAllPoints()]).toEqual([['new'], []]);
+  });
+
   it('changes nothing when it cannot all be written', async () => {
     const a = await load();
     await a.seed([hikeOf({ id: 'h1' })]);

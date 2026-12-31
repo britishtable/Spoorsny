@@ -1,6 +1,6 @@
 import { get, writable, type Readable } from 'svelte/store';
-import type { Hike, OwnRoute, RouteNotes, Visibility } from '$lib/data/types';
-import { beforeWrite, getAllOwnRoutes, writeLibrary } from '$lib/journal/db';
+import type { Hike, OwnRoute, Visibility } from '$lib/data/types';
+import { getAllOwnRoutes, writeLibrary, type Replacement, type Stored } from '$lib/journal/db';
 import { saDate } from '$lib/journal/sa-date';
 import { HIKE_TITLE_MAX, isLocked, logHike, now, replaceAll, viewer } from '$lib/journal/store';
 import type { ParsedTrack } from '$lib/tracks/gpx';
@@ -196,13 +196,13 @@ export async function walkedRoute(
   }
 }
 
-/** The hikes and notes are these from now on; the routes, and the points of any of them, are added, and those of `routesGone` go. */
-export async function replaceLibrary(d: { hikes: Hike[]; routeNotes: RouteNotes[]; routes: OwnRoute[]; routesGone: string[]; points: Points[] }): Promise<void> {
+/** Puts what `make` makes of all that is on the device in its place (replaceAll), the routes it adds or takes away with it. */
+export async function replaceLibrary(make: (stored: Stored) => Replacement): Promise<void> {
   await loadRoutes();
-  await replaceAll(d);
-  for (const r of d.routes) follow(r.id, r);
-  for (const id of d.routesGone) follow(id, null);
-  if (d.routes.length) notifyRouteWrite();
+  const { routes = [], routesGone = [] } = await replaceAll(make);
+  for (const r of routes) follow(r.id, r);
+  for (const id of routesGone) follow(id, null);
+  if (routes.length) notifyRouteWrite();
 }
 
 export function resetRoutesForTests(): void {

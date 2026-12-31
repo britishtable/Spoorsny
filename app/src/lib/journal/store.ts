@@ -8,7 +8,7 @@ import { withSummary } from '../library/figures';
 import type { Points } from '../library/move';
 import { followPoints, pointsHere } from '../library/points';
 import type { TakenLine } from '../tracks/measure';
-import { beforeWrite, getAllHikes, getAllRouteNotes, putRouteNotes, replaceAllData, writeLibrary } from './db';
+import { beforeWrite, getAllHikes, getAllRouteNotes, putRouteNotes, replaceAllData, writeLibrary, type Replacement, type Stored } from './db';
 import { currentRouteId } from '../data/former-ids';
 import { saDate } from './sa-date';
 
@@ -196,9 +196,12 @@ export function hikesForRoute(routeId: string): Readable<Hike[]> {
  * Plans by the route they are for now: one saved on a retired id is the plan of the route that took
  * its place, unless that route has its own.
  */
-function notesByRoute(list: RouteNotes[]): Map<string, RouteNotes> {
+export function notesByRoute(list: RouteNotes[]): Map<string, RouteNotes> {
   const m = new Map<string, RouteNotes>();
-  for (const x of list) {
+  for (const n of list) {
+    // Notes from a build before route-note sync carry no pending flag: they were never sent, so
+    // they wait to upload, and the newer of them and the account's copy wins (sync/notes.ts).
+    const x = n.pending === undefined ? { ...n, pending: true } : n;
     const id = currentRouteId(x.routeId);
     if (id === x.routeId || !m.has(id)) m.set(id, id === x.routeId ? x : { ...x, routeId: id });
   }
@@ -214,9 +217,7 @@ export async function hydrate(): Promise<void> {
   let moved = true;
   try {
     const [, n] = await Promise.all([Promise.resolve(beforeWrite()).catch(() => { moved = false; }), getAllRouteNotes()]);
-    // Notes from a build before route-note sync carry no pending flag: they were never sent, so
-    // they wait to upload, and the newer of them and the account's copy wins (sync/notes.ts).
-    routeNotes.set(notesByRoute(n.map((x) => (x.pending === undefined ? { ...x, pending: true } : x))));
+    routeNotes.set(notesByRoute(n));
     if (moved) hikes.set(new Map((await getAllHikes()).map((x) => [x.id, x])));
   } finally {
     // Read or not, there is nothing more to wait for.
@@ -224,19 +225,21 @@ export async function hydrate(): Promise<void> {
   }
 }
 
-/** The hikes and notes are these from now on. `routes` and `points` are added (library/routes.ts has its own memory of the routes), and the lines of hikes that are gone or have none now go. */
-export async function replaceAll(d: { hikes: Hike[]; routeNotes: RouteNotes[]; routes?: OwnRoute[]; routesGone?: string[]; points?: Points[] }): Promise<void> {
+/**
+ * The hikes and notes are these from now on, or those made of what is on the device (replaceAllData). `routes` and
+ * `points` are added (library/routes.ts has its own memory of the routes), and the lines of hikes that are gone or have none now go.
+ */
+export async function replaceAll(to: Replacement | ((stored: Stored) => Replacement)): Promise<Replacement> {
   const waiting = beforeWrite();
   if (waiting) await waiting;
-  const kept = new Set([...d.hikes.flatMap((h) => h.line?.fileId ?? []), ...(d.routes ?? []).filter((r) => !r.deleted).map((r) => r.id)]);
-  const pointsGone = [...get(hikes).values()].flatMap((h) => (h.line && !kept.has(h.line.fileId) ? [h.line.fileId] : []));
-  await replaceAllData({ ...d, pointsGone });
-  for (const id of pointsGone) followPoints(id, null);
+  const d = await replaceAllData(typeof to === 'function' ? to : () => to);
+  for (const id of d.pointsGone) followPoints(id, null);
   for (const p of d.points ?? []) followPoints(p.id, p);
   hikes.set(new Map(d.hikes.map((x) => [x.id, x])));
   routeNotes.set(notesByRoute(d.routeNotes));
   // An import is a local write: imported pending hikes should sync too.
   notifyLocalWrite();
+  return d;
 }
 
 /** What is written with a hike, in one transaction. Points that go are of a line it no longer has. */
