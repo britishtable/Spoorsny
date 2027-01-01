@@ -21,9 +21,9 @@ import { decodeTrackFile, encodeTrackFile } from '$lib/tracks/file';
 import type { ParsedTrack, TrackPt } from '$lib/tracks/gpx';
 import { exportAll } from '$lib/journal/export-all';
 import { measure, newLine } from '$lib/tracks/measure';
-import { giveHeights, resetTracksForTests, trackRecords } from '$lib/tracks/store';
-import type { Hike } from '$lib/data/types';
-import type { MeasuredSummary } from '$lib/hike/summary';
+import { giveHeights, loadTracks, resetTracksForTests, trackRecords } from '$lib/tracks/store';
+import type { Hike, PartEnds } from '$lib/data/types';
+import { walkedFigures, type HikeSummary, type MeasuredSummary } from '$lib/hike/summary';
 import { movePart } from '$lib/hike/move-part';
 import { makeSummary, trackOf as lineOf } from '$lib/hike/summary-view';
 import { keptSummary } from '$lib/library/figures';
@@ -1841,8 +1841,25 @@ describe('a hike that is a part of its recording', () => {
 		expect(x.line!.bbox).toEqual(bbox);
 		expect([x.line!.startedAt, x.line!.endedAt, x.startedAt, x.finishedAt].map((t) => Date.parse(t!))).toEqual([minute(first), minute(last), minute(first), minute(last)]);
 		expect(x).toMatchObject({ distanceM, ascentM, movingS });
+		const summary = x.summary as HikeSummary | null | undefined;
+		if (summary) {
+			const elapsedS = (last - first) * 60;
+			expect(summary.shape).toEqual([inside.map((p) => [p[0], p[1]])]);
+			expect(summary.actual.elapsedS).toBe(elapsedS);
+			expect(summary.profile).toEqual(walkedFigures({ segments: [inside] }, elapsedS).profile);
+			expect(summary.profile!.at(-1)!.distanceM).toBe(Math.round(distanceM!));
+		}
 		const numbers = new Set(JSON.stringify(x).match(/-?\d+\.\d+/g)!.map(Number));
 		for (const p of twelve) if (!inside.includes(p)) expect(numbers.has(p[1])).toBe(false);
+	}
+	/** The summary made of the hike while it is the whole of its recording, which has all of that to give away. */
+	async function wholeSummary(id: string): Promise<MeasuredSummary> {
+		await loadTracks();
+		const s = await makeSummary(hike(id), lineOf(hike(id), get(trackRecords))!);
+		expect(s.shape.flat()).toHaveLength(12);
+		expect(s.profile).toHaveLength(12);
+		expect(s.actual.elapsedS).toBe(11 * 60);
+		return s;
 	}
 	/** The hike here, and what is shown of its recording, which has the hike's id unless `of` is another hike. */
 	function hereIs(id: string, first: number, last: number, of = id) {
@@ -1856,10 +1873,11 @@ describe('a hike that is a part of its recording', () => {
 
 	it('what the account is sent of a trimmed hike has no point outside its part', async () => {
 		const h = await walk();
-		await setSummary(h.id, await makeSummary(hike(h.id), lineOf(hike(h.id), get(trackRecords))!));
+		await setSummary(h.id, await wholeSummary(h.id));
 		await movePart(h.id, { from: minute(2), to: minute(9) });
 		await syncNow();
 		isOf(lastBody(), 2, 9);
+		expect(lastBody().summary).toMatchObject({ part: { from: minute(2), to: minute(9) } });
 		expect(lastBody().line!.part).toEqual({ from: iso(minute(2)), to: iso(minute(9)), movedAt: iso(hike(h.id).line!.part!.movedAt) });
 		isOf(server.hike(h.id)!, 2, 9);
 		// Moved again, once the account has it.
@@ -1878,7 +1896,7 @@ describe('a hike that is a part of its recording', () => {
 
 	it('a summary that was not made again when the ends were moved is sent as one of the part', async () => {
 		const h = await walk();
-		const whole = await makeSummary(hike(h.id), lineOf(hike(h.id), get(trackRecords))!);
+		const whole = await wholeSummary(h.id);
 		await movePart(h.id, { from: null, to: minute(7) });
 		await applyServerHike({ ...hike(h.id), summary: keptSummary(whole) });
 		await syncNow();
@@ -2076,10 +2094,11 @@ describe('a hike that is a part of its recording', () => {
 
 	it('a hike that comes with marks and no line shows nothing of the whole', async () => {
 		const h = await walk();
-		const whole = await makeSummary(hike(h.id), lineOf(hike(h.id), get(trackRecords))!);
+		const whole = await wholeSummary(h.id);
 		await setSummary(h.id, whole);
 		await syncNow();
-		const summary = server.hike(h.id)!.summary;
+		const { summary } = server.hike(h.id)!;
+		expect((summary as HikeSummary).shape.flat()).toHaveLength(12);
 		await movePart(h.id, { from: null, to: minute(7) });
 		await syncNow();
 		server.putHike('user-a', h.id, { ...theirs(h.id, { lineRemoved: true }), summary });
@@ -2087,9 +2106,136 @@ describe('a hike that is a part of its recording', () => {
 		expect(hike(h.id)).toMatchObject({ line: null, finishedAt: iso(minute(7)), pending: false, summary: { shape: [], profile: null, actual: { elapsedS: 7 * 60 } } });
 	});
 
+	it('better figures here of the same part bring no profile or time of another with them', async () => {
+		const h = await walk();
+		const whole = await wholeSummary(h.id);
+		await setSummary(h.id, whole);
+		await movePart(h.id, { from: null, to: minute(5) });
+		await syncNow();
+		await applyServerHike({ ...hike(h.id), summary: keptSummary(whole), measuredOn: 103 });
+		server.putHike('user-a', h.id, theirs(h.id, { title: 'Theirs' }));
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ title: 'Theirs', measuredOn: 103, summary: { part: { to: minute(5) }, actual: { elapsedS: 5 * 60 } } });
+		setClockForTests(() => '2026-11-18T14:00:00.000Z');
+		await updateHike(h.id, { notes: 'n' });
+		await syncNow();
+		isOf(lastBody(), 0, 5);
+		isOf(server.hike(h.id)!, 0, 5);
+	});
+
+	it('a trim that the account hears of after a later title leaves it no summary of the whole', async () => {
+		const h = await walk();
+		await setSummary(h.id, await wholeSummary(h.id));
+		await syncNow();
+		server.putHike('user-a', h.id, theirs(h.id, { title: 'Theirs' }));
+		await movePart(h.id, { from: null, to: minute(7) });
+		server.hikePuts.length = 0;
+		await syncNow();
+		expect(server.hike(h.id)).toMatchObject({ title: 'Theirs', summary: { part: { to: minute(7) } } });
+		isOf(server.hike(h.id)!, 0, 7);
+		expect(hike(h.id)).toMatchObject({ title: 'Theirs', pending: false });
+		expect(server.hikePuts).toHaveLength(2);
+		await syncNow();
+		expect(server.hikePuts).toHaveLength(2);
+	});
+
+	/** Nearly a day, which is as long as the sign-in here lasts, with a run each so many minutes. */
+	async function aDayOfRuns(everyMin: number): Promise<void> {
+		const start = Date.now();
+		const clock = vi.spyOn(Date, 'now');
+		for (let m = everyMin; m <= 23 * 60; m += everyMin) {
+			clock.mockReturnValue(start + m * 60_000);
+			await syncNow();
+		}
+	}
+	/** The times a file was sent up, and a hike. */
+	const sends = () => [server.log.filter((l) => l.startsWith('r2put:')).length, server.hikePuts.length];
+
+	it.each<[string, PartEnds | null]>([['whole', null], ['trimmed', { from: null, to: T + 7 * 60_000 }]])(
+		'a line where the account has only the marks of another recording is taken, and then left alone: %s', async (_, ends) => {
+			const h = await walk();
+			if (ends) await movePart(h.id, ends);
+			const at = { startedAt: iso(T - 180 * 60_000), finishedAt: iso(T - 120 * 60_000) };
+			server.putFile('user-a', 'other', new Blob(['x']));
+			const other = { fileId: 'other', source: 'RECORDED', startedAt: at.startedAt, endedAt: at.finishedAt, bbox: null, line: null, part: { from: null, to: at.finishedAt, movedAt: later } } as HikeWrite['line'];
+			server.putHike('user-a', h.id, write({ title: 'Walk', ...at, line: other }));
+			server.putHike('user-a', h.id, write({ title: 'Walk', ...at, lineRemoved: true }));
+			expect(server.hike(h.id)).toMatchObject({ line: null, part: { to: '2026-11-18T06:00:00Z' } });
+			await syncNow();
+			expect(server.hike(h.id)!.line).toMatchObject({ fileId: h.id });
+			isOf(server.hike(h.id)!, 0, ends ? 7 : 11);
+			hereIs(h.id, 0, ends ? 7 : 11);
+			expect(hike(h.id)).toMatchObject({ pending: false, line: { uploaded: true } });
+			for (const k of ['partWaiting', 'untaken']) expect(hike(h.id).line).not.toHaveProperty(k);
+			const before = sends();
+			expect(before[0]).toBe(1);
+			await aDayOfRuns(60);
+			expect(sends()).toEqual(before);
+		});
+
+	it('a line moved to the same ends before the account heard of them is taken without going up twice', async () => {
+		const h = await walk();
+		await movePart(h.id, { from: null, to: minute(7) });
+		const at = { startedAt: iso(minute(0)), finishedAt: iso(minute(7)) };
+		server.putFile('user-a', 'other', new Blob(['x']));
+		const other = { fileId: 'other', source: 'RECORDED', startedAt: at.startedAt, endedAt: at.finishedAt, bbox: null, line: null, part: { from: null, to: at.finishedAt, movedAt: later } } as HikeWrite['line'];
+		server.putHike('user-a', h.id, write({ title: 'Walk', ...at, line: other }));
+		server.putHike('user-a', h.id, write({ title: 'Walk', ...at, lineRemoved: true }));
+		await syncNow();
+		isOf(server.hike(h.id)!, 0, 7);
+		expect(hike(h.id)).toMatchObject({ pending: false, line: { uploaded: true, part: { movedAt: Date.parse(later) } } });
+		expect(sends()[0]).toBe(1);
+	});
+
+	it('a trimmed file that the account will not give a hike whole is tried less and less, and the points stay', async () => {
+		const made = await walk();
+		await syncNow();
+		const whole = hike(made.id);
+		await movePart(made.id, { from: null, to: minute(7) });
+		await syncNow();
+		server.putHike('user-a', made.id, theirs(made.id, { lineRemoved: true }));
+		// The hiker's own hike here has the line, and the account has not heard of it.
+		await applyServerHike({ ...whole, id: 'own', title: 'Mine', pending: true, line: { ...whole.line!, untaken: true } });
+		await applyServerHike({ ...whole, line: null, visible: false });
+		const before = sends();
+		await syncNow();
+		const first = sends();
+		for (let i = 0; i < 5; i++) await syncNow();
+		expect(sends()).toEqual(first);
+		await aDayOfRuns(10);
+		expect(server.hike('own')).toMatchObject({ title: 'Mine', line: null, part: null });
+		const [files, puts] = sends().map((n, i) => n - before[i]);
+		// 30 s, and twice as long each time, to an hour.
+		expect(files).toBeLessThan(33);
+		expect(puts).toBeLessThan(33);
+		expect(get(pointsHere).get(made.id)!.segments).toEqual([twelve]);
+		expect(hike('own').line).toMatchObject({ fileId: made.id });
+		// Said as one that waits, not as one that went wrong.
+		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 1, errorCount: 0 });
+	});
+
+	it('a trim from a fast clock whose answer was lost is sent once more, and is then as the account has it', async () => {
+		const h = await walk();
+		await syncNow();
+		server.net.clock = '2026-11-18T12:30:00.000Z';
+		setClockForTests(() => '2026-11-19T12:30:00.000Z');
+		await movePart(h.id, { from: null, to: minute(7) });
+		server.hikePuts.length = 0;
+		await whileSending(async () => { throw new TypeError('Failed to fetch'); });
+		expect(server.hike(h.id)!.line!.part!.movedAt).toBe('2026-11-18T12:30:00Z');
+		expect(hike(h.id)).toMatchObject({ pending: true, line: { partWaiting: true } });
+		server.net.clock = '2026-11-18T12:40:00.000Z';
+		await syncNow();
+		await syncNow();
+		expect(server.hikePuts).toHaveLength(2);
+		expect(hike(h.id)).toMatchObject({ pending: false, line: { part: { movedAt: Date.parse(server.hike(h.id)!.line!.part!.movedAt) } } });
+		expect(hike(h.id).line).not.toHaveProperty('partWaiting');
+		isOf(server.hike(h.id)!, 0, 7);
+	});
+
 	it('ends hidden here on a newer copy with a part are hidden at its marks', async () => {
 		const h = await walk();
-		await setSummary(h.id, await makeSummary(hike(h.id), lineOf(hike(h.id), get(trackRecords))!));
+		await setSummary(h.id, await wholeSummary(h.id));
 		await syncNow();
 		const before = hike(h.id);
 		await movePart(h.id, { from: null, to: minute(9) });

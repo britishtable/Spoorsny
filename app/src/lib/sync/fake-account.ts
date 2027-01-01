@@ -9,8 +9,7 @@ import type { StoredSession, TokenStorage } from '$lib/account/session';
 
 type Schemas = components['schemas'];
 type Part = Schemas['LinePart'];
-/** With the marks it keeps when its line goes. */
-export type ServerHike = Schemas['Hike'] & { part?: Part | null };
+export type ServerHike = Schemas['Hike'];
 export type HikeWrite = Schemas['HikeWrite'];
 export type ServerRoute = Schemas['OwnRoute'];
 export type RouteWrite = Schemas['OwnRouteWrite'];
@@ -57,8 +56,8 @@ export function fakeAccount() {
 	/** The size each upload link was signed for: storage takes no other. */
 	const signed = new Map<string, number>();
 	const revisions = new Map<string, number>();
-	/** The photos, by id, as far as which hike each is of; they go with it. No pull brings them. */
-	const photos = new Map<string, { hikeId: string | null; deleted: boolean }>();
+	/** The photos, by id, each as it was last written; they go with their hike. Only one that a phone sent, and so has a revision, is in what a pull brings. */
+	const photos = new Map<string, Partial<Schemas['Photo']> & { owner?: string; hikeId: string | null; deleted: boolean }>();
 	/** When each upload link was asked for, by person. */
 	const asked = new Map<string, number[]>();
 	/**
@@ -169,7 +168,8 @@ export function fakeAccount() {
 	}
 
 	/** The size of the file, once it is this hike's to have; null when its line is not to be taken. */
-	function fileFor(owner: string, id: string, stored: ServerHike | undefined, fileId: string): number | null {
+	function fileFor(owner: string, id: string, stored: ServerHike | undefined, w: HikeWrite): number | null {
+		const { fileId } = w.line!;
 		if (stored?.line?.fileId === fileId) return stored.line.fileBytes;
 		if (heldByAnother(owner, id, fileId)) {
 			if (id === fileId) return null;
@@ -177,6 +177,7 @@ export function fakeAccount() {
 		}
 		const file = net.headBroken ? undefined : objects.get(key(owner, fileId));
 		if (!file) return null;
+		if (id !== fileId && wasTrimmed(owner, w)) return null;
 		const other = hikeWith(owner, fileId);
 		if (other && other.id !== id) giveUpLine(owner, other);
 		const walked = routes.get(fileId);
@@ -236,6 +237,28 @@ export function fakeAccount() {
 		const { line, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } = giver;
 		return { ...w, line, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } as HikeWrite;
 	}
+	/** Neither end is wider than the hike's; an end it never moved is the widest there is. */
+	const narrower = (said: Part, kept: Part | null | undefined) =>
+		(kept?.from == null || (said.from != null && !before(said.from, kept.from))) && (kept?.to == null || (said.to != null && !before(kept.to, said.to)));
+	/** A part moved on the hike made for the recording goes to the hike that has its line by now, unless it is wider or no later, even when the made one is deleted. */
+	function trimHolder(owner: string, id: string, w: HikeWrite): void {
+		const [said, holder] = [partOf(w), w.line?.fileId === id ? hikeWith(owner, id) : undefined];
+		if (!said || !holder || holder.id === id) return;
+		if ((holder.part && ms(said.movedAt) <= ms(holder.part.movedAt)) || !narrower(said, holder.part)) return;
+		const touched = ms(holder.updatedAt) + 1;
+		const updatedAt = touched > now() ? holder.updatedAt : instant(new Date(touched).toISOString());
+		hikes.set(holder.id, { owner, hike: { ...holder, ...bundle(w, holder.line!.fileBytes), updatedAt, revision: next('hikes') } });
+	}
+	/** A part moved on the made hike while another has its line: it takes that and what is of it, and no line. */
+	const takesOnlyPart = (owner: string, id: string, stored: ServerHike | undefined, w: HikeWrite) => {
+		const said = partOf(w);
+		return !stored?.line && said !== null && w.line!.fileId === id && hikeWith(owner, id) !== undefined && said.movedAt !== stored?.part?.movedAt;
+	};
+	/** The made hike has a part and no line, and this line is not of that part nor of a later one. */
+	const wasTrimmed = (owner: string, w: HikeWrite) => {
+		const row = hikes.get(w.line!.fileId);
+		return row?.owner === owner && !row.hike.line && !!row.hike.part && against(partOf(w), row.hike.part) === 'not taken';
+	};
 	/** It takes off the line the hike has: not when it names another. */
 	const removesLineOf = (stored: ServerHike | undefined, w: HikeWrite) =>
 		w.lineRemoved === true && stored?.line != null && (w.removedFileId == null || w.removedFileId === stored.line.fileId);
@@ -254,6 +277,7 @@ export function fakeAccount() {
 		const stored = row?.hike;
 		checkHike(id, w, stored);
 		let at = Math.min(ms(w.updatedAt), now());
+		if (!w.deleted) trimHolder(owner, id, w);
 		if (stored?.deleted) return stored;
 		if (!w.deleted) w = withGiversPart(owner, id, w);
 		if (stored && ms(stored.updatedAt) > at) {
@@ -261,9 +285,10 @@ export function fakeAccount() {
 			at = ms(stored.updatedAt);
 		}
 		let fate = w.deleted ? 'as before' : bundleOf(stored, w);
-		const bytes = w.deleted || !w.line || fate === 'stays' ? null : fileFor(owner, id, stored, w.line.fileId);
+		const bytes = w.deleted || !w.line || fate === 'stays' ? null : fileFor(owner, id, stored, w);
 		// Its line cannot be taken, and what it says of the hike may be of more than the part kept.
-		if (fate === 'given' && bytes === null) fate = stored?.part ? 'stays' : 'as before';
+		const onlyPart = fate === 'given' && bytes === null && takesOnlyPart(owner, id, stored, w);
+		if (fate === 'given' && bytes === null && !onlyPart) fate = stored?.part ? 'stays' : 'as before';
 		const staysHidden = stored?.hideEnds === true && w.hideEnds === false && w.showEndsChosen !== true;
 		let hike: ServerHike = {
 			id, routeId: w.routeId ?? null, title: w.title ?? '', description: w.description ?? '', hideEnds: staysHidden || (w.hideEnds ?? stored?.hideEnds ?? false),
@@ -278,7 +303,7 @@ export function fakeAccount() {
 		if (w.deleted) hike = scrub(hike);
 		else {
 			const { any, all } = figuresOf(w);
-			if (fate === 'given') hike = { ...hike, ...bundle(w, bytes!) };
+			if (fate === 'given') hike = { ...hike, ...bundle(w, bytes ?? 0), ...(onlyPart && { line: null }) };
 			else if (fate === 'as before') {
 				if (bytes !== null) hike.line = bundle(w, bytes).line;
 				else if (removesLineOf(stored, w)) hike = { ...hike, line: null, figuresMark: null };
@@ -292,13 +317,14 @@ export function fakeAccount() {
 		const { any, all } = figuresOf(w);
 		const fate = bundleOf(stored, w);
 		const may = fate === 'given' && (stored.line ? stored.line.fileId === w.line!.fileId : !heldByAnother(owner, stored.id, w.line!.fileId));
-		const bytes = may ? fileFor(owner, stored.id, stored, w.line!.fileId) : null;
+		const bytes = may ? fileFor(owner, stored.id, stored, w) : null;
 		let hike: ServerHike;
 		if (bytes !== null) {
 			const { startedAt, finishedAt, ...given } = bundle(w, bytes);
 			// The hike's own times are of the part, where there is one.
 			hike = { ...stored, ...given, ...(given.part ? { startedAt, finishedAt } : {}), hideEnds: stored.hideEnds || (!stored.line && w.hideEnds === true) };
-		} else if (w.lineRemoved) {
+		} else if (fate === 'given' && takesOnlyPart(owner, stored.id, stored, w)) hike = { ...stored, ...bundle(w, 0), line: null };
+		else if (w.lineRemoved) {
 			if (!removesLineOf(stored, w)) return stored;
 			hike = { ...stored, line: null, figuresMark: null };
 		} else if (fate !== 'stays' && any && ofItsLine(w, stored.line) && mark(w.figuresMark) > mark(stored.figuresMark)) hike = { ...stored, ...all };
@@ -308,7 +334,7 @@ export function fakeAccount() {
 	function keep(owner: string, hike: ServerHike, before: ServerHike | undefined): ServerHike {
 		hikes.set(hike.id, { owner, hike });
 		if (hike.deleted) {
-			for (const p of photos.values()) if (p.hikeId === hike.id) p.deleted = true;
+			for (const p of photos.values()) if (p.hikeId === hike.id) Object.assign(p, { deleted: true, ...(p.revision && { revision: next('photos') }) });
 		}
 		if (before?.line && before.line.fileId !== hike.line?.fileId) deleteUnused(owner, before.line.fileId);
 		return hike;
@@ -485,12 +511,18 @@ export function fakeAccount() {
 			const w = await req.json();
 			log.push(`photo:${m[1]}`);
 			if (w.hikeId && !hikes.has(w.hikeId)) throw new Refused(409, 'Add the hike first.');
-			photos.set(m[1], { hikeId: w.hikeId ?? null, deleted: w.deleted === true });
-			return json({ ...w, id: m[1], revision: 1 });
+			const stored = photos.get(m[1]);
+			const { owner: _o, ...has } = stored ?? {};
+			if (stored?.revision && (stored.deleted || (!w.deleted && ms(stored.updatedAt!) > ms(w.updatedAt)))) return json(has);
+			const photo = { ...w, id: m[1], hikeId: w.hikeId ?? null, deleted: w.deleted === true, revision: next('photos') };
+			photos.set(m[1], { ...photo, owner: user });
+			return json(photo);
 		}
 		if (p === '/api/v1/photos' && method === 'GET') {
 			log.push('photos:get');
-			return json(net.photosBroken ? {} : { photos: [], next: Number(url.searchParams.get('since') ?? 0), hasMore: false });
+			if (net.photosBroken) return json({});
+			const { page, ...more } = changes([...photos.values()].flatMap(({ owner, ...x }) => (owner === user && x.revision ? [{ ...x, revision: x.revision }] : [])), url);
+			return json({ photos: page, ...more });
 		}
 		if ((m = at(/^\/api\/v1\/visits\/([^/]+)$/, 'PUT'))) {
 			log.push(`visit:${m[1]}`);

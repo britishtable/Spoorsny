@@ -181,6 +181,19 @@ describe('the photos of a hike whose ends are moved', () => {
     expect(pinOf(after.id)!.lat).toBeCloseTo(spot(10).lat, 6);
   });
 
+  it('one that has moved is no later for it, and is not sent', async () => {
+    await walked();
+    const { id } = await add(min(40), at(10));
+    await photos.applyServerPhoto(id, (c) => ({ ...c!, pending: false, uploaded: true }));
+    const { updatedAt } = get(photos.photoRecords).find((p) => p.id === id)!;
+    const heard = vi.fn();
+    const stop = photos.onPhotoWrite(heard);
+    await movePart('h1', { from: null, to: min(7) });
+    stop();
+    expect(get(photos.photoRecords).find((p) => p.id === id)).toMatchObject({ pin: null, updatedAt, pending: false });
+    expect(heard).not.toHaveBeenCalled();
+  });
+
   it('one that has not moved is not written', async () => {
     await walked();
     const { id } = await add(min(3), null);
@@ -195,7 +208,7 @@ describe('the photos of a hike whose ends are moved', () => {
     await walked();
     const { id } = await add(min(3), null);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(photos, 'updatePhoto').mockRejectedValue(new Error('disk full'));
+    vi.spyOn(photos, 'applyServerPhoto').mockRejectedValue(new Error('disk full'));
     await movePart('h1', { from: null, to: min(7) });
     expect(warn).toHaveBeenCalled();
     expect(line().segments[0]).toHaveLength(8);

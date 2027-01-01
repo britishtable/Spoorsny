@@ -91,6 +91,7 @@ async function phone(account: FakeAccount, before: Before = {}) {
 		}),
 		/** A photo as the account gives it, pinned on another phone. */
 		photoComes: on((id: string) => photos.applyServerPhoto(id, (c) => ({ ...c!, pin: { lon: 18.4, lat: -33.9401, alongM: 1100 }, pending: false, uploaded: true }))),
+		updatePhoto: on(photos.updatePhoto),
 		photo: (id: string) => get(photos.photoRecords).find((p) => p.id === id),
 		giveHeights: on(async (id: string) => tracks.giveHeights(id, Object.assign(async () => flat(terrain.heightM), { edition: 1, published: true }))),
 		/** The points of the line that are kept, and those that are shown. */
@@ -508,6 +509,24 @@ describe('a hike trimmed on one of two phones', () => {
 		await a.sync();
 		await b.run();
 		expect(b.photo(near)!.pin!.lat).toBeCloseTo(twelve[11][1], 6);
+	});
+
+	it.each(ORDERS)('a caption changed before a trim on another phone outlives the trim: %s syncs first', async (_, aFirst) => {
+		const { account, a, b, id, areAll } = await both();
+		account.net.photoStorage = true;
+		// Taken long after the finish, so its place is all that pins it.
+		const photo = await a.addPhoto(id, [...twelve[11].slice(0, 3), minute(40)] as unknown as TrackPt);
+		await a.sync();
+		await b.sync();
+		expect(b.photo(photo)!.pin).toMatchObject({ lat: twelve[11][1] });
+		pass();
+		await a.updatePhoto(photo, { description: 'The dam' });
+		pass();
+		await b.movePart(id, { from: null, to: minute(7) });
+		await inTurn(a, b, aFirst);
+		await areAll(7);
+		for (const p of [a, b]) expect(p.photo(photo)).toMatchObject({ description: 'The dam', pin: null, pending: false });
+		expect(account.photos.get(photo)).toMatchObject({ description: 'The dam' });
 	});
 
 	it.each(ORDERS)('the later of two trims is on both, with its figures: %s syncs first', async (_, aFirst) => {

@@ -28,8 +28,8 @@ import { applyServerVisit, loadVisits, onVisitWrite, visitRecords } from '$lib/v
 import { pullVisits, pushVisits } from '$lib/visits/sync';
 import { Offline, OUTDATED, Outdated, Stop, problemDetail as detailOr, request, stillSignedInAs } from './errors';
 
-/** `part`: the marks of its line, which the account keeps when the line goes: the start, the finish and the figures are still of that part. */
-type ServerHike = components['schemas']['Hike'] & { part?: components['schemas']['LinePart'] | null };
+/** Its `part` is the marks of its line, which stay when the line goes: the start, the finish and the figures are still of that part. */
+type ServerHike = components['schemas']['Hike'];
 type HikeWrite = components['schemas']['HikeWrite'];
 type Client = NonNullable<ReturnType<typeof api>>;
 
@@ -172,8 +172,11 @@ function withMarks(own: HikeLine, said: LinePart | undefined): HikeLine {
 	const { partWaiting: _w, ...line } = own;
 	if (samePart(own.part, said)) return { ...line, part: said };
 	const of = partHere(own.fileId, said);
-	// With nothing of it between them they are another recording's.
-	return of ? { ...line, ...of, part: said } : own;
+	if (of) return { ...line, ...of, part: said };
+	// With nothing of it between them they are another recording's. This line is then as it is here, and says so later than
+	// they do, or the account would never take it.
+	const { from, to } = own.part ?? { from: null, to: null };
+	return { ...own, part: { from, to, movedAt: Math.max(Date.parse(now()), said.movedAt + 1) }, partWaiting: true };
 }
 
 /** The line of a live hike once the account has answered with `s`; null where it is gone. */
@@ -282,8 +285,8 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	const kept = own && measuredSummary(own);
 	if (summary) {
 		h.summary = keptSummary(summary);
-		// Its pace and profile are of the line its figures are of.
-		if (better && own?.summary && own.hideEnds === h.hideEnds) {
+		// Its pace and profile are of the line its figures are of, where both are of the same part.
+		if (better && own?.summary && own.hideEnds === h.hideEnds && samePart(own.summary.part, h.summary.part)) {
 			const { pace, profile, actual } = own.summary;
 			h.summary = { ...h.summary, pace, profile, actual };
 		}
@@ -291,6 +294,9 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	const ofThisPart = (x: Hike | undefined) => samePart(x?.summary?.part, h.line?.part);
 	// Made here when the marks were moved, where the account's is still from before.
 	if (h.line && own?.summary && own.hideEnds === h.hideEnds && ofThisPart(own) && !ofThisPart(h)) h.summary = own.summary;
+	// The account has the marks from here, and a summary from before them: it takes none from a write older than its copy.
+	// Only while the marks are news, so it is sent once.
+	if (summary && own?.line?.partWaiting && h.line && !h.line.partWaiting && s.line?.fileId === h.line.fileId && !samePart(summary.part, h.line.part)) h.pending = true;
 	// With no line to say which part the hike is, a summary of more would be drawn as it is.
 	const marks = h.line ? undefined : partFrom(s);
 	if (marks && h.summary && !samePart(h.summary.part, marks)) {
@@ -311,7 +317,7 @@ async function keep(h: Hike, local: Hike | undefined): Promise<void> {
 }
 
 /** Pins the photos of a hike to its part, on this phone alone. They are no reason for a run to fail. */
-const pinHere = (h: Hike) => pinAgain(h, true).catch((e) => console.warn('sync: photos keep their old places', e));
+const pinHere = (h: Hike) => pinAgain(h).catch((e) => console.warn('sync: photos keep their old places', e));
 
 /** The same for every hike of `me` with a part: a photo, or the points, may have come after the marks. */
 async function pinParts(me: string): Promise<void> {
@@ -432,7 +438,10 @@ async function push(client: Client, me: string): Promise<boolean> {
 			if (current === sent) {
 				const s = res.data;
 				// Its file went up and the account still has no line: storage has lost it, and it goes up again.
-				const lost = body.line && !s.line && !s.deleted && sent.line?.untaken;
+				// Not so when it was the marks the account has that kept it out: it goes again with others (withMarks).
+				const [said, part] = [partFrom(s), sent.line?.part];
+				const keptOut = said !== undefined && !(part && (part.movedAt > said.movedAt || (part.movedAt === said.movedAt && samePart(part, said))));
+				const lost = body.line && !s.line && !s.deleted && sent.line?.untaken && !keptOut;
 				// Its hidden ends were put on a newer copy: sent once more now, or with the next sync.
 				if (await keepServerHike(s, me, lost ? unsent({ ...sent, line: sent.line! }) : current, current)) sendAgain(sent.id);
 			}

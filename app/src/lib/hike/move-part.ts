@@ -11,7 +11,7 @@ import { haversineM } from '../map/snap';
 import type { Points } from '../library/move';
 import { pointsHere } from '../library/points';
 import { pinFor, type Pin } from '../photos/pin';
-import { applyServerPhoto, loadPhotos, photoRecords, updatePhoto } from '../photos/store';
+import { applyServerPhoto, loadPhotos, photoRecords } from '../photos/store';
 import { measure, timesOf } from '../tracks/measure';
 import { cutTo, samePart } from '../tracks/part';
 import { figuresMark, linesOf, loadTracks, trackRecords } from '../tracks/store';
@@ -64,10 +64,10 @@ const samePin = (a: Pin | null, b: Pin | null): boolean =>
 
 /**
  * Pins the hike's photos to its part: by when they were taken, else where they were if that is on it, else nowhere.
- * `onlyHere`: for marks that came from the account. Each phone then finds the pins for itself, and nothing is sent, or a
- * caption changed on another phone meanwhile would be lost to it.
+ * Each phone finds the pins for itself, so the photo is no later for it and is not sent: a caption changed on another
+ * phone before the marks would be lost to it. What others are given of a pin outside the part, the account sees to.
  */
-export async function pinAgain(hike: Hike, onlyHere = false): Promise<void> {
+export async function pinAgain(hike: Hike): Promise<void> {
   const part = trackOf(hike, get(trackRecords));
   if (!part) return;
   await loadPhotos();
@@ -75,7 +75,7 @@ export async function pinAgain(hike: Hike, onlyHere = false): Promise<void> {
     if (p.hikeId !== hike.id || p.deleted) continue;
     const pin = pinFor(part.segments, p.takenAt === null ? null : Date.parse(p.takenAt), p.pin);
     if (samePin(pin, p.pin)) continue;
-    await (onlyHere ? applyServerPhoto(p.id, (c) => (c && !c.deleted ? { ...c, pin } : undefined)) : updatePhoto(p.id, { pin })).catch((e) => console.warn('hike: a photo keeps its old place', e));
+    await applyServerPhoto(p.id, (c) => (c && !c.deleted ? { ...c, pin } : undefined)).catch((e) => console.warn('hike: a photo keeps its old place', e));
   }
 }
 
