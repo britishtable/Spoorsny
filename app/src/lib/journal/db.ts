@@ -162,7 +162,10 @@ export async function getPoints(id: string): Promise<Points | undefined> {
   return (await db()).get('points', id);
 }
 
-export interface LibraryWrite { hikes?: Hike[]; routes?: OwnRoute[]; routesGone?: string[]; points?: Points[]; pointsGone?: string[] }
+export interface LibraryWrite { hikes?: Hike[]; routes?: OwnRoute[]; routesGone?: string[]; points?: Points[]; pointsGone?: string[];
+  /** Noted in the same transaction, by key. */
+  meta?: Record<string, unknown>;
+}
 type Ask = (p: Promise<unknown>) => void;
 /** One transaction, all of it or none. One write refused at once leaves those asked for before it to fail with the abort. */
 async function allOrNone(tx: { done: Promise<void>; abort(): void }, write: (ask: Ask) => void | Promise<void>): Promise<void> {
@@ -182,7 +185,7 @@ async function allOrNone(tx: { done: Promise<void>; abort(): void }, write: (ask
 /** A hike, its line's points, and a route that became it are written together, or not at all. */
 export async function writeLibrary(w: LibraryWrite): Promise<void> {
   await beforeWrite();
-  const tx = (await db()).transaction(['walks', 'ownRoutes', 'points'], 'readwrite');
+  const tx = (await db()).transaction(['walks', 'ownRoutes', 'points', ...(w.meta ? ['meta' as const] : [])], 'readwrite');
   const [walks, routes, points] = [tx.objectStore('walks'), tx.objectStore('ownRoutes'), tx.objectStore('points')];
   await allOrNone(tx, (ask) => {
     for (const h of w.hikes ?? []) ask(walks.put(h));
@@ -190,6 +193,7 @@ export async function writeLibrary(w: LibraryWrite): Promise<void> {
     for (const id of w.routesGone ?? []) ask(routes.delete(id));
     for (const p of w.points ?? []) ask(points.put(p));
     for (const id of w.pointsGone ?? []) ask(points.delete(id));
+    for (const [key, value] of Object.entries(w.meta ?? {})) ask(tx.objectStore('meta').put(value, key));
   });
 }
 

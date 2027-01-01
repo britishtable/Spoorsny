@@ -597,3 +597,231 @@ describe('a hike trimmed on one of two phones', () => {
 		expect(account.hike(id)!.figuresMark).toBe(103);
 	});
 });
+
+describe('a hike split from its recording by "ended earlier", on two phones', () => {
+	beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-31T08:00:00Z') }); });
+	afterEach(() => { vi.useRealTimers(); });
+	const pass = () => { vi.setSystemTime(Date.now() + 60_000); };
+	const at = (time: string) => Date.parse(`2026-12-21T${time}:00Z`);
+	/** 06:00 to 09:30, a point every ten minutes. */
+	const all = Array.from({ length: 22 }, (_, i): TrackPt => [18.4 + (i % 2) * 0.001, -33.95 + i * 0.002, 100 + i, at('06:00') + i * 600_000]);
+	const between = (from: string, to: string) => all.filter((p) => p[3]! >= at(from) && p[3]! <= at(to));
+	const flat2 = (points: TrackPt[]) => points.map((p) => [p[0], p[1]]);
+	const split = (over: Partial<OldHike> = {}): Required<Before> => ({
+		hikes: [hikeOf({ id: 'h1', title: 'Mine', date: '2026-12-21', startedAt: iso(at('06:00')), finishedAt: iso(at('08:00')), owner: me.id, shareConfirmed: true, ...over })],
+		tracks: [trackOf({ id: 'rec', ...mine, name: 'Track 21 Dec 2026', segments: [all], startedAt: at('06:00'), endedAt: at('09:30'), bbox: [18.4, -33.95, 18.401, -33.9], addedAt: at('09:30'), updatedAt: iso(at('09:30'))! })]
+	});
+	const both = async (over: Partial<OldHike> = {}) => {
+		const before = split(over);
+		const account = reach(await moved(before));
+		const [a, b] = [await phone(account, before), await phone(account, before)];
+		return { account, a, b };
+	};
+	const drawn = (account: FakeAccount, id = 'h1') => account.hike(id)!.line?.line?.flat() ?? null;
+	/** Both phones and the account have the hiker's hike alone, with the whole recording kept and this much of it shown. */
+	const areOne = (account: FakeAccount, phones: Phone[], from: string, to: string) => {
+		expect([...account.hikes.values()].filter((r) => !r.hike.deleted).map((r) => r.hike.id)).toEqual(['h1']);
+		expect(account.hike('h1')).toMatchObject({ title: 'Mine', line: { fileId: 'rec' } });
+		expect(drawn(account)).toEqual(flat2(between(from, to)));
+		expect([account.hike('h1')!.startedAt, account.hike('h1')!.finishedAt].map((t) => Date.parse(t!))).toEqual([at(from), at(to)]);
+		expect(account.objects.has(account.key(me.id, 'rec'))).toBe(true);
+		for (const p of phones) {
+			expect(p.library()).toEqual({ hikes: ['h1: rec 22'], routes: [] });
+			expect(p.kept('rec')).toEqual(all);
+			expect(p.shown('rec')).toEqual(between(from, to));
+			expect(p.hike('h1')).toMatchObject({ startedAt: iso(at(from)), finishedAt: iso(at(to)), pending: false });
+		}
+	};
+
+	it.each(ORDERS)('two phones, one moved before and one not, end with the same one hike: %s syncs first', async (_, aFirst) => {
+		const { account, a, b } = await both();
+		const was = account.hike('h1')!.updatedAt;
+		await inTurn(a, b, aFirst);
+		areOne(account, [a, b], '06:00', '08:00');
+		expect(account.hike('h1')!.updatedAt).toBe(was);
+		expect(account.log.filter((l) => l.startsWith('r2'))).toEqual([]);
+	});
+
+	it.each(ORDERS)("an end the hiker moved on one phone is not put back by the other's join: %s syncs first", async (_, aFirst) => {
+		const { account, a, b } = await both();
+		await a.sync();
+		pass();
+		await a.movePart('h1', { from: null, to: at('07:00') });
+		await inTurn(a, b, aFirst);
+		areOne(account, [a, b], '06:00', '07:00');
+	});
+
+	it.each(ORDERS.flatMap((o) => [[...o, 'FRIENDS'], [...o, 'PUBLIC']] as const))('a shared hike is left split: %s syncs first (%s, %s)', async (_, aFirst, visibility) => {
+		const { account, a, b } = await both({ visibility });
+		const seen = () => expect(account.friendSees('h1')).toEqual({ title: 'Mine', line: null, distanceM: null });
+		seen();
+		for (const p of aFirst ? [a, b, a, b] : [b, a, b, a]) {
+			await p.sync();
+			seen();
+			expect(account.friendSees('rec')).toBeNull();
+		}
+		for (const p of [a, b]) expect(p.library().hikes).toEqual(['h1: none', 'rec: rec 22']);
+		expect(account.hike('rec')).toMatchObject({ deleted: false, line: { fileId: 'rec' } });
+		// Nor later, when it is the hiker's alone again.
+		await a.updateHike('h1', { visibility: 'PRIVATE' });
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) expect(p.library().hikes).toEqual(['h1: none', 'rec: rec 22']);
+	});
+
+	it('a hike shared on another phone while its join waits to be sent is left split', async () => {
+		const { account, a, b } = await both();
+		account.fail.add('h1');
+		await a.run();
+		expect(a.hike('h1')!.line!.fileId).toBe('rec');
+		account.fail.clear();
+		await b.updateHike('h1', { visibility: 'FRIENDS' });
+		await b.sync();
+		for (const p of [a, b, a, b]) {
+			pass();
+			await p.sync();
+			expect(account.friendSees('h1')).toEqual({ title: 'Mine', line: null, distanceM: null });
+		}
+		for (const p of [a, b]) expect(p.library().hikes).toEqual(['h1: none', 'rec: rec 22']);
+	});
+
+	it('a join that could not be sent is made again with the next run', async () => {
+		const { account, a, b } = await both();
+		account.fail.add('h1');
+		await a.run();
+		expect(account.hike('rec')!.deleted).toBe(false);
+		account.fail.clear();
+		pass();
+		await inTurn(a, b, true);
+		areOne(account, [a, b], '06:00', '08:00');
+	});
+
+	it('an answer that never came: the account has the line, and the made hike goes with the next run', async () => {
+		const before = split();
+		const account = reach(await moved(before));
+		const real = account.fetch;
+		let cut = true;
+		account.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+			const req = input instanceof Request ? input : new Request(input, init);
+			const lose = cut && req.method === 'PUT' && req.url.endsWith('/api/v2/hikes/h1');
+			const res = await real(req);
+			if (!lose) return res;
+			cut = false;
+			throw new TypeError('Failed to fetch');
+		}) as typeof fetch;
+		const a = await phone(account, before);
+		await a.run();
+		expect(drawn(account)).toEqual(flat2(between('06:00', '08:00')));
+		expect(account.hike('rec')!.deleted).toBe(false);
+		await a.sync();
+		areOne(account, [a], '06:00', '08:00');
+	});
+
+	it('a joined hike deleted before the account heard of the join: the recording is a hike again, and nothing of it is lost', async () => {
+		const { account, a, b } = await both();
+		account.fail.add('h1');
+		await a.run();
+		await a.deleteHike('h1');
+		account.fail.clear();
+		for (const p of [a, a, b, a]) { pass(); await p.run(); }
+		expect(account.hike('h1')!.deleted).toBe(true);
+		expect(account.hike('rec')).toMatchObject({ deleted: false, line: { fileId: 'rec' } });
+		for (const p of [a, b]) {
+			expect(p.library().hikes).toEqual(['rec: rec 22']);
+			expect(p.kept('rec')).toEqual(all);
+		}
+	});
+
+	it('a title changed on the other phone before the join was heard of there is kept, and so is the join', async () => {
+		const { account, a, b } = await both();
+		await b.updateHike('h1', { title: 'Renamed' });
+		pass();
+		await a.sync();
+		await b.sync();
+		await a.sync();
+		for (const h of [a.hike('h1'), b.hike('h1'), account.hike('h1')]) expect(h).toMatchObject({ title: 'Renamed', line: { fileId: 'rec' } });
+		expect(drawn(account)).toEqual(flat2(between('06:00', '08:00')));
+	});
+
+	/** The recording's hike on the account as trimmed by a phone that then did nothing more. */
+	const trimmedThere = (account: FakeAccount, from: string | null, to: string | null) => {
+		const { revision: _r, mapPictureCurrent: _m, part: _p, line, ...h } = account.hike('rec')!;
+		const inside = between(from ?? '06:00', to ?? '09:30');
+		account.putHike(me.id, 'rec', {
+			...h, startedAt: iso(inside[0][3]), finishedAt: iso(inside.at(-1)![3]),
+			line: { fileId: 'rec', source: 'RECORDED', startedAt: iso(inside[0][3]), endedAt: iso(inside.at(-1)![3]), bbox: line?.bbox ?? null, line: [flat2(inside)],
+				part: { from: from && iso(at(from)), to: to && iso(at(to)), movedAt: iso(Date.now())! } }
+		} as HikeWrite);
+	};
+
+	it.each(ORDERS)("the made hike's marks wider than the hike's finish: the join shows no more than the hike did: %s syncs first", async (_, aFirst) => {
+		const { account, a, b } = await both();
+		trimmedThere(account, null, null);
+		pass();
+		await inTurn(a, b, aFirst);
+		areOne(account, [a, b], '06:00', '08:00');
+	});
+
+	it.each(ORDERS)('the made hike trimmed narrower: the join keeps the narrower end: %s syncs first', async (_, aFirst) => {
+		const { account, a, b } = await both();
+		trimmedThere(account, null, '07:00');
+		pass();
+		await inTurn(a, b, aFirst);
+		areOne(account, [a, b], '06:00', '07:00');
+	});
+
+	it.each(ORDERS)("a trim of the recording's hike made on a phone that had not heard of the join still narrows the joined hike: %s syncs first", async (_, aFirst) => {
+		const { account, a, b } = await both();
+		await b.movePart('rec', { from: at('06:30'), to: null });
+		pass();
+		await inTurn(a, b, aFirst);
+		await a.sync();
+		areOne(account, [a, b], '06:30', '08:00');
+	});
+
+	it('the same, where the made hike is still to be deleted', async () => {
+		const { account, a, b } = await both();
+		await b.movePart('rec', { from: at('06:30'), to: null });
+		pass();
+		account.fail.add('rec');
+		await a.run();
+		expect(account.hike('h1')!.line!.fileId).toBe('rec');
+		expect(account.hike('rec')!.deleted).toBe(false);
+		account.fail.clear();
+		pass();
+		await b.sync();
+		for (const p of [a, b, a]) { pass(); await p.sync(); }
+		areOne(account, [a, b], '06:30', '08:00');
+	});
+
+	it.each(['before the account has the line', 'after it, before the made hike is deleted'])('a trim of the made hike that reaches the account in the middle of the join: %s', async (when) => {
+		const before = split();
+		const account = reach(await moved(before));
+		const real = account.fetch;
+		let waits = true;
+		account.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+			const req = input instanceof Request ? input : new Request(input, init);
+			const now = waits && req.method === 'PUT' && req.url.endsWith('/api/v2/hikes/h1');
+			if (!now) return real(req);
+			waits = false;
+			if (when.startsWith('before')) trimmedThere(account, '06:30', null);
+			pass();
+			const res = await real(req);
+			if (when.startsWith('after')) trimmedThere(account, '06:30', null);
+			pass();
+			return res;
+		}) as typeof fetch;
+		const a = await phone(account, before);
+		await a.sync();
+		areOne(account, [a], '06:30', '08:00');
+		const order = account.hikePuts.map((p) => `${p.id}${p.body.deleted ? ' gone' : ''}`);
+		expect(order).toEqual(['h1', 'h1', 'rec gone']);
+	});
+
+	it('the whole recording is what the account keeps in storage, and no more than the part is in any write', async () => {
+		const { account, a } = await both();
+		await a.sync();
+		const { decodeTrackFile } = await import('$lib/tracks/file');
+		expect((await decodeTrackFile(account.objects.get(account.key(me.id, 'rec'))!)).segments.flat()).toHaveLength(22);
+		for (const { body } of account.hikePuts) expect(body.line?.line?.flat() ?? []).not.toContainEqual(flat2(all)[13]);
+	});
+});

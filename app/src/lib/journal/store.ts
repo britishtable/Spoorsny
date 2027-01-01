@@ -566,3 +566,28 @@ export async function applyServerHike(h: Hike, w?: With): Promise<void> {
   if (waiting) await waiting;
   await writeHike(h, w);
 }
+
+/**
+ * Writes several hikes as given, and what is noted with them (`meta`, by key), in one transaction: all of it or none. As
+ * applyServerHike, nothing is stamped or told. No points go: a line that leaves one of them is for another to have.
+ */
+export async function applyHikes(list: Hike[], meta: Record<string, unknown>): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  const before = get(hikes);
+  updateMap(hikes, (m) => { for (const h of list) m.set(h.id, h); });
+  try {
+    await writeLibrary({ hikes: list, meta });
+  } catch (err) {
+    // Only what is still our own is undone, as in writeHike.
+    updateMap(hikes, (m) => {
+      for (const h of list) {
+        if (m.get(h.id) !== h) continue;
+        const was = before.get(h.id);
+        if (was) m.set(h.id, was);
+        else m.delete(h.id);
+      }
+    });
+    throw err;
+  }
+}

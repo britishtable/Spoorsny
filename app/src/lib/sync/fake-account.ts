@@ -573,6 +573,15 @@ export function fakeAccount() {
 		/** The hike as the account has it. */
 		hike: (id: string) => hikes.get(id)?.hike,
 		route: (id: string) => routes.get(id)?.route,
+		/**
+		 * What a friend who opens the hike is given of it, by SharedHikeService and HikeAccess; null where they may not. Whom
+		 * the hike is shared with is all that decides on its line. Hidden ends are not cut here: the line is given whole.
+		 */
+		friendSees: (id: string) => {
+			const h = hikes.get(id)?.hike;
+			if (!h || h.deleted || h.visibility === 'PRIVATE' || !(h.finishedAt ?? (h.startedAt === null && h.shareConfirmed))) return null;
+			return { title: h.title, line: h.line?.line ?? null, distanceM: h.line ? h.distanceM : null };
+		},
 		/** Puts a line's file in storage, as another phone would have. */
 		putFile: (owner: string, fileId: string, file: Blob) => { objects.set(key(owner, fileId), file); },
 		setPageSize: (n: number) => { pageSize = n; },

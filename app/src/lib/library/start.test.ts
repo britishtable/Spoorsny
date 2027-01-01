@@ -7,7 +7,7 @@ import * as db from '$lib/journal/db';
 import { hikes, journalLoaded, logHike, replaceAll, routeNotes } from '$lib/journal/store';
 import { importOpened, openedTrack } from '$lib/tracks/opened';
 import { resetTracksForTests } from '$lib/tracks/store';
-import { hikeOf } from './fixtures';
+import { hikeOf, trackOf } from './fixtures';
 import * as move from './move';
 import { moveState, NotMovedError, resetMoveForTests } from './move-stores';
 import { startLibrary } from './start';
@@ -105,5 +105,41 @@ describe('before the move is made', () => {
     const raw = await openDB('kaapspoor');
     expect([await raw.count('walks'), await raw.count('ownRoutes'), await raw.count('points'), await raw.count('hikes'), await raw.count('routeNotes')]).toEqual([0, 0, 0, 1, 1]);
     raw.close();
+  });
+});
+
+describe('hikes on no account split from their recordings', () => {
+  const at = (time: string) => `2026-12-01T${time}:00.000Z`;
+  const ms = (time: string) => Date.parse(at(time));
+  /** A phone as a build before the move left it: a hike from 08:00 to 09:00, and the recording of it to 10:00. */
+  const before = async (visibility: 'PRIVATE' | 'FRIENDS') => {
+    const raw = await openDB('kaapspoor');
+    await raw.put('hikes', hikeOf({ id: 'mine', visibility, startedAt: at('08:00'), finishedAt: at('09:00') }));
+    raw.close();
+    const tracks = await openDB('spoorsny-tracks', 2, { upgrade(d) { d.createObjectStore('tracks', { keyPath: 'id' }); } });
+    const segments = [['08:00', '08:30', '09:00', '09:30', '10:00'].map((t, i): [number, number, number, number] => [18.4, -34 + i / 100, 100, ms(t)])];
+    await tracks.put('tracks', trackOf({ id: 'rec', segments }));
+    tracks.close();
+  };
+  const started = async () => {
+    const begin = vi.fn();
+    const stop = startLibrary(Promise.resolve(), begin);
+    await vi.waitFor(() => expect(begin).toHaveBeenCalled(), { timeout: 4000 });
+    stop();
+    return new Map((await db.getAllHikes()).map((h) => [h.id, h]));
+  };
+
+  it('are joined to them before the sync begins', async () => {
+    await before('PRIVATE');
+    const now = await started();
+    expect(now.get('mine')).toMatchObject({ line: { fileId: 'rec', part: { from: null, to: ms('09:00') } }, finishedAt: at('09:00') });
+    expect(now.get('rec')!.deleted).toBe(true);
+    expect((await db.getPoints('rec'))!.segments[0]).toHaveLength(5);
+  });
+
+  it('are left where the hike is to be shared once there is an account', async () => {
+    await before('FRIENDS');
+    const now = await started();
+    expect([now.get('mine')!.line, now.get('rec')!.line!.fileId]).toEqual([null, 'rec']);
   });
 });

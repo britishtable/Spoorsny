@@ -78,21 +78,24 @@ function timesOf(t: SavedTrack): Times | null {
   return { start: t.startedAt!, end: t.endedAt! };
 }
 
-/**
- * Hikes and the recordings of the same walk, nearest starts first, each used once. `hikes` are
- * those without a line. Only one that points at no track is paired: one whose track is missing or
- * deleted had a line, and is not given another. One logged by hand has no times to go by.
- */
-function pairs(hikes: OldHike[], recordings: Map<string, Times>): Pairing[] {
+/** A hike, or a recording: when it began and ended (ms), and its day in South Africa. */
+export interface Span { id: string; start: number; end: number; day: string | null }
+
+/** When a hike was, by its own times and day; null for one logged by hand, which has no times to go by. */
+export function spanOf(h: Pick<Hike, 'id' | 'startedAt' | 'finishedAt' | 'date'>): Span | null {
+  const start = instant(h.startedAt);
+  const end = instant(h.finishedAt);
+  return start === null || end === null ? null : { id: h.id, start, end, day: h.date };
+}
+
+/** Hikes without a line and the recordings of the same walk, nearest starts first, each used once. */
+export function pairs(hikes: Span[], recordings: Span[]): Pairing[] {
   const found: (Pairing & { apart: number })[] = [];
   for (const h of hikes) {
-    const start = instant(h.startedAt);
-    const end = instant(h.finishedAt);
-    if (h.trackId !== null || start === null || end === null) continue;
-    for (const [trackId, t] of recordings) {
-      const shared = Math.min(end, t.end) - Math.max(start, t.start);
-      if (shared < OVERLAP_MS || saDate(t.start) !== h.date) continue;
-      found.push({ hikeId: h.id, trackId, apart: Math.abs(start - t.start) });
+    for (const t of recordings) {
+      const shared = Math.min(h.end, t.end) - Math.max(h.start, t.start);
+      if (shared < OVERLAP_MS || h.day === null || t.day !== h.day) continue;
+      found.push({ hikeId: h.id, trackId: t.id, apart: Math.abs(h.start - t.start) });
     }
   }
   found.sort((a, b) => a.apart - b.apart || byId(a.hikeId, b.hikeId) || byId(a.trackId, b.trackId));
@@ -156,7 +159,11 @@ export function library(hikes: OldHike[], tracks: SavedTrack[], tombstones: Read
     else unread++;
   }
 
-  const pair = pairs(live.filter((h) => !lines.has(h.id)), recordings);
+  // Only a hike that points at no track is paired: one whose track is missing or deleted had a line, and is not given another.
+  const pair = pairs(
+    live.flatMap((h) => (lines.has(h.id) || h.trackId !== null ? [] : spanOf(h) ?? [])),
+    [...recordings].map(([id, t]) => ({ id, ...t, day: saDate(t.start) }))
+  );
   const paired = new Set(pair.map((p) => p.trackId));
   const adopt = [...recordings.keys()].filter((id) => !paired.has(id)).map((id) => adoptionOf(liveTracks.get(id)!));
 

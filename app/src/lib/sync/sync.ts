@@ -5,6 +5,7 @@ import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, HIKES_UNREADABLE, journalUnreadable, onLocalWrite, now, syncProblem } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { keptSummary, measuredSummary, sameFigures, withSummary } from '$lib/library/figures';
+import { joinSplitHikes, takeApartUnsent } from '$lib/library/join';
 import { pointsHere } from '$lib/library/points';
 import { applyAccountHike, applyRoute, loadRoutes, onRouteWrite, ownRouteRecords } from '$lib/library/routes';
 import { pullRoutes, pushRoutes } from '$lib/library/routes-sync';
@@ -244,7 +245,13 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	// Jackson may write absent legs as null; the device never stores them so.
 	if (s.plan) h.plan = cleanPlan(s.plan);
 	if (s.review) h.review = cleanReview(s.review);
-	if (s.deleted) return h;
+	if (s.deleted) {
+		// Deleted on a phone that had joined it to the hiker's own hike, which has its recording: marks set here, that the
+		// other phone may not have heard of, are still to narrow that hike (library/join.ts).
+		const left = local?.line?.fileId === s.id ? local.line.part : local?.leftPart;
+		if (left) h.leftPart = left;
+		return h;
+	}
 
 	const own = local && !local.deleted ? local : undefined;
 	const removing = own?.lineRemoved === true && !own.line && s.line !== null && (own.removedFile ?? s.line.fileId) === s.line.fileId;
@@ -549,6 +556,22 @@ async function pull(client: Client, me: string): Promise<boolean> {
 	return waiting;
 }
 
+/**
+ * Joins hikes split from their recordings (library/join.ts), after a run that heard all there is and failed in nothing.
+ * The account is asked once more before each thing is sent: whom a hike is shared with, and the marks of the hike made
+ * for the recording, may have changed since, and decide on it. True when something failed.
+ */
+async function joinSplit(client: Client, me: string): Promise<boolean> {
+	let waits = await joinSplitHikes(me);
+	// Joined, narrowed, and the made hike deleted, each heard before the next. What is left waits for the next run.
+	for (let i = 0; waits && i < 4; i++) {
+		await pull(client, me);
+		waits = await joinSplitHikes(me);
+		if (await push(client, me)) return true;
+	}
+	return false;
+}
+
 async function runOnce(): Promise<void> {
 	const me = get(session)?.id ?? null;
 	const client = api();
@@ -566,6 +589,8 @@ async function runOnce(): Promise<void> {
 	try {
 		await requeued;
 		await loadTracks();
+		// Before anything is sent: the hike may have been shared on another phone since.
+		await takeApartUnsent(me);
 		// The file of a line first: the account takes a line only once that is there. A failure never holds back
 		// the hikes and reports: only no signal or a sign-out ends the run here; anything else shows as an error
 		// once the rest has run.
@@ -649,6 +674,10 @@ async function runOnce(): Promise<void> {
 				setStatus(me, 'error');
 				return;
 			}
+		}
+		if (await joinSplit(client, me)) {
+			setStatus(me, 'error');
+			return;
 		}
 		engine.set({ user: me, status: 'idle', lastSyncedAt: now(), message: null });
 	} catch (e) {
