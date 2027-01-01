@@ -13,8 +13,8 @@ $$;
 
 -- Hikes that "ended earlier" split from their recording, as the phone finds them (joinsOf in app/src/lib/library/join.ts, pairs in
 -- rule.ts): the hiker's own, finished and with no line, and the untouched one made for the recording, of the same day in South
--- Africa, sharing a minute and at least half of the hiker's own. The phone joins them once, and only where the hiker's is private.
--- An upper estimate. Not seen here: points that are not on the phone or leave no line, what a phone has still to send or was
+-- Africa, sharing a minute and at least half of the hiker's own. A phone or browser joins them once, and only where the hiker's is private.
+-- An estimate. Too low by hikes not yet on the account, or made after the copy. Otherwise too high. Not seen here: points that are not on the phone or leave no line, what a phone has still to send or was
 -- refused, and that a phone knows a hike had a line once. And the phone takes each hike and recording once, the nearest
 -- starts first, and then leaves a pair it may not join; here a hike counts if any recording would do.
 create temporary view split as

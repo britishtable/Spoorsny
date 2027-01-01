@@ -19,8 +19,12 @@ answers differently from what is written here, stop and ask.
 **Not proven yet:**
 
 - Neither `V34` nor `V35` has been run on live data, nor on a copy of it. The trial in step 2 is the first time.
-- The phone joins a hike that "ended earlier" split from its recording, once, after it has synced. That has been tested
-  with made-up hikes only, and not seen on a real phone. Step 6 says what to look at.
+- A phone or browser with the new version joins a hike that "ended earlier" split from its recording, once, after it has
+  synced. That has been tested with made-up hikes only, and not seen on a real phone. Step 6 says what to look at.
+- On real devices: a moved end as a friend sees it, and a deletion or share that isn't carried out because another device
+  has joined the hike since.
+- What the trial's script says when a migration fails: the rehearsal has none that does.
+- "Going back", all of it, and in it, emptying a branch that another was made from.
 
 ## Before you start
 
@@ -135,6 +139,8 @@ a hiker has moved the start or end of a hike: none can have, before the new app 
 
 Then read the counts, before you say yes to anything more:
 
+- **Live hikes before** must not be 0, and should be about what you expect for everyone with an account. All seven checks
+  say yes to a database with no hikes in it, too.
 - **Live hikes after** = live hikes before, plus those "made for a recording that had none", less the "duplicate
   hikes with nothing in them".
 - **Duplicate hikes** are ones an older app made for a recording, beside the hiker's own hike of the same walk. They
@@ -148,13 +154,15 @@ Then read the counts, before you say yes to anything more:
   fills the gap from the track, and so does the phone's own move, so nothing is lost and check 6 proves it. The count
   is for information: how many hikes get a figure from their old recording. It needs no decision.
 - **"Private hikes that their owner's phone will join to their recording"** (in the counts after). "Ended earlier" made
-  two hikes of one walk. The owner's phone makes them one again, with its line, and it stays private.
+  two hikes of one walk. The owner's phone or browser, whichever syncs first with the new version, makes them one again,
+  with its line, and it stays private.
 - **"Shared hikes that stay split from their recording, because a join would show their line"** (in the counts after). The
-  phone leaves these as two hikes, and the line stays private in the one made for the recording.
+  phone or browser leaves these as two hikes, and the line stays private in the one made for the recording.
 - **Those two counts are for information, and neither needs a yes:** nothing is shown to anyone by either. They are an
-  upper estimate. The database can't see everything that the phone looks at, such as the points on it, changes it
-  has still to send, or that it knows a hike had a line once. Where several hikes or recordings overlap, the phone also
-  takes each only once.
+  estimate, and mostly too high. The database can't see everything that the phone or browser looks at, such as the
+  points on it, changes it has still to send, or that it knows a hike had a line once. Where several hikes or recordings
+  overlap, it also takes each only once. But they can be too low as well: hikes that are not on the account yet, or were
+  made after the copy, are not counted.
 - **"It took … ms"** (both migrations together) is how long the site's accounts are away on top of the server's start. Fly waits 90 seconds for
   the server to answer. If it took more than 30,000, stop and ask: the server may need longer.
 
@@ -178,7 +186,7 @@ it, which this doesn't show.)
 | It says | Do this |
 |---|---|
 | `Refused: …` | Nothing was changed. The line says why. |
-| `it stands at V35`, or `V34` | The trial has been run on this copy, to the end or part of the way. `neon branches reset trial-hikes-merge --parent` makes it a fresh one; run it again. |
+| `it stands at V35`, or `V34` | The trial has been run on this copy, to the end or part of the way. `neon branches reset trial-hikes-merge --parent` makes it a fresh one; run it again. **If the fresh copy still says `V34`, live itself is at 34: stop and ask.** The script can't try a mended `V35` from there; "Carry on forward" in step 3.4 says how to. |
 | `it stands at` anything else | Live isn't what this release was made for. Stop and ask. |
 | `The migration failed` | **Don't release.** Keep what it printed: it says how far the copy got. Live is untouched. |
 | Any `no` | **Don't release.** Keep the output and the trial branch, so that the reason can be found. |
@@ -280,7 +288,10 @@ what people did in between. If the numbers are far off, don't go on to the site:
      does when a new server starts.) **Stop and ask.** There are two choices, and
      no accounts until one is made:
      - **Carry on forward**, if the counts above are right and the fault is a small one: mend it, and deploy the new server again. Nothing
-       is lost. Two questions, each asked when it comes:
+       is lost. If it stands at 34 and `V35` itself had to be mended, try that first. A copy of live is at 34, and the trial
+       starts only from 33, so make the trial's branch from the way back, which is at 33 (**ask before running**):
+       `neon branches create --name trial-hikes-merge --parent before-hikes-merge --no-secrets`. Then go on with step 2
+       from its second command. Two questions follow, each asked when it comes:
        1. **Ask before running:** `gh workflow enable server-deploy.yml`
        2. **Ask before running, as this deploys the server:** the push with the mended code, or, if nothing in the code
           changed, `gh workflow run server-deploy.yml --ref main`
@@ -317,6 +328,9 @@ site and publishes it.
 When it is green, open https://spoorsny.app in a **private window**, sign in, and look at Hikes and Routes to follow. A
 window that was already open has the old site until it is reloaded.
 
+**Signing in there can already join your split hikes**, before the phone has the new app: whichever phone or browser syncs
+first with the new version does it. What step 6 says of joined hikes is then true from here on.
+
 **If it is red**, the old site is still up and can't sync hikes. Look at why (`gh run view <its number> --log-failed`).
 If it was a passing fault, run it again. **Ask before running, as this publishes the site:**
 `gh run rerun <its number> --failed`.
@@ -334,7 +348,8 @@ gh workflow run server-deploy.yml --ref main
 ## 5. The phone, straight after. Ask before running
 
 Until it has the new app, a phone receives nothing from the account, and with a hike waiting it sends nothing either (step 3).
-This installs it on your phone. Anyone else with the app needs the new build the same day. Plug it in, unlock it, then:
+This installs it on your phone. Today you are the only person with the Android app installed by cable. Anyone else who has
+an older build must be given the new one the same day, by whatever way you use. Plug your phone in, unlock it, then:
 
 ```sh
 cd app && npm run android; cd ..
@@ -353,24 +368,43 @@ everything, keep the file, and stop.
 On the phone, and then on the site:
 
 - **Hikes** has as many as you wrote down, plus one for each recording that had no hike of its own. Those are private,
-  and are named after the recording. Once the phone has synced, one that it joined to your own hike is gone again.
-- A private hike that you ended earlier than its recording, if you have one: after the phone has synced it is one hike,
+  and are named after the recording. Once the phone or the
+  site has synced, one that was joined to your own hike is gone again.
+- A private hike that you ended earlier than its recording, if you have one: after the phone or the site has synced it is one hike,
   with its line, and the line ends where you ended the hike. One that you had shared is still two hikes, and a friend
   sees no line on it.
 - On the phone, open a hike you recorded and share with a friend, tap **Move start or end**, move its end and save. Once it has
   synced, look at it on the site as that friend: the line has the new end. (With its ends hidden, it stops short of that.)
 - Tap **Move start or end** on it again: the whole recording is still there, past the end you set. Put it back if it
   was only a try.
-- If you have two phones: on one that has not synced since the other joined a hike to its recording, that hike still has
-  no line. Deleting or sharing it there is not carried out. Once that phone syncs, the hike is as it was, and says why:
-  - "This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both."
-  - "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too."
 - **Routes to follow** has the imported lines that no hike uses, and any recording that can't be read as a walk.
 - Open two old hikes that had a line: the line, distance, climb and time are there.
 - Open a hike that you share with its ends hidden, as a friend sees it: the ends are still hidden.
 - Change one word in a hike on the phone, and see it on the site.
 - Record a few minutes, save it, and see it on the site with its line.
 - The Account page says it has synced.
+
+**What you may see, and should not try out:**
+
+A phone or browser that hasn't heard that another one joined a hike to its recording still shows that hike with no line. If
+you happen to delete or share it there in that time, that isn't carried out, and after the next sync the hike says why:
+
+- "This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both."
+- "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too."
+
+**Don't try this on a hike you want to keep.** The app syncs when it opens with signal, and may have heard of the join before
+you tap. Then it is an ordinary deletion, and the hike, its line and its recording are gone for good; or an ordinary share,
+and its line is shown. A hike made for the purpose won't do, as only old "ended earlier" splits are joined.
+
+To try it safely would take a second phone with the new app and the split hike on it, offline from before the join until
+after the tap, and an export made first. It is not part of this release.
+
+*From a fix still in review: check the words against the app before release.*
+
+- A third sentence on a hike: "This hike's line wasn't sent, because the hike has been shared from another of your phones since: sharing it again shows its line too."
+- A private hike of its own with no line, after a join. Where the recording's own hike holds a photo, a description or a
+  review, and your own hike is not private, those are kept apart in it, so that nobody else is shown them. You can delete
+  it, but what is in it goes too, photos included.
 
 **What will look odd, and is expected:**
 
