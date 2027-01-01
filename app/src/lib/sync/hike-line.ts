@@ -19,8 +19,15 @@ type Line = Parameters<typeof encodeTrackFile>[0];
 
 /** The account's words for a line that is another hike's. */
 export const LINE_TAKEN = 'Another hike has that line.';
+/**
+ * This phone's own reason, kept as `refused`: the part the hike is here and the part that the hike made for its recording
+ * was cut to elsewhere have nothing in common, so nothing of the line may be shown. It is not sent, and its file is not tried,
+ * until either part is moved (takeLeftParts in sync.ts).
+ */
+export const NOTHING_IN_BOTH = 'Nothing of the line is in both parts.';
 /** What the account may say in refusing a line's file, and what the hiker is told. */
 const REFUSALS: [RegExp, string][] = [
+	[/^Nothing of the line is in both parts/, 'Where it starts and ends here, and where its recording was cut on another phone, have nothing in common.'],
 	[/^Another hike has that line/, 'Another hike already has this line.'],
 	[/file is: at most \d+ MB/, 'This recording is too big to keep on your account.'],
 	[/routes fill the \d+ MB/, 'Your account is full.']

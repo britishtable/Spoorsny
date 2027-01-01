@@ -305,7 +305,7 @@ export interface HikeLine {
   uploaded: boolean;
   /** Its file is there, and no answer has yet shown this hike with the line: an answer without one does not mean it was removed. This phone's own. */
   untaken?: true;
-  /** Why the account refused the file, in its words (shown as lineProblem has it, sync/hike-line.ts). Not the hike's own `syncError`: that may well be on the account, without its line. This phone's own. */
+  /** Why the account refused the file, in its words, or why this phone holds the line back (NOTHING_IN_BOTH); shown as lineProblem has it (sync/hike-line.ts). Not the hike's own `syncError`: that may well be on the account, without its line. This phone's own. */
   refused?: string;
   /**
    * What its file waits for, after the account would not take it yet: the hiker's email address to be verified, or for

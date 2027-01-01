@@ -25,6 +25,7 @@ import { giveHeights, loadTracks, resetTracksForTests, trackRecords, type WholeL
 import type { Hike, PartEnds } from '$lib/data/types';
 import { walkedFigures, type HikeSummary, type MeasuredSummary } from '$lib/hike/summary';
 import { movePart } from '$lib/hike/move-part';
+import { lineProblem } from './hike-line';
 import { makeSummary, trackOf as lineOf } from '$lib/hike/summary-view';
 import { keptSummary } from '$lib/library/figures';
 import HikeLog from '$lib/components/HikeLog.svelte';
@@ -2361,12 +2362,16 @@ describe('a hike that is a part of its recording', () => {
 		expect(Date.parse(server.hike('own')!.line!.part!.movedAt)).toBe(movedAt);
 	});
 
-	it('marks left that are known before a run go with the hike at once, and its figures are those of the points here', async () => {
+	// Changed in the fourth fix round: it was one send, made with the marks before the account was asked. Marks left are now
+	// heeded only for a hike the account has just answered without its line, or a stale phone could undo a narrower trim of a
+	// hike the account has with its line. So the hike goes as it is first, and the account takes nothing of that.
+	it('marks left that are known before a run go with the hike once the account has answered without its line, and its figures are those of the points here', async () => {
 		const { id, puts } = await ownOf('own', { made: to(7), heard: true });
 		await applyServerHike({ ...hike(id), distanceM: 5, ascentM: 5, movingS: 5 });
 		await syncNow();
-		expect(puts()).toHaveLength(1);
-		isOf(puts()[0], 0, 7);
+		expect(puts()).toHaveLength(2);
+		expect(puts()[0].line).not.toHaveProperty('part.movedAt');
+		isOf(puts()[1], 0, 7);
 		isOf(server.hike('own')!, 0, 7);
 		expect(hike('own').measuredOn).toBe(3);
 	});
@@ -2374,10 +2379,202 @@ describe('a hike that is a part of its recording', () => {
 	it('marks left by a line of another file are not for this one', async () => {
 		const { id } = await ownOf('own', { its: to(9), made: to(7), heard: true });
 		await applyServerHike({ ...hike(id), leftPart: { ...hike(id).leftPart!, fileId: 'other' } });
-		server.fail.add('own');
 		await syncNow();
-		isOf(server.hikePuts.find((x) => x.id === 'own')!.body, 0, 9);
-		server.fail.clear();
+		for (const { body } of server.hikePuts.filter((x) => x.id === 'own')) isOf(body, 0, 9);
+		expect(hike('own').line!.part).toMatchObject(to(9));
+		expect(server.hike('own')!.line).toBeNull();
+	});
+
+	/** What another phone sends of a hike that it has cut to these of the twelve points. */
+	function cutThere(id: string, first: number, last: number, movedAt: string, fileId = id): HikeWrite {
+		const inside = twelve.slice(first, last + 1);
+		const { distanceM, ascentM, movingS, bbox } = measure({ segments: [inside] });
+		const { revision: _r, mapPictureCurrent: _m, id: _i, part: _p, line: _l, ...rest } = server.hike(id)!;
+		return { ...rest, updatedAt: later, distanceM, ascentM, movingS, startedAt: iso(minute(first)), finishedAt: iso(minute(last)), line: {
+			fileId, source: 'RECORDED', startedAt: iso(minute(first)), endedAt: iso(minute(last)), bbox: [...bbox], line: [inside.map((p) => [p[0], p[1]])],
+			part: { from: first ? iso(minute(first)) : null, to: last < 11 ? iso(minute(last)) : null, movedAt }
+		} } as HikeWrite;
+	}
+	/** Every line sent of the hike is inside these of the twelve points. */
+	function sentInside(id: string, first: number, last: number) {
+		const lines = server.hikePuts.filter((x) => x.id === id).flatMap((x) => x.body.line?.line ?? []);
+		for (const [, lat] of lines.flat()) {
+			expect(lat).toBeGreaterThanOrEqual(twelve[first][1]);
+			expect(lat).toBeLessThanOrEqual(twelve[last][1]);
+		}
+	}
+	const settled = () => {
+		expect(hike('own')).toMatchObject({ pending: false, line: { uploaded: true } });
+		for (const k of ['partWaiting', 'untaken', 'refused']) expect(hike('own').line).not.toHaveProperty(k);
+		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 0 });
+	};
+
+	it.each<[string, number]>([['goes up', 200], ['cannot go up yet', 500]])('a narrower trim of the hike made on another phone is not undone when its file is to go up again, though marks were left later: it %s', async (_, storage) => {
+		const { id } = await walk();
+		await syncNow();
+		const whole = hike(id);
+		await applyServerHike({ ...whole, line: null, visible: false });
+		await applyServerHike({ ...whole, id: 'own', title: 'Mine', pending: true, line: { ...whole.line!, untaken: true } });
+		await movePart('own', to(5));
+		await syncNow();
+		isOf(server.hike('own')!, 0, 5);
+		// The made hike is marked later, and wider, on a phone that had not heard (rules 9 and 10).
+		server.putHike('user-a', id, cutThere(id, 0, 7, later));
+		await syncNow();
+		expect(hike(id).leftPart).toMatchObject({ to: minute(7), fileId: id });
+		// On another phone, at a time between the two.
+		server.putHike('user-a', 'own', cutThere('own', 0, 3, '2026-11-18T12:30:00.000Z', id));
+		expect(server.hike('own')!.line!.line!.flat()).toHaveLength(4);
+		// As when the map's heights are written into it.
+		await applyServerHike({ ...hike('own'), line: { ...hike('own').line!, uploaded: false } });
+		server.net.r2Put = storage;
+		server.hikePuts.length = 0;
+		await syncNow();
+		expect(server.hike('own')!.line!.line!.flat()).toHaveLength(4);
+		isOf(server.hike('own')!, 0, 3);
+		// Nor is the trim said again here as if it were later.
+		expect(server.hike('own')!.line!.part!.movedAt).toBe('2026-11-18T12:30:00Z');
+		for (const { body } of server.hikePuts) expect(body.line?.part?.movedAt ?? '').not.toContain('13:00');
+		hereIs(id, 0, 3, 'own');
+		if (storage === 200) settled();
+		server.net.r2Put = 200;
+	});
+
+	/** The hiker's own hike here has the recording, cut to `its`, and the account has not heard; there the hike made for the recording still has its line, cut on another phone since. */
+	async function besideGiver(its: PartEnds, [first, last]: [number, number], movedAt = later): Promise<string> {
+		const { id } = await walk();
+		await syncNow();
+		const whole = hike(id);
+		await applyServerHike({ ...whole, line: null, visible: false });
+		await applyServerHike({ ...whole, id: 'own', title: 'Mine', pending: true, line: { ...whole.line!, untaken: true } });
+		await movePart('own', its);
+		server.putHike('user-a', id, cutThere(id, first, last, movedAt));
+		isOf(server.hike(id)!, first, last);
+		server.hikePuts.length = 0;
+		return id;
+	}
+
+	const earlier = '2026-11-18T11:00:00.000Z';
+	it.each<[string, PartEnds, [number, number], [number, number], number, string]>([
+		['narrower at the finish', to(5), [0, 7], [0, 5], 1, later],
+		['narrower on both sides', to(5, 2), [1, 7], [2, 5], 1, later],
+		['narrower on one side and wider on the other', to(9, 3), [0, 7], [3, 7], 2, later],
+		['the same, cut here after the other was', to(9, 3), [0, 7], [3, 7], 2, earlier],
+		['wider on both sides', to(9, 1), [2, 7], [2, 7], 1, later],
+		['wider on both sides, cut here after the other was', to(9, 1), [2, 7], [2, 7], 1, earlier]
+	])('a hike that takes the file of one cut on another phone, which has its line still, is no wider than either: %s', async (_, its, giver, [first, last], times, movedAt) => {
+		const id = await besideGiver(its, giver, movedAt);
+		const [before, cutHere] = [sends(), hike('own').line!.part!.movedAt];
+		await syncNow();
+		// Said later than both, where it is neither as it was sent first.
+		const kept = Date.parse(server.hike('own')!.line!.part!.movedAt);
+		if (times === 2) expect(kept).toBe(Math.max(cutHere, Date.parse(movedAt)) + 1);
+		else expect(kept).toBeGreaterThanOrEqual(Date.parse(movedAt));
+		expect(server.hike('own')!.line!.line!.flat()).toHaveLength(last - first + 1);
+		isOf(server.hike('own')!, first, last);
+		expect(server.hike(id)).toMatchObject({ line: null, part: { to: iso(minute(giver[1])).replace('.000Z', 'Z') } });
+		expect(server.hikePuts.filter((x) => x.id === 'own')).toHaveLength(times);
+		// Nothing of it is ever sent that the hiker cut off here.
+		sentInside('own', (its.from ?? T) === T ? 0 : (its.from! - T) / 60_000, (its.to! - T) / 60_000);
+		await syncNow();
+		hereIs(id, first, last, 'own');
+		settled();
+		expect(server.hikePuts.filter((x) => x.id === 'own')).toHaveLength(times);
+		// The file was there all the time.
+		expect(sends()[0]).toBe(before[0]);
+		const done = sends();
+		await aDayOfRuns(120);
+		expect(sends()).toEqual(done);
+		isOf(server.hike('own')!, first, last);
+	});
+
+	it('a wider part cut here by a clock that is fast, which the account takes no line for yet, is the part of the other at once', async () => {
+		const id = await besideGiver(to(9, 1), [2, 7], earlier);
+		server.net.clock = '2026-11-18T11:30:00.000Z';
+		expect(hike('own').line!.part!.movedAt).toBeGreaterThan(Date.parse(server.net.clock));
+		await syncNow();
+		isOf(server.hike('own')!, 2, 7);
+		expect(server.hikePuts.filter((x) => x.id === 'own')).toHaveLength(2);
+		sentInside('own', 1, 9);
+		await syncNow();
+		hereIs(id, 2, 7, 'own');
+		settled();
+		expect(hike('own').line!.part!.movedAt).toBe(Date.parse(server.hike('own')!.line!.part!.movedAt));
+	});
+
+	it('marks here and marks left that have nothing in common: the hike keeps its own, and its file does not go up again', async () => {
+		const { id } = await ownOf('own', { its: to(4, 1), made: to(9, 6) });
+		const before = sends();
+		await syncNow();
+		expect(server.hike('own')!.line!.line!.flat()).toHaveLength(4);
+		isOf(server.hike('own')!, 1, 4);
+		expect(Date.parse(server.hike('own')!.line!.part!.movedAt) - Date.parse(server.hike(id)!.part!.movedAt)).toBe(1);
+		hereIs(id, 1, 4, 'own');
+		settled();
+		sentInside('own', 1, 4);
+		expect(sends()[0]).toBe(before[0]);
+		const done = sends();
+		await aDayOfRuns(60);
+		expect(sends()).toEqual(done);
+	});
+
+	const NOTHING = 'Where it starts and ends here, and where its recording was cut on another phone, have nothing in common.';
+	/** Not on the account, and not tried: the hiker is told why, and all its points stay. */
+	async function isLeftHere(id: string): Promise<void> {
+		expect(server.hike('own')!.line).toBeNull();
+		expect(hike('own').line).toMatchObject({ fileId: id });
+		expect(lineProblem(hike('own').line)).toBe(NOTHING);
+		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 1 });
+		expect(get(pointsHere).get(id)!.segments).toEqual([twelve]);
+		const done = sends();
+		await aDayOfRuns(60);
+		expect(sends()).toEqual(done);
+		// What else is written in it goes, without the line.
+		await updateHike('own', { notes: 'Written since' });
+		await syncNow();
+		expect(lastBody()).toMatchObject({ notes: 'Written since' });
+		expect(lastBody().line).toBeUndefined();
+		expect(sends()).toEqual([done[0], done[1] + 1]);
+		expect(server.hike('own')).toMatchObject({ notes: 'Written since', line: null });
+		expect(lineProblem(hike('own').line)).toBe(NOTHING);
+	}
+
+	it('marks left that leave nothing of a line with none of its own: the whole is not sent in their place, and its file is tried no more', async () => {
+		const { id } = await ownOf('own', { made: to(7), heard: true });
+		// As when they are of another recording than this phone takes them for.
+		const none = { from: minute(20), to: minute(30) };
+		const row = server.hikes.get(id)!;
+		row.hike = { ...row.hike, part: { ...row.hike.part!, from: iso(none.from), to: iso(none.to) } };
+		await applyServerHike({ ...hike(id), leftPart: { ...hike(id).leftPart!, ...none } });
+		const before = sends();
+		await syncNow();
+		expect(sends()[0]).toBe(before[0]);
+		await isLeftHere(id);
+		expect(hike('own').line).not.toHaveProperty('part');
+		// Once the hiker says where it starts and ends, that is later than the marks left, and goes.
+		await movePart('own', to(5));
+		await syncNow();
+		isOf(server.hike('own')!, 0, 5);
+		hereIs(id, 0, 5, 'own');
+		settled();
+	});
+
+	it('a hike cut here to nothing that the one made for its recording has there gets no line, and its file is tried no more', async () => {
+		const id = await besideGiver(to(4, 1), [6, 9]);
+		const before = sends();
+		await syncNow();
+		expect(sends()[0]).toBe(before[0]);
+		isOf(server.hike(id)!, 6, 9);
+		await isLeftHere(id);
+		sentInside('own', 1, 4);
+		expect(hike('own')).toMatchObject({ startedAt: iso(minute(1)), finishedAt: iso(minute(4)), line: { part: to(4, 1) } });
+		// Moved here to where the two have something in common, it is the narrower of the two on each side.
+		await movePart('own', to(8, 1));
+		await syncNow();
+		await syncNow();
+		isOf(server.hike('own')!, 6, 8);
+		hereIs(id, 6, 8, 'own');
+		settled();
 	});
 
 	it('marks left go when the hike is given a line, and do not come back when that goes', async () => {

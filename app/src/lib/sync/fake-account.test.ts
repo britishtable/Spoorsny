@@ -157,10 +157,99 @@ describe('the part of its recording that a hike is, on the stand-in account', ()
 			keepsItsMarks(server.hike('file'));
 			keepsItsMarks(put(whole({ updatedAt: late }), 'file'));
 		}
-		const { put } = account();
+		// Moved later says nothing of which is wider: it is no wider for that, nor when it is sent again. Once the hike has the
+		// line, a later move is the hiker's word on it.
+		const { server, put } = account();
 		put(part(), 'file');
 		put(hike({ title: 'Mine' }), 'own');
-		isTheWhole(put(whole({ updatedAt }, at('10:01')), 'own'));
+		for (let i = 0; i < 2; i++) {
+			expect(put(whole({ updatedAt }, at('10:01')), 'own')).toMatchObject({ distanceM: 2000, finishedAt: at('08:00'), line: { endedAt: at('08:00'), part: { from: null, to: at('08:00'), movedAt: '2026-07-21T10:01:00.001Z' } } });
+			keepsItsMarks(server.hike('file'));
+		}
+		isTheWhole(put(whole({ updatedAt }, at('10:02')), 'own'));
+	});
+
+	it.each([early, late])('a wider part moved by a clock that is fast waits for its moment (%s)', (updatedAt) => {
+		const { server, put } = account();
+		put(part(), 'file');
+		const before = put(hike({ title: 'Mine' }), 'own');
+		server.net.clock = '2026-07-21T11:00:00.000Z';
+		for (const clock of ['2026-07-21T11:00:00.000Z', '2026-07-21T12:00:00.000Z']) {
+			server.net.clock = clock;
+			expect(put(whole({ updatedAt }, at('12:00')), 'own')).toMatchObject({ line: null, part: null, distanceM: before.distanceM });
+			expect(server.hike('file')!.line).not.toBeNull();
+		}
+		server.net.clock = '2026-07-21T12:00:00.001Z';
+		expect(put(whole({ updatedAt }, at('12:00')), 'own')).toMatchObject({ distanceM: 2000, line: { part: { to: at('08:00'), movedAt: '2026-07-21T12:00:00.001Z' } } });
+	});
+
+	it.each([early, late])('marks that the taking hike kept when it lost its line are not undone by an earlier move (%s)', (updatedAt) => {
+		const { put, file } = account();
+		put(given(at('07:00'), 1000, 3, { part: { from: null, to: at('07:00'), movedAt: at('10:10') } }, { title: 'Mine' }), 'own');
+		put(hike({ title: 'Mine', updatedAt: late, lineRemoved: true }), 'own');
+		file();
+		// The giver was moved after them, and the write before.
+		put(part({}, at('10:20')), 'file');
+		for (const w of [whole({ updatedAt: late }), whole({ updatedAt: late }, at('10:05')), between(null, at('07:30'), at('10:05'), { updatedAt: late })]) {
+			expect(put({ ...w, updatedAt }, 'own')).toMatchObject({ line: null, part: { to: at('07:00'), movedAt: at('10:10') } });
+		}
+	});
+
+	/** The hiker's own hike from 06:00 or later to 09:00 or sooner, as a phone cut it. */
+	const between = (from: string | null, to: string | null, movedAt: string, over: Partial<HikeWrite> = {}) => {
+		const [start, finish] = [from ?? at('06:00'), to ?? at('09:00')];
+		return given(finish, (Date.parse(finish) - Date.parse(start)) / 3600, 3, { startedAt: start, part: { from, to, movedAt } }, { title: 'Mine', startedAt: start, ...over });
+	};
+
+	it.each([early, late])('a hike that takes the file with a part no wider than the giver has of it keeps its own, moved just after the giver (%s)', (updatedAt) => {
+		const { server, put } = account();
+		put(part(), 'file');
+		put(hike({ title: 'Mine' }), 'own');
+		const own = put(between(null, at('07:00'), at('09:30'), { updatedAt }), 'own');
+		expect(own).toMatchObject({ distanceM: 1000, finishedAt: at('07:00'), line: { fileId: 'file', endedAt: at('07:00'), part: { from: null, to: at('07:00'), movedAt: '2026-07-21T10:00:00.001Z' } } });
+		expect(own.part).toEqual(own.line!.part);
+		keepsItsMarks(server.hike('file'));
+		// The giver's own marks, sent again, do not reach it.
+		put(part({ updatedAt: late }), 'file');
+		expect(server.hike('own')).toEqual(own);
+	});
+
+	it('such a part moved later than the giver keeps its own moment, and the same end is no wider', () => {
+		const { put } = account();
+		put(part(), 'file');
+		expect(put(between(at('06:30'), at('08:00'), at('10:20')), 'own')).toMatchObject({ startedAt: at('06:30'), finishedAt: at('08:00'), part: { from: at('06:30'), to: at('08:00'), movedAt: at('10:20') } });
+	});
+
+	it.each([early, late])('no line is taken where each part is wider on one side, and the giver keeps its own (%s)', (updatedAt) => {
+		const { server, put } = account();
+		const made = put(part(), 'file');
+		const before = put(hike({ title: 'Mine' }), 'own');
+		for (const movedAt of [at('09:30'), at('10:30')]) {
+			const h = put(between(at('06:30'), null, movedAt, { title: 'With it', updatedAt }), 'own');
+			const { startedAt, finishedAt, distanceM, ascentM, movingS, figuresMark } = before;
+			expect(h).toMatchObject({ line: null, part: null, title: updatedAt === late ? 'With it' : 'Mine', startedAt, finishedAt, distanceM, ascentM, movingS, figuresMark });
+			expect(server.hike('file')).toEqual(made);
+		}
+		// With the narrower of the two on each side.
+		expect(put(between(at('06:30'), at('08:00'), at('10:40'), { updatedAt }), 'own')).toMatchObject({ startedAt: at('06:30'), line: { fileId: 'file', part: { from: at('06:30'), to: at('08:00'), movedAt: at('10:40') } } });
+		keepsItsMarks(server.hike('file'));
+	});
+
+	it('a new hike whose line is not taken so has no times or figures of it yet', () => {
+		const { put } = account();
+		put(part(), 'file');
+		expect(put(between(at('06:30'), null, at('10:30')), 'own')).toMatchObject({ title: 'Mine', line: null, part: null, startedAt: null, finishedAt: null, distanceM: null });
+	});
+
+	it('the part of the giver is taken where that is no wider than the write has, whenever each was moved', () => {
+		for (const movedAt of [at('09:30'), at('10:30')]) {
+			const { server, put } = account();
+			put(given(at('08:00'), 1500, 3, { startedAt: at('06:30'), part: { from: at('06:30'), to: at('08:00'), movedAt: MOVED } }, { startedAt: at('06:30') }), 'file');
+			expect(put(between(null, at('08:00'), movedAt), 'own')).toMatchObject({
+				distanceM: 1500, startedAt: at('06:30'), line: { startedAt: at('06:30'), part: { from: at('06:30'), to: at('08:00'), movedAt: movedAt === at('09:30') ? MOVED : '2026-07-21T10:30:00.001Z' } }
+			});
+			expect(server.hike('file')).toMatchObject({ line: null, part: { from: at('06:30') } });
+		}
 	});
 
 	it.each([early, late])('stays when the line is removed, and only the same or a later one brings a line back (%s)', (updatedAt) => {

@@ -194,10 +194,14 @@ export function fakeAccount() {
 		...h, deleted: true, date: null, startedAt: null, finishedAt: null, notes: '', title: '', description: '', plan: null, summary: null, review: null,
 		routeFirst: false, line: null, distanceM: null, ascentM: null, movingS: null, figuresMark: null, part: null
 	});
+	/** Parts whose time of moving the account set itself (withGiversPart). */
+	const fitted = new WeakSet<object>();
 	/** The part a write's line has, as it is kept: moved no later than now. */
 	const partOf = (w: HikeWrite): Part | null => {
 		const part = w.line?.part;
-		return part ? { from: instantOrNull(part.from), to: instantOrNull(part.to), movedAt: instant(new Date(Math.min(ms(part.movedAt), now())).toISOString()) } : null;
+		if (!part) return null;
+		const movedAt = fitted.has(part) ? ms(part.movedAt) : Math.min(ms(part.movedAt), now());
+		return { from: instantOrNull(part.from), to: instantOrNull(part.to), movedAt: instant(new Date(movedAt).toISOString()) };
 	};
 	/** How what a write says of a part stands to one that is kept. */
 	const against = (said: Part | null, kept: Part): 'later' | 'same' | 'not taken' => {
@@ -230,16 +234,37 @@ export function fakeAccount() {
 			part, ...figuresOf(w).all, startedAt: instantOrNull(w.startedAt), finishedAt: instantOrNull(w.finishedAt)
 		};
 	}
-	/** The write with the part of the hike made for the recording, which gives its line up, and all that is of it, unless its own was moved later. */
-	function withGiversPart(owner: string, id: string, w: HikeWrite): HikeWrite {
-		const giver = w.line && w.line.fileId !== id ? hikeWith(owner, w.line.fileId) : undefined;
-		if (!giver?.part || giver.id !== giver.line!.fileId || against(partOf(w), giver.part) === 'later') return w;
-		const { line, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } = giver;
-		return { ...w, line, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } as HikeWrite;
-	}
-	/** Neither end is wider than the hike's; an end it never moved is the widest there is. */
+	/** Neither end is wider than the other part's; an end that was never moved is the widest there is. */
 	const narrower = (said: Part, kept: Part | null | undefined) =>
 		(kept?.from == null || (said.from != null && !before(said.from, kept.from))) && (kept?.to == null || (said.to != null && !before(kept.to, said.to)));
+	/**
+	 * The write as it is when its line's file is to be given up by the hike made for the recording, which has a part of it
+	 * (rule 14, HikeService.withGiversPart): with the narrower of the two parts, and all that is of it. When each was moved
+	 * says nothing of which is wider, and is not asked.
+	 * - Marks that the taking hike kept when it lost its line are asked first, with the move as the write has it: the write as it is.
+	 * - (a) Its own part where that is no wider on either side, moved 1 ms after the giver's unless it was moved later still.
+	 * - (c) Null where each is wider on one side: no line is taken, nor anything that goes with it, and the giver keeps its own.
+	 *   So too for a wider part whose move is not before now, by a clock that is fast: no time given it would hold against its next sending.
+	 * - (b) The giver's where that is no wider than the write's, or the write has none; moved 1 ms after the write's where that
+	 *   is later than the giver's, or the same write sent again would count as the later word and widen the line.
+	 */
+	function withGiversPart(owner: string, id: string, stored: ServerHike | undefined, w: HikeWrite): HikeWrite | null {
+		const giver = w.line && w.line.fileId !== id ? hikeWith(owner, w.line.fileId) : undefined;
+		if (!giver?.part || giver.id !== giver.line!.fileId) return w;
+		if (stored && bundleOf(stored, w) === 'stays') return w;
+		const said = partOf(w);
+		const moved = (at: number): Part['movedAt'] => instant(new Date(at).toISOString());
+		if (said && narrower(said, giver.part)) {
+			const part = { ...said, movedAt: moved(Math.max(ms(said.movedAt), ms(giver.part.movedAt) + 1)) };
+			fitted.add(part);
+			return { ...w, line: { ...w.line!, part } };
+		}
+		if (said && (!narrower(giver.part, said) || ms(w.line!.part!.movedAt) >= now())) return null;
+		const { line, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } = giver;
+		const part = said && ms(said.movedAt) >= ms(giver.part.movedAt) ? { ...giver.part, movedAt: moved(ms(said.movedAt) + 1) } : giver.part;
+		fitted.add(part);
+		return { ...w, line: { ...line!, part }, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } as HikeWrite;
+	}
 	/** A part moved on the hike made for the recording goes to the hike that has its line by now, unless it is wider or no later, even when the made one is deleted. */
 	function trimHolder(owner: string, id: string, w: HikeWrite): void {
 		const [said, holder] = [partOf(w), w.line?.fileId === id ? hikeWith(owner, id) : undefined];
@@ -279,12 +304,14 @@ export function fakeAccount() {
 		let at = Math.min(ms(w.updatedAt), now());
 		if (!w.deleted) trimHolder(owner, id, w);
 		if (stored?.deleted) return stored;
-		if (!w.deleted) w = withGiversPart(owner, id, w);
+		// Where neither part is inside the other, nothing of the line or of what goes with it is taken.
+		const given = w.deleted ? w : withGiversPart(owner, id, stored, w);
+		w = given ?? w;
 		if (stored && ms(stored.updatedAt) > at) {
-			if (!w.deleted) return olderWrite(owner, stored, w);
+			if (!w.deleted) return given ? olderWrite(owner, stored, w) : stored;
 			at = ms(stored.updatedAt);
 		}
-		let fate = w.deleted ? 'as before' : bundleOf(stored, w);
+		let fate = w.deleted ? 'as before' : given ? bundleOf(stored, w) : 'stays';
 		const bytes = w.deleted || !w.line || fate === 'stays' ? null : fileFor(owner, id, stored, w);
 		// Its line cannot be taken, and what it says of the hike may be of more than the part kept.
 		const onlyPart = fate === 'given' && bytes === null && takesOnlyPart(owner, id, stored, w);
@@ -295,7 +322,7 @@ export function fakeAccount() {
 			date: w.date ?? null, notes: w.notes, visibility: w.visibility, notesVisibility: 'PRIVATE',
 			// Jackson writes an absent leg as null.
 			plan: (w.plan ? { approach: w.plan.approach ?? null, main: w.plan.main ?? null, exit: w.plan.exit ?? null, reversed: w.plan.reversed } : null) as ServerHike['plan'],
-			startedAt: fate === 'stays' ? stored!.startedAt : instantOrNull(w.startedAt), finishedAt: fate === 'stays' ? stored!.finishedAt : instantOrNull(w.finishedAt), updatedAt: instant(new Date(at).toISOString()), deleted: w.deleted,
+			startedAt: fate === 'stays' ? (stored?.startedAt ?? null) : instantOrNull(w.startedAt), finishedAt: fate === 'stays' ? (stored?.finishedAt ?? null) : instantOrNull(w.finishedAt), updatedAt: instant(new Date(at).toISOString()), deleted: w.deleted,
 			shareConfirmed: w.shareConfirmed ?? false, routeFirst: w.routeFirst ?? stored?.routeFirst ?? false, review: w.review ?? null,
 			summary: (!staysHidden && w.summary) || (stored?.summary ?? null), mapPictureCurrent: false, revision: next('hikes'),
 			line: stored?.line ?? null, part: stored?.part ?? null, distanceM: stored?.distanceM ?? null, ascentM: stored?.ascentM ?? null, movingS: stored?.movingS ?? null, figuresMark: stored?.figuresMark ?? null

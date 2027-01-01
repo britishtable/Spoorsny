@@ -19,7 +19,7 @@ import { simplify } from '$lib/tracks/simplify';
 import { applyLine, linesOf, loadTracks, trackRecords } from '$lib/tracks/store';
 import { copyOf } from '$lib/tracks/walked';
 import { repairFigures } from './figures';
-import { backedOff, downloadLine, fetchLine, LINE_TAKEN, uploadLine } from './hike-line';
+import { backedOff, downloadLine, fetchLine, LINE_TAKEN, NOTHING_IN_BOTH, uploadLine } from './hike-line';
 import { dropLoosePoints, knownLine, loosen } from './loose-points';
 import { pullNotes, pushNotes } from './notes';
 import { applyServerPhoto, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
@@ -114,6 +114,8 @@ function lineToWrite(h: Hike): HikeWrite['line'] | undefined {
 	// and with marks the account has not heard of: it may have the line, and the file is only to go up again.
 	const nameless = h.routeId === null && !h.title.trim();
 	if (!uploaded && ((!nameless && !partWaiting) || refused === LINE_TAKEN)) return undefined;
+	// Nothing of it may be shown as things are (takeLeftParts).
+	if (refused === NOTHING_IN_BOTH) return undefined;
 	const { startedAt, endedAt, bbox } = part ? (partHere(fileId, part) ?? { startedAt: null, endedAt: null, bbox: [] }) : h.line;
 	const line = simplify(cutTo({ segments: points.segments }, part).segments);
 	return {
@@ -261,7 +263,8 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	if (h.line) h.visible = sameLine ? own!.visible : (knownLine(h.line.fileId)?.visible ?? true);
 	// Not heard of there yet: the line goes with the next push.
 	if (removing) Object.assign(h, { lineRemoved: true, removedFile: own.removedFile, pending: true });
-	if (h.line?.untaken) h.pending = true;
+	// Not one that is held back here: there is nothing to send of it.
+	if (h.line?.untaken && h.line.refused !== NOTHING_IN_BOTH) h.pending = true;
 	// The marks here stand, or the account has no such line: its times and figures are of more, or less, than the hike is.
 	const stands = h.line !== null && sameLine && !samePart(h.line.part, partFrom(s));
 	if (stands) {
@@ -309,10 +312,23 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	if (summary && own?.line?.partWaiting && h.line && !h.line.partWaiting && s.line?.fileId === h.line.fileId && !samePart(summary.part, h.line.part)) h.pending = true;
 	// With no line to say which part the hike is, a summary of more would be drawn as it is.
 	const marks = h.line ? undefined : partFrom(s);
-	// The account does not say which file they are of: that of the line it had here, or the one made with it.
+	// The account does not say which file they are of: that of the line it had here, or the one made with it. The last
+	// of these assumes that a hike this phone never had with a line lost the recording made with it, whose id is its own. That
+	// holds while only such a hike can lose a line and keep its marks: by giving it up to another, as no screen removes a
+	// line. A hike that took another recording and lost that on another phone would have its marks named for the wrong file.
+	// They are used only beside a line of the very file they name (takeLeftParts, library/join.ts).
 	if (marks) h.leftPart = { ...marks, fileId: own?.line?.fileId ?? own?.removedFile ?? own?.leftPart?.fileId ?? s.id };
 	if (marks && h.summary && !samePart(h.summary.part, marks)) {
 		h.summary = keptSummary(summaryNow({ ...h, line: { fileId: '', source: 'recorded', startedAt: marks.from, endedAt: marks.to, bbox: [0, 0, 0, 0], uploaded: true, part: marks } }, null)!);
+	}
+	// Other ends set at the very moment that those waiting here were: the account keeps the ones it heard of first, whichever
+	// are wider. What was cut off on either phone stays off: the narrower of the two on each side, said later than both.
+	const [waiting, said] = [own?.line, partFrom(s)];
+	if (h.line && waiting?.partWaiting && waiting.part && said && s.line?.fileId === waiting.fileId && waiting.part.movedAt === said.movedAt && !samePart(waiting.part, said)) {
+		const ends = narrower(waiting.part, said);
+		const points = get(pointsHere).get(waiting.fileId);
+		const fields = points && !samePart(ends, said) ? partFields({ ...h, line: h.line }, points, { ...ends, movedAt: said.movedAt + 1 }) : null;
+		if (fields) Object.assign(h, fields, { pending: true });
 	}
 	return h;
 }
@@ -424,35 +440,65 @@ async function fetchedFirst(client: Client, me: string, id: string, fileId: stri
 }
 
 /**
- * A hike here with the recording of another, whose file is to go up or that the account has not shown with it, heeds the
- * marks left on that other: the account gives it the line only with those, or later ones. It takes them where they are later
- * than its own and no wider on either side. Else it takes the narrower of the two on each side, and says so later than both:
- * what was cut off on one phone is not shown because of another. All that is of the part is measured on the points here.
- * `back`: those sent in this run without, whose file is now taken to be there after all. True when one is to be sent.
+ * A hike here with the recording of another, which the account has just answered without its line (`back`), heeds the marks
+ * of that other, the hike made for the recording. Where that one lost its line, they are the marks left on it, and the account
+ * gives the line only with those or later ones. Where it has its line still, they are that line's, and the account takes no
+ * line that is wider than it on one side and narrower on the other. The hike takes the narrower of the two on each side, said
+ * later than both (as the marks left, where it is just those): what was cut off on one phone is not shown because of another.
+ * All that is of the part is measured on the points here, and the hike is sent again; its file is taken to be there after all.
+ *
+ * Only for such a hike, and never on what is known before the account has answered: one that the account has with its line
+ * may have been cut shorter on another phone since, and marks made here, which are later than any, would undo that.
+ *
+ * With nothing in both: marks of its own are kept, and said later than those left, so that the account takes them. Where the
+ * other hike has its line still, which the account then never gives up, or this one has no marks of its own, which would
+ * send the whole recording, no line is sent and its file is tried no more; the hiker is told why (NOTHING_IN_BOTH). Such a
+ * hike is looked at again in every run, as either part may have been moved. True when one is to be sent.
  */
-async function takeLeftParts(me: string, back: ReadonlySet<string> = new Set()): Promise<boolean> {
+async function takeLeftParts(me: string, back: ReadonlySet<string>): Promise<boolean> {
 	let taken = false;
 	for (const id of [...get(hikes).keys()]) {
 		// Read now: the hiker may have changed it while the one before was written.
 		const h = get(hikes).get(id);
 		if (!h?.line || h.deleted || (h.owner !== null && h.owner !== me) || h.line.fileId === id || !oursAlone(h.line)) continue;
 		const { line } = h;
+		const held = line.refused === NOTHING_IN_BOTH;
+		if (!back.has(id) && !held) continue;
+		/** To be sent as this, with its file taken to be there. */
+		const send = async (next: Hike): Promise<void> => {
+			const { nextTryAt: _n, refused: _r, ...rest } = next.line!;
+			await applyServerHike({ ...next, line: { ...rest, uploaded: true, untaken: true }, pending: true });
+			taken = true;
+		};
 		const made = get(hikes).get(line.fileId);
-		const left = made && !made.deleted && made.owner === me && !made.line && made.leftPart?.fileId === line.fileId ? made.leftPart : undefined;
-		if (!left || (line.part && (line.part.movedAt > left.movedAt || (line.part.movedAt === left.movedAt && samePart(line.part, left))))) continue;
-		const ends = narrower(line.part ?? { from: null, to: null }, left);
-		const asLeft = samePart(ends, left);
-		const fields = partFields({ ...h, line }, get(pointsHere).get(line.fileId)!, { ...ends, movedAt: asLeft ? left.movedAt : left.movedAt + 1 });
-		// With nothing in both, neither can be shown: it stays as it is, and the account does not take it.
-		if (!fields) continue;
-		const next: Hike = { ...h, ...fields };
-		if (asLeft) Object.assign(next, { startedAt: made!.startedAt ?? next.startedAt, finishedAt: made!.finishedAt ?? next.finishedAt });
-		if (back.has(id)) {
-			const { nextTryAt: _n, ...rest } = next.line!;
-			next.line = { ...rest, uploaded: true, untaken: true };
+		const giver = made && !made.deleted && made.owner === me ? made : undefined;
+		const has = giver?.line?.fileId === line.fileId;
+		const marks = has ? giver!.line!.part : giver?.leftPart?.fileId === line.fileId ? giver.leftPart : undefined;
+		const own = line.part;
+		const ends = narrower(own ?? { from: null, to: null }, marks);
+		// Marks left that the hike's own are later than, or are: it is not they that keep the line out. The file is lost there,
+		// and goes up again. One held back goes as it is.
+		const laterOrSame = own !== undefined && marks !== undefined && (own.movedAt > marks.movedAt || (own.movedAt === marks.movedAt && samePart(own, marks)));
+		if (!marks || (!has && laterOrSame)) {
+			if (held) await send(h);
+			continue;
 		}
-		if (next.line!.uploaded) next.pending = taken = true;
-		await applyServerHike(next);
+		const points = get(pointsHere).get(line.fileId)!;
+		const asTheirs = samePart(ends, marks);
+		const after = Math.max(marks.movedAt, own?.movedAt ?? -Infinity) + 1;
+		const both = partFields({ ...h, line }, points, { ...ends, movedAt: asTheirs && !has ? marks.movedAt : after });
+		if (both) {
+			const next: Hike = { ...h, ...both };
+			if (asTheirs) Object.assign(next, { startedAt: giver!.startedAt ?? next.startedAt, finishedAt: giver!.finishedAt ?? next.finishedAt });
+			await send(next);
+			continue;
+		}
+		const kept = !has && own && !samePart(own, null) ? partFields({ ...h, line }, points, { from: own.from, to: own.to, movedAt: after }) : null;
+		if (kept) await send({ ...h, ...kept });
+		else if (!held) {
+			const { nextTryAt: _n, attempts: _a, held: _h, ...rest } = line;
+			await applyServerHike({ ...h, line: { ...rest, uploaded: true, untaken: true, refused: NOTHING_IN_BOTH } });
+		}
 	}
 	return taken;
 }
@@ -605,7 +651,6 @@ async function runOnce(): Promise<void> {
 		// once the rest has run.
 		const linesFailed = await uploadLines(me);
 		stillSignedInAs(me);
-		await takeLeftParts(me);
 		const lostFiles = new Set<string>();
 		let hikesFailed = await push(client, me, lostFiles);
 		// After the hikes, as a hike that took a route's line takes the route away. A failure here never holds back the rest.
@@ -650,7 +695,7 @@ async function runOnce(): Promise<void> {
 		await flushOutbox(client, me);
 		stillSignedInAs(me);
 		const waiting = await pull(client, me);
-		// Marks heard of only now may be why one was not given its line.
+		// The marks of the hike made for a recording, which may be heard of only now, may be why one was not given its line.
 		const taken = await takeLeftParts(me, lostFiles);
 		if ((waiting || taken) && (await push(client, me))) hikesFailed = true;
 		// After the hikes: one that took a route's line on another phone is then here when the route goes.

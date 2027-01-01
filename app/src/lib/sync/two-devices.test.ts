@@ -538,6 +538,32 @@ describe('a hike trimmed on one of two phones', () => {
 		await areAll(5);
 	});
 
+	it.each(ORDERS.flatMap((o) => [[...o, 2, null], [...o, 2, 3], [...o, 4, 3]] as const))(
+		'two trims made at the very same moment come to the narrower of the two on each side: %s syncs first (%s, from %s and from %s)', async (_, aFirst, fromA, fromB) => {
+			const { account, a, b, id } = await both();
+			await a.movePart(id, { from: minute(fromA), to: minute(9) });
+			await b.movePart(id, { from: fromB === null ? null : minute(fromB), to: minute(5) });
+			expect(a.hike(id)!.line!.part!.movedAt).toBe(b.hike(id)!.line!.part!.movedAt);
+			pass();
+			await inTurn(a, b, aFirst);
+			const first = Math.max(fromA, fromB ?? 0);
+			const inside = twelve.slice(first, 6);
+			const { measure } = await import('$lib/tracks/measure');
+			const { distanceM, ascentM, movingS } = measure({ segments: [inside] });
+			for (const p of [a, b]) {
+				expect(p.kept(id)).toEqual(twelve);
+				expect(p.shown(id)).toEqual(inside);
+				expect(p.hike(id)).toMatchObject({
+					distanceM, ascentM, movingS, startedAt: iso(minute(first)), finishedAt: iso(minute(5)), pending: false,
+					line: { startedAt: minute(first), endedAt: minute(5), part: { from: minute(first), to: minute(5) } }
+				});
+				expect(p.hike(id)!.line).not.toHaveProperty('partWaiting');
+			}
+			const h = account.hike(id)!;
+			expect(h).toMatchObject({ distanceM, ascentM, movingS, line: { line: [inside.map((p) => [p[0], p[1]])] } });
+			expect([h.startedAt, h.finishedAt, h.line!.startedAt, h.line!.endedAt].map((t) => Date.parse(t!))).toEqual([minute(first), minute(5), minute(first), minute(5)]);
+		});
+
 	it.each(ORDERS)('moved back out on one phone, it is the whole on both: %s syncs first', async (_, aFirst) => {
 		const { account, a, b, id } = await both();
 		await a.movePart(id, { from: null, to: minute(7) });
