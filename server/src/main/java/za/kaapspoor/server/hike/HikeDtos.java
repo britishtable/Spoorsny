@@ -64,7 +64,8 @@ public final class HikeDtos {
                     + " write older than what is stored. An earlier one, or none, leaves all of that as it is stored, and the"
                     + " rest of the write is taken. So does one of the same movedAt with other ends. When the hike made for the recording"
                     + " has a part and is to give the line up, the narrower of the two parts is taken, with all that is of it, whichever was"
-                    + " moved later; when each is wider on one side, no line is taken and the other hike keeps its own")
+                    + " moved later; when each is wider on one side, or this one is the wider and its movedAt is still to come, no line is taken and the"
+                    + " other hike keeps its own")
                     LinePart part) {}
 
     /** The gzipped file about to be uploaded: the signed URL accepts exactly this many bytes. */
@@ -130,7 +131,7 @@ public final class HikeDtos {
                     + " When the hike has another by now, that one stays. Omitted, whichever it has goes")
                     UUID removedFileId,
             @Schema(description = "This phone has the hike with no line, and has not heard of one. When the account has a line for it, the"
-                    + " hike is then not deleted by this write, nor shown to more people than it was, nor shareConfirmed changed: the answer"
+                    + " hike is then not deleted by this write, nor shown to more people than it was, nor shareConfirmed changed, nor its line removed unless removedFileId names it: the answer"
                     + " has the line, and the hiker may choose again. With no line on the account it changes nothing. Omitted, it is"
                     + " false. Not together with a line")
                     Boolean knowsNoLine,

@@ -112,7 +112,7 @@ public class HikeService {
         Instant effective = min(w.updatedAt(), now).truncatedTo(ChronoUnit.MILLIS);
         boolean noneFits = false;
         if (!w.deleted()) {
-            Optional<HikeWrite> fitted = withGiversPart(userId, id, w, now);
+            Optional<HikeWrite> fitted = withGiversPart(userId, id, found.orElse(null), w, now);
             noneFits = fitted.isEmpty();
             w = fitted.orElse(w);
             trimHolder(userId, id, w, now);
@@ -205,16 +205,22 @@ public class HikeService {
     /**
      * The write as it is when its line's file is another hike's to give up, and that hike has a part of it: with the narrower
      * of the two parts, and all that is of it. Or the file would bring to this hike what the hiker cut off one of
-     * them. Empty when each is wider on one side: the server has no line that is inside both, so the other keeps its own,
-     * and the phone, which is told of its part, sends one. When each was moved says nothing of which is wider, and is not asked.
+     * them. When each was moved says nothing of which is wider, and is not asked.
+     *
+     * @return empty when no line is to be taken. When each is wider on one side, the server has none that is inside both: the
+     *     other hike keeps its own, and the phone, which is told of its part, sends one
      */
-    private Optional<HikeWrite> withGiversPart(UUID userId, UUID id, HikeWrite w, Instant now) {
+    private Optional<HikeWrite> withGiversPart(UUID userId, UUID id, Hike stored, HikeWrite w, Instant now) {
         HikeLineWrite line = w.line();
         if (line == null || line.fileId().equals(id)) {
             return Optional.of(w);
         }
         Hike giver = files.hikeWith(userId, line.fileId()).filter(line.fileId()::equals).flatMap(hikes::findById).orElse(null);
         if (giver == null || giver.getPartMovedAt() == null) {
+            return Optional.of(w);
+        }
+        // Marks that the hike kept when it lost its line are asked first, with the move as the write has it: below it is made later.
+        if (stored != null && bundleOf(stored, w, now) == Bundle.STAYS) {
             return Optional.of(w);
         }
         LinePart givers = toPartDto(giver);
@@ -226,7 +232,9 @@ public class HikeService {
             return Optional.of(w.withBundle(new HikeLineWrite(line.fileId(), line.source(), line.startedAt(), line.endedAt(), line.bbox(),
                     line.line(), part), w.startedAt(), w.finishedAt(), w.distanceM(), w.ascentM(), w.movingS(), w.figuresMark()));
         }
-        if (line.part() != null && !within(givers, line.part())) {
+        // A move that is still to come, by a clock that is fast, is taken as now each time it is sent: no stamp would hold
+        // against the next time. The line waits until that moment has passed.
+        if (line.part() != null && (!within(givers, line.part()) || !line.part().movedAt().isBefore(now))) {
             return Optional.empty();
         }
         // Later than the write's own, or that one, sent again, would count as the later word and widen the line.
@@ -439,7 +447,9 @@ public class HikeService {
 
     /** It takes off the line the hike has: not when it names another, which the hike had before. */
     private static boolean removesLineOf(Hike hike, HikeWrite w) {
-        return removesLine(w) && hike.getFileId() != null && (w.removedFileId() == null || w.removedFileId().equals(hike.getFileId()));
+        // A phone that knows of no line has none to remove, unless it names it.
+        boolean anyLine = w.removedFileId() == null && !Boolean.TRUE.equals(w.knowsNoLine());
+        return removesLine(w) && hike.getFileId() != null && (anyLine || hike.getFileId().equals(w.removedFileId()));
     }
 
     private static boolean hasFigures(HikeWrite w) {

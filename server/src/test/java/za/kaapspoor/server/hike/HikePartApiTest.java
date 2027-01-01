@@ -533,6 +533,54 @@ class HikePartApiTest {
         assertThat(durationForFriends(own)).isEqualTo(10800);
     }
 
+    /** Taken as now each time, the same write would be later than what it was answered with. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aWiderPartFromAClockThatIsFastWaitsForItsMoment(boolean newer) throws Exception {
+        UUID own = ownBesideATrimmedOne(0);
+        JsonNode made = listed(hike, 0);
+        Instant ahead = clock.instant().plusSeconds(120);
+        ObjectNode write = wholeAgain("With it", newer ? 1 : -30, ahead.toString());
+        for (long second : new long[] {0, 60, 60}) {
+            clock.advance(second);
+            JsonNode h = read(p.putHike(a, own, write));
+            assertThat(h.get("line").isNull()).isTrue();
+            assertThat(h.get("part").isNull()).isTrue();
+            assertThat(h.get("title").asText()).isEqualTo(newer ? "With it" : "My walk");
+            assertThat(listed(hike, 0)).isEqualTo(made);
+        }
+        clock.advance(1);
+        for (int i = 0; i < 2; i++) {
+            JsonNode h = read(p.putHike(a, own, write));
+            isThePart(h);
+            assertThat(Instant.parse(h.get("line").get("part").get("movedAt").asText())).isEqualTo(ahead.plusMillis(1));
+            clock.advance(60);
+        }
+        friendsGetThePart(own);
+    }
+
+    /** The hiker's own hike lost its line and kept its marks: a write they refuse brings no line of another hike's either. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void theMarksOfTheTakingHikeAreNotUndoneByAnEarlierMove(boolean newer) throws Exception {
+        UUID made = file;
+        read(p.putHike(a, made, part("Made", -120, MOVED)));
+        file = upload();
+        put(between("My walk", -110, null, "2026-12-01T07:00:00Z", "2026-12-01T09:45:00Z"));
+        JsonNode before = put(body("My walk", 0, NINE).put("lineRemoved", true));
+        file = made;
+        long second = newer ? 1 : -30;
+        for (ObjectNode write : List.of(between("With it", second, null, "2026-12-01T07:30:00Z", "2026-12-01T09:30:00Z"), whole("With it", second))) {
+            JsonNode h = put(write);
+            assertThat(h.get("line").isNull()).isTrue();
+            for (String field : new String[] {"part", "startedAt", "finishedAt", "distanceM"}) {
+                assertThat(h.get(field)).as(field).isEqualTo(before.get(field));
+            }
+            isThePart(listed(made, 0));
+        }
+        isBetween(put(between("With it", second, null, "2026-12-01T07:30:00Z", "2026-12-01T09:50:00Z")), null, "2026-12-01T07:30:00Z", "2026-12-01T10:00:00.001Z");
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void noLineIsTakenWhenEachPartIsWiderOnOneSide(boolean newer) throws Exception {
@@ -749,6 +797,17 @@ class HikePartApiTest {
 
         // Once it has heard, it shares as any phone does.
         assertThat(put(body("Shared", 1, NINE).put("visibility", visibility)).get("visibility").asText()).isEqualTo(visibility);
+    }
+
+    /** From a newer write and an older one. Naming the line says that the phone did know of it. */
+    @ParameterizedTest
+    @ValueSource(longs = {0, -300})
+    void aLineIsNotRemovedByAPhoneThatHasNotHeardOfIt(long second) throws Exception {
+        joined();
+        isTheWhole(put(unheard("My walk", second, "PRIVATE").put("lineRemoved", true)));
+        isTheWhole(put(unheard("My walk", second, "PRIVATE").put("lineRemoved", true).put("removedFileId", UUID.randomUUID().toString())));
+        theFileIsThere();
+        assertThat(put(unheard("My walk", second, "PRIVATE").put("lineRemoved", true).put("removedFileId", file.toString())).get("line").isNull()).isTrue();
     }
 
     @Test
