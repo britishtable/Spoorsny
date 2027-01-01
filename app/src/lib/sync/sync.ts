@@ -5,7 +5,7 @@ import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, HIKES_UNREADABLE, journalUnreadable, mayBeJoined, onLocalWrite, now, syncProblem, visibilityOf } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { keptSummary, measuredSummary, sameFigures, withSummary } from '$lib/library/figures';
-import { carryOver, hasLeft, heldUnanswered, joinedHere, joinSplitHikes, narrower, takeApartUnsent } from '$lib/library/join';
+import { beforeGone, carryOver, hasLeft, heldUnanswered, joinedHere, joinSplitHikes, narrower, takeApartUnsent } from '$lib/library/join';
 import { pointsHere } from '$lib/library/points';
 import { applyAccountHike, applyRoute, loadRoutes, onRouteWrite, ownRouteRecords } from '$lib/library/routes';
 import { pullRoutes, pushRoutes } from '$lib/library/routes-sync';
@@ -550,9 +550,66 @@ async function takeLeftParts(me: string, back: ReadonlySet<string>): Promise<boo
 	return taken;
 }
 
+/** A deletion made by the join of a hike to its recording (library/join.ts), and not by the hiker, that is due to be sent. */
+const joinsDeletion = (h: Hike, me: string): boolean =>
+	h.deleted && h.pending && h.goneByJoin !== undefined && h.owner === me && (h.nextTryAt ?? 0) <= Date.now() && !heldUnanswered(h.id);
+/** The live hike here with the recording of this one, made for it. */
+const holderOf = (id: string, me: string): Hike | undefined =>
+	[...get(hikes).values()].find((h) => !h.deleted && h.owner === me && h.id !== id && h.line?.fileId === id);
+
+/**
+ * Before a join's deletion of the hike made for a recording is sent, the account is asked what that hike has now: another
+ * phone lists it until it hears of the deletion, and what is written in it there, which the account takes, would be deleted
+ * with it, unseen here, as nothing is heard of a hike that waits to be deleted. The photos are asked for first and the hikes
+ * last, all of them, as only a hike that changed is in what is asked for since last time, and that may have been passed
+ * over already. What it has more than when the two were joined is carried over first (beforeGone), or the hike is kept, as
+ * the account has it, and its deletion is dropped. `unread`: the account did not say, and the deletion waits: it is never
+ * sent unread. What reaches the account in the one request between the asking and the deletion still goes with it.
+ */
+async function askedFirst(client: Client, me: string, sent: Hike): Promise<'send' | 'wait' | 'keep' | 'unread'> {
+	try {
+		await pullPhotos(client, me);
+	} catch (e) {
+		if (e instanceof Offline || e instanceof Stop) throw e;
+		return 'unread';
+	}
+	let [since, made, holder]: [number, ServerHike | undefined, ServerHike | undefined] = [0, undefined, undefined];
+	for (;;) {
+		const res = await request(() => client.GET('/api/v2/hikes', { params: { query: { since } } }));
+		stillSignedInAs(me);
+		if (!res.data) return 'unread';
+		for (const s of res.data.hikes) {
+			if (s.id === sent.id) made = s;
+			else if (!s.deleted && s.line?.fileId === sent.id) holder = s;
+		}
+		if (!res.data.hasMore) break;
+		since = res.data.next;
+	}
+	// Never there: nothing goes with it. Deleted there already, it has nothing, and the answer to this one says so.
+	if (!made) return 'send';
+	// The hike that has the recording is other there than here, changed or shared as this was asked: it is heard of first, with the next run.
+	const here = holderOf(sent.id, me);
+	if (here && !here.pending && (holder?.id !== here.id || time(holder.updatedAt) !== time(here.updatedAt))) return 'wait';
+	const { title, notes, description, review } = made;
+	const go = await beforeGone(me, sent.id, { title, notes, description, ...(review && { review: cleanReview(review) }) });
+	// As the account has it, in place of its deletion.
+	if (go === 'keep') await keep(fromServer(made, undefined, me), undefined);
+	return go;
+}
+
 /** Sends each hike of `me` (or of no account) that waits to and is due. One the server fails waits, and holds back no other. True when one did. `lostFiles` is given those whose file the account seems to have lost. */
 async function push(client: Client, me: string, lostFiles = new Set<string>()): Promise<boolean> {
 	let failed = false;
+	// A join's deletion is to be sent: all is heard first, as the hike that has the recording is to be as the account has it (askedFirst).
+	if ([...get(hikes).values()].some((h) => joinsDeletion(h, me))) {
+		try {
+			await pull(client, me);
+		} catch (e) {
+			if (e instanceof Offline || e instanceof Stop) throw e;
+			failed = true;
+		}
+	}
+	const asked = new Set<string>();
 	const queue = [...get(hikes).values()].filter((h) =>
 		(h.pending || (h.routeFirstWaiting && !h.deleted && !h.syncError)) && (h.owner === null || h.owner === me) && (h.nextTryAt ?? 0) <= Date.now());
 	const joins = await joinedHere(me);
@@ -567,6 +624,18 @@ async function push(client: Client, me: string, lostFiles = new Set<string>()): 
 	for (const sent of queue) {
 		// The file would go with it: it waits until the account has the line on the hike that has it here.
 		if (sent.deleted && heldUnanswered(sent.id)) continue;
+		if (joinsDeletion(sent, me)) {
+			const go = await askedFirst(client, me, sent);
+			if (go === 'unread') failed = true;
+			// What was carried goes now, and this after it, asked for once more.
+			const to = go === 'wait' && !asked.has(sent.id) ? holderOf(sent.id, me) : undefined;
+			if (to?.pending && (to.nextTryAt ?? 0) <= Date.now()) {
+				asked.add(sent.id);
+				if (!queue.includes(to)) queue.push(to);
+				queue.push(sent);
+			}
+			if (go !== 'send') continue;
+		}
 		// Shared since: whom it is shared with are not to be given the line for it.
 		if (!sent.deleted && sent.visibility !== 'PRIVATE' && unansweredJoin(sent)) {
 			await takeApartUnsent(me, sent.id);

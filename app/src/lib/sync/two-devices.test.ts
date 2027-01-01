@@ -1882,5 +1882,369 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 			expect(a.listed()).toEqual(['h1', 'rec']);
 			expect(a.photosOn('rec')).toEqual(['p1']);
 		});
+
+		describe('while the deletion that ends its join waits to be sent', () => {
+			const TEXT = 'Home by the back gate';
+			/** One phone has joined the two and the account has the line on the hike; its deletion of the recording's own hike did not get through. */
+			const goneWaits = async (before: Required<Before> = split()) => {
+				const account = reach(await moved(before));
+				account.net.photoStorage = true;
+				once(account, puts('rec'), noSignal);
+				const [a, b] = [await phone(account, before), await phone(account, before)];
+				await a.run();
+				expect([a.hike('rec')!.deleted, account.hike('rec')!.deleted, account.hike('h1')!.line!.fileId]).toEqual([true, false, 'rec']);
+				pass();
+				return { account, a, b };
+			};
+			/** Shared on a phone that knows of its line. */
+			const sharedNow = (account: FakeAccount) => {
+				const { revision: _r, mapPictureCurrent: _m, part: _p, line: _l, ...h } = account.hike('h1')!;
+				account.putHike(me.id, 'h1', { ...h, visibility: 'FRIENDS', shareConfirmed: true, updatedAt: iso(Date.now())! } as HikeWrite);
+				pass();
+			};
+			const WRITTEN = ['description', 'review', 'note', 'photo'] as const;
+			/** Written on the other phone, which the account takes; the photo's id where it is one. */
+			const write = async (b: Phone, what: (typeof WRITTEN)[number], id = 'rec'): Promise<string | undefined> => {
+				let photo: string | undefined;
+				if (what === 'description') await b.updateHike(id, { description: TEXT });
+				else if (what === 'review') await b.review(id, { enjoyment: 4, note: TEXT });
+				else if (what === 'note') await b.updateHike(id, { notes: TEXT });
+				else photo = await b.addPhoto(id, all[3]);
+				await b.sync();
+				pass();
+				return photo;
+			};
+			const has = (what: (typeof WRITTEN)[number]) =>
+				what === 'description' ? { description: TEXT } : what === 'review' ? { review: { enjoyment: 4, note: TEXT } } : what === 'note' ? { notes: TEXT } : {};
+			const HEARD = [['before it heard of the join', false], ['after it had heard of the join', true]] as const;
+			const live = (account: FakeAccount) => [...account.hikes.values()].filter((r) => !r.hike.deleted).map((r) => r.hike.id).sort();
+			const settle = async (a: Phone, b: Phone) => { for (const p of [a, b, a, b]) { await p.sync(); pass(); } };
+
+			it.each(HEARD.flatMap((h) => WRITTEN.filter((w) => w !== 'photo').map((w) => [w, ...h] as const)))('a %s written on another phone %s is on the hike, once, and nowhere else', async (what, _, heard) => {
+				const { account, a, b } = await goneWaits();
+				if (heard) await b.sync();
+				await write(b, what);
+				expect(account.hike('rec')).toMatchObject(has(what));
+				await a.sync();
+				expect(account.hike('h1')).toMatchObject(has(what));
+				expect(puttings(account).at(-1)).toBe('rec gone');
+				await settle(a, b);
+				areOne(account, [a, b], '06:00', '08:00');
+				expect(account.hike('h1')).toMatchObject(has(what));
+				for (const p of [a, b]) {
+					expect(p.hike('h1')).toMatchObject(has(what));
+					expect(p.listed()).toEqual(['h1']);
+					expect(p.hike('rec')).not.toHaveProperty('left');
+				}
+			});
+
+			it.each(HEARD)('a photo put on it on another phone %s keeps it, and its file: the hike of its own is listed on both', async (_, heard) => {
+				const { account, a, b } = await goneWaits();
+				if (heard) await b.sync();
+				const id = (await write(b, 'photo'))!;
+				expect(account.photos.get(id)).toMatchObject({ hikeId: 'rec', deleted: false });
+				await a.sync();
+				await settle(a, b);
+				expect(account.photos.get(id)).toMatchObject({ hikeId: 'rec', deleted: false });
+				expect(account.hike('rec')).toMatchObject({ deleted: false, line: null, visibility: 'PRIVATE' });
+				expect(account.hike('h1')).toMatchObject({ line: { fileId: 'rec' } });
+				for (const p of [a, b]) {
+					expect([p.photosOn('rec'), p.photosOn('h1'), p.listed()]).toEqual([[id], [], ['h1', 'rec']]);
+					expect(p.library().hikes).toEqual(['h1: rec 22', 'rec: none']);
+				}
+				// A hike that had a line this phone knew of.
+				expect(a.hike('rec')).toMatchObject({ lineKnown: true, pending: false });
+				expect(a.hike('rec')).not.toHaveProperty('goneByJoin');
+				safe(account, [a, b]);
+			});
+
+			it.each(HEARD.flatMap((h) => WRITTEN.filter((w) => w !== 'note').map((w) => [w, ...h] as const)))('a %s, written on another phone %s, stays the hiker’s alone where the hike is with friends by now', async (what, _, heard) => {
+				const { account, a, b } = await goneWaits();
+				if (heard) await b.sync();
+				sharedNow(account);
+				const id = await write(b, what);
+				for (const p of [a, b, a, b]) {
+					await p.sync();
+					pass();
+					expect(shownToFriends(account)).toEqual([]);
+				}
+				expect(account.friendSees('h1')).not.toBeNull();
+				expect(live(account)).toEqual(['h1', 'rec']);
+				expect(account.hike('rec')).toMatchObject({ ...has(what), line: null, visibility: 'PRIVATE' });
+				expect(account.hike('h1')).toMatchObject({ description: '', review: null, line: { fileId: 'rec' } });
+				if (id) expect(account.photos.get(id)).toMatchObject({ hikeId: 'rec', deleted: false });
+				for (const p of [a, b]) {
+					expect(p.listed()).toEqual(['h1', 'rec']);
+					expect(p.hike('rec')).toMatchObject({ ...has(what), deleted: false, line: null, pending: false });
+					expect(p.hike('h1')!.description).toBe('');
+					expect(p.hike('h1')).not.toHaveProperty('review');
+					if (id) expect(p.photosOn('rec')).toEqual([id]);
+				}
+				safe(account, [a, b]);
+			});
+
+			it.each(HEARD)('a note written on another phone %s goes to the hike though it is with friends, as a note never is', async (_, heard) => {
+				const { account, a, b } = await goneWaits();
+				if (heard) await b.sync();
+				sharedNow(account);
+				await write(b, 'note');
+				await a.sync();
+				await settle(a, b);
+				expect(live(account)).toEqual(['h1']);
+				expect(account.hike('h1')).toMatchObject({ notes: TEXT, visibility: 'FRIENDS', line: { fileId: 'rec' } });
+				for (const p of [a, b]) expect([p.listed(), p.hike('h1')!.notes]).toEqual([['h1'], TEXT]);
+			});
+
+			it('a title typed there goes to a hike that has none', async () => {
+				const { account, a, b } = await goneWaits(split({ title: '', routeId: 'r1' }));
+				await b.sync();
+				await b.updateHike('rec', { title: 'Up the ridge' });
+				await b.sync();
+				pass();
+				await a.sync();
+				await settle(a, b);
+				expect(live(account)).toEqual(['h1']);
+				for (const h of [account.hike('h1'), a.hike('h1'), b.hike('h1')]) expect(h).toMatchObject({ title: 'Up the ridge', line: { fileId: 'rec' } });
+			});
+
+			it('a note it had when the two were joined is not put on the hike a second time', async () => {
+				const before = split({ notes: 'windy' });
+				const account = reach(await moved(before));
+				once(account, puts('h1'), async (real) => {
+					const res = await real();
+					const { revision: _r, mapPictureCurrent: _m, part: _p, line: _l, ...rec } = account.hike('rec')!;
+					pass();
+					account.putHike(me.id, 'rec', { ...rec, notes: 'the gate was shut', updatedAt: iso(Date.now())! } as HikeWrite);
+					pass();
+					return res;
+				});
+				once(account, puts('rec'), noSignal);
+				const a = await phone(account, before);
+				await a.run();
+				expect([a.hike('rec')!.deleted, account.hike('rec')!.deleted, account.hike('h1')!.notes]).toEqual([true, false, 'windy\n\nthe gate was shut']);
+				// The hiker takes it off the hike: it is not news when the deletion goes.
+				pass();
+				await a.updateHike('h1', { notes: 'windy' });
+				await a.sync();
+				await a.sync();
+				expect(live(account)).toEqual(['h1']);
+				expect(account.hike('h1')!.notes).toBe('windy');
+			});
+
+			it('a review where the hike has one of its own by now stays in a hike of its own', async () => {
+				const { account, a, b } = await goneWaits();
+				await b.sync();
+				await b.review('h1', { enjoyment: 2 });
+				await write(b, 'review');
+				// In the one run, though the hike was changed on the other phone since this one heard of it.
+				await a.sync();
+				expect(a.listed()).toEqual(['h1', 'rec']);
+				await settle(a, b);
+				expect(live(account)).toEqual(['h1', 'rec']);
+				expect(account.hike('h1')).toMatchObject({ review: { enjoyment: 2 } });
+				expect(account.hike('rec')).toMatchObject(has('review'));
+				for (const p of [a, b]) expect(p.listed()).toEqual(['h1', 'rec']);
+			});
+
+			it('where the hike waits to be sent itself, the deletion waits for it', async () => {
+				const { account, a, b } = await goneWaits();
+				await write(b, 'description');
+				await a.updateHike('h1', { notes: 'windy' });
+				account.fail.add('h1');
+				await a.run();
+				expect(account.hike('rec')).toMatchObject({ deleted: false, description: TEXT });
+				// Nor is anything put on a hike of which the account has yet to say what it is.
+				expect(a.hike('h1')).toMatchObject({ description: '', pending: true });
+				account.fail.clear();
+				vi.setSystemTime(Date.now() + 3600_000);
+				await a.sync();
+				await settle(a, b);
+				areOne(account, [a, b], '06:00', '08:00');
+				expect(account.hike('h1')).toMatchObject({ notes: 'windy', description: TEXT });
+			});
+
+			it.each(['note', 'description'] as const)('a %s that would make the hike’s own longer than the account takes stays in a hike of its own', async (what) => {
+				const long = (letter: string, n: number) => letter.repeat(n);
+				const { account, a, b } = await goneWaits(split({ notes: long('w', 100), description: long('d', 100) }));
+				await b.sync();
+				await b.updateHike('rec', what === 'note' ? { notes: long('n', 4950) } : { description: long('e', 4950) });
+				await b.sync();
+				pass();
+				await a.sync();
+				await settle(a, b);
+				expect(live(account)).toEqual(['h1', 'rec']);
+				expect(account.hike('h1')).toMatchObject({ notes: long('w', 100), description: long('d', 100) });
+				expect([account.hike('rec')!.notes.length, account.hike('rec')!.description.length]).toEqual(what === 'note' ? [4950, 0] : [0, 4950]);
+				for (const p of [a, b]) expect([p.listed(), p.hike('h1')!.syncError]).toEqual([['h1', 'rec'], undefined]);
+			});
+
+			it('where no hike has the recording by now, it stays with what was written in it', async () => {
+				const { account, a, b } = await goneWaits();
+				await b.sync();
+				await b.deleteHike('h1');
+				await write(b, 'description');
+				await a.sync();
+				await settle(a, b);
+				expect(live(account)).toEqual(['rec']);
+				expect(account.hike('rec')).toMatchObject({ description: TEXT, line: null });
+				for (const p of [a, b]) expect([p.listed(), p.hike('rec')!.description]).toEqual([['rec'], TEXT]);
+			});
+
+			it('where no hike has the recording by now and nothing was written in it, it goes', async () => {
+				const { account, a, b } = await goneWaits();
+				await b.sync();
+				await b.deleteHike('h1');
+				await b.sync();
+				pass();
+				await a.sync();
+				await settle(a, b);
+				expect(live(account)).toEqual([]);
+				for (const p of [a, b]) expect(p.listed()).toEqual([]);
+			});
+
+			it.each(['renamed', 'shared'])('the hike %s on another phone just as the account is asked: nothing is written over, nor shown, and nothing lost', async (how) => {
+				const before = split();
+				const account = reach(await moved(before));
+				let [armed, gets] = [false, 0];
+				// The second time it is asked: for all its hikes, just before the deletion.
+				once(account, (method, path) => armed && method === 'GET' && path === '/api/v2/hikes' && ++gets === 2, async (real) => {
+					if (how === 'shared') sharedNow(account);
+					else {
+						const { revision: _r, mapPictureCurrent: _m, part: _p, line: _l, ...h } = account.hike('h1')!;
+						account.putHike(me.id, 'h1', { ...h, title: 'Renamed', updatedAt: iso(Date.now())! } as HikeWrite);
+						pass();
+					}
+					return real();
+				});
+				once(account, puts('rec'), noSignal);
+				const [a, b] = [await phone(account, before), await phone(account, before)];
+				await a.run();
+				pass();
+				await write(b, 'description');
+				armed = true;
+				await a.sync();
+				expect(gets).toBeGreaterThan(1);
+				expect(shownToFriends(account)).toEqual([]);
+				for (const p of [a, b, a, b]) {
+					await p.sync();
+					pass();
+					expect(shownToFriends(account)).toEqual([]);
+				}
+				if (how === 'shared') {
+					expect(live(account)).toEqual(['h1', 'rec']);
+					expect([account.hike('h1')!.description, account.hike('rec')!.description]).toEqual(['', TEXT]);
+				} else {
+					expect(live(account)).toEqual(['h1']);
+					expect(account.hike('h1')).toMatchObject({ title: 'Renamed', description: TEXT });
+				}
+			});
+
+			it.each(['its hikes', 'its photos'])('the account cannot be asked for %s: the deletion waits, and is not sent unread', async (which) => {
+				const { account, a, b } = await goneWaits();
+				await write(b, 'description');
+				if (which === 'its hikes') account.net.hikePullBroken = true;
+				else account.net.photosBroken = true;
+				await a.run();
+				expect(account.hike('rec')).toMatchObject({ deleted: false, description: TEXT });
+				expect(puttings(account)).not.toContain('rec gone');
+				expect(a.hike('rec')).toMatchObject({ deleted: true, pending: true });
+				account.net.hikePullBroken = account.net.photosBroken = false;
+				vi.setSystemTime(Date.now() + 3600_000);
+				await a.sync();
+				await settle(a, b);
+				areOne(account, [a, b], '06:00', '08:00');
+				expect(account.hike('h1')!.description).toBe(TEXT);
+			});
+
+			it('with nothing written there meanwhile it is deleted, and the account is asked first', async () => {
+				const { account, a, b } = await goneWaits();
+				account.log.length = 0;
+				const gets = account.hikeGets.length;
+				await a.sync();
+				const sent = account.log.indexOf('hike:rec');
+				expect(account.log.slice(0, sent)).toContain('photos:get');
+				expect(account.log[sent - 1]).toBe('hikes:get');
+				// All of them, and not only those changed since last time: two before it, and the run's own after.
+				expect(account.hikeGets.slice(gets).map((g) => g.since === 0)).toEqual([false, true, false]);
+				await settle(a, b);
+				areOne(account, [a, b], '06:00', '08:00');
+			});
+
+			it('deleted on purpose, it is sent as it is and unread, and what was written there meanwhile goes with it', async () => {
+				const before = split();
+				const account = reach(await moved(before));
+				// Left in place with a description, which both phones have.
+				once(account, puts('h1'), async (real) => {
+					const res = await real();
+					const { revision: _r, mapPictureCurrent: _m, part: _p, line: _l, ...rec } = account.hike('rec')!;
+					pass();
+					account.putHike(me.id, 'rec', { ...rec, description: TEXT, updatedAt: iso(Date.now())! } as HikeWrite);
+					pass();
+					return res;
+				});
+				once(account, puts('rec'), noSignal);
+				const [a, b] = [await phone(account, before), await phone(account, before)];
+				for (const p of [a, b, a]) { await p.sync(); pass(); }
+				for (const p of [a, b]) expect(p.listed()).toEqual(['h1', 'rec']);
+				const was = structuredClone(account.hike('h1'));
+				await a.deleteHike('rec');
+				await a.run();
+				expect(account.hike('rec')!.deleted).toBe(false);
+				pass();
+				await b.updateHike('rec', { notes: 'the gate was shut' });
+				await b.review('rec', { enjoyment: 4 });
+				await b.sync();
+				pass();
+				account.log.length = 0;
+				await a.sync();
+				expect(account.log.slice(0, account.log.indexOf('hike:rec'))).not.toContain('hikes:get');
+				await settle(a, b);
+				expect(live(account)).toEqual(['h1']);
+				expect(account.hike('h1')).toEqual(was);
+				for (const p of [a, b]) {
+					expect(p.listed()).toEqual(['h1']);
+					expect(p.hike('h1')).toMatchObject({ description: '', notes: '' });
+					expect(p.hike('rec')).not.toHaveProperty('left');
+				}
+			});
+
+			it('the deletions of two joins wait at once: what was written in each is on its own hike', async () => {
+				const DAY = 24 * 3600_000;
+				const next = all.map((p): TrackPt => [p[0], p[1], p[2], p[3]! + DAY]);
+				const one = split();
+				const before: Required<Before> = {
+					hikes: [...one.hikes, hikeOf({ id: 'h2', title: 'Next day', date: '2026-12-22', startedAt: iso(at('06:00') + DAY), finishedAt: iso(at('08:00') + DAY), owner: me.id, shareConfirmed: true })],
+					tracks: [...one.tracks, trackOf({ id: 'rec2', ...mine, name: 'Track 22 Dec 2026', segments: [next], startedAt: at('06:00') + DAY, endedAt: at('09:30') + DAY, bbox: [18.4, -33.95, 18.401, -33.9], addedAt: at('09:30') + DAY, updatedAt: iso(at('09:30') + DAY)! })]
+				};
+				const account = reach(await moved(before));
+				const real = account.fetch;
+				let cut = true;
+				account.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+					const req = input instanceof Request ? input : new Request(input, init);
+					if (cut && req.method === 'PUT' && /\/api\/v2\/hikes\/rec2?$/.test(req.url)) throw new TypeError('Failed to fetch');
+					return real(req);
+				}) as typeof fetch;
+				const [a, b] = [await phone(account, before), await phone(account, before)];
+				await a.run();
+				await a.run();
+				expect([a.hike('rec')!.deleted, a.hike('rec2')!.deleted, account.hike('rec')!.deleted, account.hike('rec2')!.deleted]).toEqual([true, true, false, false]);
+				cut = false;
+				pass();
+				await b.sync();
+				await b.updateHike('rec', { description: TEXT });
+				await b.updateHike('rec2', { notes: 'the gate was shut' });
+				await b.sync();
+				pass();
+				await a.sync();
+				await settle(a, b);
+				expect(live(account)).toEqual(['h1', 'h2']);
+				expect(account.hike('h1')).toMatchObject({ description: TEXT, notes: '', line: { fileId: 'rec' } });
+				expect(account.hike('h2')).toMatchObject({ description: '', notes: 'the gate was shut', line: { fileId: 'rec2' } });
+				for (const p of [a, b]) {
+					expect(p.listed()).toEqual(['h1', 'h2']);
+					expect([p.hike('h1')!.description, p.hike('h2')!.notes]).toEqual([TEXT, 'the gate was shut']);
+				}
+			});
+		});
 	});
 });

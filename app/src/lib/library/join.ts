@@ -273,6 +273,47 @@ export async function carryOver(me: string): Promise<boolean> {
   return any;
 }
 
+/** The account takes no longer description. */
+const DESCRIPTION_MAX = 5000;
+const sameReview = (a: Hike['review'], b: Hike['review']): boolean =>
+  [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])].every((k) => (a as Record<string, unknown> | undefined)?.[k] === (b as Record<string, unknown> | undefined)?.[k]);
+
+/**
+ * Before the deletion of a hike made for a recording is sent, where it was the join that deleted it and not the hiker
+ * (`goneByJoin`): `there` is that hike as the account has it now, and the hike that has its recording is here as the
+ * account has it, unless it waits to be sent. Another phone may have written in it meanwhile, which the account took, and
+ * the deletion would take it from both. What it has that it had not when the two were joined goes as what is carried always
+ * does (carryOver): to the hike, where that is the hiker's alone; a note and a title to one that is shared too. Then it is
+ * `wait`: the deletion goes once the account has answered for the hike, and has been asked again. Where it cannot go to
+ * the hike it is `keep`: the hike made for the recording is not deleted, and stays the hiker's alone, with no line. So
+ * with a photo, which the account leaves on the hike it has it for; with a description or a review and a hike that is
+ * shared; with a review where the hike has its own; and where no hike has the recording by now. The photos here must be
+ * as the account has them. `send`: it has nothing more, or the hike has it all.
+ */
+export async function beforeGone(me: string, id: string, there: Pick<Hike, 'title' | 'notes' | 'description' | 'review'>): Promise<'send' | 'wait' | 'keep'> {
+  const had = get(hikes).get(id)?.goneByJoin;
+  if (!had) return 'send';
+  await loadPhotos();
+  const photos = get(photoRecords).some((p) => p.hikeId === id && !p.deleted);
+  const from = {
+    title: typedTitle(there) === typedTitle(had) ? '' : there.title, notes: there.notes === had.notes ? '' : there.notes, description: there.description,
+    ...(there.review && { review: there.review }), routeId: null, date: null, startedAt: null, finishedAt: null
+  };
+  if (!photos && !typedTitle(from) && !from.notes.trim() && !from.description.trim() && !from.review) return 'send';
+  const hike = [...get(hikes).values()].find((h) => !h.deleted && h.owner === me && h.id !== id && h.line?.fileId === id);
+  if (!hike || photos) return 'keep';
+  // What it is on the account is not known until it is answered for.
+  if (hike.pending) return 'wait';
+  const next = carried(hike, from);
+  const shows = next !== null && (next.description !== hike.description || next.review !== hike.review);
+  if (from.review && hike.review && !sameReview(from.review, hike.review)) return 'keep';
+  if (shows && hike.visibility !== 'PRIVATE') return 'keep';
+  if (!next) return 'send';
+  if (next.notes.length > NOTES_MAX || next.description.length > DESCRIPTION_MAX) return 'keep';
+  await applyHikes([next], {});
+  return 'wait';
+}
+
 /**
  * A hike that has the recording of another, where marks were set on that other later than on it, by a phone that had not
  * heard: the narrower of the two on each side; null where there is nothing to narrow. The account may have given it
@@ -361,7 +402,8 @@ export async function joinSplitHikes(me: string | null): Promise<boolean> {
     if (!untouched({ ...made, notes: '' }, withPhotos) || (next?.notes.length ?? 0) > NOTES_MAX) return left();
     if (next) put(next);
     if (next || hike.pending) return true;
-    put({ ...scrubbed(made), updatedAt: now(), pending: true });
+    // Said to be the join's, with what the hike has had of it: whatever else the account has of it by the time this is sent is not deleted with it (beforeGone).
+    put({ ...scrubbed(made), updatedAt: now(), pending: true, goneByJoin: { title: made.title, notes: made.notes } });
     return false;
   });
   if (before.length || waiting.length) meta[waitingKey(me)] = waiting;

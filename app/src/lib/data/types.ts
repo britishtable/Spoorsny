@@ -376,6 +376,12 @@ export interface Hike {
   /** Made for a recording that this hike has now, and waiting to be deleted (library/join.ts): shown nowhere. This phone's own. */
   joinedTo?: string;
   /**
+   * Deleted here by the join of its recording to the hiker's own hike, not by the hiker (library/join.ts), with what it
+   * had then, which that hike has had its share of. Before this deletion is sent the account is asked what the hike has
+   * by now, and anything more is carried over first (sync/sync.ts). This phone's own.
+   */
+  goneByJoin?: { title: string; notes: string };
+  /**
    * What was written here in a hike made for a recording, deleted on another phone before it was sent: it goes to the hike
    * that has the recording, or to one of its own, whose id is `own` once that is made (library/join.ts). `named`: the account
    * had all that was written, which went with the hike; this is only what to call one for a photo still to be sent, if there is any. This phone's own.
