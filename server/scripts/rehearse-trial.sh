@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rehearses trial-migration.sh on this computer alone: a throwaway database at V33 with the moving rule's cases in it,
-# then what the script must refuse, the trial itself, and proof that each of its six checks can say no.
+# then what the script must refuse, the trial itself, and proof that each of its seven checks can say no.
 # Touches no live system, and removes the container it starts.
 #
 #   server/scripts/rehearse-trial.sh
@@ -67,9 +67,13 @@ echo "(The password is nowhere in that.)"
 # The seed has one of each.
 grep -qE '^ +1  shared hikes that would show others a line' "$out" || fail "it did not count the shared hike that would gain a line"
 grep -qE '^ +1  hikes with better figures of their own that lack' "$out" || fail "it did not count the hike whose figures have a gap"
+# One of each in the seed, and five more private ones in the cases: 4, 24, both of 25, and 26. Those that share only minutes
+# are in neither: one in the seed, and case 20.
+grep -qE '^ +6  private hikes that their owner.s phone will join' "$out" || fail "it did not count the private hikes that will be joined"
+grep -qE '^ +1  shared hikes that stay split from their recording' "$out" || fail "it did not count the shared hike that stays split"
 
 step "Run again on the same database"
-refused "already migrated" "it stands at V34, not V33" LIVE_HOST="$live" TRIAL_DATABASE_URL="$at/copy"
+refused "already migrated" "it stands at V35, not V33" LIVE_HOST="$live" TRIAL_DATABASE_URL="$at/copy"
 
 step "Each check can say no"
 # can_say_no <check> <damage>: done, checked and undone in one transaction.
@@ -102,5 +106,6 @@ can_say_no 6 "update hike set distance_m = 3001, ascent_m = 21, moving_s = 7201,
 can_say_no 6 "update hike set moving_s = moving_s + 1 where title = 'One walk'"
 can_say_no 6 "update hike set ascent_m = null where title = 'No climb'"
 can_say_no 6 "update hike set line_started_at = null where title = 'With friends'"
+can_say_no 7 "update hike set part_moved_at = now() where title = 'With friends'"
 
 printf '\nThe rehearsal went as it should.\n'

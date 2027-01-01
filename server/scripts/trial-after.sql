@@ -1,4 +1,4 @@
--- What is there after V34, and six checks against what trial-before.sql kept. Each says yes or no.
+-- What is there after V34 and V35, and seven checks against what trial-before.sql kept. Each says yes or no.
 
 -- Where each line is now: on a hike, or a route to follow.
 create temporary view placed as
@@ -11,6 +11,30 @@ create function pg_temp.figure(of jsonb, most integer) returns numeric language 
     select case when jsonb_typeof(of) = 'number' then case when of::numeric between 0 and most then of::numeric end end
 $$;
 
+-- Hikes that "ended earlier" split from their recording, as the phone finds them (joinsOf in app/src/lib/library/join.ts, pairs in
+-- rule.ts): the hiker's own, finished and with no line, and the untouched one made for the recording, of the same day in South
+-- Africa, sharing a minute and at least half of the hiker's own. The phone joins them once, and only where the hiker's is private.
+-- An upper estimate. Not seen here: points that are not on the phone or leave no line, what a phone has still to send or was
+-- refused, and that a phone knows a hike had a line once. And the phone takes each hike and recording once, the nearest
+-- starts first, and then leaves a pair it may not join; here a hike counts if any recording would do.
+create temporary view split as
+select distinct h.id, h.visibility
+from hike h
+join hike made on made.user_id = h.user_id and made.id <> h.id,
+     lateral (select least(h.finished_at, made.line_ended_at) - greatest(h.started_at, made.line_started_at) as time) shared
+where h.deleted_at is null and h.started_at is not null and h.finished_at is not null
+  and h.line is null and h.file_id is null and h.distance_m is null
+  and coalesce(h.summary -> 'shape', '[]') in ('[]', 'null')
+  and made.deleted_at is null and made.file_id = made.id and made.line_source = 'RECORDED'
+  and made.visibility = 'PRIVATE' and made.notes = '' and made.description = ''
+  and num_nonnulls(made.review_difficulty, made.review_enjoyment, made.review_safety, made.review_safety_note, made.review_navigation,
+                   made.review_water, made.review_note) = 0
+  and not exists (select 1 from photo p where p.hike_id = made.id and p.deleted_at is null)
+  -- A route the hiker put it on is something they did with it too.
+  and (made.route_id is null or made.route_id is not distinct from h.route_id)
+  and h.hiked_on = (made.line_started_at at time zone 'Africa/Johannesburg')::date
+  and shared.time >= interval '60 seconds' and shared.time * 2 >= h.finished_at - h.started_at;
+
 select format('%8s  %s', n, what) from (values
     (1, (select count(*) from hike where deleted_at is null), 'live hikes'),
     (2, (select count(*) from hike h where not exists (select 1 from trial.hike b where b.id = h.id)), 'of them made for a recording that had none'),
@@ -22,7 +46,10 @@ select format('%8s  %s', n, what) from (values
     (6, (select count(*) from hike where deleted_at is not null), 'deleted hikes'),
     (7, (select count(*) from own_route where deleted_at is not null), 'deleted routes to follow'),
     (8, (select count(*) from hide_zone), 'hide zones'),
-    (9, (select (select coalesce(sum(file_bytes), 0) from hike) + (select coalesce(sum(file_bytes), 0) from own_route)), 'bytes in files, by the sizes recorded in the database')
+    (9, (select (select coalesce(sum(file_bytes), 0) from hike) + (select coalesce(sum(file_bytes), 0) from own_route)), 'bytes in files, by the sizes recorded in the database'),
+    -- For information: nothing is shown to anyone by either.
+    (10, (select count(*) from split where visibility = 'PRIVATE'), 'private hikes that their owner''s phone will join to their recording'),
+    (11, (select count(*) from split where visibility <> 'PRIVATE'), 'shared hikes that stay split from their recording, because a join would show their line')
 ) as c (i, n, what) order by i;
 
 select '';
@@ -89,5 +116,7 @@ select case when ok then 'yes  ' else 'no   ' end || what from (values
               (case when f.distance_m is not null and coalesce(f.mark, -1) >= coalesce(t.terrain, -1)
                     then row (f.distance_m, coalesce(round(f.ascent_m)::integer, t.ascent_m), coalesce(round(f.moving_s)::integer, t.moving_s), f.mark::integer)
                     else row (t.distance_m, t.ascent_m, t.moving_s, t.terrain) end)),
-        '6. every moved line has its times, distance, climb and moving time')
+        '6. every moved line has its times, distance, climb and moving time'),
+    (7, not exists (select 1 from hike where num_nonnulls(part_from, part_to, part_moved_at) > 0),
+        '7. no hike has a mark yet: V35 only made room for them')
 ) as c (i, ok, what) order by i;

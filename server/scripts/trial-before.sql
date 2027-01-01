@@ -1,4 +1,4 @@
--- What is there before V34, counted and kept for trial-after.sql to compare with. For a copy of the live database only.
+-- What is there before V34 and V35, counted and kept for trial-after.sql to compare with. For a copy of the live database only.
 set client_min_messages = warning;
 begin;
 drop schema if exists trial cascade;

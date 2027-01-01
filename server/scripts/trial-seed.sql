@@ -65,5 +65,19 @@ update hike set summary = '{"version": 1, "actual": {"distanceM": 4000, "ascentM
 where title = 'One walk';
 update hike set summary = '{"version": 1, "actual": {"distanceM": 6000, "ascentM": null, "movingS": 6500, "elapsedS": 8000, "stoppedS": 1500, "terrain": 203}}'
 where title = 'No climb';
+
+-- Three walks of theirs that "ended earlier" split from the recording, each on a day of its own: one private, which their phone
+-- will join; one friends see, which stays split; and one that shares ten minutes of its two hours with a recording, another walk.
+insert into track (id, user_id, name, source, added_at, started_at, ended_at, distance_m, ascent_m, moving_s, line, file_bytes, terrain, client_updated_at, revision, received_at)
+select format('ffffffff-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid, 'ffffffff-0000-4000-9000-000000000000', 'A longer track', 'RECORDED', now(),
+       started::timestamptz, ended::timestamptz, 9000, 300, 10000, ST_GeogFromText('MULTILINESTRING((24.1 -33.5, 24.2 -33.6))'), 1000 + n, 103, now(), 1, now()
+from (values (11, '2026-11-07T06:00:00+02:00', '2026-11-07T09:30:00+02:00'), (12, '2026-11-14T06:00:00+02:00', '2026-11-14T09:30:00+02:00'),
+             (13, '2026-11-21T07:50:00+02:00', '2026-11-21T11:00:00+02:00')) as t (n, started, ended);
+insert into hike (id, user_id, visibility, notes_visibility, title, hiked_on, started_at, finished_at, client_updated_at, revision, received_at)
+select format('ffffffff-0000-4000-a000-%s', lpad(n::text, 12, '0'))::uuid, 'ffffffff-0000-4000-9000-000000000000', visibility, 'PRIVATE', title, day::date,
+       (day || 'T06:00:00+02:00')::timestamptz, (day || 'T08:00:00+02:00')::timestamptz, now(), 7, now()
+from (values (11, 'PRIVATE', 'Split', '2026-11-07'), (12, 'FRIENDS', 'Split, with friends', '2026-11-14'), (13, 'PRIVATE', 'The walk before', '2026-11-21'))
+     as h (n, visibility, title, day);
+
 set client_min_messages = warning;
 drop schema seed cascade;

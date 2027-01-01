@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tries V34 (a hike has its own line) on a copy of the live database, and says whether everything came through.
+# Tries V34 (a hike has its own line) and V35 (and marks on it) on a copy of the live database, and says whether everything
+# came through.
 # docs/runbooks/hikes-merge-release.md says when to run it, and what to do with the answer.
 #
 #   export LIVE_HOST=...             the live database's host, so that this can refuse it
@@ -8,14 +9,14 @@
 #   server/scripts/trial-migration.sh
 #
 # The address is read from the environment only: an argument can be read in the list of running programs.
-# It changes the database it is given: V34 is applied to it, and a schema `trial` holds what was there before.
+# It changes the database it is given: V34 and V35 are applied to it, and a schema `trial` holds what was there before.
 #
 # Needs Docker (for psql) and a JDK (for Flyway, by the Maven wrapper: the version and files the server itself uses).
-# Exit: 0 all six checks say yes; 1 a check says no, or something failed; 2 refused, with nothing changed.
+# Exit: 0 all seven checks say yes; 1 a check says no, or something failed; 2 refused, with nothing changed.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 from=33
-to=34
+to=35
 
 refuse() { echo "Refused: $*" >&2; echo "Nothing was changed." >&2; exit 2; }
 step() { printf '\n== %s\n' "$*"; }
@@ -55,7 +56,7 @@ if [ -n "${WAY_BACK_HOST:-}" ] && [ "$(plain_host "$host")" = "$(plain_host "$WA
 fi
 [ -n "${WAY_BACK_HOST:-}" ] || echo "Note: WAY_BACK_HOST is not set, so this can't tell whether it was given the way back. Set it if there is one."
 
-# The answers below are about V34 alone.
+# The answers below are about V34 and V35 alone.
 newest="$(ls "$here"/../src/main/resources/db/migration | sed -nE 's/^V([0-9]+)__.*\.sql$/\1/p' | sort -n | tail -1)"
 [ "$newest" = "$to" ] || refuse "the newest migration in this checkout is V$newest, and this script knows only V$to."
 
@@ -91,17 +92,18 @@ if ! (cd "$here/.." &&
     ./mvnw -B org.flywaydb:flyway-maven-plugin:migrate -Dflyway.target="$to" \
     -Dflyway.locations=filesystem:src/main/resources/db/migration) >"$log" 2>&1; then
   tail -40 "$log"
-  echo "The migration failed. It runs in one transaction, so the copy is still at V$from."
+  echo "The migration failed. Each runs in a transaction of its own, so the copy stands at the last that went through:"
+  sql <<<"select 'V' || max(version::int) from flyway_schema_history where success" || true
   exit 1
 fi
 grep -E 'Migrating schema|Successfully applied' "$log" || true
-sql <<<"select 'It took ' || execution_time || ' ms.' from flyway_schema_history where version = '$to' and success"
+sql <<<"select 'It took ' || sum(execution_time) || ' ms.' from flyway_schema_history where version::int > $from and success"
 
 step "After (V$to)"
 answers="$(sql <"$here/trial-after.sql")"
 printf '%s\n' "$answers"
-if [ "$(grep -c '^yes  ' <<<"$answers")" = 6 ] && ! grep -q '^no   ' <<<"$answers"; then
-  printf '\nAll six checks say yes.\n'
+if [ "$(grep -c '^yes  ' <<<"$answers")" = 7 ] && ! grep -q '^no   ' <<<"$answers"; then
+  printf '\nAll seven checks say yes.\n'
 else
   printf '\nNOT GOOD: a check says no. Do not release.\n'
   exit 1

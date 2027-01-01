@@ -1,18 +1,26 @@
 # Releasing "a hike has its own line"
 
-This release changes how every hike in the live database is stored. The change (migration `V34`) runs once, by
-itself, when the new server starts. It can't be run backwards. So a copy of the database is kept first, and the
-change is tried on another copy before the real one.
+This release changes how every hike in the live database is stored. The change is two migrations: `V34` gives a hike
+its own line, and `V35` makes room for where the hike starts and ends on it. They run once, by themselves, when the new
+server starts. They can't be run backwards. So a copy of the database is kept first, and the change is tried on another
+copy before the real one.
 
 The order: **the way back, the trial, the server, the site, the phone.** The server goes first and is looked at before
-the site follows. Do it in one sitting, at a quiet time when nobody is likely to be saving a hike.
+the site follows. The site and the Android build go out after the server, the same day: the server that is there now would
+drop where a hike starts and ends without a word. Do it in one sitting, at a quiet time when nobody is likely to be saving a hike.
 
 Everything that changes something outside this computer is marked **Ask before running**, and needs the owner's yes at
 that moment. A yes to one is not a yes to the next, nor to the same command a second time. What isn't marked only reads.
 
-**Where things stand (31 December 2026).** The trial has been rehearsed on one computer with made-up hikes. Nothing
+**Where things stand (1 January 2027).** The trial has been rehearsed on one computer with made-up hikes. Nothing
 here has been run against Neon, Fly.io or GitHub: the commands for those come from their tools' own help. Where one
 answers differently from what is written here, stop and ask.
+
+**Not proven yet:**
+
+- Neither `V34` nor `V35` has been run on live data, nor on a copy of it. The trial in step 2 is the first time.
+- The phone joins a hike that "ended earlier" split from its recording, once, after it has synced. That has been tested
+  with made-up hikes only, and not seen on a real phone. Step 6 says what to look at.
 
 ## Before you start
 
@@ -32,7 +40,7 @@ git status -sb | head -1
 ls server/src/main/resources/db/migration | sort -V | tail -1
 ```
 
-You should see `## main...origin/main [ahead …]` and `V34__hikes_own_their_lines.sql`. If it says `behind`, or
+You should see `## main...origin/main [ahead …]` and `V35__a_hike_has_a_part_of_its_recording.sql`. If it says `behind`, or
 another file is last, stop: this isn't what was tried.
 
 ## 1. The way back
@@ -116,12 +124,14 @@ yes  3. every moved line has the hide zones it had, and they are where they were
 yes  4. the files' sizes recorded in the database are the same
 yes  5. no hike has a line and no file
 yes  6. every moved line has its times, distance, climb and moving time
+yes  7. no hike has a mark yet: V35 only made room for them
 
-All six checks say yes.
+All seven checks say yes.
 ```
 
 Check 4 compares the sizes recorded in the database; the files themselves aren't touched or looked at. In check 6, a hike
-that already had better measured figures of its own keeps those instead of the track's, as intended.
+that already had better measured figures of its own keeps those instead of the track's, as intended. In check 7, a mark is where
+a hiker has moved the start or end of a hike: none can have, before the new app is out.
 
 Then read the counts, before you say yes to anything more:
 
@@ -137,7 +147,15 @@ Then read the counts, before you say yes to anything more:
 - **"Hikes with better figures of their own that lack a climb or moving time"** (in the counts before). The change
   fills the gap from the track, and so does the phone's own move, so nothing is lost and check 6 proves it. The count
   is for information: how many hikes get a figure from their old recording. It needs no decision.
-- **"It took … ms"** is how long the site's accounts are away on top of the server's start. Fly waits 90 seconds for
+- **"Private hikes that their owner's phone will join to their recording"** (in the counts after). "Ended earlier" made
+  two hikes of one walk. The owner's phone makes them one again, with its line, and it stays private.
+- **"Shared hikes that stay split from their recording, because a join would show their line"** (in the counts after). The
+  phone leaves these as two hikes, and the line stays private in the one made for the recording.
+- **Those two counts are for information, and neither needs a yes:** nothing is shown to anyone by either. They are an
+  upper estimate. The database can't see everything that the phone looks at, such as the points on it, changes it
+  has still to send, or that it knows a hike had a line once. Where several hikes or recordings overlap, the phone also
+  takes each only once.
+- **"It took … ms"** (both migrations together) is how long the site's accounts are away on top of the server's start. Fly waits 90 seconds for
   the server to answer. If it took more than 30,000, stop and ask: the server may need longer.
 
 To look at the duplicates themselves, open the Neon console, SQL Editor, and choose the branch
@@ -155,14 +173,14 @@ where h.deleted_at is null and h.track_id = h.id
 It lists every duplicate, the empty ones too. (One can also be kept because of a comment, a reaction or who may see
 it, which this doesn't show.)
 
-**If you don't see six times yes:**
+**If you don't see seven times yes:**
 
 | It says | Do this |
 |---|---|
 | `Refused: …` | Nothing was changed. The line says why. |
-| `it stands at V34` | The trial has been run on this copy. `neon branches reset trial-hikes-merge --parent` makes it a fresh one; run it again. |
+| `it stands at V35`, or `V34` | The trial has been run on this copy, to the end or part of the way. `neon branches reset trial-hikes-merge --parent` makes it a fresh one; run it again. |
 | `it stands at` anything else | Live isn't what this release was made for. Stop and ask. |
-| `The migration failed` | **Don't release.** Keep what it printed. Live is untouched. |
+| `The migration failed` | **Don't release.** Keep what it printed: it says how far the copy got. Live is untouched. |
 | Any `no` | **Don't release.** Keep the output and the trial branch, so that the reason can be found. |
 
 When it is all yes, delete the copy:
@@ -222,8 +240,8 @@ gh run list --branch main --limit 5
 ```
 
 **You should see** "Deploy server" running, and **no** new "Deploy app". Follow it with `gh run watch <its number>`. It
-runs the server's tests, fetches the lists of routes and landmarks from the live site, and deploys. `V34` runs as the new
-server starts.
+runs the server's tests, fetches the lists of routes and landmarks from the live site, and deploys. `V34` and `V35` run as the
+new server starts.
 
 If "Deploy app" is running too, it wasn't held back: `gh run cancel <its number>` (**ask before running**), and go on.
 
@@ -243,7 +261,7 @@ select count(*) filter (where deleted_at is null) as hikes,
        count(*) filter (where deleted_at is null and line is not null) as with_a_line from hike;
 ```
 
-**You should see** `34`, `true`, and the trial's numbers for "live hikes" and "live hikes with a line", give or take
+**You should see** `35`, `true`, and the trial's numbers for "live hikes" and "live hikes with a line", give or take
 what people did in between. If the numbers are far off, don't go on to the site: this is the cheapest moment to go back.
 
 **If "Deploy server" is red:**
@@ -252,13 +270,14 @@ what people did in between. If the numbers are far off, don't go on to the site:
   Look at why (`gh run view <its number> --log-failed`). If it was a passing fault, run it again. **Ask before running:**
   `gh workflow run server-deploy.yml --ref main`.
 - **Red at `flyctl deploy`:** don't trust the version yet. The new server may still be starting, or part-way through
-  `V34`, and the database says 33 until that is finished.
+  the change, and the database says 33 until `V34` is finished, and 34 until `V35` is.
   1. Keep what it said: `fly logs -a spoorsny-api --no-tail`.
   2. Do **steps 1 and 2 of "Going back"**. They stop another deploy, and take the new server down.
   3. Wait a minute, then run the first query above again, on **`production`**.
   4. If it says **33**, the change didn't happen, and can't any more. The data is as it was and doesn't need to move:
      do **steps 6 and 7 of "Going back"**, and leave out 3, 4 and 5.
-  5. If it says **34**, the data has moved and the server has another fault. **Stop and ask.** There are two choices, and
+  5. If it says **34** or **35**, the data has moved and the server has another fault. (At 34, `V35` has still to run: it
+     does when a new server starts.) **Stop and ask.** There are two choices, and
      no accounts until one is made:
      - **Carry on forward**, if the counts above are right and the fault is a small one: mend it, and deploy the new server again. Nothing
        is lost. Two questions, each asked when it comes:
@@ -303,10 +322,10 @@ If it was a passing fault, run it again. **Ask before running, as this publishes
 `gh run rerun <its number> --failed`.
 
 **The lists of routes and landmarks.** The server takes both from the live site at the moment it is deployed. Because it
-goes first here, it has the lists of the old site. This release changes neither: on 31 December 2026 nothing that makes
+goes first here, it has the lists of the old site. This release changes neither: on 1 January 2027 nothing that makes
 them (`data/`, `tools/tiles/regions.json`, `app/scripts/transform.ts` and the 33 files it uses) differed between
 `origin/main` and this work. If other work that adds routes or landmarks goes out with it, deploy the server once more when the site
-is up (`server/README.md`, Hosting). `V34` is not run twice. **Ask before running:**
+is up (`server/README.md`, Hosting). Neither `V34` nor `V35` is run twice. **Ask before running:**
 
 ```sh
 gh workflow run server-deploy.yml --ref main
@@ -334,7 +353,18 @@ everything, keep the file, and stop.
 On the phone, and then on the site:
 
 - **Hikes** has as many as you wrote down, plus one for each recording that had no hike of its own. Those are private,
-  and are named after the recording.
+  and are named after the recording. Once the phone has synced, one that it joined to your own hike is gone again.
+- A private hike that you ended earlier than its recording, if you have one: after the phone has synced it is one hike,
+  with its line, and the line ends where you ended the hike. One that you had shared is still two hikes, and a friend
+  sees no line on it.
+- On the phone, open a hike you recorded and share with a friend, tap **Move start or end**, move its end and save. Once it has
+  synced, look at it on the site as that friend: the line has the new end. (With its ends hidden, it stops short of that.)
+- Tap **Move start or end** on it again: the whole recording is still there, past the end you set. Put it back if it
+  was only a try.
+- If you have two phones: on one that has not synced since the other joined a hike to its recording, that hike still has
+  no line. Deleting or sharing it there is not carried out. Once that phone syncs, the hike is as it was, and says why:
+  - "This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both."
+  - "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too."
 - **Routes to follow** has the imported lines that no hike uses, and any recording that can't be read as a walk.
 - Open two old hikes that had a line: the line, distance, climb and time are there.
 - Open a hike that you share with its ends hidden, as a friend sees it: the ends are still hidden.
@@ -402,7 +432,7 @@ fly machine list -a spoorsny-api
 
 **You should see** no machines. This removes the machine rather than only stopping it, because Fly starts a stopped one
 again at the next request (`fly.toml`, `auto_start_machines`), and the new server must not start once the address
-points at the way back: it would run `V34` on it. Nothing is stored on the machine, and step 6 makes a new one.
+points at the way back: it would run `V34` and `V35` on it. Nothing is stored on the machine, and step 6 makes a new one.
 
 **If one is still listed, stop.** Don't do step 4 while it is there.
 
@@ -415,7 +445,7 @@ It is the only good copy, and the server is about to write to it. First look: in
 select max(version::int) from flyway_schema_history where success;
 ```
 
-**It must say `33`.** If it says `34`, that copy has been changed: stop and ask, and touch nothing more. Neon's own history
+**It must say `33`.** If it says `34` or `35`, that copy has been changed: stop and ask, and touch nothing more. Neon's own history
 may still reach back to before the change (`docs/runbooks/backup-and-restore.md`, "Going back to a moment"), for as little
 as 6 hours.
 
@@ -482,9 +512,9 @@ curl -s https://api.spoorsny.app/actuator/health
 on `production` if you came straight here from step 3.4.
 
 - **`33`:** the old server is running on the data from before. Go to step 7.
-- **`34`, and you came straight here from step 3.4:** `production` has been changed after all, and no second copy was
+- **`34` or `35`, and you came straight here from step 3.4:** `production` has been changed after all, and no second copy was
   made. Do step 2 again, and stop and ask: the choices are the two in step 3.4.
-- **`34`, and you did steps 3 and 4:** the new server was started, and has changed this copy. `before-hikes-merge-2` is
+- **`34` or `35`, and you did steps 3 and 4:** the new server was started, and has changed this copy. `before-hikes-merge-2` is
   still good:
   1. Do step 2 again, so that nothing is running.
   2. Find out which image was wrong: `fly releases -a spoorsny-api --image`. The right one is older than this release.
@@ -512,7 +542,7 @@ cd ../spoorsny-before/server && fly deploy --remote-only --ha=false; cd -
 |---|---|---|---|
 | Straight from step 3.4, at 33 | `production` | `before-hikes-merge` | |
 | Steps 3 and 4 | `before-hikes-merge` | `before-hikes-merge-2` | `production` |
-| Steps 3 and 4, and then the copy read 34 | `before-hikes-merge-2` | `before-hikes-merge-3` | `production`, `before-hikes-merge` |
+| Steps 3 and 4, and then the copy read 34 or 35 | `before-hikes-merge-2` | `before-hikes-merge-3` | `production`, `before-hikes-merge` |
 
 **The workflows.** `server-deploy.yml` is off, and `deploy.yml` too if the site had not gone out. Leave them so while
 `main` holds the release that failed. If the site had gone out, `deploy.yml` is on, and stays on. When the fault is mended, start this runbook again from the top, with the live
@@ -656,7 +686,7 @@ neon branches delete before-hikes-merge
 
 `server/scripts/rehearse-trial.sh` does the trial on this computer alone, on a throwaway database filled with the
 cases that the change is tested on. It also proves that the trial refuses what it must, and that each check can say
-no. It touches nothing live. Run it again if `V34` or the trial changes.
+no. It touches nothing live. Run it again if `V34`, `V35` or the trial changes.
 
-Last run on 31 December 2026: 32 live hikes became 41 (13 made for recordings, 4 empty duplicates deleted), and all six
-checks said yes.
+Last run on 1 January 2027: 37 live hikes became 49 (16 made for recordings, 4 empty duplicates deleted), and all seven
+checks said yes. It counted 6 private hikes that a phone would join and 1 shared hike that stays split, as it should.
