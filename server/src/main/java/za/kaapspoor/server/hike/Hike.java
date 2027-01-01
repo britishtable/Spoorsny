@@ -100,7 +100,7 @@ public class Hike {
     @Column(name = "line_bbox", columnDefinition = "double precision[]")
     private double[] lineBbox;
 
-    /** Where on its recording the hike starts and ends; a null one is the recording's own end. All that is said of the line is of this part. */
+    /** Where on its recording the hike starts and ends; a null one is the recording's own end. The line, the figures, and the start and finish are of this part. It outlives the line. */
     @Column(name = "part_from")
     private Instant partFrom;
 
@@ -255,6 +255,9 @@ public class Hike {
         this.routeFirst = false;
         this.review = null;
         removeLine();
+        this.partFrom = null;
+        this.partTo = null;
+        this.partMovedAt = null;
         this.distanceM = null;
         this.ascentM = null;
         this.movingS = null;
@@ -284,7 +287,11 @@ public class Hike {
         return t == null ? null : t.truncatedTo(ChronoUnit.MILLIS);
     }
 
-    /** The figures stay, for the hike's page to show, with no mark: they are no better than those of any line it gets. */
+    /**
+     * The figures stay, for the hike's page to show, with no mark: they are no better than those of any line it gets. So
+     * does the part: the start, finish and figures are of it still, and an app that knows nothing of it must not put the
+     * whole recording's in their place.
+     */
     void removeLine() {
         this.fileId = null;
         this.fileBytes = 0;
@@ -292,9 +299,6 @@ public class Hike {
         this.lineStartedAt = null;
         this.lineEndedAt = null;
         this.lineBbox = null;
-        this.partFrom = null;
-        this.partTo = null;
-        this.partMovedAt = null;
         this.lineWkt = null;
         this.figuresMark = null;
     }

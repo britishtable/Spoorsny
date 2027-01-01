@@ -31,6 +31,7 @@ class HikeOpenApi {
             }
             nullable(openApi, "Hike", "line", "HikeLine");
             nullable(openApi, "HikeWrite", "line", "HikeLineWrite");
+            nullable(openApi, "Hike", "part", "LinePart");
             nullable(openApi, "HikeLine", "part", "LinePart");
             nullable(openApi, "HikeLineWrite", "part", "LinePart");
             for (String name : new String[] {"HikeLine", "HikeLineWrite"}) {

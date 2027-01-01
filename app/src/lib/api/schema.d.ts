@@ -1618,6 +1618,8 @@ export interface components {
              * @enum {string}
              */
             notesVisibility: "PRIVATE" | "FRIENDS" | "PUBLIC";
+            /** @description The part of a recording that the hike is, as its line has it. It stays when the line goes, for the hike's start, finish and figures are still of that part; a line is then taken only with a part, of the same movedAt and ends or a later one. Always there; null when neither end was ever moved */
+            part?: components["schemas"]["LinePart"] | null;
             plan: components["schemas"]["HikePlan"] | null;
             review: components["schemas"]["Review"] | null;
             /** Format: int64 */
@@ -1706,7 +1708,7 @@ export interface components {
             /** Format: uuid */
             fileId: string;
             line?: number[][][] | null;
-            /** @description Where on its recording the hike starts and ends. The line, its times and box, the hike's figures and its start and finish are of this part alone, and the file has the whole recording. The line's times and the hike's must be inside it, or the write is a 400. For the file the hike has, the later movedAt is taken, with all that is of the part, even from a write older than what is stored. An earlier one, or none, leaves all of that as it is stored, and the rest of the write is taken */
+            /** @description Where on its recording the hike starts and ends. The line, its times and box, the hike's figures and its start and finish are of this part alone, and the file has the whole recording. The line's times and the hike's must be inside it, or the write is a 400. For the file the hike has, or when it has a part and no line, the later movedAt is taken, with all that is of the part, even from a write older than what is stored. An earlier one, or none, leaves all of that as it is stored, and the rest of the write is taken. So does one of the same movedAt with other ends. When the hike made for the recording gives the line up and has a part, that part is taken with all that is of it, unless this one's movedAt is later */
             part?: components["schemas"]["LinePart"] | null;
             /** @enum {string} */
             source: "IMPORTED" | "RECORDED";
@@ -1771,9 +1773,9 @@ export interface components {
             finishedAt?: string | null;
             /** @description Others don't see where the hike's line starts and ends. True is taken. From a write older than what is stored it is taken only with a line that the write gives the hike: otherwise the answer shows the ends, and the app sends the hiding again as a new edit. False is taken for a new hike, and for one stored as true only with showEndsChosen; otherwise the stored true stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is false in a new hike */
             hideEnds?: boolean;
-            /** @description Taken once its file is on the account: until then everything else is saved, the stored line stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none; with a part, the hike's start and finish too. A hike with a part keeps it, and its line, figures, start and finish, from a write with no line. 409 when another hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it */
+            /** @description Taken once its file is on the account: until then everything else is saved, the stored line stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none; with a part, the hike's start and finish too. A hike with a part keeps it, and its line if it has one, figures, start and finish, from a write with no line. 409 when another hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it */
             line?: components["schemas"]["HikeLineWrite"] | null;
-            /** @description The hiker deleted the line, and with it its part. Taken even from a write older than what is stored, which then changes nothing else. Not together with a line */
+            /** @description The hiker deleted the line. The hike keeps its part, with its start, finish and figures. Taken even from a write older than what is stored, which then changes nothing else. Not together with a line */
             lineRemoved?: boolean;
             /** Format: int32 */
             movingS?: number | null;

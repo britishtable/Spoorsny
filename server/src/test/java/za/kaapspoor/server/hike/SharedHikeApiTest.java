@@ -202,7 +202,7 @@ class SharedHikeApiTest {
         figures(sharedOk(b, hike), 12400, 860, 5 * 3600);
         measured(hike, 12150, 845, 17990);
         for (JsonNode h : new JsonNode[] {sharedOk(b, hike), sharedOk(a, hike), asFriendsOk(a, hike), listed(b)}) {
-            figures(h, 12150, 845, 17990);
+            figures(h, 12150, 845, 5 * 3600);
         }
         for (String token : new String[] {a, b}) {
             assertThat(stats(token).get("distanceM").asDouble()).isEqualTo(12150);
@@ -215,7 +215,7 @@ class SharedHikeApiTest {
         UUID hike = hikeWithLine("FRIENDS");
         measured(hike, 12150, 845, 17990);
         for (JsonNode h : new JsonNode[] {sharedOk(b, hike), asFriendsOk(a, hike), listed(b), withoutEndsOk(hike)}) {
-            assertThat(h.get("durationS").asInt()).isEqualTo(17990);
+            assertThat(h.get("durationS").asInt()).isEqualTo(5 * 3600);
             assertThat(h.get("distanceM").asDouble()).isPositive().isLessThan(0.6 * 12150);
             assertThat(h.get("ascentM").asInt()).isPositive().isLessThan((int) (0.6 * 845));
         }
@@ -263,6 +263,17 @@ class SharedHikeApiTest {
         assertThat(sharedOk(b, hike).get("durationS").isNull()).isTrue();
         jdbc.update("update hike set line_started_at = '2026-07-14T06:00:00Z', line_ended_at = '2026-07-14T10:30:00Z'");
         assertThat(sharedOk(b, hike).get("durationS").asInt()).isEqualTo(16200);
+    }
+
+    @Test
+    void theTimeOfTheSummaryIsGivenOnlyWhenStartAndFinishAreNotKnown() throws Exception {
+        UUID hike = hikeWithLine("FRIENDS");
+        measured(hike, 12400, 860, 17990);
+        for (JsonNode h : new JsonNode[] {sharedOk(b, hike), sharedOk(a, hike), listed(b), withoutEndsOk(hike)}) {
+            assertThat(h.get("durationS").asInt()).isEqualTo(5 * 3600);
+        }
+        jdbc.update("update hike set started_at = null, finished_at = null, hiked_on = '2026-07-14', share_confirmed = true where id = ?", hike);
+        assertThat(sharedOk(b, hike).get("durationS").asInt()).isEqualTo(17990);
     }
 
     private ResultActions asFriends(String token, UUID hike) throws Exception {

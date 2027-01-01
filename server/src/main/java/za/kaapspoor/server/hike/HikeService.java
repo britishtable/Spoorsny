@@ -28,6 +28,7 @@ import za.kaapspoor.server.hike.HikeDtos.HikeLine;
 import za.kaapspoor.server.hike.HikeDtos.HikeLineWrite;
 import za.kaapspoor.server.hike.HikeDtos.HikePlan;
 import za.kaapspoor.server.hike.HikeDtos.HikeWrite;
+import za.kaapspoor.server.hike.HikeDtos.LinePart;
 import za.kaapspoor.server.hike.HikeDtos.LineUploadRequest;
 import za.kaapspoor.server.hikemap.MapPictures;
 import za.kaapspoor.server.media.MediaStore.Signed;
@@ -109,6 +110,9 @@ public class HikeService {
         // To the millisecond, as the app keeps it: it sends a copy put right with the time it was given, and that must
         // not read as older than the copy it is of. Rows from before this may hold microseconds.
         Instant effective = min(w.updatedAt(), now).truncatedTo(ChronoUnit.MILLIS);
+        if (!w.deleted()) {
+            w = withGiversPart(userId, id, w, now);
+        }
         if (found.isPresent()) {
             Hike stored = found.get();
             Instant storedAt = stored.getClientUpdatedAt().truncatedTo(ChronoUnit.MILLIS);
@@ -168,17 +172,46 @@ public class HikeService {
      */
     private static Bundle bundleOf(Hike stored, HikeWrite w, Instant now) {
         if (w.line() == null) {
-            return removesLineOf(stored, w) ? Bundle.AS_BEFORE : withoutItsLine(stored);
+            return withoutItsLine(stored);
         }
-        if (!w.line().fileId().equals(stored.getFileId())) {
+        boolean noLine = stored.getFileId() == null;
+        if (!noLine && !w.line().fileId().equals(stored.getFileId())) {
             return Bundle.GIVEN;
         }
-        Instant before = Hike.ms(stored.getPartMovedAt());
+        // The part the hike has, or had when it lost its line: whose line is not remembered, so none comes in without a part.
+        Instant before = stored.getPartMovedAt();
         Instant moved = movedAt(w.line(), now);
-        if (Objects.equals(before, moved)) {
-            return Bundle.AS_BEFORE;
+        if (moved == null ? before == null : moved.equals(before) && sameEnds(stored, w.line().part())) {
+            return noLine ? Bundle.GIVEN : Bundle.AS_BEFORE;
         }
-        return moved != null && (before == null || moved.isAfter(before)) ? Bundle.GIVEN : Bundle.STAYS;
+        return before == null || moved != null && moved.isAfter(before) ? Bundle.GIVEN : Bundle.STAYS;
+    }
+
+    private static boolean sameEnds(Hike stored, LinePart part) {
+        return Objects.equals(stored.getPartFrom(), Hike.ms(part.from())) && Objects.equals(stored.getPartTo(), Hike.ms(part.to()));
+    }
+
+    /**
+     * The write as it is when its line's file is another hike's to give up: with the part that hike has of it, and all that
+     * is of the part, unless the write's own was moved later. Or the file would bring the whole line to a second hike,
+     * and with it what the hiker cut off the first.
+     */
+    private HikeWrite withGiversPart(UUID userId, UUID id, HikeWrite w, Instant now) {
+        HikeLineWrite line = w.line();
+        if (line == null || line.fileId().equals(id)) {
+            return w;
+        }
+        Hike giver = files.hikeWith(userId, line.fileId()).filter(line.fileId()::equals).flatMap(hikes::findById).orElse(null);
+        if (giver == null || giver.getPartMovedAt() == null) {
+            return w;
+        }
+        Instant moved = movedAt(line, now);
+        if (moved != null && moved.isAfter(giver.getPartMovedAt())) {
+            return w;
+        }
+        HikeLine has = toLineDto(giver);
+        return w.withBundle(new HikeLineWrite(has.fileId(), has.source(), has.startedAt(), has.endedAt(), has.bbox(), has.line(), has.part()),
+                giver.getStartedAt(), giver.getFinishedAt(), giver.getDistanceM(), giver.getAscentM(), giver.getMovingS(), giver.getFiguresMark());
     }
 
     /** The write brings no line that can be taken: then its times and figures may be of more than the stored part. */
@@ -265,7 +298,8 @@ public class HikeService {
 
     /**
      * The size of the line's file, once the file is this hike's to have; empty when the line is not to be taken. A hike
-     * the app made for the recording gives it up to any other, and never takes it from one. A route to follow
+     * the app made for the recording gives it up to any other, and never takes it from one. The part it has of it goes
+     * with the file: see {@link #withGiversPart}. A route to follow
      * with the file has been walked. The file the hike already has is not looked for: no edit waits for storage.
      */
     private OptionalLong fileFor(Hike hike, HikeLineWrite line, Instant now) {
@@ -294,7 +328,7 @@ public class HikeService {
     }
 
     /**
-     * Only the line goes. The hike stays, whatever is in it: every recording saved in the app is a hike under its file's
+     * Only the line goes, and not the part the hike is of it. The hike stays, whatever is in it: every recording saved in the app is a hike under its file's
      * id, and its name, route and day may be the hiker's own. The places its line passed are ticked no more, as
      * whenever a line comes off a hike: the hike that has the line now ticks them.
      */
@@ -499,7 +533,7 @@ public class HikeService {
 
     /** The database checks the line's times too (V35), and nothing checks the hike's but this. */
     private static void validatePart(HikeWrite w, HikeLineWrite line) {
-        HikeDtos.LinePart part = line.part();
+        LinePart part = line.part();
         if (part == null) {
             return;
         }
@@ -572,13 +606,16 @@ public class HikeService {
                 h.getNotesVisibility(), h.getTitle(), h.getDescription(), h.isHideEnds(), h.getPlan(), h.getStartedAt(), h.getFinishedAt(),
                 h.getClientUpdatedAt(), h.isTombstone(), h.getRevision(), toReviewDto(h.getReview()),
                 h.getSummary(), h.isShareConfirmed(), h.isRouteFirst(), pictured.contains(h.getId()),
-                toLineDto(h), h.getDistanceM(), h.getAscentM(), h.getMovingS(), h.getFiguresMark());
+                toLineDto(h), toPartDto(h), h.getDistanceM(), h.getAscentM(), h.getMovingS(), h.getFiguresMark());
     }
 
     private static HikeLine toLineDto(Hike h) {
         return h.getFileId() == null ? null : new HikeLine(h.getFileId(), h.getLineSource(), h.getLineStartedAt(), h.getLineEndedAt(),
                 h.getLineBbox() == null ? null : Arrays.stream(h.getLineBbox()).boxed().toList(),
-                OwnRouteLines.toLists(OwnRouteLines.fromWkt(h.getLineWkt())), h.getFileBytes(),
-                h.getPartMovedAt() == null ? null : new HikeDtos.LinePart(h.getPartFrom(), h.getPartTo(), h.getPartMovedAt()));
+                OwnRouteLines.toLists(OwnRouteLines.fromWkt(h.getLineWkt())), h.getFileBytes(), toPartDto(h));
+    }
+
+    private static LinePart toPartDto(Hike h) {
+        return h.getPartMovedAt() == null ? null : new LinePart(h.getPartFrom(), h.getPartTo(), h.getPartMovedAt());
     }
 }

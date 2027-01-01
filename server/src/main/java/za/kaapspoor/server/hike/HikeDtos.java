@@ -60,9 +60,10 @@ public final class HikeDtos {
             @Schema(types = {"string", "null"}, format = "date-time") Instant endedAt,
             List<Double> bbox,
             List<List<List<Double>>> line,
-            @Schema(description = PART + ". For the file the hike has, the later movedAt is taken, with all that is of the part, even from a"
+            @Schema(description = PART + ". For the file the hike has, or when it has a part and no line, the later movedAt is taken, with all that is of the part, even from a"
                     + " write older than what is stored. An earlier one, or none, leaves all of that as it is stored, and the"
-                    + " rest of the write is taken")
+                    + " rest of the write is taken. So does one of the same movedAt with other ends. When the hike made for the recording"
+                    + " gives the line up and has a part, that part is taken with all that is of it, unless this one's movedAt is later")
                     LinePart part) {}
 
     /** The gzipped file about to be uploaded: the signed URL accepts exactly this many bytes. */
@@ -118,10 +119,10 @@ public final class HikeDtos {
             @Schema(description = "Taken once its file is on the account: until then everything else is saved, the stored line"
                     + " stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older"
                     + " than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none; with a part, the hike's start and"
-                    + " finish too. A hike with a part keeps it, and its line, figures, start and finish, from a write with no line. 409 when another"
+                    + " finish too. A hike with a part keeps it, and its line if it has one, figures, start and finish, from a write with no line. 409 when another"
                     + " hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it")
                     HikeLineWrite line,
-            @Schema(description = "The hiker deleted the line, and with it its part. Taken even from a write older than what is stored, which then"
+            @Schema(description = "The hiker deleted the line. The hike keeps its part, with its start, finish and figures. Taken even from a write older than what is stored, which then"
                     + " changes nothing else. Not together with a line")
                     Boolean lineRemoved,
             @Schema(types = {"string", "null"}, format = "uuid", description = "With lineRemoved: the fileId of the line that was deleted."
@@ -130,7 +131,16 @@ public final class HikeDtos {
             @Schema(types = {"number", "null"}, description = FIGURES) Double distanceM,
             @Schema(types = {"integer", "null"}) Integer ascentM,
             @Schema(types = {"integer", "null"}) Integer movingS,
-            @Schema(types = {"integer", "null"}, description = MARK) Integer figuresMark) {}
+            @Schema(types = {"integer", "null"}, description = MARK) Integer figuresMark) {
+
+        /** The same write with all that is of the part of a recording from another hike, which has that part of it. */
+        HikeWrite withBundle(HikeLineWrite line, Instant startedAt, Instant finishedAt, Double distanceM, Integer ascentM,
+                Integer movingS, Integer figuresMark) {
+            return new HikeWrite(routeId, date, notes, visibility, notesVisibility, title, description, hideEnds, plan, startedAt,
+                    finishedAt, updatedAt, deleted, review, summary, shareConfirmed, routeFirst, showEndsChosen, line, lineRemoved,
+                    removedFileId, distanceM, ascentM, movingS, figuresMark);
+        }
+    }
 
     /** The server's current state of one hike. Always carries every field; the nullable ones are null, not absent. */
     public record Hike(
@@ -156,6 +166,11 @@ public final class HikeDtos {
             @Schema(description = "A map picture is kept of the line friends get now. False with no line to draw, too")
                     boolean mapPictureCurrent,
             @Schema(requiredMode = REQUIRED, description = "Null when the account has no line for the hike") HikeLine line,
+            // Always sent, but not said to be required, as the line's own.
+            @Schema(description = "The part of a recording that the hike is, as its line has it. It stays when the line goes, for the hike's start,"
+                    + " finish and figures are still of that part; a line is then taken only with a part, of the same movedAt and ends or a later"
+                    + " one. Always there; null when neither end was ever moved")
+                    LinePart part,
             @Schema(requiredMode = REQUIRED, types = {"number", "null"}) Double distanceM,
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}) Integer ascentM,
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}) Integer movingS,

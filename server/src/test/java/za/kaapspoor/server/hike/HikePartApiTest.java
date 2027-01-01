@@ -27,6 +27,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -194,6 +195,8 @@ class HikePartApiTest {
     void aPartIsKeptWithItsLineAndFiguresWhateverTheirMark() throws Exception {
         JsonNode first = put(whole("Walk", 0));
         isTheWhole(first);
+        assertThat(first.has("part")).isTrue();
+        assertThat(first.get("part").isNull()).isTrue();
         assertThat(first.get("line").has("part")).isTrue();
         assertThat(first.get("line").get("part").isNull()).isTrue();
 
@@ -202,6 +205,7 @@ class HikePartApiTest {
         JsonNode sent = read(ask(a, "/api/v2/hikes")).get("hikes").get(0);
         isThePart(sent);
         assertThat(sent.get("line").get("part").get("movedAt").asText()).isEqualTo(MOVED);
+        assertThat(sent.get("part")).isEqualTo(sent.get("line").get("part"));
     }
 
     @Test
@@ -357,17 +361,9 @@ class HikePartApiTest {
     }
 
     @Test
-    void aLineRemovedOrAHikeDeletedHasNoPart() throws Exception {
+    void aHikeDeletedHasNoPart() throws Exception {
         put(part("Walk", 0, MOVED));
-        JsonNode h = put(body("Walk", 1, NINE).put("lineRemoved", true));
-        assertThat(h.get("line").isNull()).isTrue();
-        assertThat(h.get("finishedAt").asText()).isEqualTo(NINE);
-        assertThat(h.get("distanceM").asDouble()).isEqualTo(2000);
-        hasNoPart();
-
-        file = upload();
-        isThePart(put(part("Walk", 2, MOVED)));
-        put(body("Walk", 3, NINE).put("deleted", true));
+        assertThat(put(body("Walk", 3, NINE).put("deleted", true)).get("part").isNull()).isTrue();
         hasNoPart();
         assertThat(jdbc.queryForObject("select finished_at is null from hike where id = ?", Boolean.class, hike)).isTrue();
     }
@@ -393,11 +389,121 @@ class HikePartApiTest {
         assertThat(put(body("Walk", -30, NINE).put("lineRemoved", true).put("removedFileId", file.toString())).get("line").isNull()).isTrue();
 
         file = upload();
-        put(whole("Walk", 1));
+        isTheWhole(put(wholeAgain("Walk", 1, "2026-12-01T10:05:00Z")));
         // Figures sent with the removal of another line are not of this one, however well measured.
         ObjectNode other = figures(body("Walk", 2, NINE), 2500, 200, 9000, 203);
         isTheWhole(put(other.put("lineRemoved", true).put("removedFileId", UUID.randomUUID().toString())));
         assertThat(put(body("Walk", 3, NINE).put("lineRemoved", true)).get("line").isNull()).isTrue();
+    }
+
+    /** The made hike, trimmed, and then the hiker's own hike, which has no line yet and which friends see. */
+    private UUID ownBesideATrimmedOne(long second) throws Exception {
+        hike = file;
+        put(part("Hike 1 Dec 2026", -120, MOVED));
+        UUID own = UUID.randomUUID();
+        read(p.putHike(a, own, body("My walk", second, NINE)));
+        return own;
+    }
+
+    private void friendsGetThePart(UUID id) throws Exception {
+        JsonNode h = read(ask(b, "/api/v1/hikes/" + id + "/shared"));
+        nothingOutside(h.get("line"));
+        figuresOfThePart(h);
+    }
+
+    private int durationForFriends(UUID id) throws Exception {
+        for (JsonNode h : read(ask(b, "/api/v1/friends/hikes")).get("hikes")) {
+            if (h.get("id").asText().equals(id.toString())) {
+                assertThat(read(ask(b, "/api/v1/hikes/" + id + "/shared")).get("durationS")).isEqualTo(h.get("durationS"));
+                return h.get("durationS").asInt();
+            }
+        }
+        throw new AssertionError("Not in the list");
+    }
+
+    private static void keepsItsMarks(JsonNode h) {
+        assertThat(h.get("line").isNull()).isTrue();
+        assertThat(h.get("part").toString()).isEqualTo("{\"from\":null,\"to\":\"" + EIGHT + "\",\"movedAt\":\"" + MOVED + "\"}");
+        assertThat(h.get("startedAt").asText()).isEqualTo(SIX);
+        assertThat(h.get("finishedAt").asText()).isEqualTo(EIGHT);
+        assertThat(h.get("distanceM").asDouble()).isEqualTo(2000);
+    }
+
+    /** True: the write is newer than the hike that takes the file; false: older, and that hike has no line. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aHikeThatTakesATrimmedFileTakesItsPart(boolean newer) throws Exception {
+        UUID own = ownBesideATrimmedOne(0);
+        long second = newer ? 1 : -30;
+        ObjectNode earlier = wholeAgain("With it", second, "2026-12-01T09:59:59Z");
+        for (ObjectNode write : List.of(whole("With it", second), earlier)) {
+            JsonNode h = read(p.putHike(a, own, write));
+            assertThat(h.get("title").asText()).isEqualTo(newer ? "With it" : "My walk");
+            isThePart(h);
+            assertThat(h.get("line").get("part").get("movedAt").asText()).isEqualTo(MOVED);
+            friendsGetThePart(own);
+            // Another that takes it from the made hike again, which has it back once this one is gone.
+            read(p.putHike(a, own, body("", 2, NINE).put("deleted", true)));
+            file = upload(file);
+            put(part("Hike 1 Dec 2026", 2, MOVED));
+            own = UUID.randomUUID();
+            read(p.putHike(a, own, body("My walk", 0, NINE)));
+        }
+    }
+
+    private UUID upload(UUID id) {
+        store.put("tracks/" + owner + "/" + id + ".json.gz", 1234, clock.instant());
+        return id;
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aLaterPartOnTheTakingWriteWins(boolean newer) throws Exception {
+        UUID own = ownBesideATrimmedOne(0);
+        isTheWhole(read(p.putHike(a, own, wholeAgain("With it", newer ? 1 : -30, "2026-12-01T10:00:01Z"))));
+    }
+
+    @Test
+    void aHikeWhoseTrimmedFileIsTakenKeepsItsTimes() throws Exception {
+        UUID own = ownBesideATrimmedOne(0);
+        read(p.putHike(a, own, whole("With it", 1)));
+        keepsItsMarks(read(ask(a, "/api/v2/hikes")).get("hikes").valueStream()
+                .filter(h -> h.get("id").asText().equals(hike.toString())).findFirst().orElseThrow());
+        assertThat(durationForFriends(hike)).isEqualTo(7200);
+        // Its phone, with an app from before, sends the whole again.
+        keepsItsMarks(put(whole("Hike 1 Dec 2026", 2)));
+        assertThat(durationForFriends(hike)).isEqualTo(7200);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,true", "true,false", "false,true", "false,false"})
+    void aHikeThatLosesItsLineKeepsItsTimes(boolean newer, boolean named) throws Exception {
+        put(part("Walk", 0, MOVED));
+        ObjectNode removal = body("Walk", newer ? 1 : -30, NINE).put("lineRemoved", true);
+        keepsItsMarks(put(named ? removal.put("removedFileId", file.toString()) : removal));
+        assertThat(durationForFriends(hike)).isEqualTo(7200);
+
+        upload(file);
+        for (ObjectNode old : List.of(whole("Old", -30), body("Changed", 2, NINE), whole("Changed", 3))) {
+            keepsItsMarks(put(old));
+            assertThat(durationForFriends(hike)).isEqualTo(7200);
+        }
+        // The same part's line can come back, and a later move is taken.
+        isThePart(put(part("Walk", 4, MOVED)));
+        put(body("Walk", 5, NINE).put("lineRemoved", true));
+        upload(file);
+        isTheWhole(put(wholeAgain("Walk", 6, "2026-12-01T10:05:00Z")));
+        assertThat(durationForFriends(hike)).isEqualTo(10800);
+    }
+
+    @Test
+    void twoPartsMovedAtOneMomentAreNotMixed() throws Exception {
+        put(part("Walk", 0, MOVED));
+        for (long second : new long[] {1, -30}) {
+            JsonNode h = put(wholeAgain("Changed", second, MOVED));
+            assertThat(h.get("title").asText()).isEqualTo("Changed");
+            isThePart(h);
+        }
     }
 
     private double[][][] shared(String token) throws Exception {
@@ -458,14 +564,18 @@ class HikePartApiTest {
     void aPhotoOutsideThePartHasNoPinForOthers() throws Exception {
         put(whole("Walk", 0));
         f.photo(owner, hike, at(1000, 0), 200);
-        f.photo(owner, hike, at(2500, 0), 100);
-        assertThat(pins(b)).isEqualTo(2);
+        f.photo(owner, hike, at(2040, 0), 90);
+        f.photo(owner, hike, at(2060, 0), 80);
+        f.photo(owner, hike, at(2500, 0), 70);
+        assertThat(pins(b)).isEqualTo(4);
         put(part("Walk", 1, MOVED));
         JsonNode photos = read(ask(b, "/api/v1/hikes/" + hike + "/shared")).get("photos");
-        assertThat(photos).hasSize(2);
+        assertThat(photos).hasSize(4);
         assertThat(photos.get(0).get("pin").get(0).asDouble()).isCloseTo(at(1000, 0)[0], within(1e-6));
-        assertThat(photos.get(1).get("pin").isNull()).isTrue();
-        assertThat(pins(a)).isEqualTo(2);
+        assertThat(photos.get(1).get("pin").get(0).asDouble()).isCloseTo(at(2040, 0)[0], within(1e-6));
+        assertThat(photos.get(2).get("pin").isNull()).isTrue();
+        assertThat(photos.get(3).get("pin").isNull()).isTrue();
+        assertThat(pins(a)).isEqualTo(4);
     }
 
     private int pins(String token) throws Exception {

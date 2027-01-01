@@ -61,16 +61,16 @@ public class SharedHikeService {
 
     /**
      * The whole hike's figures, the very ones its owner reads. Distance and climb are the line's to give, so there are
-     * none for a hike with no line on the account. The time is from start to finish, never the time spent moving: that of
-     * the summary the owner's phone made, else worked out. A hike that is a part of its recording always has it worked out:
-     * the summary may be of the whole. There is none for a hike with no times and no line.
+     * none for a hike with no line on the account. The time is from start to finish, never the time spent moving: the
+     * hike's own, else its line's. That of the summary the owner's phone made is given only when those are not known, and
+     * never for a hike that is a part of its recording: the summary may be of the whole. There is none for a hike with no times and no line.
      */
     private static final String WHOLE_FIGURES = "case when h.file_id is not null then h.distance_m end as distance_m,"
             + " case when h.file_id is not null then h.ascent_m end as ascent_m,"
             + " case when h.file_id is not null or h.finished_at is not null then coalesce("
-            + "case when h.part_moved_at is null then nullif(round(" + ownersFigure("elapsedS", Integer.MAX_VALUE) + "), 0) end, "
             + "case when coalesce(h.finished_at, h.line_ended_at) >= coalesce(h.started_at, h.line_started_at) then least(" + Integer.MAX_VALUE
-            + ", round(extract(epoch from coalesce(h.finished_at, h.line_ended_at) - coalesce(h.started_at, h.line_started_at)))) end"
+            + ", round(extract(epoch from coalesce(h.finished_at, h.line_ended_at) - coalesce(h.started_at, h.line_started_at)))) end, "
+            + "case when h.part_moved_at is null then nullif(round(" + ownersFigure("elapsedS", Integer.MAX_VALUE) + "), 0) end"
             + ")::integer end as elapsed_s";
 
     /** What a hike's figures are worked out from: the whole hike's, and how much of its line :me is shown. */
