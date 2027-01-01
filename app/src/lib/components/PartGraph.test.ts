@@ -1,0 +1,160 @@
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { describe, expect, it, vi } from 'vitest';
+import { min, twelve } from '$lib/hike/fixtures/twelve';
+import { clockTime } from '$lib/hike/summary-view';
+import { placesOf, type Place } from '$lib/tracks/part';
+import type { TrackPt } from '$lib/tracks/gpx';
+import PartGraph from './PartGraph.svelte';
+
+const places = placesOf(twelve().segments);
+const heights = twelve().segments[0].map((p) => p[2]);
+const slider = (name: 'Start' | 'End') => screen.getByRole('slider', { name });
+
+/** The graph with its handles where they are put, as the form has it: 1,100 px wide, so each point is 100 px from the last. */
+function open({ first = 0, last = 11, of = places, z = heights as (number | null)[] } = {}) {
+  const onmove = vi.fn((f: number, l: number) => { void page.rerender({ first: f, last: l }); });
+  const page = render(PartGraph, { places: of, heights: z, first, last, onmove });
+  const graph = screen.getByTestId('part-graph');
+  graph.getBoundingClientRect = () => ({ left: 0, width: 1100, top: 0, height: 140, right: 1100, bottom: 140, x: 0, y: 0, toJSON: () => '' });
+  // This jsdom has no PointerEvent: one of the mouse is heard by its type.
+  const at = (type: string, x: number) => fireEvent(graph, new MouseEvent(`pointer${type}`, { clientX: x, bubbles: true, cancelable: true }));
+  return { onmove, at, page };
+}
+const press = (name: 'Start' | 'End', key: string) => fireEvent.keyDown(slider(name), { key });
+
+/** One point every ten seconds for 40 minutes. */
+const close = (): Place[] => placesOf([Array.from({ length: 241 }, (_, i): TrackPt => [18.4, -33.95 + i * 1e-4, null, min(0) + i * 10_000])]);
+
+describe('the two handles on the height graph', () => {
+  it('two sliders say where they are', () => {
+    open({ first: 2, last: 7 });
+    expect(screen.getAllByRole('slider')).toHaveLength(2);
+    expect(slider('Start').getAttribute('aria-valuetext')).toBe(`${clockTime(min(2))}, 200 m along`);
+    expect(slider('End').getAttribute('aria-valuetext')).toBe(`${clockTime(min(7))}, 700 m along`);
+    for (const name of ['Start', 'End'] as const) {
+      const [lo, now, hi] = ['min', 'now', 'max'].map((k) => Number(slider(name).getAttribute(`aria-value${k}`)));
+      expect(lo <= now && now <= hi).toBe(true);
+    }
+  });
+
+  it('the arrows move a minute, Page Down ten back and Page Up ten on, End to the end', async () => {
+    const { onmove } = open({ of: close(), z: [], first: 0, last: 240 });
+    const told = () => onmove.mock.lastCall;
+    await press('Start', 'ArrowRight');
+    expect(told()).toEqual([6, 240]);
+    await press('Start', 'PageUp');
+    expect(told()).toEqual([66, 240]);
+    await press('Start', 'PageDown');
+    expect(told()).toEqual([6, 240]);
+    await press('Start', 'ArrowLeft');
+    expect(told()).toEqual([0, 240]);
+    await press('End', 'ArrowLeft');
+    expect(told()).toEqual([0, 234]);
+    await press('End', 'PageDown');
+    expect(told()).toEqual([0, 174]);
+    await press('End', 'End');
+    expect(told()).toEqual([0, 240]);
+    await press('Start', 'End');
+    expect(told()).toEqual([239, 240]);
+    await press('Start', 'Home');
+    expect(told()).toEqual([0, 240]);
+  });
+
+  it('an arrow crosses a rest longer than a minute, and a key that is not a handle\'s is left alone', async () => {
+    const rest = [0, 1, 20, 21].map((m, i): Place => ({ at: [18.4, -33.95], time: min(m), alongM: i * 100 }));
+    const { onmove } = open({ of: rest, z: [], first: 1, last: 3 });
+    await press('Start', 'ArrowRight');
+    expect(onmove.mock.lastCall).toEqual([2, 3]);
+    await press('Start', 'ArrowLeft');
+    expect(onmove.mock.lastCall).toEqual([1, 3]);
+    onmove.mockClear();
+    // Let through, as fireEvent says: Tab is to leave the handle.
+    expect(await press('Start', 'Tab')).toBe(true);
+    expect(await press('Start', 'ArrowRight')).toBe(false);
+    expect(onmove).toHaveBeenCalledOnce();
+  });
+
+  it('the handles never cross', async () => {
+    const { onmove, at } = open({ first: 4, last: 6 });
+    await press('Start', 'End');
+    expect(onmove.mock.lastCall).toEqual([5, 6]);
+    onmove.mockClear();
+    await press('Start', 'ArrowRight');
+    await press('End', 'ArrowLeft');
+    await press('End', 'Home');
+    expect(onmove).not.toHaveBeenCalled();
+    await at('down', 500);
+    await at('move', 1000);
+    await at('up', 1000);
+    expect(onmove).not.toHaveBeenCalled();
+  });
+
+  it('two at one place, as where nothing is between the marks, are moved apart and not past each other', async () => {
+    const { onmove } = open({ first: 3, last: 3 });
+    await press('Start', 'ArrowRight');
+    expect(onmove).not.toHaveBeenCalled();
+    await press('End', 'ArrowRight');
+    expect(onmove.mock.lastCall).toEqual([3, 4]);
+  });
+
+  it('a drag moves the nearer handle and no other', async () => {
+    const { onmove, at } = open();
+    await at('down', 250);
+    await at('move', 310);
+    expect(onmove.mock.lastCall).toEqual([3, 11]);
+    // Past the other's half of the graph it is still the one that was taken hold of.
+    await at('move', 890);
+    expect(onmove.mock.lastCall).toEqual([9, 11]);
+    await at('up', 890);
+    onmove.mockClear();
+    await at('move', 400);
+    expect(onmove).not.toHaveBeenCalled();
+    await at('down', 1090);
+    await at('move', 1000);
+    await at('up', 1000);
+    expect(onmove.mock.lastCall![0]).toBe(9);
+  });
+
+  it('a tap brings the nearer handle there, and a scroll of the page that began here moves none', async () => {
+    const { onmove, at } = open();
+    await at('down', 700);
+    expect(onmove).not.toHaveBeenCalled();
+    await at('up', 700);
+    expect(onmove.mock.lastCall).toEqual([0, 7]);
+    await at('down', 300);
+    await at('move', 330);
+    await at('cancel', 330);
+    expect(onmove.mock.lastCall).toEqual([0, 7]);
+  });
+
+  it('a handle taken hold of beside its middle does not jump to the finger', async () => {
+    const { onmove, at } = open({ of: close(), z: [], first: 120, last: 240 });
+    // Its middle is at 550, and a place every 4.6 px.
+    await at('down', 565);
+    await at('move', 566);
+    await at('up', 566);
+    expect(onmove).not.toHaveBeenCalled();
+    await at('down', 565);
+    await at('up', 565);
+    expect(onmove).not.toHaveBeenCalled();
+  });
+
+  it('what is outside the handles is faded', () => {
+    const { page } = open({ first: 2, last: 7 });
+    expect(page.container.querySelector('[data-testid="part-line"]')!.getAttribute('d')).toMatch(/^M0\.0 /);
+    const [before, after] = [...page.container.querySelectorAll<HTMLElement>('.outside')].map((e) => [parseFloat(e.style.left), parseFloat(e.style.width)]);
+    expect(before[0]).toBe(0);
+    expect(before[1]).toBeCloseTo((2 / 11) * 100);
+    expect(after[0]).toBeCloseTo((7 / 11) * 100);
+    expect(after[0] + after[1]).toBeCloseTo(100);
+  });
+
+  it('with no heights it is a bar with the same handles', async () => {
+    const { onmove, page } = open({ z: places.map(() => null) });
+    expect(page.container.querySelector('svg')).toBeNull();
+    expect(page.container.querySelector('.bar')).toBeTruthy();
+    await press('End', 'ArrowLeft');
+    expect(onmove.mock.lastCall).toEqual([0, 10]);
+    expect(slider('End').getAttribute('aria-valuetext')).toBe(`${clockTime(min(10))}, 1.0 km along`);
+  });
+});

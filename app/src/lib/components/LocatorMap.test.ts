@@ -77,6 +77,7 @@ vi.mock('maplibre-gl', () => {
   class Marker {
     constructor(opts?: { element?: HTMLElement; color?: string }) {
       calls.push({ name: 'markerNew', args: [opts] });
+      if (opts?.element) document.querySelector('[data-testid="locator-map"]')?.append(opts.element);
     }
     setLngLat(p: unknown) {
       calls.push({ name: 'markerAt', args: [p] });
@@ -110,6 +111,7 @@ vi.mock('pmtiles', () => {
 import LocatorMap from './LocatorMap.svelte';
 import { pointAtDistance } from '$lib/map/profile';
 import { clearSelection, setPlanSegments } from '$lib/map/selection';
+import { removeProtocol } from 'maplibre-gl';
 
 beforeEach(() => {
   calls.length = 0;
@@ -748,5 +750,93 @@ describe('LocatorMap photo pins', () => {
   it('with no pins given, no pin source is added', () => {
     render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk });
     expect(calls.find((c) => c.name === 'addSource' && c.args[0] === 'photo-pins')).toBeUndefined();
+  });
+});
+
+describe('LocatorMap handles', () => {
+  const coords = { lat: -33.95, lon: 18.41, zoom: 13 };
+  const run: [number, number][] = [[18.4, -33.95], [18.41, -33.95], [18.42, -33.96]];
+  const walk = { track: [run], route: [run, [[18.43, -33.96], [18.44, -33.96]] as [number, number][]] };
+  const handles = [{ id: 'start' as const, at: run[0] }, { id: 'end' as const, at: run[2] }];
+  const knobs = () => [...document.querySelectorAll<HTMLElement>('[data-handle]')];
+  const markers = () => calls.filter((c) => c.name === 'markerAt').map((c) => c.args[0]);
+  // jsdom has no PointerEvent: one of the mouse is heard by its type.
+  const point = (el: Element, type: string, clientX: number, clientY: number) => fireEvent(el, new MouseEvent(`pointer${type}`, { clientX, clientY, bubbles: true, cancelable: true }));
+  // As the mock's unproject has it, the other way round.
+  const onScreen = () => { projected.at = ([lon, lat]) => ({ x: (lon - 18) * 1000, y: (-34 - lat) * 1000 }); };
+  afterEach(() => { projected.at = () => ({ x: 0, y: 0 }); });
+
+  it('are two knobs of 44 px that screen readers pass over, and follow where they are said to be', async () => {
+    const { rerender } = render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, handles, onhandle: vi.fn() });
+    expect(knobs().map((k) => [k.dataset.handle, k.getAttribute('aria-hidden'), k.style.width, k.style.height])).toEqual([
+      ['start', 'true', '44px', '44px'], ['end', 'true', '44px', '44px']
+    ]);
+    expect(markers()).toEqual([run[0], run[2]]);
+    await rerender({ handles: [handles[0], { id: 'end', at: run[1] }] });
+    expect(markers().at(-1)).toEqual(run[1]);
+    expect(knobs()).toHaveLength(2);
+  });
+
+  it('one dragged says where it was dropped, once, and goes where the page then has it', async () => {
+    onScreen();
+    const onhandle = vi.fn();
+    render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, handles, onhandle });
+    const end = knobs()[1];
+    // Taken hold of 10 px from its point, which stays 10 px from the finger.
+    await point(end, 'down', 430, -40);
+    await point(end, 'move', 420, -50);
+    expect(onhandle).not.toHaveBeenCalled();
+    await point(end, 'up', 420, -50);
+    expect(onhandle).toHaveBeenCalledOnce();
+    const [id, [lon, lat]] = onhandle.mock.calls[0];
+    expect(id).toBe('end');
+    expect(lon).toBeCloseTo(18.41);
+    expect(lat).toBeCloseTo(-33.95);
+    // The page moved it nowhere: it is back.
+    await vi.waitFor(() => expect(markers().at(-1)).toEqual(run[2]));
+  });
+
+  it('a tap on one, or a drag the phone took for itself, drops nothing', async () => {
+    onScreen();
+    const onhandle = vi.fn();
+    render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, handles, onhandle });
+    const [start] = knobs();
+    await point(start, 'down', 400, -50);
+    await point(start, 'up', 400, -50);
+    await point(start, 'down', 400, -50);
+    await point(start, 'move', 440, -50);
+    await point(start, 'cancel', 440, -50);
+    expect(onhandle).not.toHaveBeenCalled();
+    expect(markers().at(-1)).toEqual(run[0]);
+  });
+
+  it('with them the part is drawn again as it changes, and the recording under it has its gaps', async () => {
+    const { rerender } = render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, handles, onhandle: vi.fn() });
+    const added = calls.find((c) => c.name === 'addSource' && c.args[0] === 'summary-route')!.args[1] as { data: GeoJSON.Feature };
+    expect(added.data.geometry).toEqual({ type: 'MultiLineString', coordinates: walk.route });
+    expect(calls.find((c) => c.name === 'fitBounds')!.args[0]).toEqual([[18.4, -33.96], [18.44, -33.95]]);
+    await rerender({ lines: { ...walk, track: [run.slice(0, 2)] } });
+    const drawn = calls.filter((c) => c.name === 'setData' && c.args[0] === 'summary-track').at(-1)!.args[1] as GeoJSON.Feature;
+    expect(drawn.geometry).toEqual({ type: 'MultiLineString', coordinates: [run.slice(0, 2)] });
+  });
+
+  it('closed, its map leaves another on the page its tiles', () => {
+    vi.mocked(removeProtocol).mockClear();
+    const page = render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk });
+    const form = render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, handles, onhandle: vi.fn() });
+    form.unmount();
+    expect(removeProtocol).not.toHaveBeenCalled();
+    page.unmount();
+    expect(removeProtocol).toHaveBeenCalledOnce();
+  });
+
+  it('without them nothing is added or drawn again', async () => {
+    const { rerender } = render(LocatorMap, { coords, title: 'T', routeId: '', lines: { track: [run], route: run } });
+    expect(knobs()).toEqual([]);
+    const added = calls.find((c) => c.name === 'addSource' && c.args[0] === 'summary-route')!.args[1] as { data: GeoJSON.Feature };
+    expect(added.data.geometry).toEqual({ type: 'LineString', coordinates: run });
+    expect(calls.find((c) => c.name === 'fitBounds')!.args[1]).toEqual({ padding: 24, maxZoom: 15 });
+    await rerender({ lines: { track: [run.slice(0, 2)], route: run } });
+    expect(calls.some((c) => c.name === 'setData' && c.args[0] === 'summary-track')).toBe(false);
   });
 });

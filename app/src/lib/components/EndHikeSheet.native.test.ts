@@ -48,7 +48,7 @@ async function open(points: number, { own = false, recording = true, locked = fa
 const NONE = 'This hike will be saved without a line.';
 const KEPT = 'This hike will be saved without a line, and the recording on the map stays there for you to save as a hike or clear.';
 const APART = 'This hike will be saved without a line, and what was recorded is saved as a separate hike that only you can see.';
-const PART = 'The line ends where the hike did. The rest of the recording is kept, and only you can see it.';
+const PART = 'The line ends where the hike did. The rest of the recording is kept, and only you can see it. You can move the end later, on the hike\'s page.';
 /** A time from now, by when one of the points is taken each minute. */
 const inMinutes = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 const said = () => screen.queryByText(/without a line/)?.textContent ?? null;

@@ -211,7 +211,10 @@
     {#if summary}
       {#if lines}
         <div class="map">
-          <LocatorMap coords={lines.coords} title={heading} routeId={hike.routeId ?? ''} lines={{ track: lines.track, route: lines.route }} />
+          <!-- It draws its lines once: where the hike starts or ends elsewhere, it is another map. -->
+          {#key `${hike.line?.part?.from} ${hike.line?.part?.to}`}
+            <LocatorMap coords={lines.coords} title={heading} routeId={hike.routeId ?? ''} lines={{ track: lines.track, route: lines.route }} />
+          {/key}
         </div>
       {/if}
       {#if summary.profile && summary.profile.length > 1}

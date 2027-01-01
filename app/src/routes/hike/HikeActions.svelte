@@ -12,9 +12,11 @@
   import { isLocked, viewer } from '$lib/journal/store';
   import { exportLine, followLine, showLine } from '$lib/library/line-actions';
   import { trackOnMap } from '$lib/tracks/layer';
-  import { samePart } from '$lib/tracks/part';
-  import type { SavedTrack } from '$lib/tracks/store';
+  import { NOTHING_IN_BOTH } from '$lib/sync/hike-line';
+  import { canMovePart, samePart } from '$lib/tracks/part';
+  import { wholeLine, type SavedTrack } from '$lib/tracks/store';
   import EditHike from './EditHike.svelte';
+  import MovePart from './MovePart.svelte';
 
   let { hike, line, name, ondeleted }: {
     hike: Hike;
@@ -34,6 +36,18 @@
   /** It starts or ends inside its recording, so the file is not all of that. */
   let trimmed = $derived(!samePart(line?.part, null));
   let mapped = $derived(line !== null && trackOnMap(line));
+
+  /** All of its recording, for the hiker to move its ends on: read again whenever the line is another. Where its times do not run on, no mark can be set. */
+  let whole = $derived.by(() => {
+    const all = line && !waiting ? wholeLine(line.id) : undefined;
+    return all && canMovePart(all.segments) ? all : undefined;
+  });
+  let movable = $derived(!locked && standing !== 'going' && whole !== undefined);
+  // Joined to its recording here and not answered for (library/join.ts), or the like: should the account not have it so, the
+  // line is taken off it again, and a move with it. One held back for want of a part in both is put right by moving.
+  let unsettled = $derived(hike.line !== null && hike.line.untaken === true && hike.line.fileId !== hike.id && hike.line.refused !== NOTHING_IN_BOTH);
+  /** While its points download only its times say that it will be: disabled until they are here. */
+  let offersMove = $derived(!unsettled && (movable || (!locked && standing !== 'going' && waiting && line!.startedAt !== null)));
 
   let busy = $state(false);
   let problem = $state<string | null>(null);
@@ -55,10 +69,11 @@
   const save = (t: SavedTrack) => act(() => exportLine(t, name, 'hike'), "Couldn't export the hike. Try again.");
 
   /** The form open under the buttons: one at a time. */
-  let form = $state<'edit' | 'share' | null>(null);
+  let form = $state<'edit' | 'part' | 'share' | null>(null);
   let editButton = $state<HTMLButtonElement>();
+  let partButton = $state<HTMLButtonElement>();
   let shareButton = $state<HTMLButtonElement>();
-  function open(which: 'edit' | 'share') {
+  function open(which: 'edit' | 'part' | 'share') {
     problem = null;
     form = which;
   }
@@ -66,8 +81,13 @@
     const from = form;
     form = null;
     await tick();
-    (from === 'edit' ? editButton : shareButton)?.focus();
+    // The button it was opened by may be gone by now.
+    ((from === 'edit' ? editButton : from === 'part' ? partButton : shareButton) ?? editButton)?.focus();
   }
+  // Its line is gone, or it is signed out of: there is nothing to move, and the buttons come back.
+  $effect(() => {
+    if (form === 'part' && !movable) form = null;
+  });
 </script>
 
 <div class="actions">
@@ -83,6 +103,7 @@
   <div class="quiet">
     {#if !locked && form === null}
       <button bind:this={editButton} type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => open('edit')}>Edit</button>
+      {#if offersMove}<button bind:this={partButton} type="button" class="ks-btn ks-btn-small ks-btn-quiet" disabled={!movable} onclick={() => open('part')}>Move start or end</button>{/if}
       <!-- Under way, nobody else is shown it: ending it asks who will be. An account shares once its address is confirmed. -->
       {#if standing !== 'going' && $verified !== false}
         <button bind:this={shareButton} type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => open('share')}>{standing === 'private' || standing === 'unconfirmed' ? 'Share this hike' : 'Change who sees it'}</button>
@@ -95,6 +116,7 @@
   <!-- The file is the hiker's own, so its ends are in it: said where it is exported, since from there it may be sent on. -->
   {#if line && !nothing}<p class="note" id="export-note">The GPX file has {trimmed ? "this hike's part of the recording" : 'the whole line'}, where it starts and ends included{line.startedAt !== null ? ', and its times' : ''}{hike.hideEnds ? ', even though your hike hides the ends' : ''}.</p>{/if}
   {#if form === 'edit' && !locked}<EditHike {hike} onclose={() => void close()} />
+  {:else if form === 'part' && movable && whole}<MovePart {hike} line={whole} onclose={() => void close()} />
   {:else if form === 'share' && !locked}<HikeSharing {hike} onclose={() => void close()} />{/if}
   {#if locked}<p class="note">Sign in to change hikes saved to your account.</p>{/if}
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}

@@ -190,7 +190,7 @@ export function wholeLinesOf(all: Iterable<Hike>, routes: OwnRoute[], points: Re
 /** The same as they are shown: of a hike's, its part. */
 export const linesOf = (...of: Parameters<typeof wholeLinesOf>): SavedTrack[] => wholeLinesOf(...of).map(partOf);
 
-/** Every live line on the device with all its points, for what stores, sends, measures or exports it as data. No page reads these. None until they have been read (loadTracks). */
+/** Every live line on the device with all its points, for what stores, sends, measures or exports it as data, and for the form that moves a hike's ends (routes/hike/MovePart.svelte). No other page reads these. None until they have been read (loadTracks). */
 export const wholeLines: Readable<WholeLine[]> = derived(
   [hikes, ownRouteRecords, pointsHere, pointsLoaded, routesLoaded],
   ([$hikes, $routes, $points, ...read]) => (read.every(Boolean) ? wholeLinesOf($hikes.values(), $routes, $points) : [])

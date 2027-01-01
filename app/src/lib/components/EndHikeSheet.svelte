@@ -166,7 +166,7 @@
         {#if canLead}<HideEndsSwitch bind:checked={ends.hidden} {hike} ends={hike?.line ? undefined : endsOf(recorded)} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
       {/if}
       {#if noLine}<p role="status">{NO_LINE[noLine]}</p>{/if}
-      {#if endsEarlier}<p role="status">The line ends where the hike did. The rest of the recording is kept, and only you can see it.</p>{/if}
+      {#if endsEarlier}<p role="status">The line ends where the hike did. The rest of the recording is kept, and only you can see it. You can move the end later, on the hike's page.</p>{/if}
       {#if lineFound && canLead}<p role="status">This hike has a line. Check how others see it, then save.</p>{/if}
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
       <button type="submit" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy}>{busy ? 'Saving…' : 'Save hike'}</button>

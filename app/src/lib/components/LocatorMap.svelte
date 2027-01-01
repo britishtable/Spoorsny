@@ -1,5 +1,10 @@
+<script module lang="ts">
+  /** How many of these maps are on the page: they read their tiles by one protocol, which the last to go takes away. */
+  let mapsOpen = 0;
+</script>
+
 <script lang="ts">
-  import { onMount, onDestroy, untrack } from 'svelte';
+  import { onMount, onDestroy, tick, untrack } from 'svelte';
   import { base } from '$app/paths';
   // maplibre-gl v6 has no default export — import the protocol helpers by name.
   import {
@@ -67,7 +72,14 @@
     /** Photos to mark, each at [lon, lat]: white dots ringed in the line's colour, as the main map draws them. */
     pins = undefined,
     /** Called with a photo's id when its dot is tapped (outside pick mode). */
-    onpin = undefined
+    onpin = undefined,
+    /**
+     * Two handles on a walk's line, where it starts and where it ends. With them the walk in `lines` is drawn again as it
+     * changes. Screen readers pass them over: the caller has sliders for the same.
+     */
+    handles = undefined,
+    /** Called with where a handle was dropped. Where it goes then is the caller's to say, in `handles`. */
+    onhandle = undefined
   }: {
     coords: Coords;
     title: string;
@@ -81,17 +93,23 @@
     reports?: PublicReport[];
     onreport?: (id: string) => void;
     position?: { lon: number; lat: number; accuracy: number } | null;
-    lines?: { track: [number, number][][]; route: [number, number][] | null } | null;
+    /** `route`: one line, or several with the gaps between them left open. */
+    lines?: { track: [number, number][][]; route: [number, number][] | [number, number][][] | null } | null;
     pins?: { id: string; at: [number, number] }[];
     onpin?: (id: string) => void;
+    handles?: { id: 'start' | 'end'; at: [number, number] }[];
+    onhandle?: (id: 'start' | 'end', at: [number, number]) => void;
   } = $props();
   let container: HTMLDivElement;
   let map: MapLibreMap | undefined;
+  let counted = false;
   let mapLoaded = $state(false);
   let pickMarker: Marker | undefined;
   let ready = $state(false);
   /** The style has loaded and the report pins' source exists. */
   let pinsReady = $state(false);
+  /** The walk's own lines are on the map. */
+  let walkReady = $state(false);
 
   const POSITION = 'position';
   const HERE = '#1d4ed8';
@@ -174,6 +192,81 @@
     el.addEventListener('click', tap);
     return () => el.removeEventListener('click', tap);
   });
+
+  const walkData = (track: [number, number][][]) => ({
+    type: 'Feature' as const, geometry: { type: 'MultiLineString' as const, coordinates: track }, properties: {}
+  });
+  $effect(() => {
+    const track = lines?.track;
+    if (!handles || !walkReady || !map || !track) return;
+    (map.getSource('summary-track') as import('maplibre-gl').GeoJSONSource | undefined)?.setData(walkData(track));
+  });
+
+  const knobs: Partial<Record<'start' | 'end', Marker>> = {};
+  /** The handle under a finger, which goes with the finger until it is dropped. */
+  let dragging: 'start' | 'end' | null = null;
+  const handleAt = (id: 'start' | 'end') => handles?.find((h) => h.id === id)?.at;
+  function placeKnob(id: 'start' | 'end'): void {
+    const at = handleAt(id);
+    if (at && map && dragging !== id) try {
+      // The start hangs to the left of its point and the end to the right, so that on a walk that ends where it began both can be taken hold of.
+      if (knobs[id]) knobs[id].setLngLat(at);
+      else knobs[id] = new Marker({ element: knob(id), anchor: id === 'start' ? 'right' : 'left' }).setLngLat(at).addTo(map);
+    } catch (err) {
+      console.warn('LocatorMap: could not add a handle', err);
+    }
+  }
+  $effect(() => {
+    if (!handles || !ready) return;
+    for (const h of handles) placeKnob(h.id);
+  });
+  /** A handle, 44 px to a finger: waymark yellow ringed in ink for the start, ink with a yellow core for the end, its tip on the line. */
+  function knob(id: 'start' | 'end'): HTMLElement {
+    const el = document.createElement('div');
+    el.dataset.handle = id;
+    el.setAttribute('aria-hidden', 'true');
+    Object.assign(el.style, { width: '44px', height: '44px', cursor: 'grab' });
+    // The map's own class for a marker leaves this to the page, which would scroll with it.
+    el.style.setProperty('touch-action', 'none');
+    el.innerHTML =
+      `<svg width="44" height="44" viewBox="0 0 44 44"${id === 'end' ? ' style="transform: scaleX(-1)"' : ''}>` +
+      '<path d="M43 22 31.5 31.5a14 14 0 1 1 0-19Z" stroke-linejoin="round" stroke="var(--ks-surface)" stroke-width="5" fill="none"/>' +
+      `<path d="M43 22 31.5 31.5a14 14 0 1 1 0-19Z" stroke-linejoin="round" stroke="var(--ks-ink)" stroke-width="2.2" fill="var(${id === 'start' ? '--ks-mark' : '--ks-ink'})"/>` +
+      `<circle cx="21" cy="22" r="5" fill="var(${id === 'start' ? '--ks-ink' : '--ks-mark'})"/></svg>`;
+    // The map takes no drags of its own, nor of its markers: the finger is followed here.
+    let off: [number, number] | null = null;
+    let to: [number, number] | null = null;
+    const px = (e: PointerEvent): [number, number] => {
+      const box = container.getBoundingClientRect();
+      return [e.clientX - box.left, e.clientY - box.top];
+    };
+    el.addEventListener('pointerdown', (e) => {
+      const at = handleAt(id);
+      if (dragging || e.button > 0 || !map || !at) return;
+      e.preventDefault();
+      const [[x, y], tip] = [px(e), map.project(at)];
+      [dragging, off, to] = [id, [tip.x - x, tip.y - y], null];
+      try { el.setPointerCapture?.(e.pointerId); } catch { /* the finger is gone already */ }
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (dragging !== id || !off || !map) return;
+      const [x, y] = px(e);
+      const { lng, lat } = map.unproject([x + off[0], y + off[1]]);
+      to = [lng, lat];
+      knobs[id]?.setLngLat(to);
+    });
+    const end = (drop: boolean) => () => {
+      if (dragging !== id) return;
+      const at = to;
+      [dragging, off, to] = [null, null, null];
+      if (drop && at) onhandle?.(id, at);
+      // On the line again, also where it was given no other place.
+      void tick().then(() => placeKnob(id));
+    };
+    el.addEventListener('pointerup', end(true));
+    el.addEventListener('pointercancel', end(false));
+    return el;
+  }
 
   function markSpot(p: [number, number] | null): void {
     try { pickMarker?.remove(); } catch { /* never painted */ }
@@ -321,6 +414,8 @@
 
     const protocol = createTileProtocol();
     addProtocol('pmtiles', protocol.tile);
+    mapsOpen++;
+    counted = true;
     map = new MapLibreMap({
       container,
       // The route's own region: a Hex route on Cape Town's tiles is a blank map.
@@ -391,12 +486,15 @@
     }
 
     if (lines) {
-      const all = [...lines.track.flat(), ...(lines.route ?? [])];
-      if (all.length) {
-        const lons = all.map((p) => p[0]);
-        const lats = all.map((p) => p[1]);
-        map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 24, maxZoom: 15 });
+      const { route } = lines;
+      const runs = (r: NonNullable<typeof route>): r is [number, number][][] => Array.isArray(r[0]?.[0]);
+      // A loop, as a whole recording has more points than a call takes arguments.
+      let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const [lon, lat] of [...lines.track.flat(), ...(!route ? [] : runs(route) ? route.flat() : route)]) {
+        [w, s, e, n] = [Math.min(w, lon), Math.min(s, lat), Math.max(e, lon), Math.max(n, lat)];
       }
+      // Room for a handle beside its point.
+      if (w <= e) map.fitBounds([[w, s], [e, n]], { padding: handles ? 50 : 24, maxZoom: 15 });
       const walk = lines;
       map.on('load', () => {
         if (!map) return;
@@ -405,17 +503,18 @@
           // The plan in a route's colours, the walk over it as the main map draws the hike chosen.
           map.addSource('summary-route', {
             type: 'geojson',
-            data: { type: 'Feature', geometry: { type: 'LineString', coordinates: walk.route ?? [] }, properties: {} }
+            data: { type: 'Feature', geometry: route && runs(route) ? { type: 'MultiLineString', coordinates: route } : { type: 'LineString', coordinates: route ?? [] }, properties: {} }
           });
           map.addLayer({ id: 'summary-route-casing', type: 'line', source: 'summary-route', layout: round, paint: routeLineCasingPaint() });
           map.addLayer({ id: 'summary-route', type: 'line', source: 'summary-route', layout: round, paint: routeLinePaint() });
           const { casing, line } = chosenLinePaint();
           map.addSource('summary-track', {
             type: 'geojson',
-            data: { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: walk.track }, properties: {} }
+            data: walkData(walk.track)
           });
           map.addLayer({ id: 'summary-track-casing', type: 'line', source: 'summary-track', layout: round, paint: casing });
           map.addLayer({ id: 'summary-track', type: 'line', source: 'summary-track', layout: round, paint: line });
+          walkReady = true;
         } catch (err) {
           console.warn('LocatorMap: could not draw the walk', err);
         }
@@ -548,7 +647,7 @@
     } catch {
       /* map never finished initializing; nothing to remove */
     }
-    removeProtocol('pmtiles');
+    if (counted && --mapsOpen === 0) removeProtocol('pmtiles');
   });
 
   let positionText = $derived(

@@ -12,7 +12,7 @@ vi.mock('$lib/tracks/terrain-reader', () => ({ terrainReader: () => async () => 
 
 import Page from './+page.svelte';
 import { configureSession, signIn, verified as isVerified } from '$lib/account/session';
-import type { LinePart } from '$lib/data/types';
+import type { Hike, HikeLine, LinePart } from '$lib/data/types';
 import { buildSummary } from '$lib/hike/summary';
 import { saDate } from '$lib/journal/sa-date';
 import { applyServerHike, hikes, journalLoaded, logHike, setSummary, viewer } from '$lib/journal/store';
@@ -23,6 +23,7 @@ import { trackRequest } from '$lib/tracks/request';
 import { measuredSummary } from '$lib/library/figures';
 import { followPoints } from '$lib/library/points';
 import { clearLibrary } from '$lib/library/seed-fixtures';
+import { NOTHING_IN_BOTH } from '$lib/sync/hike-line';
 import { newLine } from '$lib/tracks/measure';
 import { loadTracks, savedTracks, setTrackVisible } from '$lib/tracks/store';
 
@@ -304,6 +305,83 @@ describe('Edit', () => {
     await type('Title', 'Long ago');
     await press('Save hike');
     await waitFor(() => expect(hikeNow(hk.id)).toMatchObject({ title: 'Long ago', date: null }));
+  });
+});
+
+describe('Move start or end', () => {
+  const MOVE = 'Move start or end';
+  const change = (id: string, over: Partial<Hike>, line: Partial<HikeLine> = {}) =>
+    hikes.update((m) => new Map(m).set(id, { ...m.get(id)!, ...over, line: { ...m.get(id)!.line!, ...line } }));
+
+  it('is offered for a line with times, and not signed out, under way or without them', async () => {
+    const { hk } = await open();
+    expect(button(MOVE).disabled).toBe(false);
+    change(hk.id, { finishedAt: null });
+    await waitFor(() => expect(has(MOVE)).toBe(false));
+    change(hk.id, { finishedAt: new Date(T0 + 3_600_000).toISOString() });
+    await waitFor(() => expect(has(MOVE)).toBe(true));
+    change(hk.id, { owner: 'u1' });
+    await waitFor(() => expect(has(MOVE)).toBe(false));
+  });
+
+  it.each([
+    ['a line without times', { ...walk, segments: [walk.segments[0].map(([x, y, z]) => [x, y, z, null])] } as ParsedTrack],
+    ['a line whose times go back', { ...walk, segments: [walk.segments[0].map(([x, y, z, t], i) => [x, y, z, i === 20 ? T0 : t])] } as ParsedTrack],
+    ['no line', null]
+  ])('is not offered for %s', async (_what, line) => {
+    await open({}, line);
+    expect(has('Edit')).toBe(true);
+    expect(has(MOVE)).toBe(false);
+  });
+
+  it('cannot be pressed while the points download', async () => {
+    const { t } = await open();
+    takePoints(t.id);
+    await waitFor(() => expect(button(MOVE).disabled).toBe(true));
+  });
+
+  it.each([
+    ['its file was refused', { refused: 'The account would not take it.' }, true],
+    ['its file waits for a verified address', { held: 'unverified' }, true],
+    ['its file has just gone up', { uploaded: true, untaken: true }, true],
+    ['a join of it waits for the account', { fileId: 'made', uploaded: true, untaken: true }, false],
+    ['nothing of it is in both parts, which moving puts right', { fileId: 'made', uploaded: true, untaken: true, refused: NOTHING_IN_BOTH }, true]
+  ] as [string, Partial<HikeLine>, boolean][])('where %s: offered %s', async (_what, line, offered) => {
+    const { hk } = await open();
+    followPoints('made', { id: 'made', segments: walk.segments, marks: [] });
+    change(hk.id, { title: 'Changed' }, line);
+    await screen.findByRole('heading', { name: 'Changed', level: 1 });
+    expect(has(MOVE)).toBe(offered);
+  });
+
+  it('is offered where nothing is between its marks: moving them puts that right', async () => {
+    const { hk } = await open();
+    change(hk.id, {}, { part: { from: T0 + 9e7, to: null, movedAt: 1 } });
+    await waitFor(() => expect(button('Show on map').disabled).toBe(true));
+    expect(button(MOVE).disabled).toBe(false);
+  });
+
+  it('closing it gives the focus back', async () => {
+    await open();
+    await press(MOVE);
+    expect(has('Edit')).toBe(false);
+    await press('Cancel');
+    await waitFor(() => expect(document.activeElement).toBe(button(MOVE)));
+  });
+
+  it('signed out of its account while it is open, it closes, and the rest can be used again', async () => {
+    const { hk } = await open();
+    await press(MOVE);
+    change(hk.id, { owner: 'u1' });
+    await waitFor(() => expect(screen.queryByRole('form', { name: MOVE })).toBeNull());
+    change(hk.id, { owner: null });
+    await waitFor(() => expect(has('Edit')).toBe(true));
+  });
+
+  it('nothing here says track', async () => {
+    const { page } = await open();
+    await press(MOVE);
+    expect(page.container.textContent).not.toMatch(/track/i);
   });
 });
 
