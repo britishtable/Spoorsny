@@ -10,7 +10,7 @@ import { givenUp, replaceLibrary } from '../library/routes';
 import { hikesWithPhotos } from '../photos/store';
 import { get } from 'svelte/store';
 import { asSummary, cleanPlan, cleanReview, convertJournal, isPlan } from './convert';
-import { figuresMark, loadTracks, measure, trackGpx, wholeLinesOf, type AnyLine, type SavedTrack, type WholeLine } from '../tracks/store';
+import { loadTracks, measure, trackGpx, wholeLinesOf, type AnyLine, type SavedTrack, type WholeLine } from '../tracks/store';
 import { cutTo, samePart } from '../tracks/part';
 import { parseGpx } from '../tracks/gpx';
 import { getAllHikes, getAllRouteNotes, type Replacement, type Stored } from './db';
@@ -100,7 +100,8 @@ interface Brought { hikes: Hike[]; routes: OwnRoute[]; points: Points[]; made: R
  * version 4 by the moving rule first, as a phone's own were (library/move.ts). A route is only ever added: one that is
  * here stays as it is, and one deleted here is not brought back. What is here is read from the device and all of it
  * written in one go: what is in memory may be behind, or not have been read. Refused where the hikes could not be
- * given their lines (NotMovedError). `skipped`: the lines in the file that could not be read. Photos here are pinned again
+ * given their lines (NotMovedError). `skipped`: the lines in the file that could not be read, and those of which their
+ * hikes' marks leave nothing. Photos here are pinned again
  * on a hike that is another part of its recording by it.
  */
 export async function importFile(json: string, mode: 'merge' | 'replace'): Promise<{ skipped: number }> {
@@ -121,61 +122,59 @@ export async function importFile(json: string, mode: 'merge' | 'replace'): Promi
   const me = get(viewerNow);
   const read = new Set([...points, ...listed.tracks].map((t) => t.id));
   let before: Hike[] = [];
+  let emptied = 0;
   await replaceLibrary((stored) => {
     before = stored.hikes;
-    const inFile = 'routes' in file ? withoutEmptyParts(file.hikes, points, stored, me) : undefined;
-    const brought = 'routes' in file
-      ? { hikes: inFile!.hikes, routes: listed.tracks.map(routeOf), points: [...points, ...listed.tracks.map(pointsOf)], made: new Set<string>(), read }
-      : { ...movedIn(stored, file, listed.tracks, me, withPhotos), read };
-    const to = withFile(stored, brought, file.routeNotes, mode, me);
-    return inFile ? { ...to, hikes: to.hikes.map(inFile.alone) } : to;
+    if (!('routes' in file)) return withFile(stored, { ...movedIn(stored, file, listed.tracks, me, withPhotos), read }, file.routeNotes, mode, me);
+    const whole = [...points, ...listed.tracks.map(pointsOf)];
+    const { hikes, gone, unused } = withoutEmptyParts(file.hikes, points, stored);
+    emptied = gone;
+    const brought: Brought = {
+      hikes, routes: listed.tracks.map(routeOf), points: whole.filter((p) => !unused.has(p.id)), made: new Set(),
+      read: new Set([...read].filter((id) => !unused.has(id)))
+    };
+    return withFile(stored, brought, file.routeNotes, mode, me);
   });
   for (const h of before) {
     const is = get(hikesNow).get(h.id);
     if (!is || h.deleted || is.deleted || samePart(h.line?.part, is.line?.part)) continue;
     await pinAgain(is).catch((e) => console.warn('import: photos keep their old places', e));
   }
-  return { skipped };
+  return { skipped: skipped + emptied };
 }
 
 /**
- * The file's hikes, without marks that leave nothing of the recording in the file: such marks say nothing of where the
- * hike was, and without any the hike is the whole recording. So that nobody sees more for it than before the import, a
- * hike that is here with that recording keeps the marks it has here, if any, with all that is of them, and who sees it
- * and whether its ends are hidden. Any other is its owner's alone from now on (`alone`, asked of each hike once the file
- * is read in), whatever the file or the hike here says, until they choose again.
+ * The file's hikes, each whose marks leave nothing of its recording without its line and those marks: they do not say
+ * where the hike was, and the whole recording is more than it was ever shown as. A line that such a hike has here stays
+ * as it is (withLineOf), with the times and the summary that are of it. `gone`: how many hikes that is. `unused`: the
+ * ids of their lines that no other hike in the file has, whose points are not wanted.
  */
-function withoutEmptyParts(hikes: Hike[], points: Points[], stored: Stored, me: string | null): { hikes: Hike[]; alone: (h: Hike) => Hike } {
+function withoutEmptyParts(hikes: Hike[], points: Points[], stored: Stored): { hikes: Hike[]; gone: number; unused: ReadonlySet<string> } {
   const files = new Map([...stored.points, ...points].map((p) => [p.id, p]));
-  const alone = new Map<string, string>();
-  const out = hikes.map((h): Hike => {
-    const p = h.line?.part && files.get(h.line.fileId);
-    if (!h.line || !p || !p.segments.some((s) => s.length > 1) || cutTo({ segments: p.segments }, h.line.part).segments.length) return h;
-    const own = stored.hikes.find((x) => x.id === h.id);
-    if (own?.line?.fileId === h.line.fileId && !own.deleted) {
-      const { startedAt, finishedAt, distanceM, ascentM, movingS, measuredOn, visible, visibility, shareConfirmed } = own;
-      return {
-        ...h, line: { ...own.line, uploaded: false }, startedAt, finishedAt, distanceM, ascentM, movingS, measuredOn, visible,
-        visibility, shareConfirmed, hideEnds: own.hideEnds || h.hideEnds
-      };
+  const empty = ({ line }: Hike): boolean => {
+    const p = line?.part && files.get(line.fileId);
+    return !!p && p.segments.some((s) => s.length > 1) && !cutTo({ segments: p.segments }, line.part).segments.length;
+  };
+  const gone = hikes.filter(empty);
+  const used = new Set(hikes.filter((h) => !gone.includes(h)).map((h) => h.line?.fileId));
+  const without = (h: Hike): Hike => {
+    const next: Hike = { ...h, line: null, distanceM: null, ascentM: null, movingS: null, visible: false };
+    delete next.measuredOn;
+    const own = stored.hikes.find((x) => x.id === h.id && !x.deleted && x.line);
+    if (own) {
+      const { startedAt, finishedAt, summary } = own;
+      delete next.summary;
+      return { ...next, startedAt, finishedAt, ...(summary ? { summary } : {}) };
     }
-    if (!own || !isLocked(own, me)) alone.set(h.id, h.line.fileId);
-    const { part: _p, partWaiting: _w, ...line } = h.line;
-    const { distanceM, ascentM, movingS, startedAt, endedAt, bbox } = measure({ segments: p.segments });
-    const at = (was: string | null, ms: number | null) => (was === null || ms === null ? was : new Date(ms).toISOString());
-    return {
-      ...h, line: { ...line, startedAt, endedAt, bbox }, distanceM, ascentM, movingS, measuredOn: figuresMark(line),
-      startedAt: at(h.startedAt, startedAt), finishedAt: at(h.finishedAt, endedAt)
-    };
-  });
+    if (h.summary) {
+      const { part: _p, ...summary } = h.summary;
+      next.summary = { ...summary, shape: [], profile: null, passed: [] };
+    }
+    return next;
+  };
   return {
-    hikes: out,
-    alone: (h) => {
-      if (h.deleted || !h.line || alone.get(h.id) !== h.line.fileId) return h;
-      // Later than any copy the account has, or who sees it there would stand.
-      const { shareConfirmed: _s, ...rest } = h;
-      return { ...rest, visibility: 'PRIVATE', updatedAt: now(), pending: true };
-    }
+    hikes: hikes.map((h) => (gone.includes(h) ? without(h) : h)), gone: gone.length,
+    unused: new Set(gone.map((h) => h.line!.fileId).filter((id) => !used.has(id)))
   };
 }
 

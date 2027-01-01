@@ -708,31 +708,62 @@ describe('import of a file', () => {
       const empty = async (updatedAt: string) => {
         const raw = JSON.parse(await (await walked(PART, { updatedAt, visibility: 'PUBLIC', shareConfirmed: true })).file());
         raw.hikes[0].line.part = NOTHING;
+        raw.hikes[0].summary = {
+          version: 1, planned: null, pace: 1, passed: [{ name: 'Hut', kind: 'hut', at: min(3) }], shape: [[[18.4, -34], [18.41, -34]]], routeLine: null,
+          profile: [{ distanceM: 0, elevationM: 1 }], actual: { elapsedS: 60, stoppedS: 0 }
+        };
         return JSON.stringify(raw);
       };
 
-      it.each([['merge', EARLY], ['merge', LATE], ['replace', EARLY], ['replace', LATE]] as const)('a hike that is here keeps its marks, and who sees it: %s, %s', async (mode, updatedAt) => {
+      const NO_LINE = { line: null, distanceM: null, ascentM: null, movingS: null, visible: false };
+      const MODES = [['merge', EARLY], ['merge', LATE], ['replace', EARLY], ['replace', LATE]] as const;
+      const points = async () => (await import('./db')).getAllPoints();
+
+      it('one that is not here comes without its line, and its points are not kept', async () => {
+        const file = await empty(LATE);
+        const a = await load();
+        expect(await a.io.importFile(file, 'merge')).toEqual({ skipped: 1 });
+        expect(a.own('h1')).toMatchObject({ title: 'Up', visibility: 'PUBLIC', line: null, visible: false });
+        expect(a.own('h1')).not.toHaveProperty('measuredOn');
+        expect(a.own('h1')!.summary).toMatchObject({ shape: [], profile: null, passed: [] });
+        expect(a.own('h1')!.summary).not.toHaveProperty('part');
+        expect(await points()).toEqual([]);
+      });
+
+      it.each(MODES)('one that is here with no line has none after: %s, %s', async (mode, updatedAt) => {
+        const file = await empty(updatedAt);
+        const a = await load();
+        await a.journal.applyServerHike(walkOf({ id: 'h1', title: 'Here', visibility: 'FRIENDS', shareConfirmed: true, updatedAt: HERE }));
+        expect(a.own('h1')).toMatchObject(NO_LINE);
+        expect(await a.io.importFile(file, mode)).toEqual({ skipped: 1 });
+        const files = mode === 'replace' || updatedAt === LATE;
+        // All else is as the mode says.
+        expect(a.own('h1')).toMatchObject({ line: null, visible: false, title: files ? 'Up' : 'Here', visibility: files ? 'PUBLIC' : 'FRIENDS' });
+        expect(await points()).toEqual([]);
+      });
+
+      it.each(MODES)('one that is here with a line keeps it just as it is: %s, %s', async (mode, updatedAt) => {
         for (const part of [PART, undefined]) {
           const file = await empty(updatedAt);
-          const a = await walked(part, { visibility: 'FRIENDS', shareConfirmed: true });
-          const was = a.own('h1')!;
-          await a.io.importFile(file, mode);
-          const { startedAt, finishedAt, distanceM, visibility, shareConfirmed } = was;
-          expect(a.own('h1'), updatedAt).toMatchObject({ startedAt, finishedAt, distanceM, visibility, shareConfirmed, line: { endedAt: was.line!.endedAt } });
-          expect(a.own('h1')!.line!.part).toEqual(part);
-          expect(shown(a)).toBe(part ? 8 : 12);
+          const a = await walked(part);
+          const { line: was, startedAt, finishedAt, distanceM, ascentM, movingS, summary } = a.own('h1')!;
+          expect(await a.io.importFile(file, mode)).toEqual({ skipped: 1 });
+          expect(a.own('h1')!.line).toEqual(was);
+          expect(a.own('h1')).toMatchObject({ startedAt, finishedAt, distanceM, ascentM, movingS });
+          expect(a.own('h1')!.summary).toEqual(summary);
+          expect([shown(a), await stored()]).toEqual([part ? 8 : 12, 12]);
         }
       });
 
-      it('one that is not here comes whole, and nobody else sees it', async () => {
+      it('a line that is here without its points is not given those of the file', async () => {
         const file = await empty(LATE);
         const a = await load();
+        const away = trackOf({ id: 't1', needsFile: true, segments: [] });
+        await a.journal.applyServerHike(walkOf({ id: 'h1', updatedAt: HERE }, away));
+        const was = a.own('h1')!.line;
         await a.io.importFile(file, 'merge');
-        const { distanceM } = a.lines.measure(twelve());
-        expect(a.own('h1')).toMatchObject({ visibility: 'PRIVATE', distanceM, startedAt: new Date(min(0)).toISOString(), finishedAt: new Date(min(11)).toISOString(), line: { endedAt: min(11) } });
-        expect(a.own('h1')).not.toHaveProperty('shareConfirmed');
-        expect(a.own('h1')!.line).not.toHaveProperty('part');
-        expect(shown(a)).toBe(12);
+        expect(a.own('h1')!.line).toEqual(was);
+        expect(await points()).toEqual([]);
       });
     });
 
