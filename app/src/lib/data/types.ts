@@ -375,10 +375,14 @@ export interface Hike {
   notTaken?: 'deletion' | 'sharing' | 'line';
   /** Made for a recording that this hike has now, and waiting to be deleted (library/join.ts): shown nowhere. This phone's own. */
   joinedTo?: string;
-  /** What was written here in a hike made for a recording, deleted on another phone: it goes to the hike that has the recording, or to one of its own, whose id is `own` once that is made (library/join.ts). This phone's own. */
+  /**
+   * What was written here in a hike made for a recording, deleted on another phone before it was sent: it goes to the hike
+   * that has the recording, or to one of its own, whose id is `own` once that is made (library/join.ts). `named`: the account
+   * had all that was written, which went with the hike; this is only what to call one for a photo still to be sent, if there is any. This phone's own.
+   */
   left?: {
     title: string; notes: string; description: string; review?: Review;
-    routeId: string | null; date: string | null; startedAt: string | null; finishedAt: string | null; own?: string;
+    routeId: string | null; date: string | null; startedAt: string | null; finishedAt: string | null; own?: string; named?: true;
   };
   /** Deleted here before the account heard, when the points of this file, its line's, were only there: they are fetched before the deletion is sent, which takes the file. This phone's own. */
   fetchFirst?: string;

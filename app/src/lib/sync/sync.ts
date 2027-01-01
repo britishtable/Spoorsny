@@ -36,7 +36,7 @@ type Client = NonNullable<ReturnType<typeof api>>;
 
 export type SyncStatus = 'off' | 'idle' | 'syncing' | 'offline' | 'error';
 /**
- * pendingCount: hikes waiting to upload, or whose line's file is. errorCount: hikes the server refused, or whose line
+ * pendingCount: hikes waiting to upload, or whose line's file is, or whose line is held back (HikeLine.held). errorCount: hikes the server refused, or whose line
  * it did (each says why: syncProblem). The route, photo and visit counts say the same of routes to follow, photos and ticked places.
  */
 export interface SyncState {
@@ -65,7 +65,7 @@ export const syncState: Readable<SyncState> = derived([engine, session, visibleH
 	const myVisits = $visits.filter((x) => x.owner === null || x.owner === me);
 	return {
 		status: me === null || api() === null ? 'off' : ours ? $e.status : 'idle',
-		pendingCount: mine.filter((h) => !syncProblem(h) && (h.pending || (h.line && !h.line.uploaded && h.line.held !== 'shared' && $points.has(h.line.fileId)))).length,
+		pendingCount: mine.filter((h) => !syncProblem(h) && (h.pending || h.line?.held === 'shared' || (h.line && !h.line.uploaded && $points.has(h.line.fileId)))).length,
 		errorCount: mine.filter((h) => syncProblem(h)).length,
 		routePendingCount: myRoutes.filter((t) => t.pending && !t.syncError).length,
 		routeErrorCount: myRoutes.filter((t) => t.syncError).length,
@@ -275,10 +275,14 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string, j
 		const part = local?.line?.fileId === s.id ? local.line.part : undefined;
 		const left = part ? { ...part, fileId: s.id } : local?.leftPart;
 		if (left) h.leftPart = left;
-		// What was written in it here, and is on no account: for that hike too (carryOver).
-		if (local?.deleted ? local.left : mayBeJoined(local)) {
-			const { title, notes, description, review, routeId, date, startedAt, finishedAt } = local!;
-			h.left = local!.deleted ? local!.left : { title, notes, description, ...(review && { review }), routeId, date, startedAt, finishedAt };
+		// What was written in it here, and is on no account: for that hike too (carryOver). Where nothing of it waited to be
+		// sent the account had it all, and it is deleted there on purpose: only a photo may be still to go.
+		if (local?.deleted) {
+			if (local.left) h.left = local.left;
+		} else if (local && mayBeJoined(local)) {
+			const { title, notes, description, review, routeId, date, startedAt, finishedAt } = local;
+			const unsaid = local.pending || local.syncError !== undefined;
+			h.left = { title, ...(unsaid ? { notes, description, ...(review && { review }) } : { notes: '', description: '', named: true }), routeId, date, startedAt, finishedAt };
 		}
 		return h;
 	}
@@ -286,8 +290,13 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string, j
 	const own = local && !local.deleted ? local : undefined;
 	const removing = own?.lineRemoved === true && !own.line && s.line !== null && (own.removedFile ?? s.line.fileId) === s.line.fileId;
 	h.line = removing ? null : lineFromServer(s, own);
+	// The hiker's alone again: there is nobody to hold it back from, and it goes as the line of any such hike.
+	if (h.line?.held === 'shared' && s.visibility === 'PRIVATE') {
+		const { held: _h, nextTryAt: _n, attempts: _a, ...line } = h.line;
+		h.line = line;
+	}
 	const sameLine = (h.line?.fileId ?? null) === (own?.line?.fileId ?? null);
-	// Said to the hiker until they have read it; and waiting to be deleted until it has a line again.
+	// Said to the hiker until they have read it, or its line is held back no more; and waiting to be deleted until it has a line again.
 	if (own?.notTaken && (own.notTaken !== 'line' || h.line?.held === 'shared')) h.notTaken = own.notTaken;
 	if (h.line && h.line.held !== 'shared' && !joined && sharedSince(s, own)) {
 		h.line = { ...h.line, held: 'shared' };

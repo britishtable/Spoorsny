@@ -209,7 +209,7 @@ export const heldUnanswered = (madeId: string): boolean =>
   [...get(hikes).values()].some((h) => !h.deleted && h.id !== madeId && h.line?.fileId === madeId && !taken(h.line));
 
 /** The hiker's alone, with what was written in a hike made for a recording that another phone has deleted since: for the account that is for good, so it has an id of its own. */
-const ofItsOwn = (id: string, me: string, { own: _o, title, startedAt, ...left }: NonNullable<Hike['left']>): Hike => ({
+const ofItsOwn = (id: string, me: string, { own: _o, named: _n, title, startedAt, ...left }: NonNullable<Hike['left']>): Hike => ({
   ...left, startedAt, id, title: title.trim() || (left.routeId === null ? 'Untitled hike' : ''), hideEnds: false, visibility: 'PRIVATE', notesVisibility: 'PRIVATE', shareConfirmed: true,
   line: null, lineKnown: true, distanceM: null, ascentM: null, movingS: null, visible: false, updatedAt: now(), deleted: false, owner: me, pending: true
 });
@@ -225,7 +225,10 @@ export const hasLeft = (me: string): boolean => [...get(hikes).values()].some((h
  * A hike that is shared by then is given no more than a note, which is never shared, and a title: with a photo, a
  * description or a review, all of it stays together in a hike of its own, the hiker's alone. So it is looked at as it is in
  * the account's last answer, and again after each thing sent: first what is written, and the photos once that is answered
- * for. Until then it is kept here too. True when something waits to be sent, after which this is to be asked again.
+ * for. Until then it is kept here too.
+ *
+ * What the account had of such a hike when it was deleted is not carried (`named`): the hiker deleted it, or the phone that
+ * joined the two had seen to it. True when something waits to be sent, after which this is to be asked again.
  */
 export async function carryOver(me: string): Promise<boolean> {
   let any = false;
@@ -241,7 +244,7 @@ export async function carryOver(me: string): Promise<boolean> {
     if (hike && to === hike.id) {
       // What it is on the account is not known until it is answered for.
       if (hike.pending) continue;
-      const next = carried(hike, gone.left);
+      const next = gone.left.named ? null : carried(hike, gone.left);
       const shows = photos.length > 0 || (next !== null && (next.description !== hike.description || next.review !== hike.review));
       if (shows && hike.visibility !== 'PRIVATE') {
         to = crypto.randomUUID();

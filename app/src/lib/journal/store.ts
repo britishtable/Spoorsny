@@ -123,7 +123,7 @@ const NOT_TAKEN = {
   sharing: "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too.",
   line: "This hike's line wasn't sent, because the hike has been shared from another of your phones since: sharing it again shows its line too."
 };
-/** Its line is held back still, whatever else of the hike is changed: the hiker is told until they have read it. */
+/** Its line is held back still, whatever else of the hike is changed: the hiker is told for as long as it is. */
 const stillHeld = (h: Hike): boolean => h.notTaken === 'line' && h.line?.held === 'shared';
 /** Why something the hiker asked for was not done, until they have read it or change the hike. */
 export const notTakenWords = (h: Hike): string | undefined => h.notTaken && NOT_TAKEN[h.notTaken];
@@ -457,12 +457,13 @@ export function scrubbed(h: Hike): Hike {
   return next;
 }
 
-/** The hiker has read why something was not done. No change of the hike's: nothing is sent. */
+/** The hiker has read why something was not done. No change of the hike's: nothing is sent. Not for a line that is held back: that is said for as long as it is. */
 export async function readNotTaken(id: string): Promise<void> {
   const waiting = beforeWrite();
   if (waiting) await waiting;
-  const { notTaken, ...rest } = requireHike(id);
-  if (notTaken) await writeHike(rest);
+  const hike = requireHike(id);
+  const { notTaken, ...rest } = hike;
+  if (notTaken && !stillHeld(hike)) await writeHike(rest);
 }
 
 /** Deletes a hike and its line. */
