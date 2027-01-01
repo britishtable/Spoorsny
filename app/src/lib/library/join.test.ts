@@ -3,7 +3,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hike, LinePart } from '$lib/data/types';
 import { getAllHikes, getMeta, setMeta } from '$lib/journal/db';
-import { applyServerHike, hikes, hydrate, journalLoaded, setClockForTests, viewer } from '$lib/journal/store';
+import { applyServerHike, deleteHike, hikes, hydrate, journalLoaded, setClockForTests, viewer } from '$lib/journal/store';
 import * as photos from '$lib/photos/store';
 import type { TrackPt } from '$lib/tracks/gpx';
 import { measure } from '$lib/tracks/measure';
@@ -35,7 +35,7 @@ function made(over: Partial<Hike> = {}, p: Points = points(), part?: LinePart): 
   return { ...h, line: { ...h.line!, ...(part && { part }) }, ...over };
 }
 const joins = (list: Hike[], p: Points[] = [points()], withPhotos: string[] = []) =>
-  joinsOf(list, new Map(p.map((x) => [x.id, x])), new Set(withPhotos));
+  joinsOf(list, new Map(p.map((x) => [x.id, x])), new Set(withPhotos)).joins;
 const JOIN = { hikeId: 'h1', madeId: 'rec', part: { from: null, to: at('08:00'), movedAt: at('08:00') } };
 
 describe('what to join', () => {
@@ -82,8 +82,22 @@ describe('what to join', () => {
     expect(joins([mine({ finishedAt: new Date(at('06:00') + 59_000).toISOString() }), made()])).toEqual([]);
   });
 
-  it('the points not here, both are left', () => {
-    expect(joins([mine(), made()], [])).toEqual([]);
+  it('the points not here, both are left for later, where they could be joined with them', () => {
+    const none = (list: Hike[]) => joinsOf(list, new Map(), new Set());
+    expect(none([mine(), made()])).toEqual({ joins: [], later: true });
+    expect(none([mine({ visibility: 'FRIENDS' }), made()])).toEqual({ joins: [], later: false });
+    expect(none([mine(), made({ notes: 'n' })])).toEqual({ joins: [], later: false });
+  });
+
+  it('two that share less than half of the hike are two walks', () => {
+    const p = points('06:00', '09:30');
+    expect(joins([mine({ startedAt: iso('04:00'), finishedAt: iso('06:10') }), made({}, p)], [p])).toEqual([]);
+    expect(joins([mine({ startedAt: iso('05:00'), finishedAt: iso('06:59') }), made({}, p)], [p])).toEqual([]);
+    expect(joins([mine({ startedAt: iso('05:00'), finishedAt: iso('07:01') }), made({}, p)], [p])).toMatchObject([{ part: { from: null, to: at('07:01') } }]);
+  });
+
+  it('a hike this phone has had a line for is given none', () => {
+    expect(joins([mine({ lineKnown: true }), made()])).toEqual([]);
   });
 
   it('a recording another hike has too is left', () => {
@@ -91,7 +105,7 @@ describe('what to join', () => {
   });
 
   it('with under two points of it in the hike, both are left', () => {
-    expect(joins([mine({ startedAt: iso('05:00'), finishedAt: new Date(at('06:00') + 120_000).toISOString() }), made()])).toEqual([]);
+    expect(joins([mine({ startedAt: new Date(at('06:00') - 60_000).toISOString(), finishedAt: new Date(at('06:00') + 120_000).toISOString() }), made()])).toEqual([]);
   });
 
   it("the made hike's marks wider than the hike's finish do not widen it, and the join counts as later than they do", () => {
@@ -281,6 +295,56 @@ describe('the step on the phone', () => {
     await applyServerHike({ ...hike('rec'), leftPart: { from: at('06:30'), to: null, movedAt: at('12:00'), fileId: 'other' } });
     await joinSplitHikes('user-a');
     expect(hike().line!.part).toEqual(part);
+  });
+
+  it('a note put on the made hike meanwhile is on the hike, and answered for, before the made one is deleted', async () => {
+    await put([mine({ owner: 'user-a', notes: 'windy' }), made({ owner: 'user-a' })]);
+    await joinSplitHikes('user-a');
+    await taken();
+    await applyServerHike({ ...hike('rec'), notes: 'the gate was shut' });
+    await joinSplitHikes('user-a');
+    expect(hike()).toMatchObject({ notes: 'windy\n\nthe gate was shut', pending: true, updatedAt: '2026-12-31T08:00:00.000Z' });
+    await joinSplitHikes('user-a');
+    expect(hike('rec').deleted).toBe(false);
+    await taken();
+    await joinSplitHikes('user-a');
+    expect(hike('rec').deleted).toBe(true);
+  });
+
+  it('a note too long for the two together stays where it is, and that hike is listed', async () => {
+    await put([mine({ owner: 'user-a', notes: 'windy' }), made({ owner: 'user-a' })]);
+    await joinSplitHikes('user-a');
+    await taken();
+    await applyServerHike({ ...hike('rec'), notes: 'x'.repeat(4998) });
+    await joinSplitHikes('user-a');
+    expect(hike().notes).toBe('windy');
+    expect(hike('rec')).toMatchObject({ deleted: false });
+    expect(hike('rec')).not.toHaveProperty('joinedTo');
+  });
+
+  it.each([['Track 17 Dec 2026', ''], ['Hike 17 Dec 2026', ''], ['Hike with Sam', 'Hike with Sam']])('a title the app gave is not taken for one the hiker typed: %s', async (title, is) => {
+    await put([mine({ owner: 'user-a', title: '', routeId: 'r1' }), made({ owner: 'user-a', title })]);
+    await joinSplitHikes('user-a');
+    expect(hike().title).toBe(is);
+  });
+
+  it('taken apart, a title that came with the join goes back with it', async () => {
+    await put([mine({ owner: 'user-a', title: '', routeId: 'r1' }), made({ owner: 'user-a', title: 'Up the ridge' })]);
+    await joinSplitHikes('user-a');
+    expect(hike().title).toBe('Up the ridge');
+    await takeApartUnsent('user-a');
+    expect([hike().title, hike('rec').title, hike('rec').joinedTo]).toEqual(['', 'Up the ridge', undefined]);
+  });
+
+  it('the hike deleted before it was answered for: the recording is its own hike’s again, and the account is asked for everything', async () => {
+    await put(on('user-a'));
+    await joinSplitHikes('user-a');
+    await setMeta('syncCursor:user-a', 7);
+    viewer.set('user-a');
+    await deleteHike('h1');
+    await takeApartUnsent('user-a');
+    expect(hike('rec')).toMatchObject({ deleted: false, line: { fileId: 'rec', needsFile: true } });
+    expect(await getMeta('syncCursor:user-a')).toBe(0);
   });
 
   it('a photo put on the made hike meanwhile keeps it', async () => {

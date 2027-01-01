@@ -364,12 +364,13 @@ describe('a file as written now', () => {
     const line = trackOf({ id: 't1', uploaded: true, nextTryAt: 1, attempts: 2, visible: true });
     const h1 = walkOf({
       id: '1', owner: 'u1', pending: true, syncError: 'x', mapPictureCurrent: true, routeFirstWaiting: true, repairSent: { of: 'a', to: 1 },
-      showEndsChosen: true, hideEndsChosen: true, lineRemoved: true, removedFile: 't0', leftPart: { from: null, to: 5, movedAt: 6, fileId: 't0' }
+      showEndsChosen: true, hideEndsChosen: true, lineRemoved: true, removedFile: 't0', leftPart: { from: null, to: 5, movedAt: 6, fileId: 't0' },
+      lineKnown: true, notTaken: 'sharing', left: { title: '', notes: '', description: '' }
     }, line);
     h1.line = { ...h1.line!, part: { from: null, to: 5, movedAt: 6 }, partWaiting: true, untaken: true, refused: 'no', needsFile: false };
     const raw = JSON.parse(file([h1, walkOf({ id: '2', deleted: true })], [line]));
     expect(raw.hikes).toHaveLength(1);
-    for (const key of ['owner', 'pending', 'syncError', 'mapPictureCurrent', 'routeFirstWaiting', 'repairSent', 'showEndsChosen', 'hideEndsChosen', 'lineRemoved', 'removedFile', 'leftPart', 'visible', 'trackId']) {
+    for (const key of ['owner', 'pending', 'syncError', 'mapPictureCurrent', 'routeFirstWaiting', 'repairSent', 'showEndsChosen', 'hideEndsChosen', 'lineRemoved', 'removedFile', 'leftPart', 'lineKnown', 'notTaken', 'left', 'joinedTo', 'visible', 'trackId']) {
       expect(raw.hikes[0]).not.toHaveProperty(key);
     }
     expect(Object.keys(raw.hikes[0].line).sort()).toEqual(['bbox', 'endedAt', 'fileId', 'part', 'source', 'startedAt']);
@@ -490,6 +491,14 @@ describe('import of a file', () => {
     return a;
   };
   const line = (a: Awaited<ReturnType<typeof load>>, id = 't1') => get(a.lines.trackRecords).filter((t) => t.id === id);
+
+  it.each(['merge', 'replace'] as const)('%s: what this phone knows of a hike with no line stays: that it had one, and that it waits to be deleted', async (mode) => {
+    const a = await phone();
+    await a.journal.applyServerHike({ ...a.own('h1')!, line: null, joinedTo: 'mine' });
+    expect(a.own('h1')).toMatchObject({ lineKnown: true });
+    await a.io.importFile(serialize({ hikes: [walkOf({ id: 'h1', title: 'File', updatedAt: LATE })], routeNotes: [] }), mode);
+    expect(a.own('h1')).toMatchObject({ title: 'File', line: null, lineKnown: true, joinedTo: 'mine' });
+  });
 
   it.each(['merge', 'replace'] as const)('%s: importing a hike already here by id does not double its line', async (mode) => {
     const a = await phone({ uploaded: true, visible: false, mapHeights: [[7, 8]], heightsFrom: 'map', terrain: 2, measuredOn: 201 });

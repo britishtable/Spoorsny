@@ -12,6 +12,7 @@
   import LineRow from '$lib/components/LineRow.svelte';
   import HikesUnread from '$lib/components/HikesUnread.svelte';
   import MoveFailed from '$lib/components/MoveFailed.svelte';
+  import NotTaken from '$lib/components/NotTaken.svelte';
   import type { Visibility } from '$lib/data/types';
   import { loadRouteTitles, routeRegions, routeTitles } from '$lib/friends/route-titles';
   import { hikeSummaryHref } from '$lib/hike/summary-view';
@@ -181,6 +182,9 @@
     {/if}
   {:else}
     <p class="totals">{totals(rows)}</p>
+    {#each $walkedOwnHikes.filter((h) => h.hike.notTaken) as { hike } (hike.id)}
+      <NotTaken {hike} href={hikeSummaryHref(base, hike.id)} name={rows.find((r) => r.id === hike.id)?.title} />
+    {/each}
     <input class="ks-input" type="search" placeholder="Search hikes" aria-label="Search hikes" autocomplete="off"
       value={asked.text} oninput={(e) => ask({ text: e.currentTarget.value })} />
     <div class="chips" role="group" aria-label="Filters">

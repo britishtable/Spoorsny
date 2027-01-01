@@ -27,6 +27,8 @@ describe('the stand-in account', () => {
 		['part of a metre climbed', hike({ ascentM: 1.5 }), /out of range/],
 		['a mark that is too great', hike({ figuresMark: 10_001 }), /out of range/],
 		['a line both brought and removed', hike({ line: line(), lineRemoved: true }), /both bring a line and remove it/],
+		['a line from a phone that knows of none', hike({ line: line(), knowsNoLine: true }), /bring a line and know of none/],
+		['a deletion with a line from a phone that knows of none', hike({ line: line(), knowsNoLine: true, deleted: true }), /bring a line and know of none/],
 		['a line that ends before it starts', hike({ line: line({ startedAt: '2026-07-21T09:00:00Z', endedAt: '2026-07-21T06:00:00Z' }) }), /line cannot end before it starts/],
 		['half a box', hike({ line: line({ bbox: [1, 2] }) }), /bbox/],
 		['a line of one point', hike({ line: line({ line: [[[18, -33]]] }) }), /at least two points/],
@@ -330,5 +332,76 @@ describe('the part of its recording that a hike is, on the stand-in account', ()
 		const { put } = account();
 		put(part());
 		expect(put(part({ deleted: true }))).toMatchObject({ line: null, part: null, finishedAt: null });
+	});
+});
+
+describe('a phone that knows of no line, for the stand-in account (rules 12 and 13)', () => {
+	const ID = 'h';
+	const later = '2026-11-19T10:00:00.000Z';
+	const older = '2026-11-17T10:00:00.000Z';
+	const withLine = (over: Partial<HikeWrite> = {}) => {
+		const server = fakeAccount();
+		server.putFile('user-a', 'file', new Blob(['x']));
+		server.putHike('user-a', ID, hike({ line: line({ line: [[[18, -33], [18.1, -33]]] }), ...over }));
+		expect(server.hike(ID)!.line!.fileId).toBe('file');
+		return server;
+	};
+
+	it.each([['later', later], ['older', older]])('a deletion is not applied, and changes nothing: %s', (_, updatedAt) => {
+		const server = withLine();
+		const was = structuredClone(server.hike(ID));
+		expect(server.putHike('user-a', ID, hike({ deleted: true, knowsNoLine: true, updatedAt }))).toEqual(was);
+		expect(server.hike(ID)).toEqual(was);
+		expect(server.objects.size).toBe(1);
+	});
+
+	it('a deletion that says nothing of it, or of a hike with no line, is applied', () => {
+		const server = withLine();
+		expect(server.putHike('user-a', ID, hike({ deleted: true, updatedAt: later })).deleted).toBe(true);
+		expect(server.objects.size).toBe(0);
+		server.putHike('user-a', 'bare', hike());
+		expect(server.putHike('user-a', 'bare', hike({ deleted: true, knowsNoLine: true, updatedAt: later })).deleted).toBe(true);
+	});
+
+	it('the hike is not shared with more people, and is with fewer; the rest of the write is taken', () => {
+		const server = withLine();
+		expect(server.putHike('user-a', ID, hike({ visibility: 'FRIENDS', shareConfirmed: true, title: 'New', knowsNoLine: true, updatedAt: later }))).toMatchObject({ visibility: 'PRIVATE', shareConfirmed: false, title: 'New', line: { fileId: 'file' } });
+		const shared = withLine({ visibility: 'PUBLIC', shareConfirmed: true });
+		expect(shared.putHike('user-a', ID, hike({ visibility: 'FRIENDS', knowsNoLine: true, updatedAt: later }))).toMatchObject({ visibility: 'FRIENDS', shareConfirmed: true });
+		shared.putHike('user-a', 'bare', hike());
+		expect(shared.putHike('user-a', 'bare', hike({ visibility: 'FRIENDS', knowsNoLine: true, updatedAt: later })).visibility).toBe('FRIENDS');
+	});
+
+	it('the line goes only where the write names it', () => {
+		const server = withLine();
+		expect(server.putHike('user-a', ID, hike({ lineRemoved: true, knowsNoLine: true, updatedAt: later })).line).not.toBeNull();
+		expect(server.putHike('user-a', ID, hike({ lineRemoved: true, removedFileId: 'other', knowsNoLine: true, updatedAt: older })).line).not.toBeNull();
+		expect(server.putHike('user-a', ID, hike({ lineRemoved: true, removedFileId: 'file', knowsNoLine: true, updatedAt: later })).line).toBeNull();
+	});
+
+	it('an older write gives no line to a hike shared since with more people than it says', () => {
+		const give = (visibility: HikeWrite['visibility'], says: HikeWrite['visibility']) => {
+			const server = fakeAccount();
+			server.putFile('user-a', 'file', new Blob(['x']));
+			server.putHike('user-a', ID, hike({ visibility, updatedAt: later }));
+			return server.putHike('user-a', ID, hike({ visibility: says, line: line(), updatedAt: older, distanceM: 500 }));
+		};
+		expect(give('FRIENDS', 'PRIVATE').line).toBeNull();
+		expect(give('PUBLIC', 'FRIENDS').line).toBeNull();
+		expect(give('FRIENDS', 'FRIENDS').line).not.toBeNull();
+		expect(give('PRIVATE', 'PRIVATE').line).not.toBeNull();
+	});
+
+	it('the older line refused, a hike that kept marks gets no figures from it', () => {
+		const server = fakeAccount();
+		server.putFile('user-a', 'file', new Blob(['x']));
+		const part = { from: null, to: '2026-07-21T08:00:00Z', movedAt: '2026-07-21T10:00:00Z' };
+		const inside = { startedAt: '2026-07-21T06:00:00Z', finishedAt: '2026-07-21T08:00:00Z' };
+		server.putHike('user-a', ID, hike({ ...inside, line: line({ part }) }));
+		server.putHike('user-a', ID, hike({ ...inside, visibility: 'FRIENDS', lineRemoved: true, updatedAt: later }));
+		expect(server.hike(ID)).toMatchObject({ line: null, part: { to: '2026-07-21T08:00:00Z' } });
+		server.putFile('user-a', 'file', new Blob(['x']));
+		const moved = { ...part, movedAt: '2026-07-21T11:00:00Z' };
+		expect(server.putHike('user-a', ID, hike({ ...inside, line: line({ part: moved }), updatedAt: older, distanceM: 500 }))).toMatchObject({ line: null, distanceM: null });
 	});
 });

@@ -623,3 +623,31 @@ describe('the hikes walked, on a clock behind South Africa', () => {
     expect(await walked({ date: '2026-12-21', startedAt })).toBe(false);
   });
 });
+
+describe('whether this phone has had a line for a hike', () => {
+  const line = { fileId: 'f', source: 'recorded', startedAt: null, endedAt: null, bbox: [0, 0, 1, 1], uploaded: true } as Hike['line'];
+  const bare = async () => logHike({ routeId: 'r1', date: '2026-07-21', notes: '' });
+  const now = (id: string) => get(hikes).get(id)!;
+
+  it('is kept when its line goes and when it is deleted, and is not said of one that never had any', async () => {
+    const { id } = await bare();
+    expect(now(id)).not.toHaveProperty('lineKnown');
+    await applyServerHike({ ...now(id), line });
+    expect(now(id)).not.toHaveProperty('lineKnown');
+    await applyServerHike({ ...now(id), line: null });
+    expect(now(id).lineKnown).toBe(true);
+    const { lineKnown: _k, ...copy } = now(id);
+    await applyServerHike(copy);
+    await deleteHike(id);
+    expect(now(id)).toMatchObject({ deleted: true, lineKnown: true });
+
+    const other = (await bare()).id;
+    await applyServerHike({ ...now(other), line });
+    await deleteHike(other);
+    expect(now(other)).toMatchObject({ deleted: true, line: null, lineKnown: true });
+
+    const never = (await bare()).id;
+    await deleteHike(never);
+    expect(now(never)).not.toHaveProperty('lineKnown');
+  });
+});

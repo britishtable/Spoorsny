@@ -132,6 +132,7 @@ export function fakeAccount() {
 		if (!w.routeId && !w.deleted && !w.title?.trim() && !w.line && !stands) bad('A hike needs a route, a title or a line.');
 		if ((w.title ?? '').length > 120) bad('A title can be at most 120 characters.');
 		if ((w.description ?? '').length > 5000) bad('A description can be at most 5000 characters.');
+		if (w.line && w.knowsNoLine) bad('A write cannot both bring a line and know of none.');
 		if (w.notes.length > 5000) bad('Notes can be at most 5000 characters.');
 		if (w.date && (w.date < '1950-01-01' || w.date > saDay(now() + 24 * HOUR))) bad('The date must be between 1950-01-01 and tomorrow.');
 		if (w.finishedAt) {
@@ -284,9 +285,13 @@ export function fakeAccount() {
 		const row = hikes.get(w.line!.fileId);
 		return row?.owner === owner && !row.hike.line && !!row.hike.part && against(partOf(w), row.hike.part) === 'not taken';
 	};
-	/** It takes off the line the hike has: not when it names another. */
+	/** It takes off the line the hike has: not when it names another, nor when it names none and knows of none. */
 	const removesLineOf = (stored: ServerHike | undefined, w: HikeWrite) =>
-		w.lineRemoved === true && stored?.line != null && (w.removedFileId == null || w.removedFileId === stored.line.fileId);
+		w.lineRemoved === true && stored?.line != null && ((w.removedFileId == null && w.knowsNoLine !== true) || w.removedFileId === stored.line.fileId);
+	/** The hike has a line that the phone this comes from has not heard of (rule 12, Hike.unheardLine). */
+	const unheardLine = (stored: ServerHike | undefined, w: HikeWrite) => stored?.line != null && w.knowsNoLine === true;
+	const WIDTH = ['PRIVATE', 'FRIENDS', 'PUBLIC'];
+	const wider = (a: ServerHike['visibility'], b: ServerHike['visibility']) => WIDTH.indexOf(a) > WIDTH.indexOf(b);
 	const figuresOf = (w: HikeWrite) => {
 		const any = w.distanceM != null || w.ascentM != null || w.movingS != null;
 		return { any, all: { distanceM: w.distanceM ?? null, ascentM: w.ascentM ?? null, movingS: w.movingS ?? null, figuresMark: any ? (w.figuresMark ?? null) : null } };
@@ -304,6 +309,8 @@ export function fakeAccount() {
 		let at = Math.min(ms(w.updatedAt), now());
 		if (!w.deleted) trimHolder(owner, id, w);
 		if (stored?.deleted) return stored;
+		// The hiker deleted a hike with no line. This one has a recording, which would go with it.
+		if (stored && w.deleted && unheardLine(stored, w)) return stored;
 		// Where neither part is inside the other, nothing of the line or of what goes with it is taken.
 		const given = w.deleted ? w : withGiversPart(owner, id, stored, w);
 		w = given ?? w;
@@ -316,14 +323,15 @@ export function fakeAccount() {
 		// Its line cannot be taken, and what it says of the hike may be of more than the part kept.
 		const onlyPart = fate === 'given' && bytes === null && takesOnlyPart(owner, id, stored, w);
 		if (fate === 'given' && bytes === null && !onlyPart) fate = stored?.part ? 'stays' : 'as before';
+		const unheard = unheardLine(stored, w);
 		const staysHidden = stored?.hideEnds === true && w.hideEnds === false && w.showEndsChosen !== true;
 		let hike: ServerHike = {
 			id, routeId: w.routeId ?? null, title: w.title ?? '', description: w.description ?? '', hideEnds: staysHidden || (w.hideEnds ?? stored?.hideEnds ?? false),
-			date: w.date ?? null, notes: w.notes, visibility: w.visibility, notesVisibility: 'PRIVATE',
+			date: w.date ?? null, notes: w.notes, visibility: unheard && wider(w.visibility, stored!.visibility) ? stored!.visibility : w.visibility, notesVisibility: 'PRIVATE',
 			// Jackson writes an absent leg as null.
 			plan: (w.plan ? { approach: w.plan.approach ?? null, main: w.plan.main ?? null, exit: w.plan.exit ?? null, reversed: w.plan.reversed } : null) as ServerHike['plan'],
 			startedAt: fate === 'stays' ? (stored?.startedAt ?? null) : instantOrNull(w.startedAt), finishedAt: fate === 'stays' ? (stored?.finishedAt ?? null) : instantOrNull(w.finishedAt), updatedAt: instant(new Date(at).toISOString()), deleted: w.deleted,
-			shareConfirmed: w.shareConfirmed ?? false, routeFirst: w.routeFirst ?? stored?.routeFirst ?? false, review: w.review ?? null,
+			shareConfirmed: unheard ? stored!.shareConfirmed : (w.shareConfirmed ?? false), routeFirst: w.routeFirst ?? stored?.routeFirst ?? false, review: w.review ?? null,
 			summary: (!staysHidden && w.summary) || (stored?.summary ?? null), mapPictureCurrent: false, revision: next('hikes'),
 			line: stored?.line ?? null, part: stored?.part ?? null, distanceM: stored?.distanceM ?? null, ascentM: stored?.ascentM ?? null, movingS: stored?.movingS ?? null, figuresMark: stored?.figuresMark ?? null
 		};
@@ -343,7 +351,9 @@ export function fakeAccount() {
 	function olderWrite(owner: string, stored: ServerHike, w: HikeWrite): ServerHike {
 		const { any, all } = figuresOf(w);
 		const fate = bundleOf(stored, w);
-		const may = fate === 'given' && (stored.line ? stored.line.fileId === w.line!.fileId : !heldByAnother(owner, stored.id, w.line!.fileId));
+		// Shared since with more people than this phone knew of: they are not to get a line its hiker never saw them given (rule 13).
+		const sharedWider = wider(stored.visibility, w.visibility);
+		const may = fate === 'given' && (stored.line ? stored.line.fileId === w.line!.fileId : !sharedWider && !heldByAnother(owner, stored.id, w.line!.fileId));
 		const bytes = may ? fileFor(owner, stored.id, stored, w) : null;
 		let hike: ServerHike;
 		if (bytes !== null) {
@@ -354,7 +364,7 @@ export function fakeAccount() {
 		else if (w.lineRemoved) {
 			if (!removesLineOf(stored, w)) return stored;
 			hike = { ...stored, line: null, figuresMark: null };
-		} else if (fate !== 'stays' && any && ofItsLine(w, stored.line) && mark(w.figuresMark) > mark(stored.figuresMark)) hike = { ...stored, ...all };
+		} else if ((fate === 'given' && stored.part ? 'stays' : fate) !== 'stays' && any && ofItsLine(w, stored.line) && mark(w.figuresMark) > mark(stored.figuresMark)) hike = { ...stored, ...all };
 		else return stored;
 		return keep(owner, { ...hike, revision: next('hikes') }, stored);
 	}
@@ -541,6 +551,8 @@ export function fakeAccount() {
 			const stored = photos.get(m[1]);
 			const { owner: _o, ...has } = stored ?? {};
 			if (stored?.revision && (stored.deleted || (!w.deleted && ms(stored.updatedAt!) > ms(w.updatedAt)))) return json(has);
+			if (stored?.revision && !w.deleted && stored.hikeId !== (w.hikeId ?? null)) throw new Refused(400, 'A photo stays with its hike.');
+			if (w.hikeId && !w.deleted && hikes.get(w.hikeId)?.hike.deleted) throw new Refused(409, 'That hike has been deleted.');
 			const photo = { ...w, id: m[1], hikeId: w.hikeId ?? null, deleted: w.deleted === true, revision: next('photos') };
 			photos.set(m[1], { ...photo, owner: user });
 			return json(photo);

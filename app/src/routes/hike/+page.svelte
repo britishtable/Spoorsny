@@ -19,6 +19,7 @@
   import { canReview, hikeName, isLocked, journalLoaded, journalUnreadable, localDate, setSummary, viewer, visibleHikes } from '$lib/journal/store';
   import HikesUnread from '$lib/components/HikesUnread.svelte';
   import MoveFailed from '$lib/components/MoveFailed.svelte';
+  import NotTaken from '$lib/components/NotTaken.svelte';
   import { linesReady } from '$lib/library/lines-ready';
   import { moveState } from '$lib/library/move-stores';
   import { ownHikes } from '$lib/library/store';
@@ -203,6 +204,7 @@
   {:else}
     <h1>{heading}</h1>
     {#if hike.date}<p class="day">{hikeDay(hike.date)}</p>{/if}
+    <NotTaken {hike} />
     {#if summary}<CardBody card={{ title: heading, chips }} short />{/if}
     <!-- As written: friends read the same on their page of it. -->
     {#if hike.description.trim()}<p class="description">{hike.description}</p>{/if}

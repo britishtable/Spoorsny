@@ -453,3 +453,20 @@ it('?photo=<id> opens the viewer on that photo', async () => {
   expect(await screen.findByRole('dialog')).toBeTruthy();
   expect(screen.getByText('Photo 2 of 2')).toBeTruthy();
 });
+
+describe('what the account did not do, on a phone that had not heard of the line', () => {
+  it.each([
+    ['deletion', "This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both."],
+    ['sharing', "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too."]
+  ] as const)('is said until the hiker has read it: %s', async (notTaken, words) => {
+    const { hk } = await open();
+    expect(screen.queryByText(words)).toBeNull();
+    await applyServerHike({ ...hikeNow(hk.id), notTaken });
+    expect(norm((await screen.findByText(words)).textContent)).toBe(words);
+    const was = hikeNow(hk.id);
+    await press('OK');
+    await waitFor(() => expect(screen.queryByText(words)).toBeNull());
+    const { notTaken: _n, ...rest } = was;
+    expect(hikeNow(hk.id)).toEqual(rest);
+  });
+});

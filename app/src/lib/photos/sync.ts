@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import type { components } from '$lib/api/schema';
 import type { api } from '$lib/account/session';
-import { hikes, notOnAccount } from '$lib/journal/store';
+import { hikes, mayBeJoined, notOnAccount } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { loadVisits, visitRecords } from '$lib/visits/store';
 import { Offline, problemDetail, request, stillSignedInAs } from '$lib/sync/errors';
@@ -171,7 +171,12 @@ export async function pushPhotos(
   );
   for (const queued of queue) {
     // Its hike was deleted on this phone: the server has already let the photo go, or never had it.
-    if (queued.hikeId && get(hikes).get(queued.hikeId)?.deleted) {
+    const hike = queued.hikeId ? get(hikes).get(queued.hikeId) : undefined;
+    if (hike?.deleted) {
+      // The account has not heard, and may not do it, where the hike has a line that this phone knows nothing of.
+      if (hike.pending && !hike.lineKnown && !hike.syncError) continue;
+      // Deleted elsewhere, as another hike has its recording: the photo goes to that one (carryOver in library/join.ts).
+      if (mayBeJoined(hike)) continue;
       await applyServerPhoto(queued.id, () => null);
       continue;
     }
@@ -214,6 +219,8 @@ export async function pushPhotos(
     } else if (status === 409 && (detail === HIKE_MISSING || detail === VISIT_MISSING)) {
       // The hike, or the tick, hasn't reached the server yet: wait for it.
       await backOff(sent.id);
+    } else if (status === 409 && detail === HIKE_DELETED && mayBeJoined(get(hikes).get(sent.hikeId!))) {
+      // The account has never had it. It waits for what became of the hike, which the rest of the run tells.
     } else if (status === 409 && (detail === HIKE_DELETED || detail === VISIT_DELETED)) {
       await applyServerPhoto(sent.id, () => null);
     } else if (status === 400 || status === 409) {

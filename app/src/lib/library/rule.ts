@@ -112,6 +112,12 @@ export function pairs(hikes: Span[], recordings: Span[]): Pairing[] {
 /** The name the app gave a recording nobody named, before every recording was a hike: "Track 17 Dec 2026", and no other form. */
 export const OLD_DEFAULT = /^Track (?=([1-9]|[12]\d|3[01]) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) \d{4}$)/;
 
+/** As it names one now: "Hike 17 Dec 2026". */
+const DEFAULT = new RegExp(OLD_DEFAULT.source.replace(/^\W\w+/, '^Hike'));
+
+/** Whether the app gave this name, then or now. */
+export const isDefaultName = (name: string): boolean => [OLD_DEFAULT, DEFAULT].some((d) => d.test(name.trim()));
+
 /** The hike to be made for a recording that has times: its name (one the app gave says hike, as it would now), its day in South Africa, its start and end. */
 export function adoptionOf(t: SavedTrack): Adoption {
   const start = t.startedAt!;

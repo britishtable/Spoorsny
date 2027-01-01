@@ -325,6 +325,10 @@ function withFile(stored: Stored, brought: Brought, routeNotes: RouteNotes[], mo
     const without: Hike = { ...h, line: null, visible: false };
     delete without.measuredOn;
     return [without];
+  }).map((h): Hike => {
+    const own = local.get(h.id);
+    // The file does not say what this phone knows of a hike with no line: that it has had one, and that it waits to be deleted.
+    return h.line || !own || own === h ? h : { ...h, ...((own.line || own.lineKnown) && { lineKnown: true }), ...(own.joinedTo && !h.deleted && { joinedTo: own.joinedTo }) };
   });
 
   // One deleted here and not yet on the account is not sent as such either: the hike's file would go with it.
@@ -347,10 +351,10 @@ export async function importEffect(json: string): Promise<ReturnType<typeof repl
 
 /**
  * The hikes an export may contain: the viewer's and unowned ones. Signed out, that is
- * only unowned hikes: the same lock an import applies (see merge).
+ * only unowned hikes: the same lock an import applies (see merge). Not one that gave its recording to another and waits to be deleted.
  */
-export function exportableHikes<H extends Pick<Hike, 'deleted' | 'owner'>>(all: H[], viewer: string | null): H[] {
-  return all.filter((h) => !h.deleted && (h.owner === null || h.owner === viewer));
+export function exportableHikes<H extends Pick<Hike, 'deleted' | 'owner' | 'joinedTo'>>(all: H[], viewer: string | null): H[] {
+  return all.filter((h) => !h.deleted && !h.joinedTo && (h.owner === null || h.owner === viewer));
 }
 
 /** The route notes an export may hold: this phone's own and the viewer's, never another account's. */
@@ -413,7 +417,7 @@ const fileOf = (version: 3 | 5, d: Exporting, own: object): string => JSON.strin
 
 /** What this phone alone keeps of a hike, in either version. */
 function lessOwn<H extends Hike | OldHike>(h: H) {
-  const { owner: _o, pending: _p, syncError: _s, mapPictureCurrent: _m, routeFirstWaiting: _w, repairSent: _r, showEndsChosen: _e, hideEndsChosen: _h, nextTryAt: _n, attempts: _a, fetchFirst: _f, removedFile: _l, leftPart: _k, ...rest } = h;
+  const { owner: _o, pending: _p, syncError: _s, mapPictureCurrent: _m, routeFirstWaiting: _w, repairSent: _r, showEndsChosen: _e, hideEndsChosen: _h, nextTryAt: _n, attempts: _a, fetchFirst: _f, removedFile: _l, leftPart: _k, lineKnown: _q, notTaken: _t, joinedTo: _j, left: _x, ...rest } = h;
   return rest;
 }
 

@@ -159,7 +159,7 @@ describe('a hike made for a recording that another hike has', () => {
     expect(hikes[0]).toEqual({
       id: 't', routeId: 'r', title: '', description: '', hideEnds: false, date: null, notes: '', visibility: 'PRIVATE', notesVisibility: 'PRIVATE',
       startedAt: null, finishedAt: null, updatedAt: twin.updatedAt, deleted: true, owner: null, pending: true,
-      line: null, distanceM: null, ascentM: null, movingS: null, visible: false
+      line: null, distanceM: null, ascentM: null, movingS: null, visible: false, lineKnown: true
     });
     expect(hikes[1].deleted).toBe(false);
     // The line's points are kept once, for the other hike.

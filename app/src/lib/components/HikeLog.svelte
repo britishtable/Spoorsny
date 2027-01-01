@@ -12,6 +12,7 @@
   import EmptyState from './EmptyState.svelte';
   import { syncState } from '../sync/sync';
   import { lineProblem } from '../sync/hike-line';
+  import NotTaken from './NotTaken.svelte';
   import { session, defaultHikeVisibility } from '../account/session';
   import { DIFFICULTY_GRADED, DIFFICULTY_UNGRADED } from '../data/types';
   import type { Hike, JournalPlan, Review, Visibility } from '../data/types';
@@ -518,6 +519,7 @@
             </div>
             {#if h.notes}<p class="notes">{clip(h.notes)}</p>{/if}
             <SharedLine hike={h} />
+            <NotTaken hike={h} />
             {#if h.review}<p class="review-line">{reviewSummary(h.review)}</p>{/if}
             {#if h.syncError}<p class="err">Couldn't sync: {h.syncError}</p>
             {:else}

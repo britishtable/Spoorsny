@@ -364,6 +364,18 @@ export interface Hike {
    * another hike that has that recording here is no wider (sync/sync.ts). It goes when the hike is given a line. This phone's own.
    */
   leftPart?: LeftPart;
+  /**
+   * With no line, deleted ones too: this phone has had one for it, so the hiker who deletes or shares it here knew of one.
+   * Without it a write says that this phone knows of none (`knowsNoLine`), and the account then neither deletes a hike that
+   * has one after all, nor shares it with more people. This phone's own.
+   */
+  lineKnown?: true;
+  /** What the hiker asked for and the account did not do, as the hike had a line that this phone had not heard of (notTakenWords in journal/store.ts). This phone's own. */
+  notTaken?: 'deletion' | 'sharing';
+  /** Made for a recording that this hike has now, and waiting to be deleted (library/join.ts): shown nowhere. This phone's own. */
+  joinedTo?: string;
+  /** What was written here in a hike made for a recording, deleted on another phone: it goes to the hike that has the recording (library/join.ts). This phone's own. */
+  left?: { title: string; notes: string; description: string; review?: Review };
   /** Deleted here before the account heard, when the points of this file, its line's, were only there: they are fetched before the deletion is sent, which takes the file. This phone's own. */
   fetchFirst?: string;
   /** The hike's one set of figures: its line's, or for a hike with none what was known when it was finished. Null where not known. */

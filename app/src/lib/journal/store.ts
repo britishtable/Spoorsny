@@ -118,6 +118,17 @@ export const notOnAccount = (h: Hike | undefined): boolean => h !== undefined &&
 /** Why the hike, or the file of its line, could not sync, in the account's words. */
 export const syncProblem = (h: Hike): string | undefined => h.syncError ?? h.line?.refused;
 
+const NOT_TAKEN = {
+  deletion: "This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both.",
+  sharing: "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too."
+};
+/** Why something the hiker asked for was not done, until they have read it or change the hike. */
+export const notTakenWords = (h: Hike): string | undefined => h.notTaken && NOT_TAKEN[h.notTaken];
+
+/** Made for a recording, which another hike may have by now: nothing put on it here is to go with it before that is known (library/join.ts). */
+export const mayBeJoined = (h: Hike | undefined): boolean =>
+  h !== undefined && (h.left !== undefined || (!h.deleted && (h.line?.fileId === h.id || h.lineKnown === true)));
+
 /** May this hike be reviewed: live, not in progress, not dated after `today` (YYYY-MM-DD). */
 export function canReview(h: Pick<Hike, 'deleted' | 'startedAt' | 'finishedAt' | 'date'>, today: string): boolean {
   if (h.deleted) return false;
@@ -144,7 +155,7 @@ export function reviewProblem(r: Review): string | null {
 // ---- derived ----
 
 export const visibleHikes: Readable<Hike[]> = derived([hikes, viewer], ([$h, $v]) =>
-  [...$h.values()].filter((h) => !h.deleted && ($v === null || h.owner === null || h.owner === $v))
+  [...$h.values()].filter((h) => !h.deleted && !h.joinedTo && ($v === null || h.owner === null || h.owner === $v))
 );
 
 /** A hike started and not yet finished. */
@@ -291,12 +302,12 @@ type With = Omit<TakenLine, 'fields'> & {
 
 /** Optimistic write of one hike; rolls back only if this call's value is still current. A deleted hike's points go with it. */
 async function writeHike(hike: Hike, w: With = {}): Promise<void> {
-  // Given a line, it has that one's marks or none: those left by one before are not to come back when this goes.
-  if (hike.line && hike.leftPart) {
-    hike = { ...hike };
-    delete hike.leftPart;
-  }
   const previous = get(hikes).get(hike.id);
+  // Given a line, it has that one's marks or none: those left by one before are not to come back when this goes.
+  if (hike.line && (hike.leftPart || hike.lineKnown || hike.joinedTo)) {
+    hike = { ...hike };
+    for (const k of ['leftPart', 'lineKnown', 'joinedTo'] as const) delete hike[k];
+  } else if (!hike.line && !hike.lineKnown && (previous?.line || previous?.lineKnown)) hike = { ...hike, lineKnown: true };
   const left = w.pointsGone ?? (hike.deleted && !w.keepPoints ? previous?.line?.fileId : undefined);
   // The same walk may be here as two hikes until the account says which has the line.
   const gone = [...get(hikes).values()].some((h) => h.id !== hike.id && !h.deleted && h.line?.fileId === left) ? undefined : left;
@@ -328,6 +339,7 @@ async function localWriteHike(hike: Hike, w?: With): Promise<Hike> {
   const stamped: Hike = { ...hike, owner, updatedAt: now(), pending: true };
   delete stamped.syncError;
   delete stamped.nextTryAt;
+  delete stamped.notTaken;
   // As the server has it: hidden ends are shown only when the hiker chose that, never by an old copy.
   const stored = get(hikes).get(hike.id);
   if (stored?.hideEnds && !stamped.showEndsChosen) stamped.hideEnds = true;
@@ -420,7 +432,7 @@ export async function takePart(
   const h = requireEditable(id);
   const next: Hike = { ...h, ...fields, owner: h.owner ?? get(viewer), pending: true };
   // What the account refused, or was sent to put right, was of the other part.
-  for (const k of ['syncError', 'nextTryAt', 'attempts', 'repairSent'] as const) delete next[k];
+  for (const k of ['syncError', 'nextTryAt', 'attempts', 'repairSent', 'notTaken'] as const) delete next[k];
   await writeHike(next);
   notifyLocalWrite();
 }
@@ -431,8 +443,17 @@ export function scrubbed(h: Hike): Hike {
     ...h, deleted: true, notes: '', title: '', description: '', date: null, startedAt: null, finishedAt: null,
     line: null, distanceM: null, ascentM: null, movingS: null, visible: false
   };
-  for (const k of ['plan', 'review', 'summary', 'routeFirst', 'measuredOn', 'repairSent', 'lineRemoved', 'removedFile', 'leftPart'] as const) delete next[k];
+  for (const k of ['plan', 'review', 'summary', 'routeFirst', 'measuredOn', 'repairSent', 'lineRemoved', 'removedFile', 'leftPart', 'notTaken', 'joinedTo', 'left'] as const) delete next[k];
+  if (h.line) next.lineKnown = true;
   return next;
+}
+
+/** The hiker has read why something was not done. No change of the hike's: nothing is sent. */
+export async function readNotTaken(id: string): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  const { notTaken, ...rest } = requireHike(id);
+  if (notTaken) await writeHike(rest);
 }
 
 /** Deletes a hike and its line. */

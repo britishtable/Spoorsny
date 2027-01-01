@@ -99,7 +99,7 @@ describe('sync engine', () => {
 		await syncNow();
 		expect(server.hikePuts).toHaveLength(1);
 		// The body is HikeWrite only: no owner, pending or syncError.
-		expect(server.hikePuts[0].body).toEqual({ ...write({ notes: 'windy' }), ...NO_FIGURES });
+		expect(server.hikePuts[0].body).toEqual({ ...write({ notes: 'windy' }), ...NO_FIGURES, knowsNoLine: true });
 		const h = get(hikes).get('h1')!;
 		expect(h).toMatchObject({ pending: false, owner: 'user-a', notes: 'windy' });
 		expect(h).not.toHaveProperty('revision');
@@ -127,7 +127,7 @@ describe('sync engine', () => {
 		const fields = { routeId: null, title: 'Kloof walk', description: 'Up the stream', hideEnds: true };
 		await replaceAll({ hikes: [local('h1', fields)], routeNotes: [] });
 		await syncNow();
-		expect(server.hikePuts[0].body).toEqual({ ...write(fields), ...NO_FIGURES });
+		expect(server.hikePuts[0].body).toEqual({ ...write(fields), ...NO_FIGURES, knowsNoLine: true });
 		expect(get(hikes).get('h1')).toMatchObject({ ...fields, pending: false, owner: 'user-a' });
 		// And back from the server onto a phone that never had it.
 		server.putHike('user-a', 'h2', write({ ...fields, title: 'Second', updatedAt: '2026-11-18T11:00:00.000Z' }));

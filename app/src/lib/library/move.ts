@@ -97,7 +97,9 @@ function hikeOf(h: OldHike, t: SavedTrack | null, removed: SavedTrack | undefine
     ...rest,
     // Of a copy with those very figures.
     repairSent: summarys ? h.repairSent : undefined,
-    line: told ? t && lineOf(t) : notYetTaken(t && lineOf(t)), lineRemoved: removed && (true as const), ...figures, visible: t?.visible ?? false,
+    line: told ? t && lineOf(t) : notYetTaken(t && lineOf(t)), lineRemoved: removed && (true as const),
+    // It points at one that is gone: this phone had it.
+    lineKnown: !t && h.trackId !== null ? true : undefined, ...figures, visible: t?.visible ?? false,
     summary: summary && { ...summary, actual: { elapsedS: summary.actual.elapsedS, stoppedS: summary.actual.stoppedS } },
     // A line on an account makes its hike that account's: it would go up to the next person's otherwise.
     owner: h.owner ?? t?.owner ?? null,

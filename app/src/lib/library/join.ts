@@ -5,6 +5,10 @@
  *
  * On an account the join is undone at the start of the next run where the account has not answered for it
  * (takeApartUnsent), and made again once all is heard: a hike is never given its line on what was known of it earlier.
+ *
+ * The made hike has the recording's file under its id, and its deletion takes the file from the account unless another hike
+ * has the line there. So it is deleted only once an answer shows that; until then it is listed nowhere (`joinedTo`), and no
+ * deletion of it is sent, whatever made it (push in sync/sync.ts).
  */
 import { get } from 'svelte/store';
 import type { Hike, HikeLine, LinePart, PartEnds } from '$lib/data/types';
@@ -13,14 +17,14 @@ import { summaryNow, trackOf } from '$lib/hike/summary-view';
 import { beforeWrite, getMeta } from '$lib/journal/db';
 import { saDate } from '$lib/journal/sa-date';
 import { applyHikes, hikes, now, scrubbed } from '$lib/journal/store';
-import { hikesWithPhotos } from '$lib/photos/store';
+import { applyServerPhoto, hikesWithPhotos, loadPhotos, photoRecords } from '$lib/photos/store';
 import { timesOf } from '$lib/tracks/measure';
 import { cutTo, samePart } from '$lib/tracks/part';
 import { linesOf, loadTracks } from '$lib/tracks/store';
 import { keptSummary } from './figures';
 import { untouched, type Points } from './move';
 import { pointsHere } from './points';
-import { pairs, spanOf, type Span } from './rule';
+import { isDefaultName, pairs, spanOf, type Span } from './rule';
 
 export interface Join { hikeId: string; madeId: string; part: LinePart }
 
@@ -45,7 +49,7 @@ const marksOf = (made: Hike): LinePart | undefined => made.line?.part ?? leftOf(
 
 /** Never had a line, as far as it says. One that had is not given another. */
 const neverHadLine = (h: Hike): boolean =>
-  h.line === null && !h.lineRemoved && !h.leftPart && h.distanceM === null && !h.summary?.shape.length;
+  h.line === null && !h.lineKnown && !h.lineRemoved && !h.leftPart && h.distanceM === null && !h.summary?.shape.length;
 
 /** When the recording was walked, all of it where its points are here. */
 function recordedOf(h: Hike & { line: HikeLine }, points: Points | undefined): Span[] {
@@ -56,19 +60,27 @@ function recordedOf(h: Hike & { line: HikeLine }, points: Points | undefined): S
 /**
  * Pure. What to join of these hikes, whose points are here. A hike and a recording are first matched by the moving rule
  * among all that could be a pair, and then left as they are where either may not be joined: another is never taken instead.
- * A hike that is shared is left: whoever may open it would be given its line, which they have not been.
+ * A hike that is shared is left: whoever may open it would be given its line, which they have not been. So are two that
+ * share less than half of the hike's own time: two walks, one begun as the other ended. `later`: one that could be
+ * joined has its points still to come.
  */
-export function joinsOf(list: Hike[], points: ReadonlyMap<string, Points>, withPhotos: ReadonlySet<string>): Join[] {
+export function joinsOf(list: Hike[], points: ReadonlyMap<string, Points>, withPhotos: ReadonlySet<string>): { joins: Join[]; later: boolean } {
   const live = new Map(list.filter((h) => !h.deleted).map((h) => [h.id, h]));
   const all = [...live.values()];
   const own = all.flatMap((h) => (neverHadLine(h) ? spanOf(h) ?? [] : []));
   const recorded = all.flatMap((h) => (h.line?.source === 'recorded' && h.line.fileId === h.id ? recordedOf({ ...h, line: h.line }, points.get(h.id)) : []));
-  return pairs(own, recorded).flatMap(({ hikeId, trackId: madeId }): Join[] => {
+  const recordedAt = new Map(recorded.map((r) => [r.id, r]));
+  let later = false;
+  const joins = pairs(own, recorded).flatMap(({ hikeId, trackId: madeId }): Join[] => {
     const [hike, made, line] = [live.get(hikeId)!, live.get(madeId)!, points.get(madeId)];
     // A route the hiker put it on is something they did with it too.
-    if (!line || hike.visibility !== 'PRIVATE' || !untouched(made, withPhotos) || (made.routeId !== null && made.routeId !== hike.routeId)) return [];
+    if (hike.visibility !== 'PRIVATE' || !untouched(made, withPhotos) || (made.routeId !== null && made.routeId !== hike.routeId)) return [];
     if (all.some((h) => h !== made && h.line?.fileId === madeId)) return [];
+    // What is known of its times without them may be of a part.
+    if (!line) { later = true; return []; }
     const { start, end } = spanOf(hike)!;
+    const of = recordedAt.get(madeId)!;
+    if ((Math.min(end, of.end) - Math.max(start, of.start)) * 2 < end - start) return [];
     const times = line.segments.flatMap((s) => s.flatMap((p) => p[3] ?? []));
     const marks = marksOf(made);
     const part: LinePart = {
@@ -79,6 +91,27 @@ export function joinsOf(list: Hike[], points: ReadonlyMap<string, Points>, withP
     };
     return cutTo({ segments: line.segments }, part).segments.length ? [{ hikeId, madeId, part }] : [];
   });
+  return { joins, later };
+}
+
+/** The made hike's title, where the hiker gave it one. */
+const typedTitle = (made: Pick<Hike, 'title'>): string => (isDefaultName(made.title) ? '' : made.title.trim());
+
+/** The account takes no longer note. */
+const NOTES_MAX = 5000;
+const below = (own: string, other: string): string => (!other.trim() || own.includes(other.trim()) ? own : own.trim() ? `${own}\n\n${other}` : other);
+
+/**
+ * The hike with what was written in the one made for its recording: a note and a description below its own, a title and
+ * a review where it has none. Null where it has all of it. It is a change of the hike's, as the hiker wrote it.
+ */
+function carried(hike: Hike, from: NonNullable<Hike['left']>): Hike | null {
+  const next: Hike = {
+    ...hike, title: hike.title.trim() ? hike.title : typedTitle(from), notes: below(hike.notes, from.notes), description: below(hike.description, from.description)
+  };
+  if (!hike.review && from.review) next.review = from.review;
+  if ((['title', 'notes', 'description', 'review'] as const).every((k) => next[k] === hike[k])) return null;
+  return { ...next, updatedAt: new Date(Math.max(Date.parse(now()), Date.parse(hike.updatedAt) + 1)).toISOString(), pending: true };
 }
 
 /** With its summary of its part: made without the line, or of another part, it says nothing of this one. */
@@ -94,13 +127,14 @@ function joined(hike: Hike, made: Hike, points: Points, part: LinePart): Hike | 
   const { part: _p, partWaiting: _w, ...line } = made.line!;
   const fields = partFields({ ...hike, line: { ...line, ...(line.uploaded && { untaken: true as const }) } }, points, part);
   // Hidden on either, the ends are not to show should it be shared one day.
-  return fields && summarised({ ...hike, ...fields, visible: made.visible, hideEnds: hike.hideEnds || made.hideEnds, pending: true });
+  // A title it lacks comes with the line. Nothing is stamped for it: one given on another phone since stands.
+  return fields && summarised({ ...hike, ...fields, title: hike.title.trim() ? hike.title : typedTitle(made), visible: made.visible, hideEnds: hike.hideEnds || made.hideEnds, pending: true });
 }
 
-/** The hike made for a recording once another has its line: as the account leaves it (settleTwins in sync/sync.ts). */
-function withoutLine(made: Hike): Hike {
+/** The hike made for a recording once `hikeId` has its line: as the account leaves it (settleTwins in sync/sync.ts), and shown nowhere. */
+function withoutLine(made: Hike, hikeId: string): Hike {
   const { measuredOn: _m, repairSent: _r, ...rest } = made;
-  return { ...rest, line: null, visible: false };
+  return { ...rest, line: null, visible: false, lineKnown: true, joinedTo: hikeId };
 }
 
 const hasItsLine = (hike: Hike | undefined, w: Join): hike is Hike & { line: HikeLine } => !!hike && !hike.deleted && hike.line?.fileId === w.madeId;
@@ -111,44 +145,100 @@ type Put = (h: Hike) => void;
 
 /**
  * Takes apart the joins the account has not answered for: both hikes are as they were, with what was written in them
- * since. One whose ends the hiker has moved since is their own by now, and stays, unless it is shared. True where one is to be tried again.
+ * since. One whose ends the hiker has moved since is their own by now, and stays, unless it is shared. The made hike comes
+ * back even where it was deleted here meanwhile, if the account has not heard: the recording would go with it. `again`: one is
+ * to be tried again. `hear`: the account is to say all once more, as the joined hike was deleted here, and whether the
+ * made one has its line there still is not known.
  */
-function apart(waiting: Waiting[], all: ReadonlyMap<string, Hike>, put: Put): boolean {
-  let again = false;
+function apart(waiting: Waiting[], all: ReadonlyMap<string, Hike>, put: Put): { again: boolean; hear: boolean } {
+  let [again, hear] = [false, false];
+  /** The made hike with its line: `line` as it is known now. */
+  const giveBack = (w: Waiting, made: Hike | undefined, line: HikeLine): void => {
+    if (!made || (made.deleted && !made.pending)) return;
+    const { joinedTo: _j, lineKnown: _k, ...rest } = made.deleted ? w.made : made;
+    if (rest.line && !made.deleted) return put(rest);
+    // Marks left on it, heard of since, stay beside the line: they are to narrow the hike when it is joined again.
+    const { startedAt, endedAt, bbox, part, partWaiting } = w.made.line!;
+    const { untaken: _u, part: _p, partWaiting: _w, ...known } = line;
+    put({
+      ...rest, line: { ...known, startedAt, endedAt, bbox, ...(part && { part }), ...(partWaiting && { partWaiting }) }, visible: w.made.visible,
+      ...(w.made.measuredOn !== undefined && { measuredOn: w.made.measuredOn })
+    });
+  };
   for (const w of waiting) {
     const [hike, made] = [all.get(w.hikeId), all.get(w.madeId)];
+    if (hike?.deleted && made && !made.deleted && !made.line) {
+      // Its points went with the hike that was deleted, and come again with the file.
+      giveBack(w, made, { ...w.made.line!, ...(!get(pointsHere).has(w.madeId) && { needsFile: true }) });
+      hear = true;
+      continue;
+    }
     if (!hasItsLine(hike, w) || taken(hike.line)) continue;
     if (hike.line.part?.movedAt !== w.part.movedAt && hike.visibility === 'PRIVATE') continue;
     const { measuredOn: _m, summary: _s, syncError, ...rest } = hike;
     const { startedAt, finishedAt, summary, hideEnds } = w.hike;
     put({
-      ...rest, line: null, distanceM: null, ascentM: null, movingS: null, visible: false, startedAt, finishedAt, ...(summary && { summary }),
+      ...rest, title: hike.title === typedTitle(w.made) && hike.updatedAt === w.hike.updatedAt ? w.hike.title : hike.title,
+      line: null, distanceM: null, ascentM: null, movingS: null, visible: false, startedAt, finishedAt, ...(summary && { summary }),
       // Hidden by the join itself, they are as they were; by the hiker since, they stay so.
       hideEnds: w.made.hideEnds && !hike.hideEndsChosen ? hideEnds : hike.hideEnds,
       pending: w.hike.pending || hike.updatedAt !== w.hike.updatedAt
     });
-    if (made && !made.deleted && !made.line) {
-      // Marks left on it, heard of since, stay beside the line: they are to narrow the hike when it is joined again.
-      const { startedAt, endedAt, bbox, part, partWaiting } = w.made.line!;
-      const { untaken: _u, part: _p, partWaiting: _w, ...line } = hike.line;
-      put({
-        ...made, line: { ...line, startedAt, endedAt, bbox, ...(part && { part }), ...(partWaiting && { partWaiting }) }, visible: w.made.visible,
-        ...(w.made.measuredOn !== undefined && { measuredOn: w.made.measuredOn })
-      });
-    }
+    giveBack(w, made, hike.line);
     // Refused, it would be again.
     if (syncError === undefined) again = true;
   }
-  return again;
+  return { again, hear };
 }
 
-/** Before a run sends anything: joins that the account has not answered for are undone, to be made again when all is heard. */
-export async function takeApartUnsent(me: string): Promise<void> {
-  const waiting = (await getMeta<Waiting[]>(waitingKey(me))) ?? [];
+/** Before a run sends anything: joins that the account has not answered for are undone, to be made again when all is heard. `only`: that of this hike alone. */
+export async function takeApartUnsent(me: string, only?: string): Promise<void> {
+  const waiting = ((await getMeta<Waiting[]>(waitingKey(me))) ?? []).filter((w) => only === undefined || w.hikeId === only);
   const changed = new Map<string, Hike>();
   // What waits stays noted: the account may have taken the line, and its answer been lost.
-  const again = apart(waiting, get(hikes), (h) => changed.set(h.id, h));
-  if (changed.size) await applyHikes([...changed.values()], again ? { [doneKey(me)]: false } : {});
+  const { again, hear } = apart(waiting, get(hikes), (h) => changed.set(h.id, h));
+  if (changed.size) await applyHikes([...changed.values()], { ...(again && { [doneKey(me)]: false }), ...(hear && { [`syncCursor:${me}`]: 0 }) });
+}
+
+/** The ids of the hikes joined here, of which some may not have been answered for. */
+export const joinedHere = async (me: string): Promise<ReadonlySet<string>> =>
+  new Set(((await getMeta<Waiting[]>(waitingKey(me))) ?? []).map((w) => w.hikeId));
+
+/** Whether a live hike here has this recording, made into a hike of its own, and the account has not answered with that: a deletion of the made one would take the file. */
+export const heldUnanswered = (madeId: string): boolean =>
+  [...get(hikes).values()].some((h) => !h.deleted && h.id !== madeId && h.line?.fileId === madeId && !taken(h.line));
+
+/**
+ * What was put here on a hike made for a recording, and had not been heard of when another phone joined it to the hiker's own
+ * and deleted it: what was written goes to that hike, and its photos, none of which the account has (it took those it had
+ * away with the hike, and the photos' own pull said so). Only when told that all is heard: where no hike has the recording, the deletion was the hiker's, and they go. True when something waits to be sent.
+ */
+export async function carryOver(me: string): Promise<boolean> {
+  let any = false;
+  for (const { id } of [...get(hikes).values()].filter((h) => h.deleted && h.left && h.owner === me)) {
+    await loadPhotos();
+    const holder = () => [...get(hikes).values()].find((h) => !h.deleted && h.owner === me && h.id !== id && h.line?.fileId === id);
+    const to = holder()?.id;
+    // One that waits to be sent is not written over by what is heard, and may have it there.
+    if (to === undefined && [...get(hikes).values()].some((h) => !h.deleted && h.owner === me && h.pending && !h.line)) continue;
+    for (const p of get(photoRecords).filter((x) => x.hikeId === id && !x.deleted)) {
+      await applyServerPhoto(p.id, (c) => {
+        if (!c || to === undefined) return null;
+        const { syncError: _s, nextTryAt: _n, attempts: _a, ...rest } = c;
+        return { ...rest, hikeId: to, pending: true };
+      });
+      if (to !== undefined) any = true;
+    }
+    // Read now, as the photos took their time.
+    const [gone, hike] = [get(hikes).get(id)!, holder()];
+    if (!gone.left) continue;
+    const { left, ...rest } = gone;
+    const next = hike && carried(hike, left);
+    await applyHikes(next ? [next, rest] : [rest], {});
+    if (next) any = true;
+    if (to !== undefined && hike) await pinAgain(hike).catch((e) => console.warn('hike: after photos came to it', e));
+  }
+  return any;
 }
 
 /**
@@ -186,12 +276,14 @@ export async function joinSplitHikes(me: string | null): Promise<boolean> {
   const put: Put = (h) => { all.set(h.id, h); changed.set(h.id, h); };
   const meta: Record<string, unknown> = {};
 
-  const again = apart(before, all, put);
+  const { again, hear } = apart(before, all, put);
+  if (hear) meta[`syncCursor:${me}`] = 0;
   const entries = new Map(before.map((w) => [w.hikeId, w]));
   const joinedNow = new Set<string>();
   if (!done || again) {
-    let later = false;
-    for (const j of joinsOf([...all.values()].filter((h) => h.owner === me), points, withPhotos)) {
+    const found = joinsOf([...all.values()].filter((h) => h.owner === me), points, withPhotos);
+    let { later } = found;
+    for (const j of found.joins) {
       const [hike, made] = [all.get(j.hikeId)!, all.get(j.madeId)!];
       if (me !== null) {
         // Refused, it waits for the hiker; any other that waits is tried with the next run.
@@ -204,7 +296,7 @@ export async function joinSplitHikes(me: string | null): Promise<boolean> {
       joinedNow.add(one.id);
       if (me === null) put({ ...scrubbed(made), updatedAt: now(), pending: true });
       else {
-        put(withoutLine(made));
+        put(withoutLine(made, j.hikeId));
         entries.set(j.hikeId, { ...j, hike, made });
       }
     }
@@ -220,14 +312,24 @@ export async function joinSplitHikes(me: string | null): Promise<boolean> {
 
   const waiting = [...entries.values()].filter((w) => {
     const [hike, made] = [all.get(w.hikeId), all.get(w.madeId)];
-    if (!made || made.deleted) return false;
-    if (!hasItsLine(hike, w)) {
-      // Deleted before the account was known to have the line with it: whether the made hike has it still, the account says.
-      if (hike?.deleted && !made.line) meta[`syncCursor:${me}`] = 0;
+    /** No longer waited for: the made hike, where it stays, is listed again. */
+    const left = (): false => {
+      if (made?.joinedTo && !made.deleted) {
+        const { joinedTo: _j, ...rest } = made;
+        put(rest);
+      }
       return false;
-    }
-    if (!taken(hike.line) || hike.line.partWaiting || made.line) return true;
-    if (untouched(made, withPhotos)) put({ ...scrubbed(made), updatedAt: now(), pending: true });
+    };
+    if (!hasItsLine(hike, w)) return left();
+    if (!taken(hike.line)) return true;
+    if (!made || made.deleted) return false;
+    if (hike.line.partWaiting || made.line) return true;
+    // A note reached it from another phone meanwhile. It goes to the hike first, and the account is to have it there.
+    const next = carried(hike, made);
+    if (!untouched({ ...made, notes: '' }, withPhotos) || (next?.notes.length ?? 0) > NOTES_MAX) return left();
+    if (next) put(next);
+    if (next || hike.pending) return true;
+    put({ ...scrubbed(made), updatedAt: now(), pending: true });
     return false;
   });
   if (before.length || waiting.length) meta[waitingKey(me)] = waiting;
