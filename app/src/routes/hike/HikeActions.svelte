@@ -29,6 +29,8 @@
   let standing = $derived(standingOf(hike));
   // Came from the account without its points: nothing that needs them until they arrive.
   let waiting = $derived(line?.needsFile === true);
+  /** No point of its recording is between where it starts and where it ends: there is no line of it to use. */
+  let nothing = $derived(line !== null && !waiting && line.segments.length === 0);
   /** It starts or ends inside its recording, so the file is not all of that. */
   let trimmed = $derived(!samePart(line?.part, null));
   let mapped = $derived(line !== null && trackOnMap(line));
@@ -71,10 +73,10 @@
 <div class="actions">
   {#if line}
     {#if !mapped}<p class="note">This hike is outside the country Spoorsny maps, so the map can't show it. It can still be followed and exported.</p>{/if}
-    {#if mapped}<button type="button" class="ks-btn ks-btn-wide" disabled={waiting} onclick={() => void show(line)}>Show on map</button>{/if}
+    {#if mapped}<button type="button" class="ks-btn ks-btn-wide" disabled={waiting || nothing} onclick={() => void show(line)}>Show on map</button>{/if}
     <div class="pair">
-      <button type="button" class="ks-btn" disabled={waiting} onclick={() => void follow(line, false)}>Follow again</button>
-      <button type="button" class="ks-btn" disabled={waiting} aria-label="Follow again in reverse" onclick={() => void follow(line, true)}>In reverse</button>
+      <button type="button" class="ks-btn" disabled={waiting || nothing} onclick={() => void follow(line, false)}>Follow again</button>
+      <button type="button" class="ks-btn" disabled={waiting || nothing} aria-label="Follow again in reverse" onclick={() => void follow(line, true)}>In reverse</button>
     </div>
     {#if waiting}<p class="note" role="status">Downloading…</p>{/if}
   {/if}
@@ -86,12 +88,12 @@
         <button bind:this={shareButton} type="button" class="ks-btn ks-btn-small ks-btn-quiet" onclick={() => open('share')}>{standing === 'private' || standing === 'unconfirmed' ? 'Share this hike' : 'Change who sees it'}</button>
       {/if}
     {/if}
-    {#if line}<button type="button" class="ks-btn ks-btn-small ks-btn-quiet" aria-describedby="export-note" disabled={waiting} onclick={() => void save(line)}>Export GPX</button>{/if}
+    {#if line}<button type="button" class="ks-btn ks-btn-small ks-btn-quiet" aria-describedby="export-note" disabled={waiting || nothing} onclick={() => void save(line)}>Export GPX</button>{/if}
     <!-- One still going is discarded, not deleted: from the banner, which ends its recording too. -->
     {#if standing !== 'going'}<DeleteHike {hike} small quiet {ondeleted} />{/if}
   </div>
   <!-- The file is the hiker's own, so its ends are in it: said where it is exported, since from there it may be sent on. -->
-  {#if line}<p class="note" id="export-note">The GPX file has {trimmed ? "this hike's part of the recording" : 'the whole line'}, where it starts and ends included{line.startedAt !== null ? ', and its times' : ''}{hike.hideEnds ? ', even though your hike hides the ends' : ''}.</p>{/if}
+  {#if line && !nothing}<p class="note" id="export-note">The GPX file has {trimmed ? "this hike's part of the recording" : 'the whole line'}, where it starts and ends included{line.startedAt !== null ? ', and its times' : ''}{hike.hideEnds ? ', even though your hike hides the ends' : ''}.</p>{/if}
   {#if form === 'edit' && !locked}<EditHike {hike} onclose={() => void close()} />
   {:else if form === 'share' && !locked}<HikeSharing {hike} onclose={() => void close()} />{/if}
   {#if locked}<p class="note">Sign in to change hikes saved to your account.</p>{/if}

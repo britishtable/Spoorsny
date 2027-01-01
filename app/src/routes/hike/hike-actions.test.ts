@@ -145,6 +145,14 @@ describe("a hike's line, from its page", () => {
     await waitFor(() => expect(says()).toBe('The GPX file has the whole line, where it starts and ends included, and its times.'));
   });
 
+  it('with nothing of the recording between its marks there is no line to show, follow or export', async () => {
+    const { hk } = await open();
+    await applyServerHike({ ...hikeNow(hk.id), line: { ...hikeNow(hk.id).line!, part: { from: T0 + 9e7, to: null, movedAt: 1 } } });
+    for (const name of ['Show on map', 'Follow again', 'Follow again in reverse', 'Export GPX']) await waitFor(() => expect(button(name).disabled, name).toBe(true));
+    expect(screen.queryByText('Downloading…')).toBeNull();
+    expect(document.getElementById('export-note')).toBeNull();
+  });
+
   it('still downloading: says so, and nothing that needs its points can be pressed', async () => {
     const { t } = await open();
     takePoints(t.id);

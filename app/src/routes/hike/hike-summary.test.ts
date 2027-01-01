@@ -52,6 +52,7 @@ import { asLine } from '$lib/library/move';
 import { clearLibrary } from '$lib/library/seed-fixtures';
 import { followPoints } from '$lib/library/points';
 import type { Hike } from '$lib/data/types';
+import { min, point, trimmed, twelve } from '$lib/hike/fixtures/twelve';
 import type { ParsedTrack } from '$lib/tracks/gpx';
 import { newLine } from '$lib/tracks/measure';
 import { loadTracks, trackRecords } from '$lib/tracks/store';
@@ -225,6 +226,26 @@ describe('The hike summary page', () => {
     // No position to copy: the map is the walk's, not a place's.
     expect(screen.queryByRole('button', { name: 'Copy position' })).toBeNull();
     expect(screen.getByTestId('profile-line')).toBeTruthy();
+  });
+
+  it('a hike trimmed since its summary was made shows nothing of the old one outside its part', async () => {
+    const whole = () => buildSummary({ plan: null, track: twelve(), passes: [{ id: 'hut', name: 'Hut', kind: 'hut', at: min(10), alongM: 1000 }], startedAt: min(0), finishedAt: min(11), hideEnds: false });
+    const shapes = () => h.calls.filter((c) => c.name === 'addSource' && c.args[0] === 'summary-track')
+      .map((c) => (c.args[1] as { data: { geometry: { coordinates: number[][][] } } }).data.geometry.coordinates.flat());
+    const hk = await hikeWith({}, whole(), twelve());
+    change(hk.id, trimmed(get(hikes).get(hk.id)!, { from: null, to: min(7), movedAt: 1 }));
+    const { container, unmount } = open(hk.id);
+    await waitFor(() => expect(shapes()).toHaveLength(1));
+    expect(Math.max(...shapes()[0].map((p) => p[1]))).toBeCloseTo(point(7)[1], 4);
+    expect(norm(container.textContent)).not.toContain('Hut');
+    expect(norm(container.querySelector('.chips')!.textContent)).toContain('Time 7 min');
+    unmount();
+    // Nor where its points are not here: then there is no line to draw.
+    followPoints(hk.id, null);
+    const away = open(hk.id);
+    await waitFor(() => expect(away.container.querySelector('.chips')).toBeTruthy());
+    expect(shapes()).toHaveLength(1);
+    expect(screen.queryByTestId('profile-line')).toBeNull();
   });
 
   it('with no recording: the plan, the time taken, and no track on the map', async () => {
