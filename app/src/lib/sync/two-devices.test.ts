@@ -1928,6 +1928,7 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 				await a.sync();
 				expect(account.hike('h1')).toMatchObject(has(what));
 				expect(puttings(account).at(-1)).toBe('rec gone');
+				expect(a.hike('rec')).toMatchObject({ deleted: true, pending: false });
 				await settle(a, b);
 				areOne(account, [a, b], '06:00', '08:00');
 				expect(account.hike('h1')).toMatchObject(has(what));
@@ -2100,6 +2101,63 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 				await settle(a, b);
 				expect(live(account)).toEqual([]);
 				for (const p of [a, b]) expect(p.listed()).toEqual([]);
+				// The recording went with the hike that had it, deleted on purpose; this deletion took nothing.
+				expect(account.objects.has(account.key(me.id, 'rec'))).toBe(false);
+			});
+
+			it('it has the recording again by now, as the hike that had it was deleted and a file of the hiker’s read in: it is not deleted, and the recording stays', async () => {
+				const { account, a, b } = await goneWaits();
+				const file = await b.exportFile();
+				await b.sync();
+				await b.deleteHike('h1');
+				await b.sync();
+				pass();
+				expect(account.objects.has(account.key(me.id, 'rec'))).toBe(false);
+				await b.importFile(file);
+				await b.sync();
+				pass();
+				expect(account.hike('rec')).toMatchObject({ deleted: false, line: { fileId: 'rec' } });
+				await a.sync();
+				await settle(a, b);
+				expect(live(account)).toEqual(['rec']);
+				expect(account.hike('rec')).toMatchObject({ line: { fileId: 'rec' } });
+				for (const p of [a, b]) expect(p.library().hikes).toEqual(['rec: rec 22']);
+				safe(account, [a, b]);
+				expect(a.hike('rec')).not.toHaveProperty('goneByJoin');
+			});
+
+			it('what was carried to the hike is not carried again where the deletion fails once more and the hiker changes the hike', async () => {
+				const before = split();
+				const account = reach(await moved(before));
+				const real = account.fetch;
+				let cut = true;
+				account.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+					const req = input instanceof Request ? input : new Request(input, init);
+					if (cut && req.method === 'PUT' && req.url.endsWith('/api/v2/hikes/rec')) throw new TypeError('Failed to fetch');
+					return real(req);
+				}) as typeof fetch;
+				const [a, b] = [await phone(account, before), await phone(account, before)];
+				await a.run();
+				pass();
+				cut = false;
+				await b.sync();
+				await b.updateHike('rec', { description: TEXT, notes: 'the gate was shut' });
+				await b.review('rec', { enjoyment: 4 });
+				await b.sync();
+				pass();
+				cut = true;
+				await a.run();
+				expect(account.hike('h1')).toMatchObject({ description: TEXT, notes: 'the gate was shut', review: { enjoyment: 4 } });
+				expect([a.hike('rec')!.deleted, account.hike('rec')!.deleted]).toEqual([true, false]);
+				pass();
+				await a.updateHike('h1', { description: '', notes: 'open again' });
+				await a.review('h1', null);
+				cut = false;
+				await a.sync();
+				await settle(a, b);
+				expect(live(account)).toEqual(['h1']);
+				expect(account.hike('h1')).toMatchObject({ description: '', notes: 'open again', review: null });
+				for (const p of [a, b]) expect([p.hike('h1')!.description, p.hike('h1')!.notes, p.hike('h1')!.review]).toEqual(['', 'open again', undefined]);
 			});
 
 			it.each(['renamed', 'shared'])('the hike %s on another phone just as the account is asked: nothing is written over, nor shown, and nothing lost', async (how) => {

@@ -587,6 +587,13 @@ async function askedFirst(client: Client, me: string, sent: Hike): Promise<'send
 	}
 	// Never there: nothing goes with it. Deleted there already, it has nothing, and the answer to this one says so.
 	if (!made) return 'send';
+	// It has the recording again there, as where the hike that had it was deleted and the hiker read a file of theirs in: its
+	// file would go with it. Only a hike with a line takes a file along, so with none this deletion takes no recording,
+	// whatever became of the other hike.
+	if (made.line) {
+		await keep(fromServer(made, undefined, me), undefined);
+		return 'keep';
+	}
 	// The hike that has the recording is other there than here, changed or shared as this was asked: it is heard of first, with the next run.
 	const here = holderOf(sent.id, me);
 	if (here && !here.pending && (holder?.id !== here.id || time(holder.updatedAt) !== time(here.updatedAt))) return 'wait';

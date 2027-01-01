@@ -288,16 +288,19 @@ const sameReview = (a: Hike['review'], b: Hike['review']): boolean =>
  * the hike it is `keep`: the hike made for the recording is not deleted, and stays the hiker's alone, with no line. So
  * with a photo, which the account leaves on the hike it has it for; with a description or a review and a hike that is
  * shared; with a review where the hike has its own; and where no hike has the recording by now. The photos here must be
- * as the account has them. `send`: it has nothing more, or the hike has it all.
+ * as the account has them. `send`: it has nothing more, or the hike has it all, and the account has answered for that:
+ * it is then noted as had, and is not carried again should the deletion not get through and the hiker change the hike.
  */
 export async function beforeGone(me: string, id: string, there: Pick<Hike, 'title' | 'notes' | 'description' | 'review'>): Promise<'send' | 'wait' | 'keep'> {
-  const had = get(hikes).get(id)?.goneByJoin;
+  const gone = get(hikes).get(id);
+  const had = gone?.goneByJoin;
   if (!had) return 'send';
   await loadPhotos();
   const photos = get(photoRecords).some((p) => p.hikeId === id && !p.deleted);
   const from = {
-    title: typedTitle(there) === typedTitle(had) ? '' : there.title, notes: there.notes === had.notes ? '' : there.notes, description: there.description,
-    ...(there.review && { review: there.review }), routeId: null, date: null, startedAt: null, finishedAt: null
+    title: typedTitle(there) === typedTitle(had) ? '' : there.title, notes: there.notes === had.notes ? '' : there.notes,
+    description: there.description === (had.description ?? '') ? '' : there.description,
+    ...(there.review && !sameReview(there.review, had.review) && { review: there.review }), routeId: null, date: null, startedAt: null, finishedAt: null
   };
   if (!photos && !typedTitle(from) && !from.notes.trim() && !from.description.trim() && !from.review) return 'send';
   const hike = [...get(hikes).values()].find((h) => !h.deleted && h.owner === me && h.id !== id && h.line?.fileId === id);
@@ -308,7 +311,11 @@ export async function beforeGone(me: string, id: string, there: Pick<Hike, 'titl
   const shows = next !== null && (next.description !== hike.description || next.review !== hike.review);
   if (from.review && hike.review && !sameReview(from.review, hike.review)) return 'keep';
   if (shows && hike.visibility !== 'PRIVATE') return 'keep';
-  if (!next) return 'send';
+  if (!next) {
+    const { title, notes, description, review } = there;
+    await applyHikes([{ ...gone, goneByJoin: { title, notes, description, ...(review && { review }) } }], {});
+    return 'send';
+  }
   if (next.notes.length > NOTES_MAX || next.description.length > DESCRIPTION_MAX) return 'keep';
   await applyHikes([next], {});
   return 'wait';
