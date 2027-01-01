@@ -208,20 +208,53 @@ export const joinedHere = async (me: string): Promise<ReadonlySet<string>> =>
 export const heldUnanswered = (madeId: string): boolean =>
   [...get(hikes).values()].some((h) => !h.deleted && h.id !== madeId && h.line?.fileId === madeId && !taken(h.line));
 
+/** The hiker's alone, with what was written in a hike made for a recording that another phone has deleted since: for the account that is for good, so it has an id of its own. */
+const ofItsOwn = (id: string, me: string, { own: _o, title, startedAt, ...left }: NonNullable<Hike['left']>): Hike => ({
+  ...left, startedAt, id, title: title.trim() || (left.routeId === null ? 'Untitled hike' : ''), hideEnds: false, visibility: 'PRIVATE', notesVisibility: 'PRIVATE', shareConfirmed: true,
+  line: null, lineKnown: true, distanceM: null, ascentM: null, movingS: null, visible: false, updatedAt: now(), deleted: false, owner: me, pending: true
+});
+
+/** Whether this phone has something for carryOver. */
+export const hasLeft = (me: string): boolean => [...get(hikes).values()].some((h) => h.deleted && h.left && h.owner === me);
+
 /**
  * What was put here on a hike made for a recording, and had not been heard of when another phone joined it to the hiker's own
  * and deleted it: what was written goes to that hike, and its photos, none of which the account has (it took those it had
- * away with the hike, and the photos' own pull said so). Only when told that all is heard: where no hike has the recording, the deletion was the hiker's, and they go. True when something waits to be sent.
+ * away with the hike, and the photos' own pull said so). Only when told that all is heard: where no hike has the recording, the deletion was the hiker's, and they go.
+ *
+ * A hike that is shared by then is given no more than a note, which is never shared, and a title: with a photo, a
+ * description or a review, all of it stays together in a hike of its own, the hiker's alone. So it is looked at as it is in
+ * the account's last answer, and again after each thing sent: first what is written, and the photos once that is answered
+ * for. Until then it is kept here too. True when something waits to be sent, after which this is to be asked again.
  */
 export async function carryOver(me: string): Promise<boolean> {
   let any = false;
   for (const { id } of [...get(hikes).values()].filter((h) => h.deleted && h.left && h.owner === me)) {
     await loadPhotos();
     const holder = () => [...get(hikes).values()].find((h) => !h.deleted && h.owner === me && h.id !== id && h.line?.fileId === id);
-    const to = holder()?.id;
+    const photos = get(photoRecords).filter((x) => x.hikeId === id && !x.deleted);
+    const [gone, hike] = [get(hikes).get(id), holder()];
+    if (!gone?.left) continue;
+    let to = gone.left.own ?? hike?.id;
     // One that waits to be sent is not written over by what is heard, and may have it there.
     if (to === undefined && [...get(hikes).values()].some((h) => !h.deleted && h.owner === me && h.pending && !h.line)) continue;
-    for (const p of get(photoRecords).filter((x) => x.hikeId === id && !x.deleted)) {
+    if (hike && to === hike.id) {
+      // What it is on the account is not known until it is answered for.
+      if (hike.pending) continue;
+      const next = carried(hike, gone.left);
+      const shows = photos.length > 0 || (next !== null && (next.description !== hike.description || next.review !== hike.review));
+      if (shows && hike.visibility !== 'PRIVATE') {
+        to = crypto.randomUUID();
+        // Said on both in one write: closed before its photos follow, they are still for this one.
+        await applyHikes([ofItsOwn(to, me, gone.left), { ...gone, left: { ...gone.left, own: to } }], {});
+        any = true;
+      } else if (next) {
+        await applyHikes([next], {});
+        any = true;
+        continue;
+      }
+    }
+    for (const p of photos) {
       await applyServerPhoto(p.id, (c) => {
         if (!c || to === undefined) return null;
         const { syncError: _s, nextTryAt: _n, attempts: _a, ...rest } = c;
@@ -230,13 +263,9 @@ export async function carryOver(me: string): Promise<boolean> {
       if (to !== undefined) any = true;
     }
     // Read now, as the photos took their time.
-    const [gone, hike] = [get(hikes).get(id)!, holder()];
-    if (!gone.left) continue;
-    const { left, ...rest } = gone;
-    const next = hike && carried(hike, left);
-    await applyHikes(next ? [next, rest] : [rest], {});
-    if (next) any = true;
-    if (to !== undefined && hike) await pinAgain(hike).catch((e) => console.warn('hike: after photos came to it', e));
+    const { left: _l, ...rest } = get(hikes).get(id)!;
+    await applyHikes([rest], {});
+    if (hike && to === hike.id) await pinAgain(hike).catch((e) => console.warn('hike: after photos came to it', e));
   }
   return any;
 }

@@ -171,6 +171,15 @@ describe('the part of its recording that a hike is, on the stand-in account', ()
 		isTheWhole(put(whole({ updatedAt }, at('10:02')), 'own'));
 	});
 
+	it('a part moved at this very moment is not given a later one than now, though it is 1 ms after the giver’s', () => {
+		const { server, put } = account();
+		put(part({}, at('10:00')), 'file');
+		put(hike({ title: 'Mine' }), 'own');
+		server.net.clock = at('10:00');
+		const narrow = given(at('07:30'), 1000, 3, { part: { from: null, to: at('07:30'), movedAt: at('10:00') } }, { title: 'Mine', updatedAt: late });
+		expect(Date.parse(put(narrow, 'own').part!.movedAt)).toBe(Date.parse(at('10:00')));
+	});
+
 	it.each([early, late])('a wider part moved by a clock that is fast waits for its moment (%s)', (updatedAt) => {
 		const { server, put } = account();
 		put(part(), 'file');

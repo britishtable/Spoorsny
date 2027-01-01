@@ -120,8 +120,11 @@ export const syncProblem = (h: Hike): string | undefined => h.syncError ?? h.lin
 
 const NOT_TAKEN = {
   deletion: "This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both.",
-  sharing: "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too."
+  sharing: "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too.",
+  line: "This hike's line wasn't sent, because the hike has been shared from another of your phones since: sharing it again shows its line too."
 };
+/** Its line is held back still, whatever else of the hike is changed: the hiker is told until they have read it. */
+const stillHeld = (h: Hike): boolean => h.notTaken === 'line' && h.line?.held === 'shared';
 /** Why something the hiker asked for was not done, until they have read it or change the hike. */
 export const notTakenWords = (h: Hike): string | undefined => h.notTaken && NOT_TAKEN[h.notTaken];
 
@@ -339,7 +342,7 @@ async function localWriteHike(hike: Hike, w?: With): Promise<Hike> {
   const stamped: Hike = { ...hike, owner, updatedAt: now(), pending: true };
   delete stamped.syncError;
   delete stamped.nextTryAt;
-  delete stamped.notTaken;
+  if (!stillHeld(stamped)) delete stamped.notTaken;
   // As the server has it: hidden ends are shown only when the hiker chose that, never by an old copy.
   const stored = get(hikes).get(hike.id);
   if (stored?.hideEnds && !stamped.showEndsChosen) stamped.hideEnds = true;
@@ -414,6 +417,11 @@ export async function updateHike(
   if (waiting) await waiting;
   const next: Hike = { ...requireEditable(id), ...patch, ...line?.fields };
   if (patch.visibility !== undefined) next.shareConfirmed = true;
+  // Shared by someone who has its line before them: it goes with the hike now.
+  if (patch.visibility !== undefined && patch.visibility !== 'PRIVATE' && next.line?.held === 'shared') {
+    const { held: _h, nextTryAt: _n, attempts: _a, ...line } = next.line;
+    next.line = line;
+  }
   // Never drop a review silently: refuse the edit that would make the server refuse it.
   if (next.review && !canReview(next, localDate())) throw new ReviewNotAllowedError();
   await localWriteHike(next, line);
@@ -432,7 +440,8 @@ export async function takePart(
   const h = requireEditable(id);
   const next: Hike = { ...h, ...fields, owner: h.owner ?? get(viewer), pending: true };
   // What the account refused, or was sent to put right, was of the other part.
-  for (const k of ['syncError', 'nextTryAt', 'attempts', 'repairSent', 'notTaken'] as const) delete next[k];
+  for (const k of ['syncError', 'nextTryAt', 'attempts', 'repairSent'] as const) delete next[k];
+  if (!stillHeld(next)) delete next.notTaken;
   await writeHike(next);
   notifyLocalWrite();
 }

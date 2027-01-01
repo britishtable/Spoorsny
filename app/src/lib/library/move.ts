@@ -141,10 +141,10 @@ function madeFor(t: SavedTrack): Hike {
   }, t, undefined);
 }
 
-/** The recording was deleted here, and the account may have made it a hike: that is deleted too. */
+/** The recording was deleted here, and the account may have made it a hike: that is deleted too. The hiker had its line before them. */
 const tombstoneOf = (t: SavedTrack): Hike => present({
   ...BLANK, id: t.id, updatedAt: t.updatedAt, deleted: true, owner: t.owner, pending: t.pending, syncError: t.syncError,
-  line: null, distanceM: null, ascentM: null, movingS: null, visible: false
+  line: null, lineKnown: true, distanceM: null, ascentM: null, movingS: null, visible: false
 });
 
 /** A name the app gave says route, as a hike's says hike. `seq`: addTracks wrote it and never said so. */

@@ -2,10 +2,10 @@ import { derived, get, writable, type Readable } from 'svelte/store';
 import type { components } from '$lib/api/schema';
 import type { Hike, HikeLine, LinePart } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
-import { hikes, visibleHikes, applyServerHike, HIKES_UNREADABLE, journalUnreadable, mayBeJoined, onLocalWrite, now, syncProblem } from '$lib/journal/store';
+import { hikes, visibleHikes, applyServerHike, HIKES_UNREADABLE, journalUnreadable, mayBeJoined, onLocalWrite, now, syncProblem, visibilityOf } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { keptSummary, measuredSummary, sameFigures, withSummary } from '$lib/library/figures';
-import { carryOver, heldUnanswered, joinedHere, joinSplitHikes, narrower, takeApartUnsent } from '$lib/library/join';
+import { carryOver, hasLeft, heldUnanswered, joinedHere, joinSplitHikes, narrower, takeApartUnsent } from '$lib/library/join';
 import { pointsHere } from '$lib/library/points';
 import { applyAccountHike, applyRoute, loadRoutes, onRouteWrite, ownRouteRecords } from '$lib/library/routes';
 import { pullRoutes, pushRoutes } from '$lib/library/routes-sync';
@@ -65,7 +65,7 @@ export const syncState: Readable<SyncState> = derived([engine, session, visibleH
 	const myVisits = $visits.filter((x) => x.owner === null || x.owner === me);
 	return {
 		status: me === null || api() === null ? 'off' : ours ? $e.status : 'idle',
-		pendingCount: mine.filter((h) => !syncProblem(h) && (h.pending || (h.line && !h.line.uploaded && $points.has(h.line.fileId)))).length,
+		pendingCount: mine.filter((h) => !syncProblem(h) && (h.pending || (h.line && !h.line.uploaded && h.line.held !== 'shared' && $points.has(h.line.fileId)))).length,
 		errorCount: mine.filter((h) => syncProblem(h)).length,
 		routePendingCount: myRoutes.filter((t) => t.pending && !t.syncError).length,
 		routeErrorCount: myRoutes.filter((t) => t.syncError).length,
@@ -116,6 +116,8 @@ function lineToWrite(h: Hike): HikeWrite['line'] | undefined {
 	if (!uploaded && ((!nameless && !partWaiting) || refused === LINE_TAKEN)) return undefined;
 	// Nothing of it may be shown as things are (takeLeftParts).
 	if (refused === NOTHING_IN_BOTH) return undefined;
+	// Nor to those it was shared with elsewhere, before the hiker shares it again here (sharedSince).
+	if (h.line.held === 'shared') return undefined;
 	const { startedAt, endedAt, bbox } = part ? (partHere(fileId, part) ?? { startedAt: null, endedAt: null, bbox: [] }) : h.line;
 	const line = simplify(cutTo({ segments: points.segments }, part).segments);
 	return {
@@ -135,17 +137,20 @@ const summaryToWrite = (h: Hike): Hike['summary'] =>
  */
 export function toWrite(h: Hike): HikeWrite {
 	const line = h.deleted ? undefined : lineToWrite(h);
+	// What is measured on a line that is held back waits with it.
+	const held = h.line?.held === 'shared';
 	return {
 		routeId: h.routeId, title: h.title, description: h.description, hideEnds: h.hideEnds,
 		date: h.date, notes: h.notes, visibility: h.visibility, shareConfirmed: h.shareConfirmed === true,
 		notesVisibility: 'PRIVATE', plan: h.plan ?? null, review: h.review ?? null, startedAt: h.startedAt,
 		finishedAt: h.finishedAt, updatedAt: h.updatedAt, deleted: h.deleted,
 		// Left out when there is none, or this phone does not know: the server keeps what it has.
-		summary: summaryToWrite(h) as HikeWrite['summary'], routeFirst: h.routeFirst,
+		summary: (held ? undefined : summaryToWrite(h)) as HikeWrite['summary'], routeFirst: h.routeFirst,
 		// Only while the hiker's own choice to show the ends has not been answered.
 		showEndsChosen: h.showEndsChosen,
 		// 0: from the map, and not known which.
-		distanceM: h.distanceM, ascentM: whole(h.ascentM), movingS: whole(h.movingS), figuresMark: h.measuredOn ?? (h.line?.heightsFrom === 'map' ? 0 : null),
+		...(held ? { distanceM: null, ascentM: null, movingS: null, figuresMark: null }
+			: { distanceM: h.distanceM, ascentM: whole(h.ascentM), movingS: whole(h.movingS), figuresMark: h.measuredOn ?? (h.line?.heightsFrom === 'map' ? 0 : null) }),
 		// Worked out from what this phone has known, as a hike that is deleted has no line by now: the account then deletes no
 		// recording, and shares no line, that the hiker has not seen here.
 		...(!h.line && !h.lineKnown && !h.lineRemoved && { knowsNoLine: true }),
@@ -158,6 +163,19 @@ const canonical = (iso: string) => new Date(iso).toISOString();
 
 /** Its points are here and their file has yet to go up, or to be shown by the account as this hike's. */
 const oursAlone = (l: HikeLine): boolean => (!l.uploaded || l.untaken === true) && get(pointsHere).has(l.fileId);
+
+/** Whom a hike is shown to, the fewest first. */
+const WIDTH: Hike['visibility'][] = ['PRIVATE', 'FRIENDS', 'PUBLIC'];
+const wider = (a: Hike['visibility'], b: Hike['visibility']): boolean => WIDTH.indexOf(a) > WIDTH.indexOf(b);
+
+/**
+ * The account answers that the hike has no line, and is shown to more people than it is here: it was shared on another phone,
+ * by the hiker who saw no line there. The one here, which the account has not had, is then not sent: this phone takes over
+ * who the hike is shared with, and its next write would no longer be the older one that the account gives no line.
+ */
+const sharedSince = (s: ServerHike, own: Hike | undefined): boolean =>
+	!!own?.line && (!own.line.uploaded || own.line.untaken === true) && !s.line && !s.deleted
+	&& (wider(s.visibility, own.visibility) || wider(visibilityOf(s), visibilityOf(own)));
 
 /** The marks the account has; undefined where it has none. */
 function partFrom(s: ServerHike): LinePart | undefined {
@@ -222,7 +240,7 @@ function lineFromServer(s: ServerHike, local: Hike | undefined): HikeLine | null
 	if (!here) line.needsFile = true;
 	if (waits) {
 		const { nextTryAt, attempts, refused, held } = same;
-		Object.assign(line, nextTryAt === undefined ? {} : { nextTryAt }, attempts === undefined ? {} : { attempts }, refused === undefined ? {} : { refused }, held === undefined ? {} : { held });
+		Object.assign(line, nextTryAt === undefined ? {} : { nextTryAt }, attempts === undefined ? {} : { attempts }, refused === undefined ? {} : { refused }, held === undefined || held === 'shared' ? {} : { held });
 	}
 	return line;
 }
@@ -233,9 +251,10 @@ function lineFromServer(s: ServerHike, local: Hike | undefined): HikeLine | null
  * the ends are hidden is always as the server says: it keeps them hidden when this phone sent an old copy that
  * shows them. Its line keeps the points here (lineFromServer), and its figures are this phone's, if they are of the same
  * part of the same line, unless the account's were measured better. Marks moved here later stay, with all that is of
- * their part. `pending` where this phone has something that the account has not.
+ * their part. `pending` where this phone has something that the account has not. `joined`: to its recording here, which the
+ * account has not answered for; where it is shared by now that is taken apart (library/join.ts), and no line is held back.
  */
-export function fromServer(s: ServerHike, local: Hike | undefined, me: string): Hike {
+export function fromServer(s: ServerHike, local: Hike | undefined, me: string, joined = false): Hike {
 	const h: Hike = {
 		id: s.id, routeId: s.routeId, title: s.title, description: s.description, hideEnds: s.hideEnds,
 		date: s.date, notes: s.notes, visibility: s.visibility,
@@ -258,8 +277,8 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 		if (left) h.leftPart = left;
 		// What was written in it here, and is on no account: for that hike too (carryOver).
 		if (local?.deleted ? local.left : mayBeJoined(local)) {
-			const { title, notes, description, review } = local!;
-			h.left = local!.deleted ? local!.left : { title, notes, description, ...(review && { review }) };
+			const { title, notes, description, review, routeId, date, startedAt, finishedAt } = local!;
+			h.left = local!.deleted ? local!.left : { title, notes, description, ...(review && { review }), routeId, date, startedAt, finishedAt };
 		}
 		return h;
 	}
@@ -269,13 +288,17 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	h.line = removing ? null : lineFromServer(s, own);
 	const sameLine = (h.line?.fileId ?? null) === (own?.line?.fileId ?? null);
 	// Said to the hiker until they have read it; and waiting to be deleted until it has a line again.
-	if (own?.notTaken) h.notTaken = own.notTaken;
+	if (own?.notTaken && (own.notTaken !== 'line' || h.line?.held === 'shared')) h.notTaken = own.notTaken;
+	if (h.line && h.line.held !== 'shared' && !joined && sharedSince(s, own)) {
+		h.line = { ...h.line, held: 'shared' };
+		h.notTaken = 'line';
+	}
 	if (own?.joinedTo && !h.line) h.joinedTo = own.joinedTo;
 	if (h.line) h.visible = sameLine ? own!.visible : (knownLine(h.line.fileId)?.visible ?? true);
 	// Not heard of there yet: the line goes with the next push.
 	if (removing) Object.assign(h, { lineRemoved: true, removedFile: own.removedFile, pending: true });
 	// Not one that is held back here: there is nothing to send of it.
-	if (h.line?.untaken && h.line.refused !== NOTHING_IN_BOTH) h.pending = true;
+	if (h.line?.untaken && h.line.refused !== NOTHING_IN_BOTH && h.line.held !== 'shared') h.pending = true;
 	// The marks here stand, or the account has no such line: its times and figures are of more, or less, than the hike is.
 	const stands = h.line !== null && sameLine && !samePart(h.line.part, partFrom(s));
 	if (stands) {
@@ -371,10 +394,10 @@ async function pinParts(me: string): Promise<void> {
 /**
  * Keeps the server's copy of a hike. Ends hidden here are never lost to a newer copy that shows them, made on a
  * phone that had not heard: they are hidden on that copy, as a new change. `notTaken`: what the account did not do of
- * what was asked. True when something now waits to be sent.
+ * what was asked. `joined`: as in fromServer. True when something now waits to be sent.
  */
-async function keepServerHike(s: ServerHike, owner: string, local: Hike | undefined, stored = local, notTaken?: Hike['notTaken']): Promise<boolean> {
-	const h = fromServer(s, local, owner);
+async function keepServerHike(s: ServerHike, owner: string, local: Hike | undefined, joined: boolean, stored = local, notTaken?: Hike['notTaken']): Promise<boolean> {
+	const h = fromServer(s, local, owner, joined);
 	if (notTaken) h.notTaken = notTaken;
 	if (!local?.hideEndsChosen || h.hideEnds || h.deleted) {
 		await keep(h, local);
@@ -404,7 +427,7 @@ const time = (iso: string) => Date.parse(iso);
 async function uploadLines(me: string): Promise<boolean> {
 	let failed = false;
 	const due = [...get(hikes).values()].filter((h) => !h.deleted && (h.owner === null || h.owner === me) &&
-		h.line && !h.line.uploaded && (h.line.nextTryAt ?? 0) <= Date.now() && get(pointsHere).has(h.line.fileId));
+		h.line && !h.line.uploaded && h.line.held !== 'shared' && (h.line.nextTryAt ?? 0) <= Date.now() && get(pointsHere).has(h.line.fileId));
 	for (const { id } of due) {
 		// Read now: the hiker may have deleted it since.
 		const h = get(hikes).get(id);
@@ -518,9 +541,6 @@ async function takeLeftParts(me: string, back: ReadonlySet<string>): Promise<boo
 	return taken;
 }
 
-/** Whom a hike is shown to, the fewest first. */
-const WIDTH: Hike['visibility'][] = ['PRIVATE', 'FRIENDS', 'PUBLIC'];
-
 /** Sends each hike of `me` (or of no account) that waits to and is due. One the server fails waits, and holds back no other. True when one did. `lostFiles` is given those whose file the account seems to have lost. */
 async function push(client: Client, me: string, lostFiles = new Set<string>()): Promise<boolean> {
 	let failed = false;
@@ -564,12 +584,13 @@ async function push(client: Client, me: string, lostFiles = new Set<string>()): 
 				const [said, part] = [partFrom(s), sent.line?.part];
 				const keptOut = said !== undefined && !(part && (part.movedAt > said.movedAt || (part.movedAt === said.movedAt && samePart(part, said))));
 				// Nor when it is shared there by now, where a join is taken apart again, above.
-				const lost = body.line && !s.line && !s.deleted && sent.line?.untaken && !keptOut && !(s.visibility !== 'PRIVATE' && unansweredJoin(sent));
+				const joined = unansweredJoin(sent);
+				const lost = body.line && !s.line && !s.deleted && sent.line?.untaken && !keptOut && !(s.visibility !== 'PRIVATE' && joined);
 				if (lost) lostFiles.add(sent.id);
 				const unheard = body.knowsNoLine === true && s.line !== null && !s.deleted;
-				const notTaken = unheard && sent.deleted ? 'deletion' : unheard && WIDTH.indexOf(sent.visibility) > WIDTH.indexOf(s.visibility) ? 'sharing' : undefined;
+				const notTaken = unheard && sent.deleted ? 'deletion' : unheard && wider(sent.visibility, s.visibility) ? 'sharing' : undefined;
 				// Its hidden ends were put on a newer copy: sent once more now, or with the next sync.
-				if (await keepServerHike(s, me, lost ? unsent({ ...sent, line: sent.line! }) : current, current, notTaken)) sendAgain(sent.id);
+				if (await keepServerHike(s, me, lost ? unsent({ ...sent, line: sent.line! }) : current, joined, current, notTaken)) sendAgain(sent.id);
 			}
 			// Edited while in flight: the server's answer is already stale. Claim it and keep it queued.
 			else if (current) await applyServerHike({ ...heard(current, sent, res.data), owner: me });
@@ -618,6 +639,7 @@ async function pull(client: Client, me: string): Promise<boolean> {
 	const key = `syncCursor:${me}`;
 	let since = (await getMeta<number>(key)) ?? 0;
 	let waiting = false;
+	const joins = await joinedHere(me);
 	for (;;) {
 		const res = await request(() => client.GET('/api/v2/hikes', { params: { query: { since } } }));
 		stillSignedInAs(me);
@@ -629,7 +651,7 @@ async function pull(client: Client, me: string): Promise<boolean> {
 			// A delete is final, whichever is the later: the account's own, and one made here that it has not heard of.
 			if (!s.deleted && local?.deleted && local.pending) continue;
 			if (s.deleted || !local || !local.pending || time(s.updatedAt) >= time(local.updatedAt)) {
-				if (await keepServerHike(s, me, local)) waiting = true;
+				if (await keepServerHike(s, me, local, joins.has(s.id))) waiting = true;
 			}
 		}
 		since = res.data.next;
@@ -651,9 +673,13 @@ async function pull(client: Client, me: string): Promise<boolean> {
  * such a hike that another phone has joined goes along. True when something failed.
  */
 async function joinSplit(client: Client, me: string): Promise<boolean> {
-	if (await carryOver(me)) {
-		if (await push(client, me)) return true;
-		await pushPhotos(client, me, { mayUpload: () => mayUploadPhotos() });
+	if (hasLeft(me)) {
+		// Asked once more, as whom the hike is shared with decides on it; and then after each thing sent.
+		if ((await pull(client, me)) && (await push(client, me))) return true;
+		for (let i = 0; i < 4 && (await carryOver(me)); i++) {
+			if (await push(client, me)) return true;
+			await pushPhotos(client, me, { mayUpload: () => mayUploadPhotos() });
+		}
 	}
 	let waits = await joinSplitHikes(me);
 	// Joined, narrowed, and the made hike deleted, each heard before the next. What is left waits for the next run.

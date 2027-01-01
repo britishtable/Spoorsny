@@ -295,7 +295,7 @@ describe('what was deleted here and the account has not heard of', () => {
     // A deleted hike that points at it is nobody: on the account the recording may have been made a hike again.
     for (const hikes of [[], [hikeOf({ id: 'h', trackId: 't', deleted: true })]]) {
       const moved = moveOf(hikes, [gone()]);
-      expect(moved.hikes.find((h) => h.id === 't')).toMatchObject({ deleted: true, pending: true, owner: 'me', line: null, title: '', date: null });
+      expect(moved.hikes.find((h) => h.id === 't')).toMatchObject({ deleted: true, pending: true, owner: 'me', line: null, lineKnown: true, title: '', date: null });
       expect(moved.routes).toMatchObject([{ id: 't', deleted: true, pending: true }]);
     }
   });

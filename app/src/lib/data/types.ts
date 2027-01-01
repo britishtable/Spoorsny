@@ -309,9 +309,10 @@ export interface HikeLine {
   refused?: string;
   /**
    * What its file waits for, after the account would not take it yet: the hiker's email address to be verified, or for
-   * fewer uploads. This phone's own.
+   * fewer uploads. `shared`: the line itself waits, for the hiker to share the hike again here, as it was shared elsewhere
+   * with more people before the account had its line (sharedSince in sync/sync.ts). This phone's own.
    */
-  held?: 'unverified' | 'too-many';
+  held?: 'unverified' | 'too-many' | 'shared';
   /** Came from the account without its points; they download on the next sync. */
   needsFile?: boolean;
   /** No upload before this time (ms), after a failed one. */
@@ -370,12 +371,15 @@ export interface Hike {
    * has one after all, nor shares it with more people. This phone's own.
    */
   lineKnown?: true;
-  /** What the hiker asked for and the account did not do, as the hike had a line that this phone had not heard of (notTakenWords in journal/store.ts). This phone's own. */
-  notTaken?: 'deletion' | 'sharing';
+  /** What the hiker asked for and the account did not do, as the hike had a line that this phone had not heard of; or `line`: its line is held back (HikeLine.held) (notTakenWords in journal/store.ts). This phone's own. */
+  notTaken?: 'deletion' | 'sharing' | 'line';
   /** Made for a recording that this hike has now, and waiting to be deleted (library/join.ts): shown nowhere. This phone's own. */
   joinedTo?: string;
-  /** What was written here in a hike made for a recording, deleted on another phone: it goes to the hike that has the recording (library/join.ts). This phone's own. */
-  left?: { title: string; notes: string; description: string; review?: Review };
+  /** What was written here in a hike made for a recording, deleted on another phone: it goes to the hike that has the recording, or to one of its own, whose id is `own` once that is made (library/join.ts). This phone's own. */
+  left?: {
+    title: string; notes: string; description: string; review?: Review;
+    routeId: string | null; date: string | null; startedAt: string | null; finishedAt: string | null; own?: string;
+  };
   /** Deleted here before the account heard, when the points of this file, its line's, were only there: they are fetched before the deletion is sent, which takes the file. This phone's own. */
   fetchFirst?: string;
   /** The hike's one set of figures: its line's, or for a hike with none what was known when it was finished. Null where not known. */

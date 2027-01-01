@@ -195,14 +195,11 @@ export function fakeAccount() {
 		...h, deleted: true, date: null, startedAt: null, finishedAt: null, notes: '', title: '', description: '', plan: null, summary: null, review: null,
 		routeFirst: false, line: null, distanceM: null, ascentM: null, movingS: null, figuresMark: null, part: null
 	});
-	/** Parts whose time of moving the account set itself (withGiversPart). */
-	const fitted = new WeakSet<object>();
 	/** The part a write's line has, as it is kept: moved no later than now. */
 	const partOf = (w: HikeWrite): Part | null => {
 		const part = w.line?.part;
 		if (!part) return null;
-		const movedAt = fitted.has(part) ? ms(part.movedAt) : Math.min(ms(part.movedAt), now());
-		return { from: instantOrNull(part.from), to: instantOrNull(part.to), movedAt: instant(new Date(movedAt).toISOString()) };
+		return { from: instantOrNull(part.from), to: instantOrNull(part.to), movedAt: instant(new Date(Math.min(ms(part.movedAt), now())).toISOString()) };
 	};
 	/** How what a write says of a part stands to one that is kept. */
 	const against = (said: Part | null, kept: Part): 'later' | 'same' | 'not taken' => {
@@ -257,13 +254,11 @@ export function fakeAccount() {
 		const moved = (at: number): Part['movedAt'] => instant(new Date(at).toISOString());
 		if (said && narrower(said, giver.part)) {
 			const part = { ...said, movedAt: moved(Math.max(ms(said.movedAt), ms(giver.part.movedAt) + 1)) };
-			fitted.add(part);
 			return { ...w, line: { ...w.line!, part } };
 		}
 		if (said && (!narrower(giver.part, said) || ms(w.line!.part!.movedAt) >= now())) return null;
 		const { line, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } = giver;
 		const part = said && ms(said.movedAt) >= ms(giver.part.movedAt) ? { ...giver.part, movedAt: moved(ms(said.movedAt) + 1) } : giver.part;
-		fitted.add(part);
 		return { ...w, line: { ...line!, part }, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } as HikeWrite;
 	}
 	/** A part moved on the hike made for the recording goes to the hike that has its line by now, unless it is wider or no later, even when the made one is deleted. */

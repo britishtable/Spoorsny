@@ -73,6 +73,9 @@ async function phone(account: FakeAccount, before: Before = {}, closed?: IDBFact
 		walked: () => get(journal.walkedHikes).map((h) => h.id).sort(),
 		counts: () => { const { pendingCount, errorCount } = get(syncState); return { pendingCount, errorCount }; },
 		exported: on(async () => (JSON.parse((await (await import('$lib/journal/export-all')).exportAll()).json).hikes as { id: string }[]).map((h) => h.id).sort()),
+		importFile: on(async (json: string) => (await import('$lib/journal/io')).importFile(json, 'merge')),
+		exportFile: on(async () => (await (await import('$lib/journal/export-all')).exportAll()).json),
+		readNotTaken: on(journal.readNotTaken), words: (id: string) => journal.notTakenWords(get(journal.hikes).get(id)!),
 		photosOn: (id: string) => get(photos.photoRecords).filter((p) => p.hikeId === id && !p.deleted).map((p) => p.id),
 		sync: on(async () => {
 			await syncNow();
@@ -289,6 +292,19 @@ describe('two phones on one account', () => {
 		expect(account.hike(kept)!.line!.fileId).toBe('other');
 		expect(account.objects.has(account.key(me.id, 'other'))).toBe(true);
 		expect(account.log.filter((l) => l === 'route:other')).toEqual([]);
+	});
+
+	it.each(ORDERS)('a recording deleted in the app of before, which the account had not heard, is deleted, file and all: %s syncs first', async (_, aFirst) => {
+		const account = reach(await moved(synced));
+		const a = await phone(account, synced);
+		const b = await phone(account, { ...synced, tracks: synced.tracks.map((t) => (t.id === 'free' ? { ...t, segments: [], deleted: true, pending: true } : t)) });
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) {
+			expect(p.library()).toEqual({ ...ALL, hikes: ['h1: t1 2', 'h2: none'] });
+			expect(p.hike('free')).not.toHaveProperty('notTaken');
+		}
+		expect(account.hike('free')!.deleted).toBe(true);
+		expect(account.objects.has(account.key(me.id, 'free'))).toBe(false);
 	});
 
 	it.each(ORDERS)('I walked this on one phone is a hike and no route on the other: %s syncs first', async (_, aFirst) => {
@@ -729,6 +745,30 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 			expect(account.friendSees('h1')).toEqual({ title: 'Mine', line: null, distanceM: null });
 		}
 		for (const p of [a, b]) expect(p.library().hikes).toEqual(['h1: none', 'rec: rec 22']);
+	});
+
+	it.each(['is asked for its hikes', 'answers the join'])('a hike heard to be shared in the middle of its join is left split, and is never said to have a line held back: as the account %s', async (when) => {
+		const before = split();
+		const account = reach(await moved(before));
+		let [gets, cut] = [0, false];
+		// With no signal from then on.
+		once(account, (method) => cut && method === 'GET', noSignal);
+		once(account, (method, path) => (when.startsWith('answers') ? puts('h1')(method, path) : method === 'GET' && path === '/api/v2/hikes' && ++gets === 2), async (real) => {
+			pass();
+			sharedThere(account);
+			const res = await real();
+			cut = true;
+			return res;
+		});
+		const a = await phone(account, before);
+		await a.run();
+		expect([cut, a.hike('h1')!.visibility]).toEqual([true, 'FRIENDS']);
+		expect(a.hike('h1')).not.toHaveProperty('notTaken');
+		await a.run();
+		await a.sync();
+		expect(a.library().hikes).toEqual(['h1: none', 'rec: rec 22']);
+		expect(a.hike('h1')).not.toHaveProperty('notTaken');
+		expect(account.friendSees('h1')).toEqual(NO_LINE);
 	});
 
 	it('a join that could not be sent is made again with the next run', async () => {
@@ -1187,6 +1227,7 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 				expect(account.friendSees('h1')).toEqual(NO_LINE);
 			}
 			for (const p of [a, b]) expect(p.library().hikes).toEqual(['h1: none', 'rec: rec 22']);
+			for (const p of [a, b]) expect(p.hike('h1')).not.toHaveProperty('notTaken');
 			expect(account.log.filter((l) => l.startsWith('r2put'))).toEqual([]);
 			safe(account, [a, b]);
 		});
@@ -1210,6 +1251,154 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 			if (aFirst) areOne(account, [a, b], '06:00', '07:00');
 			else for (const p of [a, b]) expect(p.library().hikes).toEqual(['h1: none', 'rec: rec 22']);
 			safe(account, [a, b]);
+		});
+	});
+
+	it('a recording deleted in the app of before, which pairs with a hike, is deleted and not joined', async () => {
+		const before = split();
+		const account = reach(await moved(before));
+		const [a, b] = [await phone(account, before), await phone(account, { ...before, tracks: [{ ...before.tracks[0], segments: [], deleted: true, pending: true }] })];
+		await inTurn(a, b, false);
+		for (const p of [a, b]) {
+			expect(p.library().hikes).toEqual(['h1: none']);
+			expect(p.hike('h1')).not.toHaveProperty('notTaken');
+		}
+		expect([account.hike('rec')!.deleted, account.hike('h1')!.line, account.objects.size]).toEqual([true, null, 0]);
+	});
+
+	describe('a line that came from a file, for a hike shared without one meanwhile', () => {
+		const SAYS = "This hike's line wasn't sent, because the hike has been shared from another of your phones since: sharing it again shows its line too.";
+		/** The joined hike in a file of a phone whose join waits, read on a new phone; and the hike shared on the account. */
+		const imported = async () => {
+			const before = split();
+			const account = reach(await moved(before));
+			account.fail.add('h1');
+			const a = await phone(account, before);
+			await a.run();
+			const file = await a.exportFile();
+			account.fail.clear();
+			const c = await phone(account);
+			await c.importFile(file);
+			expect(c.hike('h1')).toMatchObject({ visibility: 'PRIVATE', line: { fileId: 'rec' } });
+			pass();
+			sharedThere(account);
+			pass();
+			return { account, a, c };
+		};
+		const sent = (account: FakeAccount) => account.log.filter((l) => /^(upload|r2put)/.test(l)).length;
+
+		it('is not sent until the hike is shared again on that phone', async () => {
+			const { account, c } = await imported();
+			await c.run();
+			expect(account.friendSees('h1')).toMatchObject({ line: null });
+			const [uploads, lines] = [sent(account), account.hikePuts.filter((p) => p.id === 'h1' && p.body.line).length];
+			for (let i = 0; i < 3; i++) {
+				vi.setSystemTime(Date.now() + 3600_000);
+				await c.sync();
+				expect(account.friendSees('h1')).toEqual(NO_LINE);
+			}
+			expect([sent(account), account.hikePuts.filter((p) => p.id === 'h1' && p.body.line).length]).toEqual([uploads, lines]);
+			expect(c.hike('h1')).toMatchObject({ visibility: 'FRIENDS', line: { fileId: 'rec' }, pending: false });
+			expect(c.words('h1')).toBe(SAYS);
+			expect(c.counts()).toEqual({ pendingCount: 0, errorCount: 0 });
+			safe(account, [c]);
+
+			// Changed in another way it stays so, and what is measured on the line is not sent either; nor once the hiker has read why.
+			await c.updateHike('h1', { notes: 'windy' });
+			await c.sync();
+			expect(account.hike('h1')!.notes).toBe('windy');
+			expect(account.hikePuts.at(-1)!.body).toMatchObject({ distanceM: null });
+			expect(account.hikePuts.at(-1)!.body.summary).toBeUndefined();
+			expect(account.friendSees('h1')).toEqual(NO_LINE);
+			expect(c.words('h1')).toBe(SAYS);
+			await c.movePart('h1', { from: null, to: at('07:30') });
+			await c.sync();
+			expect([c.words('h1'), account.friendSees('h1')]).toEqual([SAYS, NO_LINE]);
+			await c.readNotTaken('h1');
+			pass();
+			await c.sync();
+			expect([c.words('h1'), account.friendSees('h1')]).toEqual([undefined, NO_LINE]);
+
+			pass();
+			await c.updateHike('h1', { visibility: 'FRIENDS' });
+			await c.sync();
+			expect(account.friendSees('h1')!.line!.flat()).toEqual(flat2(between('06:00', '07:30')));
+			expect(c.hike('h1')!.line).not.toHaveProperty('held');
+			safe(account, [c]);
+		});
+
+		it('the same where its write could not be sent and the sharing was heard of first', async () => {
+			const { account, c } = await imported();
+			account.fail.add('h1');
+			await c.run();
+			account.fail.clear();
+			for (let i = 0; i < 3; i++) {
+				vi.setSystemTime(Date.now() + 3600_000);
+				await c.sync();
+				expect(account.friendSees('h1')).toEqual(NO_LINE);
+			}
+			expect(c.words('h1')).toBe(SAYS);
+		});
+
+		it('once the account has the line from another phone, it is held back no more', async () => {
+			const account = reach(fakeAccount());
+			const a = await phone(account);
+			account.net.r2Put = 503;
+			const line = trackOf({ segments: [all] });
+			const { id } = await a.walk(line);
+			await a.updateHike(id, { visibility: 'PRIVATE' });
+			await a.run();
+			const { revision: _r, mapPictureCurrent: _m, part: _p, line: _l, ...h } = account.hike(id)!;
+			pass();
+			account.putHike(me.id, id, { ...h, visibility: 'FRIENDS', updatedAt: iso(Date.now())!, knowsNoLine: true } as HikeWrite);
+			await a.run();
+			expect([a.words(id), a.hike(id)!.line!.held]).toEqual([SAYS, 'shared']);
+			account.putFile(me.id, id, await encodeTrackFile({ ...line, name: 'Walk' } as SavedTrack));
+			pass();
+			account.putHike(me.id, id, {
+				...h, visibility: 'FRIENDS', updatedAt: iso(Date.now())!,
+				line: { fileId: id, source: 'RECORDED', startedAt: h.startedAt, endedAt: h.finishedAt, bbox: null, line: [flat2(all)] }
+			} as HikeWrite);
+			account.net.r2Put = 200;
+			vi.setSystemTime(Date.now() + 3600_000);
+			// Its points go up with the run after the one that heard.
+			await a.run();
+			await a.sync();
+			expect(a.words(id)).toBeUndefined();
+			expect(a.hike(id)!.line).not.toHaveProperty('held');
+		});
+
+		it.each([['recorded, the hiker’s alone', false, 22], ['logged by hand, whose sharing nobody had confirmed', true, 2]])('the same for a hike whose file could not go up: one %s', async (_, byHand, points) => {
+			const account = reach(fakeAccount());
+			const [a, b] = [await phone(account), await phone(account)];
+			account.net.r2Put = 503;
+			const { id } = byHand ? await a.record('Up') : await a.walk(trackOf({ segments: [all] }));
+			if (!byHand) await a.updateHike(id, { visibility: 'PRIVATE' });
+			expect(a.hike(id)!.visibility).toBe(byHand ? 'FRIENDS' : 'PRIVATE');
+			await a.run();
+			await b.sync();
+			pass();
+			await b.updateHike(id, { visibility: 'FRIENDS' });
+			await b.sync();
+			vi.setSystemTime(Date.now() + 3600_000);
+			await a.run();
+			const tried = sent(account);
+			account.net.r2Put = 200;
+			for (let i = 0; i < 3; i++) {
+				vi.setSystemTime(Date.now() + 3600_000);
+				await a.sync();
+				expect(account.friendSees(id)).toMatchObject({ line: null });
+			}
+			expect(sent(account)).toBe(tried);
+			expect(a.words(id)).toBe(SAYS);
+			expect(a.kept(id)).toHaveLength(points);
+			await a.updateHike(id, { visibility: 'PRIVATE' });
+			await a.sync();
+			expect(a.hike(id)!.line!.held).toBe('shared');
+			await a.updateHike(id, { visibility: 'FRIENDS' });
+			expect(a.words(id)).toBeUndefined();
+			await a.sync();
+			expect(account.friendSees(id)!.line!.flat()).toHaveLength(points);
 		});
 	});
 
@@ -1352,6 +1541,206 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 			await b.sync();
 			expect(account.photos.get(id)).toMatchObject({ hikeId: 'h1', deleted: false });
 			expect(account.hike('h1')).toMatchObject({ notes: 'the gate was shut', line: { fileId: 'rec' } });
+		});
+
+		/** What a friend can see that was written or put in the recording's own hike. */
+		const shownToFriends = (account: FakeAccount) => {
+			const open = [...account.hikes.values()].map((r) => r.hike).filter((h) => account.friendSees(h.id));
+			return [...open.flatMap((h) => [h.description, h.review].filter(Boolean)), ...[...account.photos.values()].filter((p) => !p.deleted && open.some((h) => h.id === p.hikeId)).map((p) => p.id)];
+		};
+		const SEEN_BY = [['FRIENDS'], ['PUBLIC']] as const;
+
+		it.each(ORDERS.flatMap((o) => SEEN_BY.map((v) => [...o, ...v] as const)))('a photo, a description and a review stay the hiker’s alone where the hike is shared by now: %s syncs first (%s, %s)', async (_, aFirst, visibility) => {
+			const { account, a, b } = await both();
+			account.net.photoStorage = true;
+			// After the hike's finish.
+			const id = await b.addPhoto('rec', all[20]);
+			if (visibility === 'FRIENDS') await b.updateHike('rec', { description: 'Home by the back gate' });
+			else await b.review('rec', { enjoyment: 4, note: 'Left the car at ours' });
+			pass();
+			if (!aFirst) await b.sync();
+			await a.sync();
+			pass();
+			await a.updateHike('h1', { visibility });
+			await a.sync();
+			for (const p of [b, a, b, a]) {
+				pass();
+				await p.sync();
+				expect(shownToFriends(account)).toEqual([]);
+			}
+			const mine = [...account.hikes.values()].map((r) => r.hike).filter((h) => !h.deleted && h.id !== 'h1');
+			expect(mine).toHaveLength(1);
+			const wrote = visibility === 'FRIENDS' ? { description: 'Home by the back gate' } : { review: { enjoyment: 4, note: 'Left the car at ours' } };
+			const its = { ...wrote, title: 'Hike 21 Dec 2026', date: '2026-12-21', visibility: 'PRIVATE', startedAt: expect.stringContaining('2026-12-21T06:00'), finishedAt: expect.stringContaining('2026-12-21T09:30') };
+			expect(mine[0]).toMatchObject({ ...its, line: aFirst ? null : { fileId: 'rec' } });
+			expect(account.photos.get(id)).toMatchObject({ hikeId: mine[0].id, deleted: false });
+			expect(account.hike('h1')).toMatchObject({ visibility, line: aFirst ? { fileId: 'rec' } : null });
+			for (const p of [a, b]) {
+				expect(p.hike(mine[0].id)).toMatchObject({ ...its, pending: false });
+				expect([p.photosOn(mine[0].id), p.photosOn('h1'), p.photosOn('rec').length]).toEqual([[id], [], aFirst ? 0 : 1]);
+				expect(p.listed()).toEqual(['h1', mine[0].id].sort());
+			}
+			safe(account, [a, b]);
+		});
+
+		it.each(['photo', 'description', 'review'])('so does each of them alone: a %s', async (what) => {
+			const { account, a, b } = await both();
+			account.net.photoStorage = true;
+			if (what === 'photo') await b.addPhoto('rec', all[3]);
+			else if (what === 'description') await b.updateHike('rec', { description: 'Home by the back gate' });
+			else await b.review('rec', { enjoyment: 4 });
+			await a.sync();
+			pass();
+			await a.updateHike('h1', { visibility: 'FRIENDS' });
+			await a.sync();
+			pass();
+			await b.sync();
+			expect(shownToFriends(account)).toEqual([]);
+			expect(b.listed()).toHaveLength(2);
+		});
+
+		it('a note alone goes to the hike though it is shared, as a note never is', async () => {
+			const { account, a, b } = await both();
+			await b.updateHike('rec', { notes: 'the gate was shut' });
+			await a.sync();
+			pass();
+			await a.updateHike('h1', { visibility: 'FRIENDS' });
+			await a.sync();
+			pass();
+			await b.sync();
+			expect(account.hike('h1')).toMatchObject({ notes: 'the gate was shut', visibility: 'FRIENDS', line: { fileId: 'rec' } });
+			expect(b.listed()).toEqual(['h1']);
+			expect(b.hike('rec')).not.toHaveProperty('left');
+		});
+
+		it('shared elsewhere just before what was carried is sent, the hike gets none of it, and it is not lost', async () => {
+			const before = split();
+			const account = reach(await moved(before));
+			account.net.photoStorage = true;
+			let armed = false;
+			once(account, (method, path) => armed && puts('h1')(method, path), async (real) => {
+				pass();
+				const { revision: _r, mapPictureCurrent: _m, part: _p, line: _l, ...h } = account.hike('h1')!;
+				account.putHike(me.id, 'h1', { ...h, visibility: 'FRIENDS', updatedAt: iso(Date.now())! } as HikeWrite);
+				return real();
+			});
+			const [a, b] = [await phone(account, before), await phone(account, before)];
+			await a.sync();
+			pass();
+			const id = await b.addPhoto('rec', all[20]);
+			await b.updateHike('rec', { description: 'Home by the back gate' });
+			armed = true;
+			await b.sync();
+			expect(account.friendSees('h1')).not.toBeNull();
+			expect(shownToFriends(account)).toEqual([]);
+			const own = [...account.hikes.values()].map((r) => r.hike).find((h) => !h.deleted && h.id !== 'h1')!;
+			expect(own).toMatchObject({ description: 'Home by the back gate', visibility: 'PRIVATE' });
+			expect(account.photos.get(id)).toMatchObject({ hikeId: own.id });
+		});
+
+		it('the same where the hiker changes the hike as it is on its way: the photo waits until that is heard', async () => {
+			const before = split();
+			const account = reach(await moved(before));
+			account.net.photoStorage = true;
+			let armed = false;
+			let change = async () => {};
+			once(account, (method, path) => armed && puts('h1')(method, path), async (real) => {
+				pass();
+				const { revision: _r, mapPictureCurrent: _m, part: _p, line: _l, ...h } = account.hike('h1')!;
+				account.putHike(me.id, 'h1', { ...h, visibility: 'FRIENDS', updatedAt: iso(Date.now())! } as HikeWrite);
+				await change();
+				return real();
+			});
+			const [a, b] = [await phone(account, before), await phone(account, before)];
+			change = () => b.updateHike('h1', { title: 'Mine' });
+			await a.sync();
+			pass();
+			const id = await b.addPhoto('rec', all[20]);
+			await b.updateHike('rec', { description: 'Home by the back gate' });
+			armed = true;
+			await b.run();
+			expect(shownToFriends(account)).toEqual([]);
+			await b.sync();
+			expect(shownToFriends(account)).toEqual([]);
+			expect(account.photos.get(id)).toMatchObject({ deleted: false });
+			expect([...account.hikes.values()].filter((r) => r.hike.description === 'Home by the back gate')).toHaveLength(1);
+		});
+
+		it('a photo does not go to a hike shared after the run had heard of the hikes', async () => {
+			const before = split();
+			const account = reach(await moved(before));
+			account.net.photoStorage = true;
+			let armed = false;
+			once(account, (method, path) => armed && method === 'GET' && path === '/api/v1/photos', async (real) => {
+				const { revision: _r, mapPictureCurrent: _m, part: _p, line: _l, ...h } = account.hike('h1')!;
+				account.putHike(me.id, 'h1', { ...h, visibility: 'FRIENDS', updatedAt: iso(Date.now())! } as HikeWrite);
+				return real();
+			});
+			const [a, b] = [await phone(account, before), await phone(account, before)];
+			await a.sync();
+			pass();
+			const id = await b.addPhoto('rec', all[20]);
+			armed = true;
+			await b.sync();
+			expect(account.friendSees('h1')).not.toBeNull();
+			expect(shownToFriends(account)).toEqual([]);
+			expect(account.photos.get(id)).toMatchObject({ deleted: false });
+		});
+
+		it('a photo waits while a change of the hike waits to be sent, as the account may show it to others still', async () => {
+			const { account, a, b } = await both();
+			account.net.photoStorage = true;
+			await a.sync();
+			pass();
+			const id = await b.addPhoto('rec', all[20]);
+			// All is heard, and nothing carried, as the run failed in something.
+			account.net.photosBroken = true;
+			await b.run();
+			account.net.photosBroken = false;
+			expect(b.hike('h1')!.line!.fileId).toBe('rec');
+			await a.updateHike('h1', { visibility: 'FRIENDS' });
+			await a.sync();
+			pass();
+			await b.updateHike('h1', { title: 'Mine' });
+			account.fail.add('h1');
+			await b.run();
+			// Not sent in this one, which fails in nothing.
+			await b.run();
+			expect(account.friendSees('h1')).not.toBeNull();
+			expect(shownToFriends(account)).toEqual([]);
+			account.fail.clear();
+			vi.setSystemTime(Date.now() + 3600_000);
+			await b.sync();
+			expect(shownToFriends(account)).toEqual([]);
+			expect(account.photos.get(id)).toMatchObject({ deleted: false });
+		});
+
+		it('closed while it is given a hike of its own, the next start gives it no second one', async () => {
+			const { account, a, b } = await both();
+			account.net.photoStorage = true;
+			await b.addPhoto('rec', all[20]);
+			await b.updateHike('rec', { description: 'Home by the back gate' });
+			await a.sync();
+			pass();
+			await a.updateHike('h1', { visibility: 'FRIENDS' });
+			await a.sync();
+			pass();
+			// As where the app is closed after the hike is written and before its photo is.
+			const { put } = IDBObjectStore.prototype;
+			const full = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...of) {
+				if (this.name === 'photos') throw new Error('closed');
+				return put.apply(this, of);
+			});
+			await b.run();
+			expect(full.mock.contexts.some((s) => (s as IDBObjectStore).name === 'photos')).toBe(true);
+			full.mockRestore();
+			const again = await b.reopen();
+			await again.sync();
+			await again.sync();
+			const own = [...account.hikes.values()].map((r) => r.hike).filter((h) => !h.deleted && h.id !== 'h1');
+			expect(own).toHaveLength(1);
+			expect(again.photosOn(own[0].id)).toHaveLength(1);
+			expect(shownToFriends(account)).toEqual([]);
 		});
 
 		it('a note and a photo on a recording’s hike that was deleted for good go with it', async () => {

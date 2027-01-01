@@ -32,14 +32,14 @@ const REFUSALS: [RegExp, string][] = [
 	[/file is: at most \d+ MB/, 'This recording is too big to keep on your account.'],
 	[/routes fill the \d+ MB/, 'Your account is full.']
 ];
-const HELD: Record<NonNullable<HikeLine['held']>, string> = {
+const HELD: Record<Exclude<HikeLine['held'], undefined | 'shared'>, string> = {
 	unverified: 'Verify your email address to keep lines on your account.',
 	'too-many': 'Too many uploads for now. It will be tried again later.'
 };
-/** Why a line is not on the account, as the hiker is told it: the account's own words may be a developer's. */
+/** Why a line is not on the account, as the hiker is told it: the account's own words may be a developer's. One held as its hike was shared is told of on the hike itself (notTakenWords in journal/store.ts). */
 export function lineProblem(line: HikeLine | null): string | undefined {
 	if (line?.refused) return REFUSALS.find(([words]) => words.test(line.refused!))?.[1] ?? 'The account would not take it.';
-	return line?.held && HELD[line.held];
+	return line?.held && line.held !== 'shared' ? HELD[line.held] : undefined;
 }
 
 const BACKOFF_MS = 30_000;
