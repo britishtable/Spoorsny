@@ -195,6 +195,9 @@ public class Hike {
      * of a hike before it hears what another phone changed, so false alone may only be out of date. The
      * summary that comes with such a write was made with the ends in it, and is not taken either.
      *
+     * A phone that knows of no line, when there is one, cannot have asked its hiker who may see it: it shares the hike with
+     * fewer people, but not with more.
+     *
      * @param keepsTimes the start and finish stay: the hike's are of a part of its recording that the write does not know of
      */
     void apply(HikeDtos.HikeWrite w, Instant effectiveUpdatedAt, long revision, Instant now, boolean keepsTimes) {
@@ -202,7 +205,10 @@ public class Hike {
                 && !Boolean.TRUE.equals(w.showEndsChosen());
         this.routeId = w.routeId();
         this.hikedOn = w.date();
-        if (w.shareConfirmed() != null) {
+        boolean unheard = unheardLine(w);
+        if (unheard) {
+            // As it is stored.
+        } else if (w.shareConfirmed() != null) {
             this.shareConfirmed = w.shareConfirmed();
         } else if (this.visibility == null || w.visibility().compareTo(this.visibility) > 0) {
             this.shareConfirmed = false;
@@ -210,7 +216,9 @@ public class Hike {
         if (w.routeFirst() != null) {
             this.routeFirst = w.routeFirst();
         }
-        this.visibility = w.visibility();
+        if (!unheard || w.visibility().compareTo(this.visibility) < 0) {
+            this.visibility = w.visibility();
+        }
         this.notesVisibility = Visibility.PRIVATE;
         // Off unless the hiker turns it on. A write that does not say keeps what is stored: false in a new hike.
         this.hideEnds = w.hideEnds() == null || staysHidden ? this.hideEnds : w.hideEnds();
@@ -233,6 +241,11 @@ public class Hike {
             this.review = r == null ? null : new HikeReview(r.difficulty(), r.enjoyment(), r.safety(),
                     r.safetyNote(), r.navigation(), r.water(), r.note());
         }
+    }
+
+    /** The hike has a line that the phone this comes from has not heard of. */
+    boolean unheardLine(HikeDtos.HikeWrite w) {
+        return fileId != null && Boolean.TRUE.equals(w.knowsNoLine());
     }
 
     /** Changed: its owner's devices are to be sent it. */

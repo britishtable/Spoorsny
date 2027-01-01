@@ -119,7 +119,7 @@ public final class HikeDtos {
             @Schema(description = "Taken once its file is on the account: until then everything else is saved, the stored line"
                     + " stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older"
                     + " than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none; with a part, the hike's start and"
-                    + " finish too. A hike with a part keeps it, and its line if it has one, figures, start and finish, from a write with no line. 409 when another"
+                    + " finish too. Not when that hike is shown to more people than the write says. A hike with a part keeps it, and its line if it has one, figures, start and finish, from a write with no line. 409 when another"
                     + " hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it")
                     HikeLineWrite line,
             @Schema(description = "The hiker deleted the line. The hike keeps its part, with its start, finish and figures. Taken even from a write older than what is stored, which then"
@@ -128,6 +128,11 @@ public final class HikeDtos {
             @Schema(types = {"string", "null"}, format = "uuid", description = "With lineRemoved: the fileId of the line that was deleted."
                     + " When the hike has another by now, that one stays. Omitted, whichever it has goes")
                     UUID removedFileId,
+            @Schema(description = "This phone has the hike with no line, and has not heard of one. When the account has a line for it, the"
+                    + " hike is then not deleted by this write, nor shown to more people than it was, nor shareConfirmed changed: the answer"
+                    + " has the line, and the hiker may choose again. With no line on the account it changes nothing. Omitted, it is"
+                    + " false. Not together with a line")
+                    Boolean knowsNoLine,
             @Schema(types = {"number", "null"}, description = FIGURES) Double distanceM,
             @Schema(types = {"integer", "null"}) Integer ascentM,
             @Schema(types = {"integer", "null"}) Integer movingS,
@@ -138,7 +143,7 @@ public final class HikeDtos {
                 Integer movingS, Integer figuresMark) {
             return new HikeWrite(routeId, date, notes, visibility, notesVisibility, title, description, hideEnds, plan, startedAt,
                     finishedAt, updatedAt, deleted, review, summary, shareConfirmed, routeFirst, showEndsChosen, line, lineRemoved,
-                    removedFileId, distanceM, ascentM, movingS, figuresMark);
+                    removedFileId, knowsNoLine, distanceM, ascentM, movingS, figuresMark);
         }
     }
 

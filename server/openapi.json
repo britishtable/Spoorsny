@@ -1652,8 +1652,12 @@
             "description" : "Others don't see where the hike's line starts and ends. True is taken. From a write older than what is stored it is taken only with a line that the write gives the hike: otherwise the answer shows the ends, and the app sends the hiding again as a new edit. False is taken for a new hike, and for one stored as true only with showEndsChosen; otherwise the stored true stays, with the stored summary, and the answer says so. Omitted, it keeps the stored one, which is false in a new hike",
             "type" : "boolean"
           },
+          "knowsNoLine" : {
+            "description" : "This phone has the hike with no line, and has not heard of one. When the account has a line for it, the hike is then not deleted by this write, nor shown to more people than it was, nor shareConfirmed changed: the answer has the line, and the hiker may choose again. With no line on the account it changes nothing. Omitted, it is false. Not together with a line",
+            "type" : "boolean"
+          },
           "line" : {
-            "description" : "Taken once its file is on the account: until then everything else is saved, the stored line stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none; with a part, the hike's start and finish too. A hike with a part keeps it, and its line if it has one, figures, start and finish, from a write with no line. 409 when another hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it",
+            "description" : "Taken once its file is on the account: until then everything else is saved, the stored line stays, and the answer has the line the hike has. Omitted, it keeps the stored one. A write older than what is stored gives it, with its figures and a true hideEnds and nothing else, to a hike that has none; with a part, the hike's start and finish too. Not when that hike is shown to more people than the write says. A hike with a part keeps it, and its line if it has one, figures, start and finish, from a write with no line. 409 when another hike has the file, unless that is the hike made for the recording, which gives it up; a route to follow with the file is deleted, and the hike has it",
             "oneOf" : [
               {
                 "$ref" : "#/components/schemas/HikeLineWrite"

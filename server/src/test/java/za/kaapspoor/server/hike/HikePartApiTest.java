@@ -36,6 +36,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockPart;
 import org.springframework.test.context.ActiveProfiles;
@@ -578,6 +579,122 @@ class HikePartApiTest {
         hasNoPart();
         isThePart(listed(own, 0));
         friendsGetThePart(own);
+    }
+
+    // A phone that has not heard of the hike's line
+
+    private ObjectNode unheard(String title, long second, String visibility) {
+        return body(title, second, NINE).put("visibility", visibility).put("knowsNoLine", true);
+    }
+
+    /** Another phone gave the hiker's own hike, private and without a line, the made hike's, and deleted that one. */
+    private UUID made() throws Exception {
+        UUID made = file;
+        read(p.putHike(a, made, whole("Made", -120).put("visibility", "PRIVATE")));
+        put(body("My walk", -100, NINE).put("visibility", "PRIVATE"));
+        return made;
+    }
+
+    private void joined() throws Exception {
+        UUID made = made();
+        isTheWhole(put(whole("My walk", -90).put("visibility", "PRIVATE")));
+        read(p.putHike(a, made, body("Made", -80, NINE).put("visibility", "PRIVATE").put("deleted", true)));
+        theFileIsThere();
+    }
+
+    private void theFileIsThere() {
+        assertThat(store.keys()).contains("tracks/" + owner + "/" + file + ".json.gz");
+    }
+
+    private void friendsGetNoLine() throws Exception {
+        MockHttpServletResponse r = ask(b, "/api/v1/hikes/" + hike + "/shared").andReturn().getResponse();
+        assertThat(r.getStatus() == 404 || json.readTree(r.getContentAsString()).get("line").isNull()).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0, -300})
+    void aHikeIsNotDeletedByAPhoneThatHasNotHeardOfItsLine(long second) throws Exception {
+        joined();
+        JsonNode before = listed(hike, 0);
+        JsonNode answer = put(unheard("", second, "PRIVATE").put("deleted", true));
+        assertThat(answer).isEqualTo(before);
+        isTheWhole(answer);
+        assertThat(listed(hike, 0)).isEqualTo(before);
+        theFileIsThere();
+
+        // The hiker deletes it again, now with the line before them.
+        assertThat(put(body("", 1, NINE).put("deleted", true)).get("deleted").asBoolean()).isTrue();
+        assertThat(store.keys()).doesNotContain("tracks/" + owner + "/" + file + ".json.gz");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"FRIENDS", "PUBLIC"})
+    void aHikeIsNotSharedByAPhoneThatHasNotHeardOfItsLine(String visibility) throws Exception {
+        joined();
+        jdbc.update("update hike set share_confirmed = false where id = ?", hike);
+        JsonNode h = put(unheard("Shared", 0, visibility).put("shareConfirmed", true));
+        isTheWhole(h);
+        assertThat(h.get("visibility").asText()).isEqualTo("PRIVATE");
+        assertThat(h.get("shareConfirmed").asBoolean()).isFalse();
+        assertThat(h.get("title").asText()).isEqualTo("Shared");
+        friendsGetNoLine();
+        assertThat(read(ask(b, "/api/v1/friends/hikes")).get("hikes")).isEmpty();
+        theFileIsThere();
+
+        // Once it has heard, it shares as any phone does.
+        assertThat(put(body("Shared", 1, NINE).put("visibility", visibility)).get("visibility").asText()).isEqualTo(visibility);
+    }
+
+    @Test
+    void aPhoneThatHasNotHeardOfTheLineMayStillShareTheHikeWithFewer() throws Exception {
+        put(whole("Walk", -60).put("visibility", "PUBLIC"));
+        assertThat(put(unheard("Walk", -50, "FRIENDS")).get("visibility").asText()).isEqualTo("FRIENDS");
+        assertThat(put(unheard("Walk", -40, "PUBLIC")).get("visibility").asText()).isEqualTo("FRIENDS");
+        JsonNode h = put(unheard("Walk", -30, "PRIVATE"));
+        assertThat(h.get("visibility").asText()).isEqualTo("PRIVATE");
+        isTheWhole(h);
+    }
+
+    @Test
+    void aLineFromAnOlderWriteIsNotGivenToAHikeSharedMoreWidelySince() throws Exception {
+        UUID made = made();
+        // Nothing to protect yet: the share is taken.
+        assertThat(put(unheard("Shared", -50, "FRIENDS").put("shareConfirmed", true)).get("visibility").asText()).isEqualTo("FRIENDS");
+        JsonNode h = put(whole("My walk", -70).put("visibility", "PRIVATE"));
+        assertThat(h.get("line").isNull()).isTrue();
+        assertThat(h.get("visibility").asText()).isEqualTo("FRIENDS");
+        assertThat(h.get("title").asText()).isEqualTo("Shared");
+        friendsGetNoLine();
+        // The made hike has not given it up.
+        isTheWhole(listed(made, 0));
+        theFileIsThere();
+
+        // One that says it is shared as widely gives it, as before.
+        isTheWhole(put(whole("My walk", -70)));
+    }
+
+    /** Its figures go with the line that is refused: those of the hike are of the part it keeps. */
+    @Test
+    void aHikeWithAPartKeepsItsFiguresWhenAnOlderWritesLineIsRefused() throws Exception {
+        put(part("Walk", -60, MOVED));
+        put(body("Walk", -50, NINE).put("lineRemoved", true));
+        upload(file);
+        keepsItsMarks(put(wholeAgain("Older", -70, "2026-12-01T10:05:00Z").put("visibility", "PRIVATE")));
+    }
+
+    @Test
+    void aHikeWithAPartAndNoLineIsDeletedByAPhoneThatKnowsOfNone() throws Exception {
+        put(part("Walk", -60, MOVED));
+        put(body("Walk", -50, NINE).put("lineRemoved", true));
+        assertThat(put(unheard("", -40, "PRIVATE").put("deleted", true)).get("deleted").asBoolean()).isTrue();
+        hasNoPart();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aWriteCannotBringALineAndKnowOfNone(boolean deleted) throws Exception {
+        p.putHike(a, hike, whole("Walk", 0).put("knowsNoLine", true).put("deleted", deleted)).andExpect(status().isBadRequest());
+        put(whole("Walk", 0).put("knowsNoLine", false));
     }
 
     /** The made hike was trimmed and lost its line, and no hike has the file: a third hike brings the whole of it. */

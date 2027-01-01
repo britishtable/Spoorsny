@@ -122,6 +122,10 @@ public class HikeService {
             if (stored.isTombstone()) {
                 return answer(stored);
             }
+            // The hiker deleted a hike with no line. This one has a recording, which would go with it.
+            if (w.deleted() && stored.unheardLine(w)) {
+                return answer(stored);
+            }
             if (storedAt.isAfter(effective)) {
                 if (!w.deleted()) {
                     return olderWrite(stored, w, now);
@@ -277,7 +281,7 @@ public class HikeService {
     /**
      * A write older than the stored hike changes nothing in it but four things: a line the hiker deleted goes, as a
      * deleted hike does; a hike with no line gets the write's, with its figures, for its file may have come up after
-     * another device's edit; a part of the hike's recording moved later than the stored one is taken, with all that is of it;
+     * another device's edit, unless the hike is shown to more people than the write says; a part of the hike's recording moved later than the stored one is taken, with all that is of it;
      * and better figures are taken, unless they are of another line or part than the hike's. A line given
      * to a hike with none has its ends hidden if the write asks for it, since it is that write that lets others see the
      * line; such a write never shows ends that are hidden.
@@ -285,8 +289,10 @@ public class HikeService {
     private HikeDtos.Hike olderWrite(Hike stored, HikeWrite w, Instant now) {
         UUID file = stored.getFileId();
         Bundle bundle = bundleOf(stored, w, now);
+        // Shared since with more people than this phone knew of: they are not to get a line its hiker never saw them given.
+        boolean sharedWider = stored.getVisibility().compareTo(w.visibility()) > 0;
         boolean mayTake = bundle == Bundle.GIVEN && (w.line().fileId().equals(file)
-                || file == null && !heldByAnother(stored.getUserId(), stored.getId(), w.line().fileId()));
+                || file == null && !sharedWider && !heldByAnother(stored.getUserId(), stored.getId(), w.line().fileId()));
         OptionalLong given = mayTake ? fileFor(stored, w.line(), now) : OptionalLong.empty();
         if (given.isPresent()) {
             takeLine(stored, w.line(), given.getAsLong(), now);
@@ -307,7 +313,7 @@ public class HikeService {
                 return answer(stored);
             }
             stored.removeLine();
-        } else if (bundle != Bundle.STAYS && hasFigures(w) && ofItsLine(w, stored) && mark(w.figuresMark()) > mark(stored.getFiguresMark())) {
+        } else if ((bundle == Bundle.GIVEN ? withoutItsLine(stored) : bundle) != Bundle.STAYS && hasFigures(w) && ofItsLine(w, stored) && mark(w.figuresMark()) > mark(stored.getFiguresMark())) {
             stored.takeFigures(w);
         } else {
             return answer(stored);
@@ -537,6 +543,9 @@ public class HikeService {
         }
         if (w.description() != null && w.description().length() > MAX_DESCRIPTION) {
             throw new BadRequestException("A description can be at most " + MAX_DESCRIPTION + " characters.");
+        }
+        if (w.line() != null && Boolean.TRUE.equals(w.knowsNoLine())) {
+            throw new BadRequestException("A write cannot both bring a line and know of none.");
         }
         if (!w.deleted()) {
             validateLine(w);
