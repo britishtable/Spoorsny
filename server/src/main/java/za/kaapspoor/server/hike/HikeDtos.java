@@ -63,7 +63,8 @@ public final class HikeDtos {
             @Schema(description = PART + ". For the file the hike has, or when it has a part and no line, the later movedAt is taken, with all that is of the part, even from a"
                     + " write older than what is stored. An earlier one, or none, leaves all of that as it is stored, and the"
                     + " rest of the write is taken. So does one of the same movedAt with other ends. When the hike made for the recording"
-                    + " gives the line up and has a part, that part is taken with all that is of it, unless this one's movedAt is later")
+                    + " has a part and is to give the line up, the narrower of the two parts is taken, with all that is of it, whichever was"
+                    + " moved later; when each is wider on one side, no line is taken and the other hike keeps its own")
                     LinePart part) {}
 
     /** The gzipped file about to be uploaded: the signed URL accepts exactly this many bytes. */

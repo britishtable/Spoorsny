@@ -17,6 +17,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -457,11 +458,111 @@ class HikePartApiTest {
         return id;
     }
 
+    /** The walk between two of its times, at 1 km an hour from 06:00Z; either mark may be null. */
+    private ObjectNode between(String title, long second, String from, String to, String movedAt) {
+        double fromM = from == null ? 0 : metresAt(from);
+        double toM = to == null ? 3000 : metresAt(to);
+        ObjectNode n = figures(body(title, second, to == null ? NINE : to), toM - fromM, 70, 2400, 3).put("startedAt", from == null ? SIX : from);
+        ObjectNode line = (ObjectNode) line(n, file, toM, to == null ? NINE : to).get("line");
+        line.put("startedAt", from == null ? SIX : from);
+        ArrayNode segment = line.putArray("line").addArray();
+        run(fromM, 0, toM, 0, 50).forEach(at -> segment.addArray().add(at[0]).add(at[1]));
+        line.putObject("part").put("from", from).put("to", to).put("movedAt", movedAt);
+        return n;
+    }
+
+    private static double metresAt(String time) {
+        return Duration.between(Instant.parse(SIX), Instant.parse(time)).toMinutes() * 1000 / 60.0;
+    }
+
+    private static void isBetween(JsonNode h, String from, String to, String movedAt) {
+        JsonNode part = h.get("line").get("part");
+        assertThat(part.get("from").asText(null)).isEqualTo(from);
+        assertThat(part.get("to").asText(null)).isEqualTo(to);
+        assertThat(part.get("movedAt").asText()).isEqualTo(movedAt);
+        String start = from == null ? SIX : from;
+        String finish = to == null ? NINE : to;
+        assertThat(h.get("startedAt").asText()).isEqualTo(start);
+        assertThat(h.get("finishedAt").asText()).isEqualTo(finish);
+        assertThat(h.get("line").get("startedAt").asText()).isEqualTo(start);
+        assertThat(h.get("line").get("endedAt").asText()).isEqualTo(finish);
+        double metres = metresAt(finish) - metresAt(start);
+        assertThat(h.get("distanceM").asDouble()).isEqualTo(metres);
+        assertThat(h.get("line").get("line").get(0)).hasSize((int) Math.round(metres / 50) + 1);
+    }
+
+    /** The hiker ended their own hike sooner than the made one, and said so before the made one was last moved. */
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void aLaterPartOnTheTakingWriteWins(boolean newer) throws Exception {
+    void aNarrowerPartOnTheTakingWriteIsTakenThoughItWasMovedEarlier(boolean newer) throws Exception {
         UUID own = ownBesideATrimmedOne(0);
-        isTheWhole(read(p.putHike(a, own, wholeAgain("With it", newer ? 1 : -30, "2026-12-01T10:00:01Z"))));
+        JsonNode h = read(p.putHike(a, own, between("With it", newer ? 1 : -30, null, "2026-12-01T07:00:00Z", "2026-12-01T09:30:00Z")));
+        isBetween(h, null, "2026-12-01T07:00:00Z", "2026-12-01T10:00:00.001Z");
+        assertThat(h.get("title").asText()).isEqualTo(newer ? "With it" : "My walk");
+        assertThat(h.get("figuresMark").asInt()).isEqualTo(3);
+        assertThat(durationForFriends(own)).isEqualTo(3600);
+        keepsItsMarks(listed(hike, 0));
+        // The made hike's own marks, sent again, do not reach it.
+        put(part("Made", 2, MOVED));
+        assertThat(listed(own, 0)).isEqualTo(h);
+    }
+
+    @Test
+    void aNarrowerPartMovedLaterKeepsItsOwnMoment() throws Exception {
+        UUID own = ownBesideATrimmedOne(0);
+        // The same finish is inside, and so is a start where the made hike never moved it.
+        isBetween(read(p.putHike(a, own, between("With it", 1, "2026-12-01T06:30:00Z", EIGHT, "2026-12-01T10:20:00Z"))),
+                "2026-12-01T06:30:00Z", EIGHT, "2026-12-01T10:20:00Z");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aWiderPartOnTheTakingWriteWidensNothingThoughItWasMovedLater(boolean newer) throws Exception {
+        UUID own = ownBesideATrimmedOne(0);
+        isThePart(read(p.putHike(a, own, wholeAgain("With it", newer ? 1 : -30, "2026-12-01T10:05:00Z"))));
+        friendsGetThePart(own);
+        keepsItsMarks(listed(hike, 0));
+
+        // Once it has the line, a later move of its own is the hiker's word on it, as on any hike.
+        isTheWhole(read(p.putHike(a, own, wholeAgain("With it", 2, "2026-12-01T10:30:00Z"))));
+        assertThat(durationForFriends(own)).isEqualTo(10800);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void noLineIsTakenWhenEachPartIsWiderOnOneSide(boolean newer) throws Exception {
+        UUID own = ownBesideATrimmedOne(0);
+        JsonNode made = listed(hike, 0);
+        JsonNode before = listed(own, 0);
+        String half = "2026-12-01T06:30:00Z";
+        for (String movedAt : new String[] {"2026-12-01T09:30:00Z", "2026-12-01T10:30:00Z"}) {
+            JsonNode h = read(p.putHike(a, own, between("With it", newer ? 1 : -30, half, NINE, movedAt)));
+            assertThat(h.get("line").isNull()).isTrue();
+            assertThat(h.get("part").isNull()).isTrue();
+            assertThat(h.get("title").asText()).isEqualTo(newer ? "With it" : "My walk");
+            for (String field : new String[] {"startedAt", "finishedAt", "distanceM", "ascentM", "movingS", "figuresMark"}) {
+                assertThat(h.get(field)).as(field).isEqualTo(before.get(field));
+            }
+            if (!newer) {
+                assertThat(h).isEqualTo(before);
+            }
+            assertThat(listed(hike, 0)).isEqualTo(made);
+        }
+        // With the narrower of the two on each side.
+        isBetween(read(p.putHike(a, own, between("With it", newer ? 2 : -30, half, EIGHT, "2026-12-01T10:40:00Z"))), half, EIGHT, "2026-12-01T10:40:00Z");
+        keepsItsMarks(listed(hike, 0));
+    }
+
+    @Test
+    void aNewHikeWhoseLineIsNotTakenHasNoTimesOfItYet() throws Exception {
+        hike = file;
+        put(part("Made", -120, MOVED));
+        UUID own = UUID.randomUUID();
+        JsonNode h = read(p.putHike(a, own, between("New", 0, "2026-12-01T06:30:00Z", NINE, "2026-12-01T10:30:00Z")));
+        assertThat(h.get("title").asText()).isEqualTo("New");
+        for (String field : new String[] {"line", "part", "startedAt", "finishedAt", "distanceM"}) {
+            assertThat(h.get(field).isNull()).as(field).isTrue();
+        }
     }
 
     @Test

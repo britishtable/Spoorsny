@@ -110,8 +110,11 @@ public class HikeService {
         // To the millisecond, as the app keeps it: it sends a copy put right with the time it was given, and that must
         // not read as older than the copy it is of. Rows from before this may hold microseconds.
         Instant effective = min(w.updatedAt(), now).truncatedTo(ChronoUnit.MILLIS);
+        boolean noneFits = false;
         if (!w.deleted()) {
-            w = withGiversPart(userId, id, w, now);
+            Optional<HikeWrite> fitted = withGiversPart(userId, id, w, now);
+            noneFits = fitted.isEmpty();
+            w = fitted.orElse(w);
             trimHolder(userId, id, w, now);
         }
         if (found.isPresent()) {
@@ -128,14 +131,14 @@ public class HikeService {
             }
             if (storedAt.isAfter(effective)) {
                 if (!w.deleted()) {
-                    return olderWrite(stored, w, now);
+                    return noneFits ? answer(stored) : olderWrite(stored, w, now);
                 }
                 effective = storedAt;
             }
         }
         Hike hike = found.orElseGet(() -> new Hike(id, userId));
         UUID fileBefore = hike.getFileId();
-        Bundle bundle = w.deleted() ? Bundle.AS_BEFORE : bundleOf(hike, w, now);
+        Bundle bundle = w.deleted() ? Bundle.AS_BEFORE : noneFits ? Bundle.STAYS : bundleOf(hike, w, now);
         OptionalLong file = w.deleted() || w.line() == null || bundle == Bundle.STAYS ? OptionalLong.empty() : fileFor(hike, w.line(), now);
         boolean onlyPart = file.isEmpty() && takesOnlyPart(hike, w, bundle, now);
         if (bundle == Bundle.GIVEN && file.isEmpty() && !onlyPart) {
@@ -200,26 +203,35 @@ public class HikeService {
     }
 
     /**
-     * The write as it is when its line's file is another hike's to give up: with the part that hike has of it, and all that
-     * is of the part, unless the write's own was moved later. Or the file would bring the whole line to a second hike,
-     * and with it what the hiker cut off the first.
+     * The write as it is when its line's file is another hike's to give up, and that hike has a part of it: with the narrower
+     * of the two parts, and all that is of it. Or the file would bring to this hike what the hiker cut off one of
+     * them. Empty when each is wider on one side: the server has no line that is inside both, so the other keeps its own,
+     * and the phone, which is told of its part, sends one. When each was moved says nothing of which is wider, and is not asked.
      */
-    private HikeWrite withGiversPart(UUID userId, UUID id, HikeWrite w, Instant now) {
+    private Optional<HikeWrite> withGiversPart(UUID userId, UUID id, HikeWrite w, Instant now) {
         HikeLineWrite line = w.line();
         if (line == null || line.fileId().equals(id)) {
-            return w;
+            return Optional.of(w);
         }
         Hike giver = files.hikeWith(userId, line.fileId()).filter(line.fileId()::equals).flatMap(hikes::findById).orElse(null);
         if (giver == null || giver.getPartMovedAt() == null) {
-            return w;
+            return Optional.of(w);
         }
-        Instant moved = movedAt(line, now);
-        if (moved != null && moved.isAfter(giver.getPartMovedAt())) {
-            return w;
+        LinePart givers = toPartDto(giver);
+        if (line.part() != null && within(line.part(), givers)) {
+            // Later than the giver's, or that one, sent again, would count as the later word on this line.
+            Instant after = Hike.ms(givers.movedAt()).plusMillis(1);
+            Instant moved = movedAt(line, now);
+            LinePart part = new LinePart(line.part().from(), line.part().to(), moved.isAfter(after) ? moved : after);
+            return Optional.of(w.withBundle(new HikeLineWrite(line.fileId(), line.source(), line.startedAt(), line.endedAt(), line.bbox(),
+                    line.line(), part), w.startedAt(), w.finishedAt(), w.distanceM(), w.ascentM(), w.movingS(), w.figuresMark()));
+        }
+        if (line.part() != null && !within(givers, line.part())) {
+            return Optional.empty();
         }
         HikeLine has = toLineDto(giver);
-        return w.withBundle(new HikeLineWrite(has.fileId(), has.source(), has.startedAt(), has.endedAt(), has.bbox(), has.line(), has.part()),
-                giver.getStartedAt(), giver.getFinishedAt(), giver.getDistanceM(), giver.getAscentM(), giver.getMovingS(), giver.getFiguresMark());
+        return Optional.of(w.withBundle(new HikeLineWrite(has.fileId(), has.source(), has.startedAt(), has.endedAt(), has.bbox(), has.line(), has.part()),
+                giver.getStartedAt(), giver.getFinishedAt(), giver.getDistanceM(), giver.getAscentM(), giver.getMovingS(), giver.getFiguresMark()));
     }
 
     /**
@@ -237,7 +249,7 @@ public class HikeService {
             return;
         }
         Instant before = holder.getPartMovedAt();
-        if (before != null && !movedAt(line, now).isAfter(before) || !within(line.part(), holder)) {
+        if (before != null && !movedAt(line, now).isAfter(before) || !within(line.part(), new LinePart(holder.getPartFrom(), holder.getPartTo(), before))) {
             return;
         }
         takeLine(holder, line, holder.getFileBytes(), now);
@@ -248,11 +260,10 @@ public class HikeService {
         save(holder, id, true);
     }
 
-    /** Neither end is wider than the hike's; an end it never moved is the widest there is. */
-    private static boolean within(LinePart part, Hike hike) {
-        Instant from = hike.getPartFrom();
-        Instant to = hike.getPartTo();
-        return (from == null || part.from() != null && !before(part.from(), from)) && (to == null || part.to() != null && !before(to, part.to()));
+    /** Neither end is wider than the other part's; an end that was never moved is the widest there is. */
+    private static boolean within(LinePart part, LinePart other) {
+        return (other.from() == null || part.from() != null && !before(part.from(), other.from()))
+                && (other.to() == null || part.to() != null && !before(other.to(), part.to()));
     }
 
     /**
