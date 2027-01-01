@@ -16,12 +16,12 @@ import {
 } from '$lib/journal/store';
 import { getAllPoints, getMeta, setMeta, getOutboxFor, resetDbForTests } from '$lib/journal/db';
 import { fileReport, answerReport, pendingOutbox, hydrateOutbox } from '$lib/reports/outbox';
-import { serialize, parse, exportableHikes } from '$lib/journal/io';
+import { serialize, parse, exportableHikes, importFile } from '$lib/journal/io';
 import { decodeTrackFile, encodeTrackFile } from '$lib/tracks/file';
 import type { ParsedTrack, TrackPt } from '$lib/tracks/gpx';
 import { exportAll } from '$lib/journal/export-all';
 import { measure, newLine } from '$lib/tracks/measure';
-import { giveHeights, loadTracks, resetTracksForTests, trackRecords } from '$lib/tracks/store';
+import { giveHeights, loadTracks, resetTracksForTests, trackRecords, type WholeLine } from '$lib/tracks/store';
 import type { Hike, PartEnds } from '$lib/data/types';
 import { walkedFigures, type HikeSummary, type MeasuredSummary } from '$lib/hike/summary';
 import { movePart } from '$lib/hike/move-part';
@@ -2187,31 +2187,102 @@ describe('a hike that is a part of its recording', () => {
 		expect(sends()[0]).toBe(1);
 	});
 
-	it('a trimmed file that the account will not give a hike whole is tried less and less, and the points stay', async () => {
-		const made = await walk();
+	it.each<[string, PartEnds | undefined]>([['the whole', undefined], ['an older and wider trim', { from: null, to: T + 9 * 60_000 }]])(
+		'a line from a backup, without its points, is no later than the trim the account has: %s', async (_, ends) => {
+			const h = await walk();
+			if (ends) await movePart(h.id, ends);
+			const before = hike(h.id);
+			const backup = (withPoints: boolean) => serialize({
+				hikes: [before], routeNotes: [], lines: withPoints ? [{ ...trackOf({ id: h.id, source: 'recorded', segments: [twelve] }), whole: true } as WholeLine] : []
+			});
+			await syncNow();
+			await movePart(h.id, { from: null, to: minute(7) });
+			await syncNow();
+			const { movedAt } = server.hike(h.id)!.line!.part!;
+			server.putHike('user-a', h.id, theirs(h.id, { lineRemoved: true }));
+			await clearLibrary();
+			await setMeta('syncCursor:user-a', 0);
+			await importFile(backup(false), 'merge');
+			expect(hike(h.id).line).toMatchObject({ fileId: h.id, needsFile: true });
+			expect(get(pointsHere).has(h.id)).toBe(false);
+			await syncNow();
+			await syncNow();
+			expect(hike(h.id).line?.part?.movedAt ?? 0).toBeLessThanOrEqual(Date.parse(movedAt));
+			expect(server.hike(h.id)).toMatchObject({ line: null, part: { movedAt } });
+			await importFile(backup(true), 'merge');
+			expect(get(pointsHere).has(h.id)).toBe(true);
+			for (let i = 0; i < 3; i++) await syncNow();
+			isOf(server.hike(h.id)!, 0, 7);
+			hereIs(h.id, 0, 7);
+			expect(server.hike(h.id)!.line!.part!.movedAt).toBe(movedAt);
+			expect(hike(h.id)).toMatchObject({ pending: false, line: { uploaded: true } });
+		});
+
+	/** The hike made for a recording was trimmed on another phone and lost its line; the hiker's own hike here has that line, and the account has not heard of it. */
+	async function ownOfTrimmed(): Promise<{ made: string; before: number[] }> {
+		const { id } = await walk();
 		await syncNow();
-		const whole = hike(made.id);
-		await movePart(made.id, { from: null, to: minute(7) });
+		const whole = hike(id);
+		await movePart(id, { from: null, to: minute(7) });
 		await syncNow();
-		server.putHike('user-a', made.id, theirs(made.id, { lineRemoved: true }));
-		// The hiker's own hike here has the line, and the account has not heard of it.
+		server.putHike('user-a', id, theirs(id, { lineRemoved: true }));
+		expect(server.objects.has(server.key('user-a', id))).toBe(false);
 		await applyServerHike({ ...whole, id: 'own', title: 'Mine', pending: true, line: { ...whole.line!, untaken: true } });
 		await applyServerHike({ ...whole, line: null, visible: false });
-		const before = sends();
+		return { made: id, before: sends() };
+	}
+	async function ownIsThePart(made: string): Promise<void> {
+		isOf(server.hike('own')!, 0, 7);
+		expect(server.hike('own')!.line!.part).toEqual(server.hike(made)!.part);
+		hereIs(made, 0, 7, 'own');
+		expect(hike('own')).toMatchObject({ title: 'Mine', pending: false, line: { uploaded: true } });
+		for (const k of ['partWaiting', 'untaken', 'attempts']) expect(hike('own').line).not.toHaveProperty(k);
+		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 0 });
+		expect((await decodeTrackFile(server.objects.get(server.key('user-a', made))!)).segments).toEqual([twelve]);
+		const done = sends();
+		await aDayOfRuns(60);
+		expect(sends()).toEqual(done);
+	}
+
+	it('a hike that has the file of one trimmed on another phone takes its marks, and the account the line', async () => {
+		const { made, before } = await ownOfTrimmed();
+		server.putFile('user-a', made, await encodeTrackFile(trackOf({ id: made, segments: [twelve] })));
 		await syncNow();
-		const first = sends();
-		for (let i = 0; i < 5; i++) await syncNow();
-		expect(sends()).toEqual(first);
-		await aDayOfRuns(10);
-		expect(server.hike('own')).toMatchObject({ title: 'Mine', line: null, part: null });
-		const [files, puts] = sends().map((n, i) => n - before[i]);
-		// 30 s, and twice as long each time, to an hour.
-		expect(files).toBeLessThan(33);
-		expect(puts).toBeLessThan(33);
-		expect(get(pointsHere).get(made.id)!.segments).toEqual([twelve]);
-		expect(hike('own').line).toMatchObject({ fileId: made.id });
-		// Said as one that waits, not as one that went wrong.
-		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 1, errorCount: 0 });
+		await ownIsThePart(made);
+		// The file was there all the time.
+		expect(sends()[0]).toBe(before[0]);
+		expect(hike(made).leftPart).toMatchObject({ from: null, to: minute(7) });
+		for (const { body } of server.hikePuts) expect(JSON.stringify(body)).not.toContain('leftPart');
+	});
+
+	it('its own file goes up once where it never had', async () => {
+		const { made, before } = await ownOfTrimmed();
+		await applyServerHike({ ...hike('own'), line: { ...hike('own').line!, uploaded: false, untaken: undefined } });
+		await syncNow();
+		await ownIsThePart(made);
+		expect(sends()[0]).toBe(before[0] + 1);
+	});
+
+	it('a file that storage has lost goes up again, once, with the marks', async () => {
+		const { made, before } = await ownOfTrimmed();
+		const start = Date.now();
+		const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+		await syncNow();
+		expect(server.hike('own')!.line).toBeNull();
+		clock.mockReturnValue(start + 5 * 60_000);
+		await syncNow();
+		await ownIsThePart(made);
+		expect(sends()[0]).toBe(before[0] + 1);
+	});
+
+	it('marks of its own that are later stay', async () => {
+		const { made } = await ownOfTrimmed();
+		server.putFile('user-a', made, await encodeTrackFile(trackOf({ id: made, segments: [twelve] })));
+		await movePart('own', { from: null, to: minute(5) });
+		await syncNow();
+		isOf(server.hike('own')!, 0, 5);
+		hereIs(made, 0, 5, 'own');
+		expect(server.hike(made)!.part).toMatchObject({ to: '2026-11-18T08:07:00Z' });
 	});
 
 	it('a trim from a fast clock whose answer was lost is sent once more, and is then as the account has it', async () => {

@@ -10,7 +10,7 @@ import { applyAccountHike, applyRoute, loadRoutes, onRouteWrite, ownRouteRecords
 import { pullRoutes, pushRoutes } from '$lib/library/routes-sync';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
 import { summaryAfterHideEnds, summaryNow, trackOf } from '$lib/hike/summary-view';
-import { pinAgain } from '$lib/hike/move-part';
+import { partFields, pinAgain } from '$lib/hike/move-part';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { measure } from '$lib/tracks/measure';
 import { cutTo, samePart } from '$lib/tracks/part';
@@ -171,6 +171,8 @@ function withMarks(own: HikeLine, said: LinePart | undefined): HikeLine {
 	if (!said || marksStand(own, said)) return own;
 	const { partWaiting: _w, ...line } = own;
 	if (samePart(own.part, said)) return { ...line, part: said };
+	// Without its points nothing says whose the marks are: they are judged once those are here, and it cannot be sent before.
+	if (!get(pointsHere).has(own.fileId)) return own;
 	const of = partHere(own.fileId, said);
 	if (of) return { ...line, ...of, part: said };
 	// With nothing of it between them they are another recording's. This line is then as it is here, and says so later than
@@ -299,6 +301,7 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	if (summary && own?.line?.partWaiting && h.line && !h.line.partWaiting && s.line?.fileId === h.line.fileId && !samePart(summary.part, h.line.part)) h.pending = true;
 	// With no line to say which part the hike is, a summary of more would be drawn as it is.
 	const marks = h.line ? undefined : partFrom(s);
+	if (marks) h.leftPart = marks;
 	if (marks && h.summary && !samePart(h.summary.part, marks)) {
 		h.summary = keptSummary(summaryNow({ ...h, line: { fileId: '', source: 'recorded', startedAt: marks.from, endedAt: marks.to, bbox: [0, 0, 0, 0], uploaded: true, part: marks } }, null)!);
 	}
@@ -411,8 +414,35 @@ async function fetchedFirst(client: Client, me: string, id: string, fileId: stri
 	return get(pointsHere).has(fileId);
 }
 
-/** Sends each hike of `me` (or of no account) that waits to and is due. One the server fails waits, and holds back no other. True when one did. */
-async function push(client: Client, me: string): Promise<boolean> {
+/**
+ * A hike here with the recording of another, that the account has not shown with it, takes the marks the account keeps for
+ * that other: it gives the line to no hike without them, or later ones. What is of the part goes with them, as the other hike
+ * has it. `back`: those sent in this run without, whose file is now taken to be there after all. True when one is to be sent.
+ */
+async function takeLeftParts(me: string, back: ReadonlySet<string> = new Set()): Promise<boolean> {
+	let taken = false;
+	for (const h of [...get(hikes).values()]) {
+		const { line } = h;
+		if (h.deleted || (h.owner !== null && h.owner !== me) || !line || line.fileId === h.id || !oursAlone(line)) continue;
+		const made = get(hikes).get(line.fileId);
+		const part = made && !made.deleted && made.owner === me && !made.line ? made.leftPart : undefined;
+		if (!part || (line.part && (line.part.movedAt > part.movedAt || (line.part.movedAt === part.movedAt && samePart(line.part, part))))) continue;
+		const fields = partFields({ ...h, line }, get(pointsHere).get(line.fileId)!, part);
+		if (!fields) continue;
+		const { distanceM, ascentM, movingS, startedAt, finishedAt } = made!;
+		const theirs = { distanceM, ascentM, movingS };
+		// Where they are not those of the points here, how they were measured is not known.
+		const figures = distanceM === null || sameFigures(theirs, fields) ? {} : { ...theirs, measuredOn: undefined };
+		const { nextTryAt, ...rest } = fields.line!;
+		const next = back.has(h.id) ? { ...rest, uploaded: true, untaken: true as const } : { ...rest, ...(nextTryAt !== undefined && { nextTryAt }) };
+		await applyServerHike({ ...h, ...fields, ...figures, startedAt: startedAt ?? fields.startedAt, finishedAt: finishedAt ?? fields.finishedAt, line: next, pending: h.pending || next.uploaded });
+		if (next.uploaded) taken = true;
+	}
+	return taken;
+}
+
+/** Sends each hike of `me` (or of no account) that waits to and is due. One the server fails waits, and holds back no other. True when one did. `lostFiles` is given those whose file the account seems to have lost. */
+async function push(client: Client, me: string, lostFiles = new Set<string>()): Promise<boolean> {
 	let failed = false;
 	const queue = [...get(hikes).values()].filter((h) =>
 		(h.pending || (h.routeFirstWaiting && !h.deleted && !h.syncError)) && (h.owner === null || h.owner === me) && (h.nextTryAt ?? 0) <= Date.now());
@@ -442,6 +472,7 @@ async function push(client: Client, me: string): Promise<boolean> {
 				const [said, part] = [partFrom(s), sent.line?.part];
 				const keptOut = said !== undefined && !(part && (part.movedAt > said.movedAt || (part.movedAt === said.movedAt && samePart(part, said))));
 				const lost = body.line && !s.line && !s.deleted && sent.line?.untaken && !keptOut;
+				if (lost) lostFiles.add(sent.id);
 				// Its hidden ends were put on a newer copy: sent once more now, or with the next sync.
 				if (await keepServerHike(s, me, lost ? unsent({ ...sent, line: sent.line! }) : current, current)) sendAgain(sent.id);
 			}
@@ -540,7 +571,9 @@ async function runOnce(): Promise<void> {
 		// once the rest has run.
 		const linesFailed = await uploadLines(me);
 		stillSignedInAs(me);
-		let hikesFailed = await push(client, me);
+		await takeLeftParts(me);
+		const lostFiles = new Set<string>();
+		let hikesFailed = await push(client, me, lostFiles);
 		// After the hikes, as a hike that took a route's line takes the route away. A failure here never holds back the rest.
 		let routesFailed = false;
 		const routePhase = async (fn: () => Promise<boolean | void>): Promise<boolean | void> => {
@@ -582,7 +615,10 @@ async function runOnce(): Promise<void> {
 		// After the hikes: a report may name a hike the server must already hold.
 		await flushOutbox(client, me);
 		stillSignedInAs(me);
-		if ((await pull(client, me)) && (await push(client, me))) hikesFailed = true;
+		const waiting = await pull(client, me);
+		// Marks heard of only now may be why one was not given its line.
+		const taken = await takeLeftParts(me, lostFiles);
+		if ((waiting || taken) && (await push(client, me))) hikesFailed = true;
 		// After the hikes: one that took a route's line on another phone is then here when the route goes.
 		let allHeard = false;
 		const routesWait = await routePhase(async () => {
