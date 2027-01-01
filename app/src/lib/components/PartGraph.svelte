@@ -1,10 +1,24 @@
 <script module lang="ts">
+  import type { Place } from '$lib/tracks/part';
+
   export type Handle = 'start' | 'end';
   /** Where the two handles are once `which` is taken to the place `to`: never at or past the other, which stays. */
   export function moved(which: Handle, to: number, first: number, last: number): [first: number, last: number] {
     // Where both are at one place, as where nothing is between the marks, neither goes back to make room.
     if (which === 'start') return [to <= first ? to : Math.max(first, Math.min(to, last - 1)), last];
     return [first, to >= last ? to : Math.min(last, Math.max(to, first + 1))];
+  }
+
+  /**
+   * The place for a handle brought to `to`, where others are as far along: no distance is walked over a pause, so the last
+   * place before it and the first after are. A handle on one of them stays; any other takes the side that leaves the rest out.
+   */
+  export function besideRest(places: Place[], which: Handle, to: number, now: number, near: (p: Place) => boolean = () => true): number {
+    const tied = (i: number) => places[i]?.alongM === places[to].alongM && near(places[i]);
+    let [lo, hi] = [to, to];
+    while (tied(lo - 1)) lo--;
+    while (tied(hi + 1)) hi++;
+    return now >= lo && now <= hi ? now : which === 'end' ? lo : hi;
   }
 </script>
 
@@ -16,7 +30,6 @@
    */
   import { clockTime } from '$lib/hike/summary-view';
   import { formatDistance } from '$lib/map/profile';
-  import type { Place } from '$lib/tracks/part';
 
   let { places, heights, first, last, onmove }: {
     places: Place[];
@@ -89,18 +102,19 @@
   let graph: HTMLDivElement;
   /** Half of what a handle is to a finger, px. */
   const REACH = 22;
-  /** The handle a finger has, how far the finger is from its middle, and where both were before. */
-  let held: { which: Handle; off: number; was: [number, number]; dragged: boolean } | null = null;
+  /** A finger that lands is never quite still: it drags once it has gone this far, px. */
+  const SLOP = 4;
+  /** The handle a finger has: whose finger, where it landed and whether on the handle, how far from its middle, and where the handle was. */
+  let held: { which: Handle; by: number; x: number; on: boolean; off: number; was: number; dragged: boolean } | null = null;
 
-  /** The place nearest to this far along. Of several there, the one that keeps most. */
+  /** The place nearest to this far along. */
   function placeAt(x: number, width: number, which: Handle): number {
     const m = Math.min(Math.max(x / width, 0), 1) * totalM;
     let best = 0;
     places.forEach((p, i) => {
-      const [d, least] = [Math.abs(p.alongM - m), Math.abs(places[best].alongM - m)];
-      if (d < least || (which === 'end' && d === least)) best = i;
+      if (Math.abs(p.alongM - m) < Math.abs(places[best].alongM - m)) best = i;
     });
-    return best;
+    return besideRest(places, which, best, which === 'start' ? first : last);
   }
   function down(event: PointerEvent): void {
     if (held || event.button > 0 || !places.length) return;
@@ -109,23 +123,29 @@
     const [from, to] = [along(first) * box.width, along(last) * box.width];
     const which = x < (from + to) / 2 ? 'start' : 'end';
     const away = (which === 'start' ? from : to) - x;
-    held = { which, off: Math.abs(away) <= REACH ? away : 0, was: [first, last], dragged: false };
+    const on = Math.abs(away) <= REACH;
+    held = { which, by: event.pointerId, x: event.clientX, on, off: on ? away : 0, was: which === 'start' ? first : last, dragged: false };
     try { graph.setPointerCapture?.(event.pointerId); } catch { /* the finger is gone already */ }
   }
   function drag(event: PointerEvent): void {
-    if (!held) return;
+    if (!held || event.pointerId !== held.by || (!held.dragged && Math.abs(event.clientX - held.x) < SLOP)) return;
     held.dragged = true;
+    follow(event, held);
+  }
+  function follow(event: PointerEvent, held: { which: Handle; off: number }): void {
     const box = graph.getBoundingClientRect();
     take(held.which, placeAt(event.clientX - box.left + held.off, box.width, held.which));
   }
   function up(event: PointerEvent): void {
-    // A tap is a drag to where it was.
-    if (held && !held.dragged) drag(event);
+    if (!held || event.pointerId !== held.by) return;
+    // A tap on the graph brings the handle there; one on the handle itself asks for nothing.
+    if (!held.dragged && !held.on) follow(event, held);
     held = null;
   }
   /** The phone took the finger for its own, to scroll the page: what it moved on the way is put back. */
-  function cancel(): void {
-    if (held?.dragged && (first !== held.was[0] || last !== held.was[1])) onmove(...held.was);
+  function cancel(event: PointerEvent): void {
+    if (!held || event.pointerId !== held.by) return;
+    if (held.dragged) take(held.which, held.was);
     held = null;
   }
 </script>

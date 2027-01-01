@@ -80,11 +80,11 @@ export async function pinAgain(hike: Hike): Promise<void> {
 }
 
 /**
- * Moves where a hike starts and ends. Throws LockedHikeError, NotOnThisPhoneError, NothingLeftError (under two points),
+ * Moves where a hike starts and ends; an end not given stays where it is at the moment of writing. Throws LockedHikeError, NotOnThisPhoneError, NothingLeftError (under two points),
  * and changes nothing then. The hike is written once, with its line, figures and summary, and is no later for it
  * (takePart). Its photos are written after, and where that fails the move stands.
  */
-export async function movePart(hikeId: string, ends: PartEnds): Promise<void> {
+export async function movePart(hikeId: string, to: Partial<PartEnds>): Promise<void> {
   await Promise.all([loadTracks(), beforeWrite()]);
   // From here to the write nothing waits, so the hike is the one that is changed.
   const hike = get(hikes).get(hikeId);
@@ -93,6 +93,10 @@ export async function movePart(hikeId: string, ends: PartEnds): Promise<void> {
   const { line } = hike;
   const points = line && get(pointsHere).get(line.fileId);
   if (!line || !points) throw new NotOnThisPhoneError();
+  const ends: PartEnds = {
+    from: to.from === undefined ? (line.part?.from ?? null) : to.from,
+    to: to.to === undefined ? (line.part?.to ?? null) : to.to
+  };
   if (samePart(ends, line.part)) return;
   // Later than the last, even by a clock that is behind: the later of two moves is the one that counts.
   const movedAt = Math.max(Date.parse(now()), (line.part?.movedAt ?? -Infinity) + 1);

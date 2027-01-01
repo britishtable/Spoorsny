@@ -374,14 +374,35 @@ describe('Move start or end', () => {
     await press(MOVE);
     change(hk.id, { owner: 'u1' });
     await waitFor(() => expect(screen.queryByRole('form', { name: MOVE })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText('Sign in to change hikes saved to your account.')));
     change(hk.id, { owner: null });
     await waitFor(() => expect(has('Edit')).toBe(true));
+  });
+
+  it('its points gone while it is open, it closes and the focus goes to Edit', async () => {
+    const { t } = await open();
+    await press(MOVE);
+    takePoints(t.id);
+    await waitFor(() => expect(document.activeElement).toBe(button('Edit')));
+    expect(button(MOVE).disabled).toBe(true);
+  });
+
+  it('closing by itself it takes the focus from nothing else', async () => {
+    const { t } = await open();
+    await press(MOVE);
+    button('Delete').focus();
+    takePoints(t.id);
+    await waitFor(() => expect(has('Edit')).toBe(true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(document.activeElement).toBe(button('Delete'));
   });
 
   it('nothing here says track', async () => {
     const { page } = await open();
     await press(MOVE);
-    expect(page.container.textContent).not.toMatch(/track/i);
+    const said = [...page.container.querySelectorAll('*')].flatMap((e) => ['aria-label', 'title', 'aria-valuetext'].map((a) => e.getAttribute(a) ?? ''));
+    expect(said.filter((s) => s.includes('along'))).toHaveLength(2);
+    expect([page.container.textContent, ...said].join('\n')).not.toMatch(/track/i);
   });
 });
 

@@ -42,6 +42,10 @@ const map = () => (h.maps as MapProps[]).filter((m) => m.onhandle).at(-1)!;
 const figures = (root: ParentNode) => Object.fromEntries([...root.querySelectorAll('.chips li')]
   .map((li) => [li.querySelector('.label')!.textContent, li.querySelector('.value')!.textContent]).filter(([k]) => ['Distance', 'Climb', 'Time'].includes(k!)));
 
+/** All that is read there, by eye or by a screen reader. */
+const saidIn = (root: Element) => [root, ...root.querySelectorAll('*')]
+  .flatMap((e) => ['aria-label', 'title', 'aria-valuetext'].map((a) => e.getAttribute(a) ?? '')).concat(root.textContent ?? '').join('\n');
+
 const WORDS = 'Drag the two handles to where your hike started and ended. What is outside them is kept, and only you can see it.';
 const FAILED = "Couldn't move the start or end. Try again.";
 
@@ -74,7 +78,7 @@ describe('the form that moves where a hike starts and ends', () => {
   it('says what to do and what becomes of the rest, and is read from there', async () => {
     await open();
     expect(screen.getByText(WORDS)).toBe(document.activeElement);
-    expect(form().textContent).not.toMatch(/track/i);
+    expect(saidIn(form())).not.toMatch(/track/i);
   });
 
   it('the figures follow the handle, and are those saved', async () => {
@@ -216,17 +220,110 @@ describe('the form that moves where a hike starts and ends', () => {
     await waitFor(() => expect(map().lines.track[0]).toHaveLength(5));
   });
 
-  it('where nothing would be left it says so, when saved, and changes nothing', async () => {
+  it('where nothing would be left there is nothing to save', async () => {
     // Between the handles is only the gap: a point alone on either side of it is no line.
     await open({}, { of: { name: 'Walk', marks: [], segments: [[0, 1, 2].map(point), [6, 7, 8].map(point)] } });
-    const before = hikeNow();
     await key('Start', 'ArrowRight', 2);
+    expect(button('Save').disabled).toBe(false);
     await key('End', 'ArrowLeft', 2);
+    expect(button('Save').disabled).toBe(true);
     await waitFor(() => expect(map().lines.track).toEqual([]));
     await waitFor(() => expect(figures(form())).toEqual({ Distance: '—', Time: '—' }));
-    await press('Save');
-    expect(await screen.findByText(FAILED)).toBeTruthy();
+    const before = hikeNow();
+    await fireEvent.submit(form());
     expect(hikeNow()).toBe(before);
+    expect(screen.queryByText(FAILED)).toBeNull();
+    await key('End', 'ArrowRight');
+    expect(button('Save').disabled).toBe(false);
+  });
+
+  describe('marks that another phone moved while it is open', () => {
+    const arrive = (from: number | null, to: number | null) => {
+      const now = hikeNow();
+      return applyServerHike({
+        ...now, startedAt: iso(from ?? min(0)), finishedAt: iso(to ?? min(11)), line: { ...now.line!, part: { from, to, movedAt: Date.now() } }
+      });
+    };
+
+    it('stand on the side the hiker has not moved: the start', async () => {
+      await open();
+      await key('End', 'ArrowLeft');
+      await arrive(min(4), null);
+      await waitFor(() => expect(says('Start')).toBe(`${clockTime(min(4))}, 400 m along`));
+      expect(says('End')).toBe(`${clockTime(min(10))}, 1.0 km along`);
+      await press('Save');
+      await closed();
+      expect(hikeNow()).toMatchObject({ startedAt: iso(min(4)), finishedAt: iso(min(10)), line: { part: { from: min(4), to: min(10) } } });
+    });
+
+    it('stand on the side the hiker has not moved: the end', async () => {
+      await open();
+      await key('Start', 'ArrowRight');
+      await arrive(null, min(6));
+      await waitFor(() => expect(says('End')).toBe(`${clockTime(min(6))}, 600 m along`));
+      await press('Save');
+      await closed();
+      expect(hikeNow()).toMatchObject({ startedAt: iso(min(1)), finishedAt: iso(min(6)), line: { part: { from: min(1), to: min(6) } } });
+    });
+
+    it('stand also where they come between the press on Save and the write', async () => {
+      await open();
+      await key('End', 'ArrowLeft');
+      const pressed = press('Save');
+      hikes.update((m) => new Map(m).set('h1', { ...hikeNow(), startedAt: iso(min(4)), line: { ...hikeNow().line!, part: { from: min(4), to: null, movedAt: 1 } } }));
+      await pressed;
+      await closed();
+      expect(hikeNow()).toMatchObject({ startedAt: iso(min(4)), line: { part: { from: min(4), to: min(10) } } });
+    });
+  });
+
+  it('a hike with nothing between its marks can be given any end again', async () => {
+    await open({}, { part: { from: min(8), to: min(3), movedAt: 1 } });
+    expect(button('Save').disabled).toBe(true);
+    await key('Start', 'ArrowLeft', 2);
+    await key('End', 'ArrowRight', 4);
+    expect([says('Start'), says('End')]).toEqual([`${clockTime(min(6))}, 600 m along`, `${clockTime(min(10))}, 1.0 km along`]);
+    await press('Save');
+    await closed();
+    expect(hikeNow().line!.part).toMatchObject({ from: min(6), to: min(10) });
+  });
+
+  describe('a shared hike made longer', () => {
+    const LONGER = 'Friends will see the longer line.';
+    const part = { from: min(2), to: min(8), movedAt: 1 };
+
+    it.each(['FRIENDS', 'PUBLIC'] as const)('says who sees that, only while it is: %s', async (visibility) => {
+      await open({ visibility }, { part });
+      const said = within(form()).getByRole('status');
+      expect(said.textContent).toBe('');
+      await key('End', 'ArrowRight');
+      expect(said.textContent).toBe(LONGER);
+      await key('End', 'ArrowLeft');
+      expect(said.textContent).toBe('');
+      await key('Start', 'ArrowLeft');
+      expect(said.textContent).toBe(LONGER);
+      await key('Start', 'ArrowRight', 2);
+      expect(said.textContent).toBe('');
+    });
+
+    it('is not said of a private one', async () => {
+      await open({ visibility: 'PRIVATE' }, { part });
+      await key('End', 'End');
+      expect(screen.queryByText(LONGER)).toBeNull();
+    });
+  });
+
+  it('a start dropped on the map beside a pause takes the side after it, and an end the side before', async () => {
+    const rest: ParsedTrack = { name: 'Walk', marks: [], segments: [
+      [0, 1, 2, 3, 4].map(point), [4, 5, 6, 7, 8].map((n): TrackPt => [point(n)[0], point(n)[1], 100, min(n + 60)])
+    ] };
+    await open({ finishedAt: iso(min(68)) }, { of: rest });
+    const there: [number, number] = [18.4001, point(4)[1]];
+    map().onhandle!('end', there);
+    await waitFor(() => expect(says('End')).toBe(`${clockTime(min(4))}, 400 m along`));
+    await key('End', 'End');
+    map().onhandle!('start', there);
+    await waitFor(() => expect(says('Start')).toBe(`${clockTime(min(64))}, 400 m along`));
   });
 
   it('a line whose times go back has no handles to move, whoever opens the form', async () => {

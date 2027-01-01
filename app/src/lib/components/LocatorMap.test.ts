@@ -810,6 +810,22 @@ describe('LocatorMap handles', () => {
     expect(markers().at(-1)).toEqual(run[0]);
   });
 
+  it('a second finger on one does not take it from the first', async () => {
+    onScreen();
+    const onhandle = vi.fn();
+    render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, handles, onhandle });
+    const [start] = knobs();
+    const finger = (type: string, clientX: number, pointerId: number) =>
+      fireEvent(start, Object.assign(new MouseEvent(`pointer${type}`, { clientX, clientY: -50, bubbles: true, cancelable: true }), { pointerId }));
+    await finger('down', 400, 1);
+    await finger('move', 405, 1);
+    await finger('move', 440, 2);
+    await finger('up', 440, 2);
+    expect(onhandle).not.toHaveBeenCalled();
+    await finger('up', 405, 1);
+    expect(onhandle.mock.calls[0][1][0]).toBeCloseTo(18.405);
+  });
+
   it('with them the part is drawn again as it changes, and the recording under it has its gaps', async () => {
     const { rerender } = render(LocatorMap, { coords, title: 'T', routeId: '', lines: walk, handles, onhandle: vi.fn() });
     const added = calls.find((c) => c.name === 'addSource' && c.args[0] === 'summary-route')!.args[1] as { data: GeoJSON.Feature };

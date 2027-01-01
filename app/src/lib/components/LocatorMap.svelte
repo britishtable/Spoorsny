@@ -235,6 +235,7 @@
       `<circle cx="21" cy="22" r="5" fill="var(${id === 'start' ? '--ks-ink' : '--ks-mark'})"/></svg>`;
     // The map takes no drags of its own, nor of its markers: the finger is followed here.
     let off: [number, number] | null = null;
+    let by: number | undefined;
     let to: [number, number] | null = null;
     const px = (e: PointerEvent): [number, number] => {
       const box = container.getBoundingClientRect();
@@ -245,18 +246,18 @@
       if (dragging || e.button > 0 || !map || !at) return;
       e.preventDefault();
       const [[x, y], tip] = [px(e), map.project(at)];
-      [dragging, off, to] = [id, [tip.x - x, tip.y - y], null];
+      [dragging, off, to, by] = [id, [tip.x - x, tip.y - y], null, e.pointerId];
       try { el.setPointerCapture?.(e.pointerId); } catch { /* the finger is gone already */ }
     });
     el.addEventListener('pointermove', (e) => {
-      if (dragging !== id || !off || !map) return;
+      if (dragging !== id || e.pointerId !== by || !off || !map) return;
       const [x, y] = px(e);
       const { lng, lat } = map.unproject([x + off[0], y + off[1]]);
       to = [lng, lat];
       knobs[id]?.setLngLat(to);
     });
-    const end = (drop: boolean) => () => {
-      if (dragging !== id) return;
+    const end = (drop: boolean) => (e: PointerEvent) => {
+      if (dragging !== id || e.pointerId !== by) return;
       const at = to;
       [dragging, off, to] = [null, null, null];
       if (drop && at) onhandle?.(id, at);

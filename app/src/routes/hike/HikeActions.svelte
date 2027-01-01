@@ -73,6 +73,7 @@
   let editButton = $state<HTMLButtonElement>();
   let partButton = $state<HTMLButtonElement>();
   let shareButton = $state<HTMLButtonElement>();
+  let signInNote = $state<HTMLParagraphElement>();
   function open(which: 'edit' | 'part' | 'share') {
     problem = null;
     form = which;
@@ -81,12 +82,16 @@
     const from = form;
     form = null;
     await tick();
-    // The button it was opened by may be gone by now.
-    ((from === 'edit' ? editButton : from === 'part' ? partButton : shareButton) ?? editButton)?.focus();
+    const opener = from === 'edit' ? editButton : from === 'part' ? partButton : shareButton;
+    // The button it was opened by may be gone by now, or off; signed out, they all are.
+    (opener && !opener.disabled ? opener : (editButton ?? signInNote))?.focus();
   }
   // Its line is gone, or it is signed out of: there is nothing to move, and the buttons come back.
   $effect(() => {
-    if (form === 'part' && !movable) form = null;
+    if (form !== 'part' || movable) return;
+    // Gone from the page by now, and the focus with it, unless that was elsewhere.
+    if (document.activeElement === null || document.activeElement === document.body) void close();
+    else form = null;
   });
 </script>
 
@@ -118,7 +123,7 @@
   {#if form === 'edit' && !locked}<EditHike {hike} onclose={() => void close()} />
   {:else if form === 'part' && movable && whole}<MovePart {hike} line={whole} onclose={() => void close()} />
   {:else if form === 'share' && !locked}<HikeSharing {hike} onclose={() => void close()} />{/if}
-  {#if locked}<p class="note">Sign in to change hikes saved to your account.</p>{/if}
+  {#if locked}<p class="note" bind:this={signInNote} tabindex="-1">Sign in to change hikes saved to your account.</p>{/if}
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
 </div>
 

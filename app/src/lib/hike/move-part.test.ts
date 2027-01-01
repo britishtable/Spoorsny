@@ -117,6 +117,15 @@ describe('moving where a hike starts and ends', () => {
     expect(hike()).toBe(before);
   });
 
+  it('an end that is not given stays where it is by then', async () => {
+    await walked();
+    await movePart('h1', { from: min(4), to: null });
+    await movePart('h1', { to: min(7) });
+    expect(hike()).toMatchObject({ startedAt: iso(min(4)), finishedAt: iso(min(7)), line: { part: { from: min(4), to: min(7) } } });
+    await movePart('h1', { from: null });
+    expect(hike().line!.part).toMatchObject({ from: null, to: min(7) });
+  });
+
   it('one point is not a hike, and nothing changes', async () => {
     await walked();
     const before = hike();

@@ -17,7 +17,8 @@ function open({ first = 0, last = 11, of = places, z = heights as (number | null
   const graph = screen.getByTestId('part-graph');
   graph.getBoundingClientRect = () => ({ left: 0, width: 1100, top: 0, height: 140, right: 1100, bottom: 140, x: 0, y: 0, toJSON: () => '' });
   // This jsdom has no PointerEvent: one of the mouse is heard by its type.
-  const at = (type: string, x: number) => fireEvent(graph, new MouseEvent(`pointer${type}`, { clientX: x, bubbles: true, cancelable: true }));
+  const at = (type: string, x: number, pointerId = 1) =>
+    fireEvent(graph, Object.assign(new MouseEvent(`pointer${type}`, { clientX: x, bubbles: true, cancelable: true }), { pointerId }));
   return { onmove, at, page };
 }
 const press = (name: 'Start' | 'End', key: string) => fireEvent.keyDown(slider(name), { key });
@@ -136,6 +137,72 @@ describe('the two handles on the height graph', () => {
     expect(onmove).not.toHaveBeenCalled();
     await at('down', 565);
     await at('up', 565);
+    expect(onmove).not.toHaveBeenCalled();
+  });
+
+  describe('beside a pause, where the last place before it and the first after are as far along', () => {
+    // Four minutes of walking, an hour's rest, and four more: 100 m a minute, so a place every 137.5 px.
+    const paused = [0, 1, 2, 3, 4, 64, 65, 66, 67, 68].map((m, i): Place => ({ at: [18.4, -33.95 + (i > 4 ? i - 1 : i) / 1000], time: min(m), alongM: (i > 4 ? i - 1 : i) * 100 }));
+    const px = 4 * 137.5;
+
+    it.each([['End', 0, 4], ['End', 0, 5], ['Start', 5, 9], ['Start', 4, 9]])('a tap on the %s handle, at %i to %i, does nothing', async (_which, first, last) => {
+      const { onmove, at } = open({ of: paused, z: [], first, last });
+      for (const x of [px, px + 15, px - 15]) {
+        await at('down', x);
+        // A finger is never quite still.
+        await at('move', x + 2);
+        await at('up', x + 2);
+      }
+      expect(onmove).not.toHaveBeenCalled();
+    });
+
+    it('a handle brought there takes the inner side, so the rest is left out', async () => {
+      const { onmove, at } = open({ of: paused, z: [], last: 9 });
+      await at('down', 1100);
+      await at('move', px + 10);
+      expect(onmove.mock.lastCall).toEqual([0, 4]);
+      await at('up', px);
+      await at('down', 1);
+      await at('move', 300);
+      await at('up', 300);
+      expect(onmove.mock.lastCall).toEqual([2, 4]);
+    });
+
+    it('so does the start, and one that is there already stays on its side', async () => {
+      const { onmove, at } = open({ of: paused, z: [], last: 9 });
+      await at('down', 0);
+      await at('move', px - 10);
+      expect(onmove.mock.lastCall).toEqual([5, 9]);
+      await at('up', px - 10);
+      const { onmove: other, at: there } = (document.body.innerHTML = '', open({ of: paused, z: [], first: 0, last: 5 }));
+      await there('down', px);
+      await there('move', px + 20);
+      await there('up', px + 20);
+      expect(other).not.toHaveBeenCalled();
+    });
+  });
+
+  it('a second finger neither moves nor lets go of the handle the first one has', async () => {
+    const { onmove, at } = open();
+    await at('down', 0, 1);
+    await at('move', 200, 1);
+    onmove.mockClear();
+    await at('down', 900, 2);
+    await at('move', 700, 2);
+    await at('up', 700, 2);
+    await at('cancel', 700, 2);
+    expect(onmove).not.toHaveBeenCalled();
+    await at('move', 300, 1);
+    expect(onmove.mock.lastCall).toEqual([3, 11]);
+  });
+
+  it('a tap on a handle by a finger that is not quite still moves nothing, however close the places are', async () => {
+    const { onmove, at } = open({ of: placesOf([Array.from({ length: 2201 }, (_, i): TrackPt => [18.4, -33.95 + i * 1e-5, null, min(0) + i * 1000])]), z: [], first: 1100, last: 2200 });
+    await at('down', 555);
+    await at('move', 558);
+    await at('up', 558);
+    await at('down', 555);
+    await at('up', 558);
     expect(onmove).not.toHaveBeenCalled();
   });
 
