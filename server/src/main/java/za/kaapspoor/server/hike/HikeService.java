@@ -112,6 +112,7 @@ public class HikeService {
         Instant effective = min(w.updatedAt(), now).truncatedTo(ChronoUnit.MILLIS);
         if (!w.deleted()) {
             w = withGiversPart(userId, id, w, now);
+            trimHolder(userId, id, w, now);
         }
         if (found.isPresent()) {
             Hike stored = found.get();
@@ -132,13 +133,16 @@ public class HikeService {
         UUID fileBefore = hike.getFileId();
         Bundle bundle = w.deleted() ? Bundle.AS_BEFORE : bundleOf(hike, w, now);
         OptionalLong file = w.deleted() || w.line() == null || bundle == Bundle.STAYS ? OptionalLong.empty() : fileFor(hike, w.line(), now);
-        if (bundle == Bundle.GIVEN && file.isEmpty()) {
+        boolean onlyPart = file.isEmpty() && takesOnlyPart(hike, w, bundle, now);
+        if (bundle == Bundle.GIVEN && file.isEmpty() && !onlyPart) {
             bundle = withoutItsLine(hike);
         }
         boolean removed = removesLineOf(hike, w);
         hike.apply(w, effective, nextRevision(userId), now, bundle == Bundle.STAYS);
         if (file.isPresent()) {
             takeLine(hike, w.line(), file.getAsLong(), now);
+        } else if (onlyPart) {
+            hike.takePart(w.line().part(), movedAt(w.line(), now));
         } else if (removed) {
             hike.removeLine();
         }
@@ -214,6 +218,48 @@ public class HikeService {
                 giver.getStartedAt(), giver.getFinishedAt(), giver.getDistanceM(), giver.getAscentM(), giver.getMovingS(), giver.getFiguresMark());
     }
 
+    /**
+     * The made hike was trimmed on a phone that had not heard that another hike has its line by now. The hiker's last word
+     * on where that walk ends is this one, so the hike with the line takes the part, with all that is of it; unless the part
+     * is wider on either side than the one it has, for it may not show what was cut off there. Even when the made hike is deleted.
+     */
+    private void trimHolder(UUID userId, UUID id, HikeWrite w, Instant now) {
+        HikeLineWrite line = w.line();
+        if (line == null || line.part() == null || !line.fileId().equals(id)) {
+            return;
+        }
+        Hike holder = files.hikeWith(userId, id).filter(h -> !h.equals(id)).flatMap(hikes::findById).orElse(null);
+        if (holder == null) {
+            return;
+        }
+        Instant before = holder.getPartMovedAt();
+        if (before != null && !movedAt(line, now).isAfter(before) || !within(line.part(), holder)) {
+            return;
+        }
+        takeLine(holder, line, holder.getFileBytes(), now);
+        holder.takeFigures(w);
+        holder.takeTimes(w);
+        holder.touched(now);
+        holder.received(nextRevision(userId), now);
+        save(holder, id, true);
+    }
+
+    /** Neither end is wider than the hike's; an end it never moved is the widest there is. */
+    private static boolean within(LinePart part, Hike hike) {
+        Instant from = hike.getPartFrom();
+        Instant to = hike.getPartTo();
+        return (from == null || part.from() != null && !before(part.from(), from)) && (to == null || part.to() != null && !before(to, part.to()));
+    }
+
+    /**
+     * A later part for the made hike, whose line another hike has: it takes the part, and its figures, start and finish, but
+     * no line.
+     */
+    private boolean takesOnlyPart(Hike hike, HikeWrite w, Bundle bundle, Instant now) {
+        return bundle == Bundle.GIVEN && hike.getFileId() == null && w.line().part() != null && w.line().fileId().equals(hike.getId())
+                && !movedAt(w.line(), now).equals(hike.getPartMovedAt()) && files.hikeWith(hike.getUserId(), hike.getId()).isPresent();
+    }
+
     /** The write brings no line that can be taken: then its times and figures may be of more than the stored part. */
     private static Bundle withoutItsLine(Hike stored) {
         return stored.getPartMovedAt() == null ? Bundle.AS_BEFORE : Bundle.STAYS;
@@ -252,6 +298,10 @@ public class HikeService {
             if (file == null && Boolean.TRUE.equals(w.hideEnds())) {
                 stored.hideEnds();
             }
+        } else if (takesOnlyPart(stored, w, bundle, now)) {
+            stored.takePart(w.line().part(), movedAt(w.line(), now));
+            stored.takeFigures(w);
+            stored.takeTimes(w);
         } else if (removesLine(w)) {
             if (!removesLineOf(stored, w)) {
                 return answer(stored);
@@ -314,12 +364,28 @@ public class HikeService {
             }
             throw new ResponseStatusException(HttpStatus.CONFLICT, LINE_TAKEN);
         }
+        if (!fileId.equals(hike.getId()) && wasTrimmed(userId, line, now)) {
+            return OptionalLong.empty();
+        }
         OptionalLong bytes = files.forHike(userId, fileId);
         if (bytes.isPresent()) {
             files.hikeWith(userId, fileId).ifPresent(made -> giveUpLine(userId, made, now));
             ownRoutes.walked(userId, fileId, now);
         }
         return bytes;
+    }
+
+    /**
+     * The hike made for the recording has a part of it and has lost its line, and this line is not of that part nor of a later
+     * one. The part's own line is not here to be given in its place, so none is taken.
+     */
+    private boolean wasTrimmed(UUID userId, HikeLineWrite line, Instant now) {
+        Hike made = hikes.findById(line.fileId()).filter(h -> h.getUserId().equals(userId)).orElse(null);
+        if (made == null || made.getFileId() != null || made.getPartMovedAt() == null) {
+            return false;
+        }
+        Instant moved = movedAt(line, now);
+        return moved == null || !moved.isAfter(made.getPartMovedAt()) && !(moved.equals(made.getPartMovedAt()) && sameEnds(made, line.part()));
     }
 
     /** Another live hike has the file, and is not the one the app made for it, which gives it up. */

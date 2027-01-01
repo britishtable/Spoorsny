@@ -496,6 +496,114 @@ class HikePartApiTest {
         assertThat(durationForFriends(hike)).isEqualTo(10800);
     }
 
+    private JsonNode listed(UUID id, long since) throws Exception {
+        return read(ask(a, "/api/v2/hikes?since=" + since)).get("hikes").valueStream()
+                .filter(h -> h.get("id").asText().equals(id.toString())).findFirst().orElse(null);
+    }
+
+    /** The made hike's recording, as {@code of} has it, is the hiker's own hike's by now; a minute later. */
+    private UUID ownWithTheFile(ObjectNode of) throws Exception {
+        hike = file;
+        put(whole("Made", -120));
+        UUID own = UUID.randomUUID();
+        read(p.putHike(a, own, of));
+        assertThat(listed(hike, 0).get("line").isNull()).isTrue();
+        clock.advance(60);
+        return own;
+    }
+
+    /** True: the trim is newer than the made hike as it is stored; false: older. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aTrimOfTheMadeHikeReachesTheHikeThatTookItsFile(boolean newer) throws Exception {
+        UUID own = ownWithTheFile(whole("My walk", -60));
+        JsonNode before = listed(own, 0);
+        long cursor = read(ask(a, "/api/v2/hikes")).get("next").asLong();
+
+        ObjectNode trim = part("Trimmed", newer ? 0 : -400, MOVED);
+        JsonNode made = put(trim);
+        keepsItsMarks(made);
+        assertThat(made.get("title").asText()).isEqualTo(newer ? "Trimmed" : "Made");
+
+        JsonNode h = listed(own, cursor);
+        isThePart(h);
+        assertThat(h.get("title").asText()).isEqualTo("My walk");
+        assertThat(Instant.parse(h.get("updatedAt").asText())).isAfter(Instant.parse(before.get("updatedAt").asText()));
+        friendsGetThePart(own);
+        assertThat(durationForFriends(hike)).isEqualTo(7200);
+
+        // The same again changes nothing there, and an app from before cannot bring the whole back.
+        put(trim);
+        assertThat(listed(own, 0).get("revision")).isEqualTo(h.get("revision"));
+        isThePart(read(p.putHike(a, own, whole("My walk", 1))));
+
+        // A later trim, inside that one, goes the same way.
+        ObjectNode shorter = line(figures(body("Trimmed", newer ? 1 : -400, "2026-12-01T07:00:00Z"), 1000, 80, 3000, 3), file, 1000, "2026-12-01T07:00:00Z");
+        ((ObjectNode) shorter.get("line")).putObject("part").putNull("from").put("to", "2026-12-01T07:00:00Z").put("movedAt", "2026-12-01T10:10:00Z");
+        put(shorter);
+        h = listed(own, 0);
+        assertThat(h.get("line").get("line").get(0)).hasSize(21);
+        assertThat(h.get("distanceM").asDouble()).isEqualTo(1000);
+        assertThat(durationForFriends(own)).isEqualTo(3600);
+        assertThat(durationForFriends(hike)).isEqualTo(3600);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aWiderLatePartDoesNotReachTheHolder(boolean newer) throws Exception {
+        ObjectNode narrow = part("My walk", -60, MOVED);
+        ((ObjectNode) narrow.get("line").get("part")).put("from", SIX);
+        UUID own = ownWithTheFile(narrow);
+        JsonNode before = listed(own, 0);
+        long second = newer ? 0 : -400;
+        ObjectNode laterTo = wholeAgain("Made", second, "2026-12-01T10:05:00Z");
+        ((ObjectNode) laterTo.get("line").get("part")).put("from", SIX).put("to", NINE);
+        ObjectNode noFrom = part("Made", second, "2026-12-01T10:06:00Z");
+        ObjectNode noTo = wholeAgain("Made", second, "2026-12-01T10:07:00Z");
+        ((ObjectNode) noTo.get("line").get("part")).put("from", SIX);
+        // Inside it, but moved no later.
+        ObjectNode earlier = part("Made", second, "2026-12-01T09:59:00Z");
+        ((ObjectNode) earlier.get("line").get("part")).put("from", SIX);
+        for (ObjectNode write : List.of(earlier, laterTo, noFrom, noTo)) {
+            assertThat(put(write).get("line").isNull()).isTrue();
+            assertThat(listed(own, 0)).isEqualTo(before);
+        }
+    }
+
+    @Test
+    void aTrimOfTheMadeHikeReachesTheHolderThoughTheMadeOneIsDeleted() throws Exception {
+        UUID own = ownWithTheFile(whole("My walk", -60));
+        put(body("Made", -30, NINE).put("deleted", true));
+        assertThat(put(part("Made", 0, MOVED)).get("deleted").asBoolean()).isTrue();
+        hasNoPart();
+        isThePart(listed(own, 0));
+        friendsGetThePart(own);
+    }
+
+    /** The made hike was trimmed and lost its line, and no hike has the file: a third hike brings the whole of it. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aFileThatWasTrimmedIsNotTakenWholeThoughNoHikeHasIt(boolean newer) throws Exception {
+        hike = file;
+        put(part("Made", 0, MOVED));
+        put(body("Made", 1, NINE).put("lineRemoved", true));
+        upload(file);
+        UUID third = UUID.randomUUID();
+        clock.advance(60);
+        read(p.putHike(a, third, body("Third", 0, NINE)));
+        long second = newer ? 1 : -30;
+        ObjectNode otherEnds = wholeAgain("Third", second, MOVED);
+        for (ObjectNode write : List.of(whole("Third", second), wholeAgain("Third", second, "2026-12-01T09:59:00Z"), otherEnds)) {
+            JsonNode h = read(p.putHike(a, third, write));
+            assertThat(h.get("title").asText()).isEqualTo("Third");
+            assertThat(h.get("line").isNull()).isTrue();
+            assertThat(read(ask(b, "/api/v1/hikes/" + third + "/shared")).get("line").isNull()).isTrue();
+        }
+        // The very part is taken, and so is a later one.
+        isThePart(read(p.putHike(a, third, part("Third", second, MOVED))));
+        isTheWhole(read(p.putHike(a, third, wholeAgain("Third", second, "2026-12-01T10:05:00Z"))));
+    }
+
     @Test
     void twoPartsMovedAtOneMomentAreNotMixed() throws Exception {
         put(part("Walk", 0, MOVED));

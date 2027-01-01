@@ -275,11 +275,22 @@ public class Hike {
         this.lineSource = line.source();
         this.lineStartedAt = ms(line.startedAt());
         this.lineEndedAt = ms(line.endedAt());
-        this.partFrom = line.part() == null ? null : ms(line.part().from());
-        this.partTo = line.part() == null ? null : ms(line.part().to());
-        this.partMovedAt = movedAt;
+        takePart(line.part(), movedAt);
         this.lineBbox = line.bbox() == null ? null : OwnRouteLines.fromList(line.bbox());
         this.lineWkt = wkt;
+    }
+
+    /** Without its line, only when the line is another hike's by now. */
+    void takePart(HikeDtos.LinePart part, Instant movedAt) {
+        this.partFrom = part == null ? null : ms(part.from());
+        this.partTo = part == null ? null : ms(part.to());
+        this.partMovedAt = movedAt;
+    }
+
+    /** Changed by a write of another hike: later than it was, and by no more, so an edit of this one still waiting on a phone is not older. */
+    void touched(Instant now) {
+        Instant next = ms(clientUpdatedAt).plusMillis(1);
+        this.clientUpdatedAt = next.isAfter(now) ? clientUpdatedAt : next;
     }
 
     /** As the app keeps times, and as a line's are compared with its part's. */
