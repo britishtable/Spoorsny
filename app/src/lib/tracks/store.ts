@@ -226,7 +226,7 @@ export function walkedOf(t: Line): Walked {
 }
 
 /** Every point of the track, stretch by stretch, at its height: the map's where a recording has them, else its own, cleaned. */
-export const profileStretches = (t: Line): Point3[][] =>
+export const profileStretches = (t: Line & Pick<SavedTrack, 'whole'>): Point3[][] =>
   t.segments.map((s, i) => segmentCoords(s, walkedOf(t).stretches[i].heights));
 
 /** The line walked, stretch by stretch, as its distance and climb are read from it. */

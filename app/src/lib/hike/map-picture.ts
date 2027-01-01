@@ -36,9 +36,14 @@ const UPLOAD_MS = 60_000;
 /** How the work is spread out, in ms. */
 const pace = { afterSync: 8_000, between: 10_000, quiet: 4_000 };
 
-/** A hike left for later: not before `until`, unless it has changed (`at` is the version that was tried). */
+/** A hike left for later: not before `until`, unless it has changed (`at` is the version that was tried: versionOf). */
 interface Later { at: string; until: number; times: number }
 type Laters = Record<string, Later>;
+
+/** Which version of a hike this is. Where its ends were last moved is told apart: that leaves `updatedAt` as it was. */
+const versionOf = (h: Hike): string => (h.line?.part ? `${h.updatedAt} ${h.line.part.movedAt}` : h.updatedAt);
+/** When the hike, or where it starts and ends, was last changed. */
+const changedAt = (h: Hike): number => Math.max(Date.parse(h.updatedAt), h.line?.part?.movedAt ?? -Infinity);
 
 const openedAt = { ms: Date.now() };
 let drawn = 0;
@@ -126,7 +131,7 @@ async function send(id: string, image: Blob, stamp: string): Promise<void> {
 /** Keeps what the server says of a hike's picture with the hike, unless the hike has changed since. */
 async function note(tried: Hike, current: boolean): Promise<void> {
   const now = get(hikes).get(tried.id);
-  if (now && !now.pending && now.updatedAt === tried.updatedAt && now.owner === tried.owner) {
+  if (now && !now.pending && versionOf(now) === versionOf(tried) && now.owner === tried.owner) {
     await applyServerHike({ ...now, mapPictureCurrent: current });
   }
 }
@@ -164,16 +169,16 @@ async function run(): Promise<void> {
     await setMeta(latersKey(me), laters);
   }
   const later = async (h: Hike, ms: number) => {
-    const times = laters[h.id]?.at === h.updatedAt ? laters[h.id].times : 0;
-    laters[h.id] = { at: h.updatedAt, until: Date.now() + Math.min(ms * 2 ** times, MONTH), times: times + 1 };
+    const times = laters[h.id]?.at === versionOf(h) ? laters[h.id].times : 0;
+    laters[h.id] = { at: versionOf(h), until: Date.now() + Math.min(ms * 2 ** times, MONTH), times: times + 1 };
     await setMeta(latersKey(me), laters);
   };
 
   let first = true;
   for (const { id } of wanting(me)) {
-    const isNew = (h: Hike) => Date.parse(h.updatedAt) >= openedAt.ms;
+    const isNew = (h: Hike) => changedAt(h) >= openedAt.ms;
     const ready = (h: Hike | undefined): h is Hike =>
-      !!h && wants(h, me) && !(laters[id]?.at === h.updatedAt && laters[id].until > Date.now()) &&
+      !!h && wants(h, me) && !(laters[id]?.at === versionOf(h) && laters[id].until > Date.now()) &&
       // Before any wait for its turn: past what one run of the app draws or asks, it has none.
       (isNew(h) || (drawn < PER_START && (h.mapPictureCurrent !== undefined || asked < ASKS_PER_START)));
     if (!ready(get(hikes).get(id))) continue;
@@ -216,7 +221,7 @@ async function run(): Promise<void> {
       // Changed since its line was asked for, by the hiker's own hand above all: what was drawn may show an end now
       // hidden, and the server cannot know until the change reaches it. Drawn afresh after that.
       const now = get(hikes).get(id);
-      if (!now || !wants(now, me) || now.updatedAt !== hike.updatedAt) continue;
+      if (!now || !wants(now, me) || versionOf(now) !== versionOf(hike)) continue;
       await send(id, image, from.stamp);
       if (meNow() === me) await note(hike, true);
       if (laters[id]) {

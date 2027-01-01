@@ -119,6 +119,39 @@ describe('what is drawn and sent', () => {
     expect(puts()).toHaveLength(1);
   });
 
+  it('a hike put off is drawn again once its ends are moved, which makes it no later', async () => {
+    await have(hike('a'));
+    at.draw = vi.fn(async () => null);
+    await refreshMapPictures();
+    await refreshMapPictures();
+    expect(at.draw).toHaveBeenCalledTimes(1);
+    at.draw = vi.fn(async () => image);
+    const moved = (movedAt: number) => hike('a', { line: { ...hike('a').line!, part: { from: null, to: 5, movedAt } } });
+    await have(moved(7));
+    await refreshMapPictures();
+    expect(puts()).toEqual(['PUT a map-picture']);
+  });
+
+  it('a hike trimmed since the app opened is not counted among the older ones', async () => {
+    const older = Array.from({ length: PER_START }, (_, i) => hike(`o${i}`, { date: '2020-02-01' }));
+    await have(...older);
+    await refreshMapPictures();
+    const part = { from: null, to: 5, movedAt: Date.now() + 1000 };
+    await have(hike('a', { line: { ...hike('a').line!, part } }), hike('b'));
+    await refreshMapPictures();
+    expect(puts().slice(PER_START)).toEqual(['PUT a map-picture']);
+  });
+
+  it('what is said of a picture drawn before the ends were moved is not kept', async () => {
+    await have(hike('a'));
+    answers['map-picture'] = () => {
+      hikes.update((m) => new Map(m).set('a', hike('a', { line: { ...hike('a').line!, part: { from: null, to: 5, movedAt: 7 } } })));
+      return new Response(null, { status: 204 });
+    };
+    await refreshMapPictures();
+    expect(stored('a').mapPictureCurrent).toBe(false);
+  });
+
   it('leaves alone a hike with no track, one under way, one not synced, one of another account, and one that has its picture', async () => {
     await have(
       hike('none', { line: null, distanceM: null, ascentM: null, movingS: null, visible: false }), hike('pending', { pending: true }), hike('refused', { syncError: 'No' }),

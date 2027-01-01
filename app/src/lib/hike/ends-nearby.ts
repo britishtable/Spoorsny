@@ -11,7 +11,7 @@ type LonLat = [number, number];
 export type Ends = [LonLat, LonLat];
 
 /** Null when the track's points are not on this device. */
-export function endsOf(track: Pick<SavedTrack, 'segments'> | null | undefined): Ends | null {
+export function endsOf(track: Pick<SavedTrack, 'segments' | 'whole'> | null | undefined): Ends | null {
   const live = track?.segments.filter((s) => s.length > 0) ?? [];
   if (!live.length) return null;
   const [first, last] = [live[0][0], live[live.length - 1].at(-1)!];

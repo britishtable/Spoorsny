@@ -111,7 +111,7 @@ export function trackOf(hike: Hike, tracks: SavedTrack[]): SavedTrack | null {
   return t.segments.reduce((n, s) => n + s.length, 0) >= 2 ? t : null;
 }
 
-type TrackTimes = Pick<SavedTrack, 'segments' | 'startedAt' | 'endedAt'> & Partial<Pick<SavedTrack, 'mapHeights' | 'heightsFrom' | 'terrain'>>;
+type TrackTimes = Pick<SavedTrack, 'segments' | 'startedAt' | 'endedAt' | 'whole'> & Partial<Pick<SavedTrack, 'mapHeights' | 'heightsFrom' | 'terrain'>>;
 
 /** When the hike started and finished, else when its track did. */
 function timesOf(hike: Hike, track: Pick<TrackTimes, 'startedAt' | 'endedAt'> | null): { startedAt: number; finishedAt: number } {
