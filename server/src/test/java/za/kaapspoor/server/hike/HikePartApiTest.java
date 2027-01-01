@@ -519,12 +519,17 @@ class HikePartApiTest {
     @ValueSource(booleans = {true, false})
     void aWiderPartOnTheTakingWriteWidensNothingThoughItWasMovedLater(boolean newer) throws Exception {
         UUID own = ownBesideATrimmedOne(0);
-        isThePart(read(p.putHike(a, own, wholeAgain("With it", newer ? 1 : -30, "2026-12-01T10:05:00Z"))));
+        ObjectNode wider = wholeAgain("With it", newer ? 1 : -30, "2026-12-01T10:05:00Z");
+        isThePart(read(p.putHike(a, own, wider)));
+        // Sent again, its answer lost, it is not a later move: the hiker has not seen the narrower one yet.
+        JsonNode again = read(p.putHike(a, own, wider));
+        isThePart(again);
+        assertThat(again.get("line").get("part").get("movedAt").asText()).isEqualTo("2026-12-01T10:05:00.001Z");
         friendsGetThePart(own);
         keepsItsMarks(listed(hike, 0));
 
         // Once it has the line, a later move of its own is the hiker's word on it, as on any hike.
-        isTheWhole(read(p.putHike(a, own, wholeAgain("With it", 2, "2026-12-01T10:30:00Z"))));
+        isTheWhole(read(p.putHike(a, own, wholeAgain("With it", 2, "2026-12-01T10:05:00.002Z"))));
         assertThat(durationForFriends(own)).isEqualTo(10800);
     }
 

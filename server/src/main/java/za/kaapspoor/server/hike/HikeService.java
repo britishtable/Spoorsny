@@ -229,8 +229,11 @@ public class HikeService {
         if (line.part() != null && !within(givers, line.part())) {
             return Optional.empty();
         }
+        // Later than the write's own, or that one, sent again, would count as the later word and widen the line.
+        Instant wider = line.part() == null ? null : movedAt(line, now).plusMillis(1);
+        LinePart part = wider == null || !wider.isAfter(givers.movedAt()) ? givers : new LinePart(givers.from(), givers.to(), wider);
         HikeLine has = toLineDto(giver);
-        return Optional.of(w.withBundle(new HikeLineWrite(has.fileId(), has.source(), has.startedAt(), has.endedAt(), has.bbox(), has.line(), has.part()),
+        return Optional.of(w.withBundle(new HikeLineWrite(has.fileId(), has.source(), has.startedAt(), has.endedAt(), has.bbox(), has.line(), part),
                 giver.getStartedAt(), giver.getFinishedAt(), giver.getDistanceM(), giver.getAscentM(), giver.getMovingS(), giver.getFiguresMark()));
     }
 
