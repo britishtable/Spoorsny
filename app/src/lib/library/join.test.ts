@@ -67,7 +67,7 @@ describe('what to join', () => {
 
   it('a hike that had a line, or has figures of one, is given none', () => {
     const shape = { version: 1 as const, planned: null, actual: { elapsedS: 7200, stoppedS: null }, pace: null, passed: [], routeLine: null, profile: null, shape: [[[18, -33], [18.1, -33]]] as [number, number][][] };
-    for (const over of [{ lineRemoved: true }, { distanceM: 5000 }, { summary: shape }, { leftPart: { from: null, to: 1, movedAt: 1 } }, { deleted: true }] as Partial<Hike>[]) {
+    for (const over of [{ lineRemoved: true }, { distanceM: 5000 }, { summary: shape }, { leftPart: { from: null, to: 1, movedAt: 1, fileId: 'own' } }, { deleted: true }] as Partial<Hike>[]) {
       expect(joins([mine(over), made()]), JSON.stringify(over)).toEqual([]);
     }
     expect(joins([mine({ summary: { ...shape, shape: [] } }), made()])).toEqual([JOIN]);
@@ -262,7 +262,7 @@ describe('the step on the phone', () => {
     await put(on('user-a'));
     await joinSplitHikes('user-a');
     await taken();
-    await applyServerHike({ ...hike('rec'), leftPart: { from: at('06:30'), to: null, movedAt: at('12:00') } });
+    await applyServerHike({ ...hike('rec'), leftPart: { from: at('06:30'), to: null, movedAt: at('12:00'), fileId: 'rec' } });
     expect(await joinSplitHikes('user-a')).toBe(true);
     expect(hike()).toMatchObject({ pending: true, startedAt: iso('06:30'), finishedAt: iso('08:00'), line: { partWaiting: true, part: { from: at('06:30'), to: at('08:00'), movedAt: at('12:00') + 1 } } });
     expect(hike('rec').deleted).toBe(false);
@@ -271,6 +271,16 @@ describe('the step on the phone', () => {
     await taken();
     await joinSplitHikes('user-a');
     expect(hike('rec').deleted).toBe(true);
+  });
+
+  it('marks left there by a line of another file do not narrow it', async () => {
+    await put(on('user-a'));
+    await joinSplitHikes('user-a');
+    await taken();
+    const { part } = hike().line!;
+    await applyServerHike({ ...hike('rec'), leftPart: { from: at('06:30'), to: null, movedAt: at('12:00'), fileId: 'other' } });
+    await joinSplitHikes('user-a');
+    expect(hike().line!.part).toEqual(part);
   });
 
   it('a photo put on the made hike meanwhile keeps it', async () => {

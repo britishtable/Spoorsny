@@ -32,13 +32,16 @@ const doneKey = (me: string | null) => `joined:${me ?? 'none'}`;
 const waitingKey = (me: string | null) => `joinedAway:${me ?? 'none'}`;
 
 /** What is in both: the later start and the earlier finish. */
-function narrower(a: PartEnds, b: PartEnds | undefined): PartEnds {
+export function narrower(a: PartEnds, b: PartEnds | undefined): PartEnds {
   const pick = (of: (...n: number[]) => number, x: number | null, y: number | null) => (x === null ? y : y === null ? x : of(x, y));
   return { from: pick(Math.max, a.from, b?.from ?? null), to: pick(Math.min, a.to, b?.to ?? null) };
 }
 
+/** The marks left on a hike by its line, if that was the one of this file. */
+const leftOf = (h: Hike, fileId: string): LinePart | undefined => (h.leftPart?.fileId === fileId ? h.leftPart : undefined);
+
 /** The marks set on a hike made for a recording: those of its line, or those it kept when it lost it. */
-const marksOf = (made: Hike): LinePart | undefined => made.line?.part ?? made.leftPart;
+const marksOf = (made: Hike): LinePart | undefined => made.line?.part ?? leftOf(made, made.id);
 
 /** Never had a line, as far as it says. One that had is not given another. */
 const neverHadLine = (h: Hike): boolean =>
@@ -125,6 +128,7 @@ function apart(waiting: Waiting[], all: ReadonlyMap<string, Hike>, put: Put): bo
       pending: w.hike.pending || hike.updatedAt !== w.hike.updatedAt
     });
     if (made && !made.deleted && !made.line) {
+      // Marks left on it, heard of since, stay beside the line: they are to narrow the hike when it is joined again.
       const { startedAt, endedAt, bbox, part, partWaiting } = w.made.line!;
       const { untaken: _u, part: _p, partWaiting: _w, ...line } = hike.line;
       put({
@@ -210,7 +214,7 @@ export async function joinSplitHikes(me: string | null): Promise<boolean> {
   for (const h of [...all.values()]) {
     if (h.deleted || h.owner !== me || !h.line || h.line.fileId === h.id || !taken(h.line)) continue;
     const made = all.get(h.line.fileId);
-    const one = made && !made.line && narrowed({ ...h, line: h.line }, made.leftPart, points.get(h.line.fileId), entries.get(h.id));
+    const one = made && !made.line && narrowed({ ...h, line: h.line }, leftOf(made, h.line.fileId), points.get(h.line.fileId), entries.get(h.id));
     if (one) put(one);
   }
 

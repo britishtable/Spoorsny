@@ -5,7 +5,7 @@ import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, HIKES_UNREADABLE, journalUnreadable, onLocalWrite, now, syncProblem } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { keptSummary, measuredSummary, sameFigures, withSummary } from '$lib/library/figures';
-import { joinSplitHikes, takeApartUnsent } from '$lib/library/join';
+import { joinSplitHikes, narrower, takeApartUnsent } from '$lib/library/join';
 import { pointsHere } from '$lib/library/points';
 import { applyAccountHike, applyRoute, loadRoutes, onRouteWrite, ownRouteRecords } from '$lib/library/routes';
 import { pullRoutes, pushRoutes } from '$lib/library/routes-sync';
@@ -248,7 +248,8 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	if (s.deleted) {
 		// Deleted on a phone that had joined it to the hiker's own hike, which has its recording: marks set here, that the
 		// other phone may not have heard of, are still to narrow that hike (library/join.ts).
-		const left = local?.line?.fileId === s.id ? local.line.part : local?.leftPart;
+		const part = local?.line?.fileId === s.id ? local.line.part : undefined;
+		const left = part ? { ...part, fileId: s.id } : local?.leftPart;
 		if (left) h.leftPart = left;
 		return h;
 	}
@@ -308,7 +309,8 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	if (summary && own?.line?.partWaiting && h.line && !h.line.partWaiting && s.line?.fileId === h.line.fileId && !samePart(summary.part, h.line.part)) h.pending = true;
 	// With no line to say which part the hike is, a summary of more would be drawn as it is.
 	const marks = h.line ? undefined : partFrom(s);
-	if (marks) h.leftPart = marks;
+	// The account does not say which file they are of: that of the line it had here, or the one made with it.
+	if (marks) h.leftPart = { ...marks, fileId: own?.line?.fileId ?? own?.removedFile ?? own?.leftPart?.fileId ?? s.id };
 	if (marks && h.summary && !samePart(h.summary.part, marks)) {
 		h.summary = keptSummary(summaryNow({ ...h, line: { fileId: '', source: 'recorded', startedAt: marks.from, endedAt: marks.to, bbox: [0, 0, 0, 0], uploaded: true, part: marks } }, null)!);
 	}
@@ -422,28 +424,35 @@ async function fetchedFirst(client: Client, me: string, id: string, fileId: stri
 }
 
 /**
- * A hike here with the recording of another, that the account has not shown with it, takes the marks the account keeps for
- * that other: it gives the line to no hike without them, or later ones. What is of the part goes with them, as the other hike
- * has it. `back`: those sent in this run without, whose file is now taken to be there after all. True when one is to be sent.
+ * A hike here with the recording of another, whose file is to go up or that the account has not shown with it, heeds the
+ * marks left on that other: the account gives it the line only with those, or later ones. It takes them where they are later
+ * than its own and no wider on either side. Else it takes the narrower of the two on each side, and says so later than both:
+ * what was cut off on one phone is not shown because of another. All that is of the part is measured on the points here.
+ * `back`: those sent in this run without, whose file is now taken to be there after all. True when one is to be sent.
  */
 async function takeLeftParts(me: string, back: ReadonlySet<string> = new Set()): Promise<boolean> {
 	let taken = false;
-	for (const h of [...get(hikes).values()]) {
+	for (const id of [...get(hikes).keys()]) {
+		// Read now: the hiker may have changed it while the one before was written.
+		const h = get(hikes).get(id);
+		if (!h?.line || h.deleted || (h.owner !== null && h.owner !== me) || h.line.fileId === id || !oursAlone(h.line)) continue;
 		const { line } = h;
-		if (h.deleted || (h.owner !== null && h.owner !== me) || !line || line.fileId === h.id || !oursAlone(line)) continue;
 		const made = get(hikes).get(line.fileId);
-		const part = made && !made.deleted && made.owner === me && !made.line ? made.leftPart : undefined;
-		if (!part || (line.part && (line.part.movedAt > part.movedAt || (line.part.movedAt === part.movedAt && samePart(line.part, part))))) continue;
-		const fields = partFields({ ...h, line }, get(pointsHere).get(line.fileId)!, part);
+		const left = made && !made.deleted && made.owner === me && !made.line && made.leftPart?.fileId === line.fileId ? made.leftPart : undefined;
+		if (!left || (line.part && (line.part.movedAt > left.movedAt || (line.part.movedAt === left.movedAt && samePart(line.part, left))))) continue;
+		const ends = narrower(line.part ?? { from: null, to: null }, left);
+		const asLeft = samePart(ends, left);
+		const fields = partFields({ ...h, line }, get(pointsHere).get(line.fileId)!, { ...ends, movedAt: asLeft ? left.movedAt : left.movedAt + 1 });
+		// With nothing in both, neither can be shown: it stays as it is, and the account does not take it.
 		if (!fields) continue;
-		const { distanceM, ascentM, movingS, startedAt, finishedAt } = made!;
-		const theirs = { distanceM, ascentM, movingS };
-		// Where they are not those of the points here, how they were measured is not known.
-		const figures = distanceM === null || sameFigures(theirs, fields) ? {} : { ...theirs, measuredOn: undefined };
-		const { nextTryAt, ...rest } = fields.line!;
-		const next = back.has(h.id) ? { ...rest, uploaded: true, untaken: true as const } : { ...rest, ...(nextTryAt !== undefined && { nextTryAt }) };
-		await applyServerHike({ ...h, ...fields, ...figures, startedAt: startedAt ?? fields.startedAt, finishedAt: finishedAt ?? fields.finishedAt, line: next, pending: h.pending || next.uploaded });
-		if (next.uploaded) taken = true;
+		const next: Hike = { ...h, ...fields };
+		if (asLeft) Object.assign(next, { startedAt: made!.startedAt ?? next.startedAt, finishedAt: made!.finishedAt ?? next.finishedAt });
+		if (back.has(id)) {
+			const { nextTryAt: _n, ...rest } = next.line!;
+			next.line = { ...rest, uploaded: true, untaken: true };
+		}
+		if (next.line!.uploaded) next.pending = taken = true;
+		await applyServerHike(next);
 	}
 	return taken;
 }

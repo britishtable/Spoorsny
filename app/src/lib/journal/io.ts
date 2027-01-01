@@ -317,7 +317,8 @@ function withFile(stored: Stored, brought: Brought, routeNotes: RouteNotes[], mo
     // Another account's here is not the file's to give.
     if (!holders.has(line.fileId) && !(fileLines.has(line) && l && isLocked(l, me))) {
       holders.add(line.fileId);
-      return [settled({ ...h, line })];
+      const { leftPart: _l, ...rest } = h;
+      return [settled({ ...rest, line })];
     }
     // Made for a recording that is another's here: the same walk twice.
     if (brought.made.has(h.id) && !local.has(h.id)) return [];

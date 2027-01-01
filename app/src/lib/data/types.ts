@@ -284,6 +284,8 @@ export type Visibility = 'PRIVATE' | 'FRIENDS' | 'PUBLIC';
 export interface PartEnds { from: number | null; to: number | null }
 /** `movedAt`: when the hiker set them (ms), which alone decides between two sets. */
 export interface LinePart extends PartEnds { movedAt: number }
+/** Marks left on a hike that lost its line; `fileId`: that line's, as far as this phone knows. */
+export interface LeftPart extends LinePart { fileId: string }
 
 /** The line of a hike: what is known of it without its points, which are kept apart under `fileId`. */
 export interface HikeLine {
@@ -358,10 +360,10 @@ export interface Hike {
   /** With `lineRemoved`: the file of that line. Another that the hike has on the account by then stays. This phone's own. */
   removedFile?: string;
   /**
-   * With no line: the marks the account keeps for it. Its start, finish and figures are of that part of the recording made
-   * with it, and another hike that has that recording here takes them too (sync/sync.ts). This phone's own.
+   * With no line: the marks the account keeps for it. Its start, finish and figures are of that part of its recording, and
+   * another hike that has that recording here is no wider (sync/sync.ts). It goes when the hike is given a line. This phone's own.
    */
-  leftPart?: LinePart;
+  leftPart?: LeftPart;
   /** Deleted here before the account heard, when the points of this file, its line's, were only there: they are fetched before the deletion is sent, which takes the file. This phone's own. */
   fetchFirst?: string;
   /** The hike's one set of figures: its line's, or for a hike with none what was known when it was finished. Null where not known. */

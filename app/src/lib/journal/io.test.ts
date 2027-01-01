@@ -364,7 +364,7 @@ describe('a file as written now', () => {
     const line = trackOf({ id: 't1', uploaded: true, nextTryAt: 1, attempts: 2, visible: true });
     const h1 = walkOf({
       id: '1', owner: 'u1', pending: true, syncError: 'x', mapPictureCurrent: true, routeFirstWaiting: true, repairSent: { of: 'a', to: 1 },
-      showEndsChosen: true, hideEndsChosen: true, lineRemoved: true, removedFile: 't0', leftPart: { from: null, to: 5, movedAt: 6 }
+      showEndsChosen: true, hideEndsChosen: true, lineRemoved: true, removedFile: 't0', leftPart: { from: null, to: 5, movedAt: 6, fileId: 't0' }
     }, line);
     h1.line = { ...h1.line!, part: { from: null, to: 5, movedAt: 6 }, partWaiting: true, untaken: true, refused: 'no', needsFile: false };
     const raw = JSON.parse(file([h1, walkOf({ id: '2', deleted: true })], [line]));

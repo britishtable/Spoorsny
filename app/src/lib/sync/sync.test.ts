@@ -2251,7 +2251,7 @@ describe('a hike that is a part of its recording', () => {
 		await ownIsThePart(made);
 		// The file was there all the time.
 		expect(sends()[0]).toBe(before[0]);
-		expect(hike(made).leftPart).toMatchObject({ from: null, to: minute(7) });
+		expect(hike(made).leftPart).toMatchObject({ from: null, to: minute(7), fileId: made });
 		for (const { body } of server.hikePuts) expect(JSON.stringify(body)).not.toContain('leftPart');
 	});
 
@@ -2275,14 +2275,145 @@ describe('a hike that is a part of its recording', () => {
 		expect(sends()[0]).toBe(before[0] + 1);
 	});
 
-	it('marks of its own that are later stay', async () => {
-		const { made } = await ownOfTrimmed();
-		server.putFile('user-a', made, await encodeTrackFile(trackOf({ id: made, segments: [twelve] })));
-		await movePart('own', { from: null, to: minute(5) });
+	/** This phone with the made hike's line gone, its marks heard of or not yet, and the hiker's own hike with that line. */
+	async function ownOf(own: string, { its, made, heard = false }: { its?: PartEnds; made: PartEnds; heard?: boolean }): Promise<{ id: string; puts: () => HikeWrite[] }> {
+		const { id } = await walk();
+		await syncNow();
+		const whole = hike(id);
+		await applyServerHike({ ...whole, line: null, visible: false });
+		await applyServerHike({ ...whole, id: own, title: 'Mine', pending: true, line: { ...whole.line!, untaken: true } });
+		if (its) await movePart(own, its);
+		// On another phone, later.
+		const mine = hike(own);
+		await applyServerHike({ ...mine, line: null, pending: false });
+		await applyServerHike(whole);
+		await movePart(id, made);
+		await syncNow();
+		server.putHike('user-a', id, theirs(id, { lineRemoved: true }));
+		server.putFile('user-a', id, await encodeTrackFile(trackOf({ id, segments: [twelve] })));
+		await applyServerHike({ ...whole, line: null, visible: false });
+		await putPoints({ id, segments: [twelve], marks: [] });
+		if (heard) {
+			await applyServerHike({ ...hike(own), deleted: true });
+			await setMeta('syncCursor:user-a', 0);
+			await syncNow();
+			expect(hike(id).leftPart).toMatchObject({ ...made, fileId: id });
+			await putPoints({ id, segments: [twelve], marks: [] });
+		}
+		await applyServerHike(mine);
+		server.hikePuts.length = 0;
+		return { id, puts: () => server.hikePuts.filter((x) => x.id === own).map((x) => x.body) };
+	}
+	const to = (n: number, from: number | null = null): PartEnds => ({ from: from === null ? null : minute(from), to: minute(n) });
+
+	it.each<[string, boolean, PartEnds, PartEnds, [number, number], boolean]>([
+		['wider', false, to(5), to(7), [0, 5], false], ['wider, known before', true, to(5), to(7), [0, 5], false],
+		['narrower', false, to(9), to(7), [0, 7], true], ['narrower on one side and wider on the other', false, to(9, 3), to(7), [3, 7], false],
+		['narrower at the start alone', true, to(7), to(9, 2), [2, 7], false]
+	])('later marks left by the hike made for the recording never widen a hike that has that: %s', async (_, heard, its, made, [first, last], asTheirs) => {
+		const { id, puts } = await ownOf('own', { its, made, heard });
+		await syncNow();
+		isOf(server.hike('own')!, first, last);
+		hereIs(id, first, last, 'own');
+		// Nor is more of it ever sent than it had.
+		for (const { line } of puts()) expect(Math.max(...line!.line!.flat().map(([, lat]) => lat))).toBeLessThanOrEqual(twelve[(its.to! - T) / 60_000][1]);
+		// The account gives the line only with the marks left, or later ones.
+		expect(Date.parse(server.hike('own')!.line!.part!.movedAt) - Date.parse(server.hike(id)!.part!.movedAt)).toBe(asTheirs ? 0 : 1);
+		expect(hike('own')).toMatchObject({ pending: false, line: { uploaded: true } });
+		const done = sends();
+		await aDayOfRuns(120);
+		expect(sends()).toEqual(done);
+	});
+
+	it('a hike the account has with its part is no wider there when its file goes up again', async () => {
+		const { id } = await walk();
+		await syncNow();
+		const [whole, there] = [hike(id), server.hike(id)!];
+		await applyServerHike({ ...whole, line: null, visible: false });
+		await applyServerHike({ ...whole, id: 'own', title: 'Mine', pending: true, line: { ...whole.line!, untaken: true } });
+		await movePart('own', to(5));
 		await syncNow();
 		isOf(server.hike('own')!, 0, 5);
-		hereIs(made, 0, 5, 'own');
-		expect(server.hike(made)!.part).toMatchObject({ to: '2026-11-18T08:07:00Z' });
+		// Trimmed on a phone that had not heard, later and wider: the hike with the line stays as it is (rule 9).
+		const inside = twelve.slice(0, 8);
+		const { distanceM, ascentM, movingS, bbox } = measure({ segments: [inside] });
+		const { revision: _r, mapPictureCurrent: _m, id: _i, part: _p, ...rest } = there;
+		server.putHike('user-a', id, { ...rest, distanceM, ascentM, movingS, finishedAt: iso(minute(7)), line: {
+			...there.line!, endedAt: iso(minute(7)), bbox: [...bbox], line: [inside.map((p) => [p[0], p[1]])], part: { from: null, to: iso(minute(7)), movedAt: later }
+		} } as HikeWrite);
+		isOf(server.hike('own')!, 0, 5);
+		await syncNow();
+		expect(hike(id).leftPart).toMatchObject({ to: minute(7), fileId: id });
+		// As when the map's heights are written into it.
+		await applyServerHike({ ...hike('own'), line: { ...hike('own').line!, uploaded: false } });
+		await syncNow();
+		isOf(server.hike('own')!, 0, 5);
+		hereIs(id, 0, 5, 'own');
+	});
+
+	it.each([[5, 'narrower'], [9, 'wider']])('marks set here after those left were heard of stay as they are: to %s, %s', async (last) => {
+		const { id } = await ownOf('own', { made: to(7), heard: true });
+		await movePart('own', to(last));
+		const { movedAt } = hike('own').line!.part!;
+		await syncNow();
+		isOf(server.hike('own')!, 0, last);
+		hereIs(id, 0, last, 'own');
+		expect(Date.parse(server.hike('own')!.line!.part!.movedAt)).toBe(movedAt);
+	});
+
+	it('marks left that are known before a run go with the hike at once, and its figures are those of the points here', async () => {
+		const { id, puts } = await ownOf('own', { made: to(7), heard: true });
+		await applyServerHike({ ...hike(id), distanceM: 5, ascentM: 5, movingS: 5 });
+		await syncNow();
+		expect(puts()).toHaveLength(1);
+		isOf(puts()[0], 0, 7);
+		isOf(server.hike('own')!, 0, 7);
+		expect(hike('own').measuredOn).toBe(3);
+	});
+
+	it('marks left by a line of another file are not for this one', async () => {
+		const { id } = await ownOf('own', { its: to(9), made: to(7), heard: true });
+		await applyServerHike({ ...hike(id), leftPart: { ...hike(id).leftPart!, fileId: 'other' } });
+		server.fail.add('own');
+		await syncNow();
+		isOf(server.hikePuts.find((x) => x.id === 'own')!.body, 0, 9);
+		server.fail.clear();
+	});
+
+	it('marks left go when the hike is given a line, and do not come back when that goes', async () => {
+		const { id } = await ownOf('own', { made: to(7), heard: true });
+		const { line, ...rest } = hike('own');
+		const made = { ...hike(id), line: { ...line!, uploaded: true, untaken: undefined } };
+		expect(made.leftPart).toBeDefined();
+		await applyServerHike(made);
+		expect(hike(id)).not.toHaveProperty('leftPart');
+		await removeLine(id);
+		expect(hike(id)).not.toHaveProperty('leftPart');
+		// From a file, which is written with all the rest.
+		await applyServerHike({ ...rest, line: null, deleted: true });
+		await applyServerHike({ ...made, line: null, updatedAt: '2026-11-18T20:00:00.000Z' });
+		expect(hike(id).leftPart).toBeDefined();
+		await importFile(serialize({ hikes: [made], routeNotes: [], lines: [{ ...trackOf({ id, source: 'recorded', segments: [twelve] }), whole: true } as WholeLine] }), 'merge');
+		expect(hike(id).line).toMatchObject({ fileId: id });
+		expect(hike(id)).not.toHaveProperty('leftPart');
+	});
+
+	it('a hike changed while another takes its marks keeps the change', async () => {
+		await ownOf('own', { made: to(7), heard: true });
+		const unmarked = hike('own');
+		await ownOf('own2', { made: to(7), heard: true });
+		let edit: Promise<unknown> | undefined;
+		await applyServerHike(unmarked);
+		const stop = hikes.subscribe((all) => {
+			const [one, two] = ['own', 'own2'].map((x) => all.get(x)?.line?.partWaiting);
+			if (!edit && !!one !== !!two) edit = Promise.resolve().then(() => updateHike(one ? 'own2' : 'own', { notes: 'Written meanwhile' }));
+		});
+		await syncNow();
+		stop();
+		await edit;
+		await syncNow();
+		expect([hike('own').notes, hike('own2').notes].sort()).toEqual(['', 'Written meanwhile']);
+		expect([server.hike('own')!.notes, server.hike('own2')!.notes].sort()).toEqual(['', 'Written meanwhile']);
 	});
 
 	it('a trim from a fast clock whose answer was lost is sent once more, and is then as the account has it', async () => {
