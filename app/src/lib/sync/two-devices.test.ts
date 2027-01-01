@@ -6,12 +6,21 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { hikeOf, trackOf } from '$lib/library/fixtures';
 import { moveOf, type OldHike } from '$lib/library/move';
 import { encodeTrackFile } from '$lib/tracks/file';
+import type { ParsedTrack, TrackPt } from '$lib/tracks/gpx';
+import type { DemTile } from '$lib/tracks/heights';
 import type { SavedTrack } from '$lib/tracks/store';
 import { BASE, fakeAccount, type FakeAccount, type HikeWrite } from './fake-account';
 
 // Kept across resetModules, as in tracks/store.test.ts.
 vi.mock('svelte/store', (original) => original());
 vi.mock('idb', (original) => original());
+/** Whether the phone at work has the map's terrain, and its height, the same everywhere. */
+const terrain = vi.hoisted(() => ({ here: false, heightM: 500 }));
+vi.mock('$lib/tracks/terrain-reader', () => ({ terrainReader: () => Object.assign(async () => flat(terrain.heightM), { edition: terrain.here ? 1 : undefined, published: terrain.here }) }));
+const flat = (m: number): DemTile => {
+	const v = (m + 10000) * 10;
+	return { size: 1, data: new Uint8ClampedArray([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255]) };
+};
 
 const me = { id: 'user-a', displayName: 'Anele', initials: 'A', role: 'USER' as const };
 const signedIn = { accessToken: 'tok-a', accessExpiresAt: '2099-01-01T00:00:00.000Z', refreshToken: 'r', user: me };
@@ -40,6 +49,7 @@ async function phone(account: FakeAccount, before: Before = {}) {
 	const points = await import('$lib/library/points');
 	const tracks = await import('$lib/tracks/store');
 	const { newLine } = await import('$lib/tracks/measure');
+	const { movePart } = await import('$lib/hike/move-part');
 	const { configureSession, restoreSession } = await import('$lib/account/session');
 	const { syncNow, syncState } = await import('./sync');
 	configureSession({ storage: { load: () => signedIn, save: () => {}, clear: () => {} }, fetch: account.fetch, baseUrl: BASE });
@@ -66,6 +76,17 @@ async function phone(account: FakeAccount, before: Before = {}) {
 			const id = crypto.randomUUID();
 			return journal.logHike({ id, routeId: null, date: '2026-12-01', notes: '', title }, newLine(id, trackOf(), 'recorded'));
 		}),
+		/** A walk with its start and finish, as the recorder saves one. */
+		walk: on(async (line: ParsedTrack) => {
+			const id = crypto.randomUUID();
+			const at = (p: TrackPt) => new Date(p[3]!).toISOString();
+			return journal.logHike({ id, routeId: null, date: '2026-12-01', notes: '', title: 'Walk', startedAt: at(line.segments[0][0]), finishedAt: at(line.segments[0].at(-1)!) }, newLine(id, line, 'recorded'));
+		}),
+		movePart: on(movePart),
+		giveHeights: on(async (id: string) => tracks.giveHeights(id, Object.assign(async () => flat(terrain.heightM), { edition: 1, published: true }))),
+		/** The points of the line that are kept, and those that are shown. */
+		kept: (id: string) => get(points.pointsHere).get(id)?.segments.flat() ?? [],
+		shown: (id: string) => get(tracks.trackRecords).find((t) => t.id === id)?.segments.flat() ?? [],
 		hike: (id: string) => get(journal.hikes).get(id),
 		route: (id: string) => get(routes.ownRouteRecords).find((r) => r.id === id),
 		/** Every live hike with its line, and the live routes, each with how many points of it are here. */
@@ -370,5 +391,135 @@ describe('what the move must not take for the account’s', () => {
 		await a.run();
 		expect(a.library().hikes).toEqual(['own: t1 2', 't1: t1 2']);
 		expect(account.hike('t1')!.line!.fileId).toBe('t1');
+	});
+});
+
+describe('a hike trimmed on one of two phones', () => {
+	beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-31T08:00:00Z') }); });
+	afterEach(() => { vi.useRealTimers(); terrain.here = false; });
+	const pass = () => { vi.setSystemTime(Date.now() + 60_000); };
+	const START = Date.parse('2026-12-01T06:00:00Z');
+	const minute = (n: number) => START + n * 60_000;
+	/** Twelve points, one a minute, each far enough to one side to be kept when the line is simplified. */
+	const twelve = Array.from({ length: 12 }, (_, i): TrackPt => [18.4 + (i % 2) * 0.0005, -33.95 + i * 0.0009, 100 + i * 10, minute(i)]);
+	const line = (): ParsedTrack => ({ name: 'Walk', segments: [twelve], marks: [] });
+	const measured = async (to: number, heightM?: number) => {
+		const { measure } = await import('$lib/tracks/measure');
+		const inside = twelve.slice(0, to + 1);
+		const { distanceM, ascentM, movingS } = measure({ segments: [inside], ...(heightM === undefined ? {} : { mapHeights: [inside.map(() => heightM)] }) });
+		return { distanceM, ascentM, movingS };
+	};
+	/** Two phones that both have the walk and its points, as the account has. */
+	async function both() {
+		const account = reach(fakeAccount());
+		const [a, b] = [await phone(account), await phone(account)];
+		const { id } = await a.walk(line());
+		await a.sync();
+		await b.sync();
+		pass();
+		/** All three have the hike up to this minute and no further, and both phones all its points. */
+		const areAll = async (to: number, heightM?: number) => {
+			const figures = await measured(to, heightM);
+			const finishedAt = new Date(minute(to)).toISOString();
+			for (const p of [a, b]) {
+				expect(p.kept(id)).toEqual(twelve);
+				expect(p.shown(id)).toEqual(twelve.slice(0, to + 1));
+				expect(p.hike(id)).toMatchObject({ ...figures, finishedAt, pending: false, line: { endedAt: minute(to), part: { from: null, to: minute(to) } } });
+				expect(p.hike(id)!.line).not.toHaveProperty('partWaiting');
+			}
+			const h = account.hike(id)!;
+			expect(h).toMatchObject({ ...figures, line: { line: [twelve.slice(0, to + 1).map((p) => [p[0], p[1]])] } });
+			expect([h.finishedAt, h.line!.endedAt].map((t) => Date.parse(t!))).toEqual([minute(to), minute(to)]);
+		};
+		return { account, a, b, id, areAll };
+	}
+
+	it.each(ORDERS)('a trim made offline outlives a title changed on another phone: %s syncs first', async (_, aFirst) => {
+		const { account, a, b, id, areAll } = await both();
+		await a.movePart(id, { from: null, to: minute(7) });
+		pass();
+		await b.updateHike(id, { title: 'Theirs' });
+		await inTurn(a, b, aFirst);
+		await areAll(7);
+		expect(account.hike(id)!.line!.line!.flat()).toHaveLength(8);
+		for (const h of [a.hike(id), b.hike(id), account.hike(id)]) expect(h!.title).toBe('Theirs');
+	});
+
+	it.each(ORDERS)('a title changed offline outlives a trim made before it on another phone, and the trim it: %s syncs first', async (_, aFirst) => {
+		const { account, a, b, id, areAll } = await both();
+		await b.movePart(id, { from: null, to: minute(7) });
+		pass();
+		await a.updateHike(id, { title: 'Mine' });
+		await inTurn(a, b, aFirst);
+		await areAll(7);
+		for (const h of [a.hike(id), b.hike(id), account.hike(id)]) expect(h!.title).toBe('Mine');
+	});
+
+	it.each(ORDERS)('the later of two trims is on both, with its figures: %s syncs first', async (_, aFirst) => {
+		const { a, b, id, areAll } = await both();
+		await a.movePart(id, { from: minute(3), to: minute(9) });
+		pass();
+		await b.movePart(id, { from: null, to: minute(5) });
+		await inTurn(a, b, aFirst);
+		await areAll(5);
+	});
+
+	it.each(ORDERS)('moved back out on one phone, it is the whole on both: %s syncs first', async (_, aFirst) => {
+		const { account, a, b, id } = await both();
+		await a.movePart(id, { from: null, to: minute(7) });
+		await inTurn(a, b, aFirst);
+		pass();
+		await b.movePart(id, { from: null, to: null });
+		await inTurn(a, b, aFirst);
+		for (const p of [a, b]) {
+			expect(p.shown(id)).toEqual(twelve);
+			expect(p.hike(id)).toMatchObject({ ...(await measured(11)), finishedAt: new Date(minute(11)).toISOString(), pending: false });
+		}
+		expect(account.hike(id)!.line!.line!.flat()).toHaveLength(12);
+	});
+
+	it('a phone that gets a trimmed hike has the whole recording and shows the part', async () => {
+		const account = reach(fakeAccount());
+		const a = await phone(account);
+		const { id } = await a.walk(line());
+		await a.movePart(id, { from: null, to: minute(7) });
+		await a.sync();
+		const b = await phone(account);
+		await b.sync();
+		expect(b.kept(id)).toHaveLength(12);
+		expect(b.shown(id)).toHaveLength(8);
+		const { distanceM, ascentM, movingS, startedAt, finishedAt } = a.hike(id)!;
+		expect({ distanceM, ascentM, movingS }).toEqual(await measured(7));
+		expect(b.hike(id)).toMatchObject({ distanceM, ascentM, movingS, startedAt, finishedAt, line: { part: a.hike(id)!.line!.part } });
+	});
+
+	it.each(ORDERS)('an app that says nothing of parts changes the title and not the line: %s syncs first', async (_, aFirst) => {
+		const { account, a, b, id, areAll } = await both();
+		const { revision: _r, mapPictureCurrent: _m, part: _p, id: _i, line: whole, ...before } = account.hike(id)!;
+		await a.movePart(id, { from: null, to: minute(7) });
+		await a.sync();
+		pass();
+		const { part: _n, fileBytes: _b, ...told } = whole!;
+		account.putHike(me.id, id, { ...before, title: 'From an old app', line: told, updatedAt: new Date().toISOString() } as HikeWrite);
+		await inTurn(a, b, aFirst);
+		await areAll(7);
+		for (const h of [a.hike(id), b.hike(id), account.hike(id)]) expect(h!.title).toBe('From an old app');
+	});
+
+	it.each(ORDERS)("figures put right on a phone with terrain are the part's on both: %s syncs first", async (_, aFirst) => {
+		const { account, a, b, id, areAll } = await both();
+		/** The first has the map's terrain and the second has not. */
+		const withMap = async (fn: () => Promise<unknown>) => { terrain.here = true; await fn(); terrain.here = false; };
+		await withMap(async () => { await a.giveHeights(id); await a.sync(); });
+		await b.sync();
+		expect(b.hike(id)).toMatchObject({ measuredOn: 103, ascentM: 0 });
+		pass();
+		await b.movePart(id, { from: null, to: minute(7) });
+		expect(b.hike(id)!.measuredOn).toBe(3);
+		expect(b.hike(id)!.ascentM).toBeGreaterThan(0);
+		for (const first of [aFirst, !aFirst, aFirst, !aFirst]) await (first ? withMap(() => a.sync()) : b.sync());
+		await b.sync();
+		await areAll(7, terrain.heightM);
+		expect(account.hike(id)!.figuresMark).toBe(103);
 	});
 });

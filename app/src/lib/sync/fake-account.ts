@@ -8,7 +8,9 @@ import type { StoredSession, TokenStorage } from '$lib/account/session';
  */
 
 type Schemas = components['schemas'];
-export type ServerHike = Schemas['Hike'];
+type Part = Schemas['LinePart'];
+/** With the marks it keeps when its line goes. */
+export type ServerHike = Schemas['Hike'] & { part?: Part | null };
 export type HikeWrite = Schemas['HikeWrite'];
 export type ServerRoute = Schemas['OwnRoute'];
 export type RouteWrite = Schemas['OwnRouteWrite'];
@@ -33,6 +35,9 @@ const json = (body: unknown, status = 200) =>
 const instant = (iso: string) => new Date(iso).toISOString().replace('.000Z', 'Z');
 const instantOrNull = (iso: string | null | undefined) => (iso == null ? null : instant(iso));
 const ms = (iso: string) => Date.parse(iso);
+/** Whether `a` is before `b`; an end that is not said bounds nothing. */
+const before = (a: string | null | undefined, b: string | null | undefined) => a != null && b != null && ms(a) < ms(b);
+const sameEnds = (a: Part, b: Part) => (['from', 'to'] as const).every((k) => instantOrNull(a[k]) === instantOrNull(b[k]));
 
 class Refused extends Error {
 	constructor(readonly status: number, readonly detail: string) { super(detail); }
@@ -144,6 +149,9 @@ export function fakeAccount() {
 		if (!w.line) return;
 		if (w.lineRemoved) bad('A write cannot both bring a line and remove it.');
 		if (w.line.startedAt && w.line.endedAt && ms(w.line.endedAt) < ms(w.line.startedAt)) bad('A line cannot end before it starts.');
+		const { part } = w.line;
+		if (part && (!part.movedAt || (part.from && part.to && !before(part.from, part.to)) || before(w.line.startedAt, part.from) || before(w.startedAt, part.from)
+			|| before(part.to, w.line.endedAt) || before(part.to, w.finishedAt))) bad("A hike's line must be inside the part of its recording that is the hike.");
 		checkLine(w.line.bbox, w.line.line);
 	}
 	function checkReview(w: HikeWrite, r: NonNullable<HikeWrite['review']>, bad: (detail: string) => never): void {
@@ -177,22 +185,66 @@ export function fakeAccount() {
 		}
 		return file.size;
 	}
-	/** The hike made for a recording, when another takes its line: it stays, whatever is or is not written in it, without the line. */
+	/** The hike made for a recording, when another takes its line: it stays, whatever is or is not written in it, without the line, and with its marks. */
 	function giveUpLine(owner: string, made: ServerHike): void {
 		hikes.set(made.id, { owner, hike: { ...made, line: null, figuresMark: null, revision: next('hikes') } });
 	}
 	const scrub = (h: ServerHike): ServerHike => ({
 		...h, deleted: true, date: null, startedAt: null, finishedAt: null, notes: '', title: '', description: '', plan: null, summary: null, review: null,
-		routeFirst: false, line: null, distanceM: null, ascentM: null, movingS: null, figuresMark: null
+		routeFirst: false, line: null, distanceM: null, ascentM: null, movingS: null, figuresMark: null, part: null
 	});
-	const lineOf = (l: NonNullable<HikeWrite['line']>, fileBytes: number): ServerHike['line'] => ({
-		fileId: l.fileId, source: l.source, startedAt: instantOrNull(l.startedAt), endedAt: instantOrNull(l.endedAt), bbox: l.bbox ?? null, line: l.line ?? null, fileBytes
-	});
+	/** The part a write's line has, as it is kept: moved no later than now. */
+	const partOf = (w: HikeWrite): Part | null => {
+		const part = w.line?.part;
+		return part ? { from: instantOrNull(part.from), to: instantOrNull(part.to), movedAt: instant(new Date(Math.min(ms(part.movedAt), now())).toISOString()) } : null;
+	};
+	/** How what a write says of a part stands to one that is kept. */
+	const against = (said: Part | null, kept: Part): 'later' | 'same' | 'not taken' => {
+		if (!said || ms(said.movedAt) < ms(kept.movedAt)) return 'not taken';
+		if (ms(said.movedAt) > ms(kept.movedAt)) return 'later';
+		return sameEnds(said, kept) ? 'same' : 'not taken';
+	};
+	/**
+	 * What becomes of the line, its times and box, the part, the figures, and the hike's start and finish, which go together
+	 * (HikeService.bundleOf): the write's are taken whatever its figures' mark, or as for a hike with no part, or those kept stay.
+	 */
+	function bundleOf(stored: ServerHike | undefined, w: HikeWrite): 'given' | 'as before' | 'stays' {
+		const kept = stored?.part ?? null;
+		if (!w.line) return kept ? 'stays' : 'as before';
+		if (stored?.line && stored.line.fileId !== w.line.fileId) return 'given';
+		const said = partOf(w);
+		if (!kept) return said || !stored?.line ? 'given' : 'as before';
+		const is = against(said, kept);
+		if (is === 'not taken') return 'stays';
+		return is === 'later' || !stored!.line ? 'given' : 'as before';
+	}
+	type Bundle = Pick<ServerHike, 'line' | 'part' | 'distanceM' | 'ascentM' | 'movingS' | 'figuresMark' | 'startedAt' | 'finishedAt'>;
+	/** All of it as the write has it. */
+	function bundle(w: HikeWrite, fileBytes: number): Bundle {
+		const [l, part] = [w.line!, partOf(w)];
+		return {
+			line: {
+				fileId: l.fileId, source: l.source, startedAt: instantOrNull(l.startedAt), endedAt: instantOrNull(l.endedAt), bbox: l.bbox ?? null, line: l.line ?? null, fileBytes, part
+			},
+			part, ...figuresOf(w).all, startedAt: instantOrNull(w.startedAt), finishedAt: instantOrNull(w.finishedAt)
+		};
+	}
+	/** The write with the part of the hike made for the recording, which gives its line up, and all that is of it, unless its own was moved later. */
+	function withGiversPart(owner: string, id: string, w: HikeWrite): HikeWrite {
+		const giver = w.line && w.line.fileId !== id ? hikeWith(owner, w.line.fileId) : undefined;
+		if (!giver?.part || giver.id !== giver.line!.fileId || against(partOf(w), giver.part) === 'later') return w;
+		const { line, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } = giver;
+		return { ...w, line, distanceM, ascentM, movingS, figuresMark, startedAt, finishedAt } as HikeWrite;
+	}
+	/** It takes off the line the hike has: not when it names another. */
+	const removesLineOf = (stored: ServerHike | undefined, w: HikeWrite) =>
+		w.lineRemoved === true && stored?.line != null && (w.removedFileId == null || w.removedFileId === stored.line.fileId);
 	const figuresOf = (w: HikeWrite) => {
 		const any = w.distanceM != null || w.ascentM != null || w.movingS != null;
 		return { any, all: { distanceM: w.distanceM ?? null, ascentM: w.ascentM ?? null, movingS: w.movingS ?? null, figuresMark: any ? (w.figuresMark ?? null) : null } };
 	};
-	const ofItsLine = (w: HikeWrite, line: ServerHike['line']) => !w.line || !line || line.fileId === w.line.fileId;
+	/** Those sent with the removal of a line that is not the one the hike has are of that other. */
+	const ofItsLine = (w: HikeWrite, line: ServerHike['line']) => (w.lineRemoved ? !line : !w.line || !line || line.fileId === w.line.fileId);
 
 	/** Writes a hike as PUT /api/v2/hikes/{id} does, and gives what it answers. Throws what it refuses. */
 	function putHike(owner: string, id: string, w: HikeWrite): ServerHike {
@@ -203,40 +255,53 @@ export function fakeAccount() {
 		checkHike(id, w, stored);
 		let at = Math.min(ms(w.updatedAt), now());
 		if (stored?.deleted) return stored;
+		if (!w.deleted) w = withGiversPart(owner, id, w);
 		if (stored && ms(stored.updatedAt) > at) {
 			if (!w.deleted) return olderWrite(owner, stored, w);
 			at = ms(stored.updatedAt);
 		}
-		const bytes = w.deleted || !w.line ? null : fileFor(owner, id, stored, w.line.fileId);
+		let fate = w.deleted ? 'as before' : bundleOf(stored, w);
+		const bytes = w.deleted || !w.line || fate === 'stays' ? null : fileFor(owner, id, stored, w.line.fileId);
+		// Its line cannot be taken, and what it says of the hike may be of more than the part kept.
+		if (fate === 'given' && bytes === null) fate = stored?.part ? 'stays' : 'as before';
 		const staysHidden = stored?.hideEnds === true && w.hideEnds === false && w.showEndsChosen !== true;
 		let hike: ServerHike = {
 			id, routeId: w.routeId ?? null, title: w.title ?? '', description: w.description ?? '', hideEnds: staysHidden || (w.hideEnds ?? stored?.hideEnds ?? false),
 			date: w.date ?? null, notes: w.notes, visibility: w.visibility, notesVisibility: 'PRIVATE',
 			// Jackson writes an absent leg as null.
 			plan: (w.plan ? { approach: w.plan.approach ?? null, main: w.plan.main ?? null, exit: w.plan.exit ?? null, reversed: w.plan.reversed } : null) as ServerHike['plan'],
-			startedAt: instantOrNull(w.startedAt), finishedAt: instantOrNull(w.finishedAt), updatedAt: instant(new Date(at).toISOString()), deleted: w.deleted,
+			startedAt: fate === 'stays' ? stored!.startedAt : instantOrNull(w.startedAt), finishedAt: fate === 'stays' ? stored!.finishedAt : instantOrNull(w.finishedAt), updatedAt: instant(new Date(at).toISOString()), deleted: w.deleted,
 			shareConfirmed: w.shareConfirmed ?? false, routeFirst: w.routeFirst ?? stored?.routeFirst ?? false, review: w.review ?? null,
 			summary: (!staysHidden && w.summary) || (stored?.summary ?? null), mapPictureCurrent: false, revision: next('hikes'),
-			line: stored?.line ?? null, distanceM: stored?.distanceM ?? null, ascentM: stored?.ascentM ?? null, movingS: stored?.movingS ?? null, figuresMark: stored?.figuresMark ?? null
+			line: stored?.line ?? null, part: stored?.part ?? null, distanceM: stored?.distanceM ?? null, ascentM: stored?.ascentM ?? null, movingS: stored?.movingS ?? null, figuresMark: stored?.figuresMark ?? null
 		};
 		if (w.deleted) hike = scrub(hike);
 		else {
-			if (bytes !== null) hike.line = lineOf(w.line!, bytes);
-			else if (w.lineRemoved) hike = { ...hike, line: null, figuresMark: null };
 			const { any, all } = figuresOf(w);
-			const newFile = bytes !== null && w.line!.fileId !== stored?.line?.fileId;
-			if (newFile || (any && ofItsLine(w, hike.line) && mark(w.figuresMark) >= mark(hike.figuresMark))) hike = { ...hike, ...all };
+			if (fate === 'given') hike = { ...hike, ...bundle(w, bytes!) };
+			else if (fate === 'as before') {
+				if (bytes !== null) hike.line = bundle(w, bytes).line;
+				else if (removesLineOf(stored, w)) hike = { ...hike, line: null, figuresMark: null };
+				if (any && ofItsLine(w, hike.line) && mark(w.figuresMark) >= mark(hike.figuresMark)) hike = { ...hike, ...all };
+			} else if (removesLineOf(stored, w)) hike = { ...hike, line: null, figuresMark: null };
 		}
 		return keep(owner, hike, stored);
 	}
-	/** Older than the stored copy: only a line it has not got, a line removed, and better figures count. */
+	/** Older than the stored copy: only a line it has not got, a part moved later, a line removed, and better figures count. */
 	function olderWrite(owner: string, stored: ServerHike, w: HikeWrite): ServerHike {
 		const { any, all } = figuresOf(w);
-		const bytes = stored.line || !w.line || heldByAnother(owner, stored.id, w.line.fileId) ? null : fileFor(owner, stored.id, stored, w.line.fileId);
+		const fate = bundleOf(stored, w);
+		const may = fate === 'given' && (stored.line ? stored.line.fileId === w.line!.fileId : !heldByAnother(owner, stored.id, w.line!.fileId));
+		const bytes = may ? fileFor(owner, stored.id, stored, w.line!.fileId) : null;
 		let hike: ServerHike;
-		if (bytes !== null) hike = { ...stored, line: lineOf(w.line!, bytes), ...all, hideEnds: stored.hideEnds || w.hideEnds === true };
-		else if (w.lineRemoved && stored.line) hike = { ...stored, line: null, figuresMark: null };
-		else if (!w.lineRemoved && any && ofItsLine(w, stored.line) && mark(w.figuresMark) > mark(stored.figuresMark)) hike = { ...stored, ...all };
+		if (bytes !== null) {
+			const { startedAt, finishedAt, ...given } = bundle(w, bytes);
+			// The hike's own times are of the part, where there is one.
+			hike = { ...stored, ...given, ...(given.part ? { startedAt, finishedAt } : {}), hideEnds: stored.hideEnds || (!stored.line && w.hideEnds === true) };
+		} else if (w.lineRemoved) {
+			if (!removesLineOf(stored, w)) return stored;
+			hike = { ...stored, line: null, figuresMark: null };
+		} else if (fate !== 'stays' && any && ofItsLine(w, stored.line) && mark(w.figuresMark) > mark(stored.figuresMark)) hike = { ...stored, ...all };
 		else return stored;
 		return keep(owner, { ...hike, revision: next('hikes') }, stored);
 	}

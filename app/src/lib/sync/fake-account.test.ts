@@ -63,3 +63,127 @@ describe('the stand-in account', () => {
 		expect(server.putHike('user-a', 'h', hike({ review: { enjoyment: 3 } as HikeWrite['review'] }))).toMatchObject({ id: 'h', deleted: false });
 	});
 });
+
+// The server's own tests of this are in HikePartApiTest.
+describe('the part of its recording that a hike is, on the stand-in account', () => {
+	const at = (hhmm: string) => `2026-07-21T${hhmm}:00Z`;
+	const MOVED = at('10:00');
+	type Line = NonNullable<HikeWrite['line']>;
+	const given = (finish: string, distanceM: number, figuresMark: number, line: Partial<Line>, over: Partial<HikeWrite>): HikeWrite => hike({
+		title: 'Walk', startedAt: at('06:00'), finishedAt: finish, distanceM, ascentM: 1, movingS: 1, figuresMark,
+		line: { fileId: 'file', source: 'RECORDED', startedAt: at('06:00'), endedAt: finish, bbox: [18, -34, 18 + distanceM / 1e5, -33], line: [[[18, -33.5], [18 + distanceM / 1e5, -33.5]]], ...line }, ...over
+	});
+	const whole = (over: Partial<HikeWrite> = {}, movedAt?: string) => given(at('09:00'), 3000, 103, movedAt ? { part: { from: null, to: null, movedAt } } : {}, over);
+	const part = (over: Partial<HikeWrite> = {}, movedAt = MOVED, to = at('08:00')) => given(at('08:00'), 2000, 3, { part: { from: null, to, movedAt } }, over);
+	const [early, late] = ['2026-11-18T09:00:00.000Z', '2026-11-18T11:00:00.000Z'];
+	const isThePart = (h: unknown) => expect(h).toMatchObject({
+		distanceM: 2000, figuresMark: 3, startedAt: at('06:00'), finishedAt: at('08:00'), part: { from: null, to: at('08:00'), movedAt: MOVED },
+		line: { endedAt: at('08:00'), bbox: [18, -34, 18.02, -33], part: { from: null, to: at('08:00'), movedAt: MOVED } }
+	});
+	const isTheWhole = (h: unknown) => expect(h).toMatchObject({ distanceM: 3000, figuresMark: 103, finishedAt: at('09:00'), line: { endedAt: at('09:00'), bbox: [18, -34, 18.03, -33] } });
+	const keepsItsMarks = (h: unknown) => expect(h).toMatchObject({ line: null, distanceM: 2000, finishedAt: at('08:00'), part: { from: null, to: at('08:00'), movedAt: MOVED } });
+	const account = () => {
+		const server = fakeAccount();
+		server.putFile('user-a', 'file', new Blob(['x']));
+		return { server, put: (w: HikeWrite, id = 'h') => server.putHike('user-a', id, w), file: () => server.putFile('user-a', 'file', new Blob(['x'])) };
+	};
+
+	it('is kept with its line and figures, whatever their mark', () => {
+		const { put } = account();
+		const first = put(whole());
+		isTheWhole(first);
+		expect([first.part, first.line!.part]).toEqual([null, null]);
+		isThePart(put(part()));
+	});
+
+	it('is not undone by a write that says nothing of it, or has an earlier one: the rest of that is taken', () => {
+		const { put } = account();
+		put(part());
+		for (const w of [whole(), whole({ line: undefined }), whole({}, at('09:59'))]) {
+			const h = put({ ...w, title: 'Changed', updatedAt: late });
+			isThePart(h);
+			expect(h.title).toBe('Changed');
+		}
+	});
+
+	it('is taken from an older write when it was moved later, and that alone', () => {
+		const { put } = account();
+		const { revision } = put(whole({ title: 'Later' }));
+		const h = put(part({ updatedAt: early }));
+		isThePart(h);
+		expect(h.title).toBe('Later');
+		expect(h.revision).toBeGreaterThan(revision);
+		isTheWhole(put(whole({ updatedAt: early }, at('10:01'))));
+	});
+
+	it.each([early, late])('stays whole when another was moved at the very same moment (%s)', (updatedAt) => {
+		const { put } = account();
+		put(part());
+		isThePart(put(whole({ updatedAt }, MOVED)));
+	});
+
+	it('takes better figures of the same part, and no worse', () => {
+		const { put } = account();
+		put(part());
+		expect(put(part({ distanceM: 2010, figuresMark: 103, updatedAt: early }))).toMatchObject({ distanceM: 2010, figuresMark: 103 });
+		expect(put(part({ distanceM: 1, figuresMark: 3, updatedAt: late }))).toMatchObject({ distanceM: 2010, figuresMark: 103 });
+	});
+
+	it('moved by a clock that is fast, is moved now', () => {
+		const { server, put } = account();
+		server.net.clock = '2026-11-18T12:00:00.000Z';
+		expect(put(part({}, '2026-11-19T12:00:00Z')).part!.movedAt).toBe('2026-11-18T12:00:00Z');
+		server.net.clock = '2026-11-18T12:01:00.000Z';
+		isTheWhole(put(whole({}, '2026-11-18T12:01:00Z')));
+	});
+
+	it.each<[string, HikeWrite]>([
+		['no time of moving', part({}, null as never)],
+		['an end before its start', given(at('08:00'), 1, 3, { part: { from: at('09:00'), to: at('08:00'), movedAt: MOVED } }, {})],
+		['a line that starts before it', given(at('08:00'), 1, 3, { part: { from: at('07:00'), to: null, movedAt: MOVED } }, { startedAt: at('07:00') })],
+		['a hike that starts before it', given(at('08:00'), 1, 3, { startedAt: at('07:00'), part: { from: at('07:00'), to: null, movedAt: MOVED } }, {})],
+		['a line that ends after it', given(at('08:00'), 1, 3, { endedAt: at('09:00'), part: { from: null, to: at('08:00'), movedAt: MOVED } }, {})],
+		['a hike that ends after it', part({ finishedAt: at('09:00') })]
+	])('is refused with %s', (_, w) => {
+		expect(() => account().put(w)).toThrow("A hike's line must be inside the part of its recording that is the hike.");
+	});
+
+	it.each([early, late])('goes with its line to the hike that takes the file, and stays on the one that gives it (%s)', (updatedAt) => {
+		for (const w of [whole({ updatedAt }), whole({ updatedAt }, at('09:59'))]) {
+			const { server, put } = account();
+			put(part(), 'file');
+			put(hike({ title: 'Mine' }), 'own');
+			isThePart(put(w, 'own'));
+			keepsItsMarks(server.hike('file'));
+			keepsItsMarks(put(whole({ updatedAt: late }), 'file'));
+		}
+		const { put } = account();
+		put(part(), 'file');
+		put(hike({ title: 'Mine' }), 'own');
+		isTheWhole(put(whole({ updatedAt }, at('10:01')), 'own'));
+	});
+
+	it.each([early, late])('stays when the line is removed, and only the same or a later one brings a line back (%s)', (updatedAt) => {
+		const { put, file } = account();
+		put(part());
+		keepsItsMarks(put(whole({ updatedAt, line: undefined, lineRemoved: true, removedFileId: 'file' })));
+		file();
+		for (const w of [whole({ updatedAt: early }), whole({ updatedAt: late }), whole({ updatedAt: late, line: undefined })]) keepsItsMarks(put(w));
+		isThePart(put(part({ updatedAt: late })));
+		put(whole({ updatedAt: late, line: undefined, lineRemoved: true }));
+		file();
+		isTheWhole(put(whole({ updatedAt: late }, at('10:01'))));
+	});
+
+	it('another line than the one removed stays, with its figures', () => {
+		const { put } = account();
+		put(whole());
+		isTheWhole(put(hike({ title: 'Walk', startedAt: at('06:00'), finishedAt: at('09:00'), distanceM: 1, figuresMark: 203, lineRemoved: true, removedFileId: 'other', updatedAt: late })));
+	});
+
+	it('goes with the hike', () => {
+		const { put } = account();
+		put(part());
+		expect(put(part({ deleted: true }))).toMatchObject({ line: null, part: null, finishedAt: null });
+	});
+});

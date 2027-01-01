@@ -12,18 +12,21 @@ import { addRoutes, ownRouteRecords, walkedRoute } from '$lib/library/routes';
 import { clearLibrary, walkOf } from '$lib/library/seed-fixtures';
 import { configureSession, signIn, signOut } from '$lib/account/session';
 import {
-	deleteHike, hikes, hydrate, journalLoaded, journalUnreadable, visibleHikes, replaceAll, logHike, updateHike, removeLine, setHikeVisible, setReview, setSummary, setClockForTests
+	applyServerHike, deleteHike, hikes, hydrate, journalLoaded, journalUnreadable, visibleHikes, replaceAll, logHike, updateHike, removeLine, setHikeVisible, setReview, setSummary, setClockForTests
 } from '$lib/journal/store';
 import { getAllPoints, getMeta, setMeta, getOutboxFor, resetDbForTests } from '$lib/journal/db';
 import { fileReport, answerReport, pendingOutbox, hydrateOutbox } from '$lib/reports/outbox';
 import { serialize, parse, exportableHikes } from '$lib/journal/io';
 import { decodeTrackFile, encodeTrackFile } from '$lib/tracks/file';
-import type { ParsedTrack } from '$lib/tracks/gpx';
+import type { ParsedTrack, TrackPt } from '$lib/tracks/gpx';
 import { exportAll } from '$lib/journal/export-all';
-import { newLine } from '$lib/tracks/measure';
+import { measure, newLine } from '$lib/tracks/measure';
 import { giveHeights, resetTracksForTests, trackRecords } from '$lib/tracks/store';
 import type { Hike } from '$lib/data/types';
 import type { MeasuredSummary } from '$lib/hike/summary';
+import { movePart } from '$lib/hike/move-part';
+import { makeSummary, trackOf as lineOf } from '$lib/hike/summary-view';
+import { keptSummary } from '$lib/library/figures';
 import HikeLog from '$lib/components/HikeLog.svelte';
 
 const local = (id: string, over: Partial<Hike> = {}): Hike =>
@@ -1816,6 +1819,315 @@ describe('the line of a hike', () => {
 		vi.mocked(Date.now).mockImplementation(() => start + 31_000);
 		await syncNow();
 		expect(server.hike(h.id)!.line!.fileId).toBe(r.id);
+	});
+});
+
+describe('a hike that is a part of its recording', () => {
+	const minute = (n: number) => T + n * 60_000;
+	const iso = (ms: number) => new Date(ms).toISOString();
+	/** Twelve points, one a minute, each far enough to one side to be kept when the line is simplified. */
+	const twelve = Array.from({ length: 12 }, (_, i): TrackPt => [19.3 + (i % 2) * 0.0005, Number((-33.4 + i * 0.0009).toFixed(4)), 100 + i * 10, minute(i)]);
+	const recording: ParsedTrack = { name: 'Walk', segments: [twelve], marks: [] };
+	const walk = (over: Partial<Parameters<typeof logHike>[0]> = {}) => {
+		const id = crypto.randomUUID();
+		return logHike({ id, routeId: null, date: '2026-11-18', notes: '', title: 'Walk', startedAt: iso(minute(0)), finishedAt: iso(minute(11)), ...over }, newLine(id, recording, 'recorded'));
+	};
+	const lastBody = () => server.hikePuts.at(-1)!.body;
+	/** All that is said of the line is of these points, the first and the last of them included, and no number of another is in it. */
+	function isOf(x: HikeWrite | ServerHike, first: number, last: number) {
+		const inside = twelve.slice(first, last + 1);
+		const { distanceM, ascentM, movingS, bbox } = measure({ segments: [inside] });
+		expect(x.line!.line).toEqual([inside.map((p) => [p[0], p[1]])]);
+		expect(x.line!.bbox).toEqual(bbox);
+		expect([x.line!.startedAt, x.line!.endedAt, x.startedAt, x.finishedAt].map((t) => Date.parse(t!))).toEqual([minute(first), minute(last), minute(first), minute(last)]);
+		expect(x).toMatchObject({ distanceM, ascentM, movingS });
+		const numbers = new Set(JSON.stringify(x).match(/-?\d+\.\d+/g)!.map(Number));
+		for (const p of twelve) if (!inside.includes(p)) expect(numbers.has(p[1])).toBe(false);
+	}
+	/** The hike here, and what is shown of its recording, which has the hike's id unless `of` is another hike. */
+	function hereIs(id: string, first: number, last: number, of = id) {
+		const inside = twelve.slice(first, last + 1);
+		const { distanceM, bbox } = measure({ segments: [inside] });
+		expect(get(pointsHere).get(id)!.segments).toEqual([twelve]);
+		expect(get(trackRecords).find((t) => t.id === id)!.segments).toEqual([inside]);
+		expect(hike(of)).toMatchObject({ distanceM, startedAt: iso(minute(first)), finishedAt: iso(minute(last)), line: { startedAt: minute(first), endedAt: minute(last), bbox } });
+	}
+	beforeEach(async () => { await signInAs('a'); });
+
+	it('what the account is sent of a trimmed hike has no point outside its part', async () => {
+		const h = await walk();
+		await setSummary(h.id, await makeSummary(hike(h.id), lineOf(hike(h.id), get(trackRecords))!));
+		await movePart(h.id, { from: minute(2), to: minute(9) });
+		await syncNow();
+		isOf(lastBody(), 2, 9);
+		expect(lastBody().line!.part).toEqual({ from: iso(minute(2)), to: iso(minute(9)), movedAt: iso(hike(h.id).line!.part!.movedAt) });
+		isOf(server.hike(h.id)!, 2, 9);
+		// Moved again, once the account has it.
+		await movePart(h.id, { from: null, to: minute(7) });
+		await syncNow();
+		isOf(lastBody(), 0, 7);
+		isOf(server.hike(h.id)!, 0, 7);
+		hereIs(h.id, 0, 7);
+		expect(hike(h.id)).toMatchObject({ pending: false });
+		expect(hike(h.id).line).not.toHaveProperty('partWaiting');
+		for (const { body } of server.hikePuts) {
+			expect(Object.keys(body.line!).sort()).toEqual(['bbox', 'endedAt', 'fileId', 'line', 'part', 'source', 'startedAt']);
+			expect(JSON.stringify(body)).not.toMatch(/partWaiting|removedFile/);
+		}
+	});
+
+	it('a summary that was not made again when the ends were moved is sent as one of the part', async () => {
+		const h = await walk();
+		const whole = await makeSummary(hike(h.id), lineOf(hike(h.id), get(trackRecords))!);
+		await movePart(h.id, { from: null, to: minute(7) });
+		await applyServerHike({ ...hike(h.id), summary: keptSummary(whole) });
+		await syncNow();
+		isOf(lastBody(), 0, 7);
+		expect(lastBody().summary).toMatchObject({ part: { from: null, to: minute(7) }, actual: { elapsedS: 7 * 60 } });
+	});
+
+	it('a trim is sent though the file waits to go up', async () => {
+		const h = await walk();
+		await syncNow();
+		await applyServerHike({ ...hike(h.id), line: { ...hike(h.id).line!, uploaded: false } });
+		server.net.uploadsAnHour = 0;
+		await movePart(h.id, { from: null, to: minute(7) });
+		await syncNow();
+		isOf(lastBody(), 0, 7);
+		isOf(server.hike(h.id)!, 0, 7);
+		expect(hike(h.id)).toMatchObject({ pending: false, line: { uploaded: false, held: 'too-many' } });
+		expect(hike(h.id).line).not.toHaveProperty('partWaiting');
+		hereIs(h.id, 0, 7);
+	});
+
+	it('a trim of a line the account has not got waits with its file', async () => {
+		const start = Date.now();
+		vi.spyOn(Date, 'now').mockImplementation(() => start);
+		server.net.verified = false;
+		const h = await walk();
+		await syncNow();
+		await movePart(h.id, { from: null, to: minute(7) });
+		// Its name is changed on another phone, which knows nothing of the trim.
+		server.putHike('user-a', h.id, theirs(h.id, { title: 'Theirs' }));
+		await syncNow();
+		expect(server.hike(h.id)).toMatchObject({ title: 'Theirs', line: null });
+		expect(hike(h.id)).toMatchObject({ title: 'Theirs', pending: false, line: { uploaded: false, partWaiting: true } });
+		hereIs(h.id, 0, 7);
+		const puts = server.hikePuts.length;
+		await syncNow();
+		expect(server.hikePuts).toHaveLength(puts);
+		server.net.verified = true;
+		vi.mocked(Date.now).mockImplementation(() => start + 31_000);
+		await syncNow();
+		expect(server.hike(h.id)).toMatchObject({ title: 'Theirs' });
+		isOf(server.hike(h.id)!, 0, 7);
+		expect(hike(h.id)).toMatchObject({ pending: false, line: { uploaded: true } });
+		expect(hike(h.id).syncError).toBeUndefined();
+		expect(hike(h.id).line).not.toHaveProperty('partWaiting');
+	});
+
+	it('a trim of a line that is another hike\'s is not sent', async () => {
+		const h = await walk();
+		await movePart(h.id, { from: null, to: minute(7) });
+		await applyServerHike({ ...hike(h.id), line: { ...hike(h.id).line!, refused: LINE_TAKEN, nextTryAt: Date.now() + 60_000 } });
+		await syncNow();
+		expect(server.hikePuts).toHaveLength(1);
+		expect(lastBody()).not.toHaveProperty('line');
+		expect(hike(h.id).line).toMatchObject({ partWaiting: true });
+	});
+
+	it('the file sent up is the whole recording', async () => {
+		const h = await walk();
+		await movePart(h.id, { from: minute(2), to: minute(7) });
+		await syncNow();
+		expect((await decodeTrackFile(server.objects.get(server.key('user-a', h.id))!)).segments).toEqual([twelve]);
+	});
+
+	it('a trim from a fast clock is sent once', async () => {
+		const h = await walk();
+		await syncNow();
+		server.net.clock = '2026-11-18T12:30:00.000Z';
+		setClockForTests(() => '2026-11-19T12:30:00.000Z');
+		await movePart(h.id, { from: null, to: minute(7) });
+		await syncNow();
+		expect(hike(h.id).line!.part!.movedAt).toBe(Date.parse(server.net.clock));
+		const puts = server.hikePuts.length;
+		await syncNow();
+		expect(server.hikePuts).toHaveLength(puts);
+		// An edit made after it does not send the move as a new one.
+		server.net.clock = '2026-11-18T12:40:00.000Z';
+		await updateHike(h.id, { notes: 'n' });
+		await syncNow();
+		expect(server.hike(h.id)!.line!.part!.movedAt).toBe('2026-11-18T12:30:00Z');
+	});
+
+	/** Does `fn` once, after the account has taken the next hike and before this phone hears of it. */
+	async function whileSending(fn: () => Promise<unknown>): Promise<void> {
+		const { fetch: real } = server;
+		let done = false;
+		configureSession({ storage: memoryStorage(), baseUrl: BASE, fetch: (async (...a: Parameters<typeof fetch>) => {
+			const req = a[0] as Request;
+			const put = req.method === 'PUT' && req.url.includes('/v2/hikes/');
+			const res = await real(...a);
+			if (put && !done) { done = true; await fn(); }
+			return res;
+		}) as typeof fetch });
+		await signInAs('a');
+		await syncNow();
+		expect(done).toBe(true);
+	}
+
+	it('moved again while it was being sent, it goes again', async () => {
+		const h = await walk();
+		await syncNow();
+		await movePart(h.id, { from: null, to: minute(7) });
+		await whileSending(() => movePart(h.id, { from: null, to: minute(5) }));
+		expect(hike(h.id)).toMatchObject({ pending: true, line: { partWaiting: true } });
+		await syncNow();
+		isOf(server.hike(h.id)!, 0, 5);
+		hereIs(h.id, 0, 5);
+		expect(hike(h.id).line).not.toHaveProperty('partWaiting');
+	});
+
+	it('another edit while it was being sent: the account has the marks, and when it says they were moved', async () => {
+		const h = await walk();
+		await syncNow();
+		server.net.clock = '2026-11-18T12:30:00.000Z';
+		setClockForTests(() => '2026-11-19T12:30:00.000Z');
+		await movePart(h.id, { from: null, to: minute(7) });
+		await whileSending(() => updateHike(h.id, { notes: 'n' }));
+		expect(hike(h.id)).toMatchObject({ pending: true, notes: 'n', line: { part: { to: minute(7), movedAt: Date.parse('2026-11-18T12:30:00Z') } } });
+		expect(hike(h.id).line).not.toHaveProperty('partWaiting');
+	});
+
+	it('an answer from the account never drops marks moved here later', async () => {
+		const h = await walk();
+		await syncNow();
+		await movePart(h.id, { from: null, to: minute(7) });
+		const { movedAt } = hike(h.id).line!.part!;
+		server.putHike('user-a', h.id, theirs(h.id, { title: 'Theirs' }));
+		// The trim cannot be sent, and the other phone's words are heard all the same.
+		server.fail.add(h.id);
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ title: 'Theirs', pending: true, line: { part: { to: minute(7), movedAt }, partWaiting: true } });
+		hereIs(h.id, 0, 7);
+		server.fail.clear();
+		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5 * 60_000);
+		await syncNow();
+		expect(server.hike(h.id)).toMatchObject({ title: 'Theirs' });
+		isOf(server.hike(h.id)!, 0, 7);
+	});
+
+	it('a hike that takes a recording trimmed on another phone is that part here too', async () => {
+		const made = await walk();
+		await syncNow();
+		const whole = hike(made.id);
+		await movePart(made.id, { from: null, to: minute(7) });
+		await syncNow();
+		// This phone has it as the hiker's own hike, and has not heard of the trim.
+		await applyServerHike({ ...whole, id: 'own', title: 'Mine', pending: true });
+		await applyServerHike({ ...whole, line: null, visible: false });
+		await syncNow();
+		isOf(server.hike('own')!, 0, 7);
+		expect(hike('own')).toMatchObject({ title: 'Mine', pending: false });
+		hereIs(made.id, 0, 7, 'own');
+		expect(hike(made.id)).toMatchObject({ line: null, finishedAt: iso(minute(7)) });
+	});
+
+	it('marks the account has that are later take the place of those here, with figures measured worse', async () => {
+		const h = await walk();
+		await syncNow();
+		await movePart(h.id, { from: null, to: minute(7) });
+		await applyServerHike({ ...hike(h.id), measuredOn: 103 });
+		const five = measure({ segments: [twelve.slice(0, 5)] });
+		const at = { startedAt: iso(minute(0)), finishedAt: iso(minute(4)) };
+		const line = {
+			...server.hike(h.id)!.line!, startedAt: at.startedAt, endedAt: at.finishedAt, bbox: [...five.bbox], line: [twelve.slice(0, 5).map((p) => [p[0], p[1]])],
+			part: { from: null, to: at.finishedAt, movedAt: later }
+		};
+		server.putHike('user-a', h.id, theirs(h.id, { ...at, line, distanceM: five.distanceM, ascentM: five.ascentM, movingS: five.movingS, figuresMark: 3, updatedAt: '2026-11-18T11:00:00.000Z' }));
+		await syncNow();
+		hereIs(h.id, 0, 4);
+		isOf(server.hike(h.id)!, 0, 4);
+		expect(hike(h.id)).toMatchObject({ measuredOn: 3, pending: false });
+		expect(hike(h.id).line).not.toHaveProperty('partWaiting');
+	});
+
+	it('a line the account has lost, and still has the marks of, is that part here and goes up as that', async () => {
+		const h = await walk();
+		await syncNow();
+		const before = hike(h.id);
+		await movePart(h.id, { from: null, to: minute(7) });
+		await syncNow();
+		server.putHike('user-a', h.id, theirs(h.id, { lineRemoved: true }));
+		expect(server.hike(h.id)).toMatchObject({ line: null, part: { to: '2026-11-18T08:07:00Z' } });
+		// This phone has not heard of the marks, and its points have changed since they went up.
+		await applyServerHike({ ...before, line: { ...before.line!, uploaded: false } });
+		server.net.verified = false;
+		await syncNow();
+		hereIs(h.id, 0, 7);
+		server.net.verified = true;
+		await requeueRefused('user-a');
+		await syncNow();
+		isOf(server.hike(h.id)!, 0, 7);
+		expect(hike(h.id)).toMatchObject({ pending: false, line: { uploaded: true } });
+	});
+
+	it('a hike that comes with marks and no line shows nothing of the whole', async () => {
+		const h = await walk();
+		const whole = await makeSummary(hike(h.id), lineOf(hike(h.id), get(trackRecords))!);
+		await setSummary(h.id, whole);
+		await syncNow();
+		const summary = server.hike(h.id)!.summary;
+		await movePart(h.id, { from: null, to: minute(7) });
+		await syncNow();
+		server.putHike('user-a', h.id, { ...theirs(h.id, { lineRemoved: true }), summary });
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ line: null, finishedAt: iso(minute(7)), pending: false, summary: { shape: [], profile: null, actual: { elapsedS: 7 * 60 } } });
+	});
+
+	it('ends hidden here on a newer copy with a part are hidden at its marks', async () => {
+		const h = await walk();
+		await setSummary(h.id, await makeSummary(hike(h.id), lineOf(hike(h.id), get(trackRecords))!));
+		await syncNow();
+		const before = hike(h.id);
+		await movePart(h.id, { from: null, to: minute(9) });
+		await syncNow();
+		await applyServerHike(before);
+		setClockForTests(() => '2026-11-18T11:00:00.000Z');
+		await updateHike(h.id, { hideEnds: true });
+		setClockForTests(() => '2026-11-18T14:00:00.000Z');
+		await syncNow();
+		expect(hike(h.id)).toMatchObject({ hideEnds: true, pending: false });
+		const shape = hike(h.id).summary!.shape.flat();
+		expect(shape.length).toBeGreaterThan(0);
+		// 300 m and more from the mark, and so nowhere near the recording's own end.
+		for (const [, lat] of shape) expect(lat).toBeLessThan(twelve[7][1]);
+	});
+
+	it('a line removed names its file', async () => {
+		const h = await walk();
+		await syncNow();
+		await removeLine(h.id);
+		expect(hike(h.id).removedFile).toBe(h.id);
+		await syncNow();
+		expect(lastBody()).toMatchObject({ lineRemoved: true, removedFileId: h.id });
+		expect(server.hike(h.id)!.line).toBeNull();
+		expect(hike(h.id)).not.toHaveProperty('removedFile');
+		expect(hike(h.id)).not.toHaveProperty('lineRemoved');
+	});
+
+	it('a line removed here does not take away the other that the hike has by now', async () => {
+		const h = await walk();
+		await syncNow();
+		await removeLine(h.id);
+		server.putFile('user-a', 'other', await encodeTrackFile(trackOf({ id: 'other', ...climb })));
+		server.putHike('user-a', h.id, theirs(h.id, { line: { ...server.hike(h.id)!.line!, fileId: 'other' } }));
+		await syncNow();
+		expect(server.hike(h.id)!.line!.fileId).toBe('other');
+		expect(hike(h.id)).toMatchObject({ pending: false, line: { fileId: 'other' } });
+		expect(hike(h.id)).not.toHaveProperty('removedFile');
+		expect(hike(h.id)).not.toHaveProperty('lineRemoved');
 	});
 });
 

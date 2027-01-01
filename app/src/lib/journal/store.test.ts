@@ -417,7 +417,7 @@ describe('a hike and its line', () => {
     const h = get(hikes).get('h1')!;
     // What it came to stays, measured on nothing that is left.
     expect(h).toMatchObject({
-      title: 'A walk', notes: 'n', line: null, lineRemoved: true, visible: false, distanceM: 924, ascentM: 20, movingS: 7200,
+      title: 'A walk', notes: 'n', line: null, lineRemoved: true, removedFile: 'h1', visible: false, distanceM: 924, ascentM: 20, movingS: 7200,
       pending: true, updatedAt: '2026-12-31T10:00:00.000Z', deleted: false
     });
     expect(h).not.toHaveProperty('measuredOn');
@@ -426,6 +426,8 @@ describe('a hike and its line', () => {
     expect(await getAllPoints()).toEqual([]);
     await removeLine('h1');
     expect(get(hikes).get('h1')).toBe(h);
+    await deleteHike('h1');
+    expect(get(hikes).get('h1')).not.toHaveProperty('removedFile');
   });
 
   it('a hike whose line is removed keeps no shape, profile or part of it', async () => {

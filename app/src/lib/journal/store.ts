@@ -408,7 +408,7 @@ export function scrubbed(h: Hike): Hike {
     ...h, deleted: true, notes: '', title: '', description: '', date: null, startedAt: null, finishedAt: null,
     line: null, distanceM: null, ascentM: null, movingS: null, visible: false
   };
-  for (const k of ['plan', 'review', 'summary', 'routeFirst', 'measuredOn', 'repairSent', 'lineRemoved'] as const) delete next[k];
+  for (const k of ['plan', 'review', 'summary', 'routeFirst', 'measuredOn', 'repairSent', 'lineRemoved', 'removedFile'] as const) delete next[k];
   return next;
 }
 
@@ -428,7 +428,7 @@ export async function removeLine(id: string): Promise<void> {
   if (waiting) await waiting;
   const h = requireEditable(id);
   if (!h.line) return;
-  const next: Hike = { ...h, line: null, lineRemoved: true, visible: false };
+  const next: Hike = { ...h, line: null, lineRemoved: true, removedFile: h.line.fileId, visible: false };
   delete next.measuredOn;
   delete next.repairSent;
   if (h.summary) {

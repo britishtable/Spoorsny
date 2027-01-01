@@ -1,6 +1,6 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import type { components } from '$lib/api/schema';
-import type { Hike, HikeLine } from '$lib/data/types';
+import type { Hike, HikeLine, LinePart } from '$lib/data/types';
 import { api, session } from '$lib/account/session';
 import { hikes, visibleHikes, applyServerHike, HIKES_UNREADABLE, journalUnreadable, onLocalWrite, now, syncProblem } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
@@ -9,10 +9,12 @@ import { pointsHere } from '$lib/library/points';
 import { applyAccountHike, applyRoute, loadRoutes, onRouteWrite, ownRouteRecords } from '$lib/library/routes';
 import { pullRoutes, pushRoutes } from '$lib/library/routes-sync';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
-import { summaryAfterHideEnds, trackOf } from '$lib/hike/summary-view';
+import { summaryAfterHideEnds, summaryNow, trackOf } from '$lib/hike/summary-view';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
+import { measure } from '$lib/tracks/measure';
+import { cutTo, samePart } from '$lib/tracks/part';
 import { simplify } from '$lib/tracks/simplify';
-import { applyLine, loadTracks, trackRecords } from '$lib/tracks/store';
+import { applyLine, linesOf, loadTracks, trackRecords } from '$lib/tracks/store';
 import { copyOf } from '$lib/tracks/walked';
 import { repairFigures } from './figures';
 import { backedOff, downloadLine, fetchLine, LINE_TAKEN, uploadLine } from './hike-line';
@@ -25,7 +27,8 @@ import { applyServerVisit, loadVisits, onVisitWrite, visitRecords } from '$lib/v
 import { pullVisits, pushVisits } from '$lib/visits/sync';
 import { Offline, OUTDATED, Outdated, Stop, problemDetail as detailOr, request, stillSignedInAs } from './errors';
 
-type ServerHike = components['schemas']['Hike'];
+/** `part`: the marks of its line, which the account keeps when the line goes: the start, the finish and the figures are still of that part. */
+type ServerHike = components['schemas']['Hike'] & { part?: components['schemas']['LinePart'] | null };
 type HikeWrite = components['schemas']['HikeWrite'];
 type Client = NonNullable<ReturnType<typeof api>>;
 
@@ -84,21 +87,43 @@ function setStatus(me: string, status: Exclude<SyncStatus, 'off'>, message: stri
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
 const whole = (n: number | null) => (n === null ? null : Math.round(n));
 
-/** The line as the account takes it; undefined for one that is not to be sent now, and what the account has stays. */
+/** The hike's line as it is shown, which is its part, though the hike may not be written yet; null without its points here. */
+const shownLine = (h: Hike) => trackOf(h, linesOf([h], [], get(pointsHere)));
+
+/** The times and box of this part of a line's points; null where they are not here, or under two are in it. */
+function partHere(fileId: string, part: LinePart): Pick<HikeLine, 'startedAt' | 'endedAt' | 'bbox'> | null {
+	const points = get(pointsHere).get(fileId);
+	const segments = points ? cutTo({ segments: points.segments }, part).segments : [];
+	if (segments.reduce((n, s) => n + s.length, 0) < 2) return null;
+	const { startedAt, endedAt, bbox } = measure({ segments });
+	return { startedAt, endedAt, bbox };
+}
+
+/**
+ * The line as the account takes it; undefined for one that is not to be sent now, and what the account has stays. Others
+ * see what is sent here: of a hike with a part it is that part, its times and box read from the very points sent.
+ */
 function lineToWrite(h: Hike): HikeWrite['line'] | undefined {
 	const points = h.line && get(pointsHere).get(h.line.fileId);
 	// Without its points here there is nothing to say of it.
 	if (!h.line || !points) return undefined;
-	const { fileId, source, startedAt, endedAt, bbox, uploaded, refused } = h.line;
-	// Before its file is there it is sent only by a hike that has nothing else to say what it is: it would be refused.
+	const { fileId, source, uploaded, refused, part, partWaiting } = h.line;
+	// Before its file is there it is sent only by a hike that has nothing else to say what it is, as it would be refused,
+	// and with marks the account has not heard of: it may have the line, and the file is only to go up again.
 	const nameless = h.routeId === null && !h.title.trim();
-	if (!uploaded && (!nameless || refused === LINE_TAKEN)) return undefined;
-	const line = simplify(points.segments);
+	if (!uploaded && ((!nameless && !partWaiting) || refused === LINE_TAKEN)) return undefined;
+	const { startedAt, endedAt, bbox } = part ? (partHere(fileId, part) ?? { startedAt: null, endedAt: null, bbox: [] }) : h.line;
+	const line = simplify(cutTo({ segments: points.segments }, part).segments);
 	return {
 		fileId, source: source === 'recorded' ? 'RECORDED' : 'IMPORTED', startedAt: iso(startedAt), endedAt: iso(endedAt),
-		bbox: bbox.every(Number.isFinite) ? [...bbox] : null, line: line.length ? line : null
+		bbox: bbox.length && bbox.every(Number.isFinite) ? [...bbox] : null, line: line.length ? line : null,
+		part: part && { from: iso(part.from), to: iso(part.to), movedAt: new Date(part.movedAt).toISOString() }
 	};
 }
+
+/** What is sent of the summary: one of another part than the hike is now is made one of this part (summaryNow). */
+const summaryToWrite = (h: Hike): Hike['summary'] =>
+	!h.summary || samePart(h.summary.part, h.line?.part) ? h.summary : keptSummary(summaryNow(h, shownLine(h))!);
 
 /**
  * The server body, field by field: owner, pending, syncError and whether the line is drawn here never leave the
@@ -112,12 +137,12 @@ export function toWrite(h: Hike): HikeWrite {
 		notesVisibility: 'PRIVATE', plan: h.plan ?? null, review: h.review ?? null, startedAt: h.startedAt,
 		finishedAt: h.finishedAt, updatedAt: h.updatedAt, deleted: h.deleted,
 		// Left out when there is none, or this phone does not know: the server keeps what it has.
-		summary: h.summary as HikeWrite['summary'], routeFirst: h.routeFirst,
+		summary: summaryToWrite(h) as HikeWrite['summary'], routeFirst: h.routeFirst,
 		// Only while the hiker's own choice to show the ends has not been answered.
 		showEndsChosen: h.showEndsChosen,
 		// 0: from the map, and not known which.
 		distanceM: h.distanceM, ascentM: whole(h.ascentM), movingS: whole(h.movingS), figuresMark: h.measuredOn ?? (h.line?.heightsFrom === 'map' ? 0 : null),
-		line, lineRemoved: h.lineRemoved && !line ? true : undefined
+		line, ...(h.lineRemoved && !line && { lineRemoved: true, removedFileId: h.removedFile })
 	};
 }
 
@@ -127,12 +152,36 @@ const canonical = (iso: string) => new Date(iso).toISOString();
 /** Its points are here and their file has yet to go up, or to be shown by the account as this hike's. */
 const oursAlone = (l: HikeLine): boolean => (!l.uploaded || l.untaken === true) && get(pointsHere).has(l.fileId);
 
+/** The marks the account has; undefined where it has none. */
+function partFrom(s: ServerHike): LinePart | undefined {
+	const part = s.line?.part ?? s.part;
+	return part ? { from: part.from == null ? null : time(part.from), to: part.to == null ? null : time(part.to), movedAt: time(part.movedAt) } : undefined;
+}
+
+/**
+ * Whether the marks of this line stand against those the account has: moved here later, and not heard of there. Where both
+ * have the same ends the account's are taken, with its time of moving: that is how one from a fast clock settles.
+ */
+const marksStand = (own: HikeLine, said: LinePart | undefined): boolean =>
+	own.partWaiting === true && own.part !== undefined && own.part.movedAt > (said?.movedAt ?? -Infinity) && !samePart(own.part, said);
+
+/** A line that only this phone has, where the account has marks for the hike and no line: it takes a line only with those, or later ones. */
+function withMarks(own: HikeLine, said: LinePart | undefined): HikeLine {
+	if (!said || marksStand(own, said)) return own;
+	const { partWaiting: _w, ...line } = own;
+	if (samePart(own.part, said)) return { ...line, part: said };
+	const of = partHere(own.fileId, said);
+	// With nothing of it between them they are another recording's.
+	return of ? { ...line, ...of, part: said } : own;
+}
+
 /** The line of a live hike once the account has answered with `s`; null where it is gone. */
 function lineFromServer(s: ServerHike, local: Hike | undefined): HikeLine | null {
 	const own = local?.line ?? null;
 	const theirs = s.line;
+	const said = partFrom(s);
 	// Taken away on another phone, unless ours is one that the account has not had.
-	if (!theirs) return own && (oursAlone(own) || !own.uploaded) ? own : null;
+	if (!theirs) return own && (oursAlone(own) || !own.uploaded) ? withMarks(own, said) : null;
 	// Another in its place: one that only this phone has is never lost to it.
 	if (own && own.fileId !== theirs.fileId && oursAlone(own)) return own;
 	const here = get(pointsHere).has(theirs.fileId);
@@ -146,9 +195,14 @@ function lineFromServer(s: ServerHike, local: Hike | undefined): HikeLine | null
 	const line: HikeLine = {
 		fileId: theirs.fileId, source: theirs.source === 'RECORDED' ? 'recorded' : 'imported',
 		startedAt: theirs.startedAt == null ? null : time(theirs.startedAt), endedAt: theirs.endedAt == null ? null : time(theirs.endedAt),
-		bbox: theirs.bbox?.length === 4 ? (theirs.bbox as HikeLine['bbox']) : (same?.bbox ?? [Infinity, Infinity, -Infinity, -Infinity]),
+		bbox: theirs.bbox?.length === 4 ? (theirs.bbox as HikeLine['bbox']) : ((samePart(same?.part, said) ? same?.bbox : undefined) ?? [Infinity, Infinity, -Infinity, -Infinity]),
 		uploaded: !waits
 	};
+	if (said) line.part = said;
+	if (same && marksStand(same, said)) {
+		const { startedAt, endedAt, bbox, part } = same;
+		Object.assign(line, { startedAt, endedAt, bbox, part, partWaiting: true });
+	}
 	if (drawn?.heightsFrom) line.heightsFrom = drawn.heightsFrom;
 	if (drawn?.terrain !== undefined) line.terrain = drawn.terrain;
 	// An imported line's figures are from the map only where its points had no heights of their own.
@@ -165,8 +219,9 @@ function lineFromServer(s: ServerHike, local: Hike | undefined): HikeLine | null
  * The account's copy as this phone keeps it; `local` is this phone's. A live hike that comes without a summary keeps
  * the local one, and is not queued again for it; ends hidden since it was made here are taken out of it. Whether
  * the ends are hidden is always as the server says: it keeps them hidden when this phone sent an old copy that
- * shows them. Its line keeps the points here (lineFromServer), and its figures are this phone's unless the
- * account's were measured better. `pending` where this phone has something that the account has not.
+ * shows them. Its line keeps the points here (lineFromServer), and its figures are this phone's, if they are of the same
+ * part of the same line, unless the account's were measured better. Marks moved here later stay, with all that is of
+ * their part. `pending` where this phone has something that the account has not.
  */
 export function fromServer(s: ServerHike, local: Hike | undefined, me: string): Hike {
 	const h: Hike = {
@@ -186,28 +241,36 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	if (s.deleted) return h;
 
 	const own = local && !local.deleted ? local : undefined;
-	const removing = own?.lineRemoved === true && !own.line && s.line !== null;
+	const removing = own?.lineRemoved === true && !own.line && s.line !== null && (own.removedFile ?? s.line.fileId) === s.line.fileId;
 	h.line = removing ? null : lineFromServer(s, own);
 	const sameLine = (h.line?.fileId ?? null) === (own?.line?.fileId ?? null);
 	if (h.line) h.visible = sameLine ? own!.visible : (knownLine(h.line.fileId)?.visible ?? true);
 	// Not heard of there yet: the line goes with the next push.
-	if (removing) Object.assign(h, { lineRemoved: true, pending: true });
+	if (removing) Object.assign(h, { lineRemoved: true, removedFile: own.removedFile, pending: true });
 	if (h.line?.untaken) h.pending = true;
+	// The marks here stand, or the account has no such line: its times and figures are of more, or less, than the hike is.
+	const stands = h.line !== null && sameLine && !samePart(h.line.part, partFrom(s));
+	if (stands) {
+		Object.assign(h, { startedAt: own!.startedAt, finishedAt: own!.finishedAt });
+		// A line the account has not got waits with its file.
+		if (s.line?.fileId === h.line!.fileId) h.pending = true;
+	}
 
 	const theirs = { distanceM: s.distanceM ?? null, ascentM: s.ascentM ?? null, movingS: s.movingS ?? null, measuredOn: s.figuresMark ?? undefined };
 	const none = theirs.distanceM === null && theirs.ascentM === null && theirs.movingS === null;
 	const [mine, given] = [own?.measuredOn ?? -1, s.figuresMark ?? -1];
 	const has = own !== undefined && (own.distanceM !== null || own.ascentM !== null || own.movingS !== null);
-	const keeps = has && (none || (h.line !== null && sameLine && given <= mine));
-	const figures = keeps ? { distanceM: own.distanceM, ascentM: own.ascentM, movingS: own.movingS, measuredOn: own.measuredOn } : theirs;
+	const samePiece = sameLine && samePart(own?.line?.part, h.line?.part);
+	const keeps = stands || (has && (h.line === null ? none : samePiece && (none || given <= mine)));
+	const figures = keeps && own ? { distanceM: own.distanceM, ascentM: own.ascentM, movingS: own.movingS, measuredOn: own.measuredOn } : theirs;
 	h.distanceM = figures.distanceM;
 	h.ascentM = figures.ascentM;
 	h.movingS = figures.movingS;
 	// Measured on a line that is gone, they are measured on nothing.
 	if (figures.measuredOn !== undefined && h.line) h.measuredOn = figures.measuredOn;
 
-	const better = keeps && h.line !== null && mine > given;
-	if (better) {
+	const better = keeps && !stands && h.line !== null && mine > given;
+	if (better && own) {
 		const [of, to] = [copyOf(h.updatedAt, s.figuresMark ?? undefined), mine];
 		// Sent for the very copy that came: it was refused.
 		if (own.repairSent?.of === of && own.repairSent.to === to) h.repairSent = own.repairSent;
@@ -219,11 +282,19 @@ export function fromServer(s: ServerHike, local: Hike | undefined, me: string): 
 	if (summary) {
 		h.summary = keptSummary(summary);
 		// Its pace and profile are of the line its figures are of.
-		if (better && own.summary && own.hideEnds === h.hideEnds) {
+		if (better && own?.summary && own.hideEnds === h.hideEnds) {
 			const { pace, profile, actual } = own.summary;
 			h.summary = { ...h.summary, pace, profile, actual };
 		}
 	} else if (kept) h.summary = keptSummary(h.hideEnds && !own.hideEnds ? summaryAfterHideEnds(h, kept, null)! : kept);
+	const ofThisPart = (x: Hike | undefined) => samePart(x?.summary?.part, h.line?.part);
+	// Made here when the marks were moved, where the account's is still from before.
+	if (h.line && own?.summary && own.hideEnds === h.hideEnds && ofThisPart(own) && !ofThisPart(h)) h.summary = own.summary;
+	// With no line to say which part the hike is, a summary of more would be drawn as it is.
+	const marks = h.line ? undefined : partFrom(s);
+	if (marks && h.summary && !samePart(h.summary.part, marks)) {
+		h.summary = keptSummary(summaryNow({ ...h, line: { fileId: '', source: 'recorded', startedAt: marks.from, endedAt: marks.to, bbox: [0, 0, 0, 0], uploaded: true, part: marks } }, null)!);
+	}
 	return h;
 }
 
@@ -249,10 +320,11 @@ async function keepServerHike(s: ServerHike, owner: string, local: Hike | undefi
 	// Later than the copy it changes, even by a clock that is behind.
 	const updatedAt = new Date(Math.max(Date.parse(now()), Date.parse(h.updatedAt) + 1)).toISOString();
 	let hidden: Hike = { ...h, hideEnds: true, hideEndsChosen: true, updatedAt, pending: true };
-	const summary = measuredSummary(h);
+	// Of the part that came, which may be another than the one written here.
+	const summary = summaryNow(h, shownLine(h));
 	if (summary) {
 		// Without the line to measure, everything that could show the ends goes.
-		hidden = withSummary(hidden, summaryAfterHideEnds(hidden, summary, trackOf(hidden, get(trackRecords))) ?? summary);
+		hidden = withSummary(hidden, summaryAfterHideEnds(hidden, summary, shownLine(hidden)) ?? summary);
 	}
 	// Changed here meanwhile: that change is newer, waits to be sent, and has the choice with it.
 	if (get(hikes).get(h.id) !== stored) return true;
@@ -287,7 +359,16 @@ async function uploadLines(me: string): Promise<boolean> {
 /** What an answer to `sent` settles of the hike as it is now, which was changed meanwhile and goes again. */
 function heard(current: Hike, sent: Hike, s: ServerHike): Hike {
 	const { nextTryAt: _n, attempts: _a, ...next } = current;
-	if (sent.lineRemoved && !next.line) delete next.lineRemoved;
+	if (sent.lineRemoved && !next.line) {
+		delete next.lineRemoved;
+		delete next.removedFile;
+	}
+	const [line, said] = [next.line, s.line?.fileId === next.line?.fileId ? partFrom(s) : undefined];
+	// Not so when they were moved again since, or the account has others or no such line.
+	if (line?.partWaiting && said && line.part?.movedAt === sent.line?.part?.movedAt && samePart(line.part, sent.line?.part) && samePart(line.part, said)) {
+		next.line = { ...line, part: said };
+		delete next.line.partWaiting;
+	}
 	if (next.line?.untaken && s.line?.fileId === next.line.fileId) {
 		next.line = { ...next.line };
 		delete next.line.untaken;
