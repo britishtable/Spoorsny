@@ -553,6 +553,20 @@ it('?photo=<id> opens the viewer on that photo', async () => {
   expect(screen.getByText('Photo 2 of 2')).toBeTruthy();
 });
 
+describe('a line that is not on the account', () => {
+  it.each([
+    [{ refused: NOTHING_IN_BOTH }, "This hike's line wasn't sent, because where it starts and ends on this phone and on another of your phones have nothing in common: move its start or end to send it."],
+    [{ refused: 'Another hike has that line.' }, "Its line couldn't be sent: Another hike already has this line."],
+    [{ held: 'unverified' }, "Its line couldn't be sent: Verify your email address to keep lines on your account."]
+  ] as [Partial<HikeLine>, string][])('is said beside the button that moves its ends: %o', async (why, says) => {
+    const { hk } = await open();
+    expect(screen.queryByText(/line (wasn't|couldn't be) sent/)).toBeNull();
+    await applyServerHike({ ...hikeNow(hk.id), line: { ...hikeNow(hk.id).line!, ...why } });
+    const said = await screen.findByText(says);
+    expect(said.parentElement!.contains(button('Move start or end'))).toBe(true);
+  });
+});
+
 describe('what the account did not do, on a phone that had not heard of the line', () => {
   it.each([
     ['deletion', "This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both."],

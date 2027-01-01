@@ -81,7 +81,7 @@ export async function keepLines(page: Page, lines: Row[], hikes: Row[] = []): Pr
     if (lineId && !t) throw new Error(`No line ${String(lineId)}.`);
     const none = { line: null, distanceM: null, ascentM: null, movingS: null, visible: false };
     return hikeWith({ ...(t ? {
-      line: { fileId: t.id, ...only(t, 'source', 'startedAt', 'endedAt', 'bbox', 'heightsFrom', 'terrain', 'uploaded', 'needsFile', 'part') },
+      line: { fileId: t.id, ...only(t, 'source', 'startedAt', 'endedAt', 'bbox', 'heightsFrom', 'terrain', 'uploaded', 'needsFile', 'part', 'refused') },
       ...only(t, 'distanceM', 'ascentM', 'movingS', 'measuredOn', 'visible')
     } : none), ...h });
   });

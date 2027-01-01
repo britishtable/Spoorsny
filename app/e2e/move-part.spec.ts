@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { keepingAccount } from './account';
 import { ME, ownHike } from './friends-fixtures';
@@ -21,13 +22,13 @@ const UP: Pt[] = Array.from({ length: 121 }, (_, i) => [...gorge(i, 120), START 
 /** The same, up for an hour and back by the way it came. */
 const LOOP: Pt[] = Array.from({ length: 121 }, (_, i) => [...gorge(Math.min(i, 120 - i), 60), START + i * MINUTE]);
 
-interface Of { segments?: Pt[][]; hike?: Record<string, unknown>; part?: { from: number | null; to: number | null; movedAt: number } }
-function kept({ segments = [UP], hike = {}, part }: Of = {}) {
+interface Of { segments?: Pt[][]; hike?: Record<string, unknown>; part?: { from: number | null; to: number | null; movedAt: number }; line?: Record<string, unknown> }
+function kept({ segments = [UP], hike = {}, part, line: more }: Of = {}) {
   const all = segments.flat();
   const [lons, lats] = [all.map((p) => p[0]), all.map((p) => p[1])];
   const line = {
     id: LINE, name: 'Recording', source: 'recorded', segments, startedAt: part?.from ?? START, endedAt: part?.to ?? all.at(-1)![3], distanceM: 1700, ascentM: 620, movingS: 7000,
-    heightsFrom: 'map', terrain: 2, measuredOn: 100, part, bbox: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)]
+    heightsFrom: 'map', terrain: 2, measuredOn: 100, part, bbox: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)], ...more
   };
   const every = Math.ceil(all.length / 100);
   return [[line], [{
@@ -97,6 +98,8 @@ test('the end of a hike is moved, and its line, figures and time are of what is 
   await open(page, { hike: { owner: ME.id, pending: true } });
   // The recording goes to the account first, whole.
   await expect.poll(() => account.hikes.get(HIKE)?.line ?? null, { timeout: 20_000 }).not.toBeNull();
+  const file = JSON.parse(gunzipSync(account.files.get(LINE)!).toString()) as { segments: Pt[][] };
+  expect(file.segments.flat()).toHaveLength(121);
   const wholeKm = parseFloat((await figure(page, 'Distance').textContent())!.replace(/[^\d.]/g, ''));
   await button(page, 'Move start or end').click();
   await expect(slider(page, 'End')).toHaveAttribute('aria-valuetext', /^10:00, .+ along$/);
@@ -281,7 +284,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`on a phone 320 px wide, ${colorScheme}, nothing goes off the side and all can be tapped`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 320, height: 640 });
-    await openForm(page);
+    await openForm(page, { line: { refused: 'Nothing of the line is in both parts.' } });
+    await expect(page.getByText(/^This hike's line wasn't sent, .+: move its start or end to send it\.$/)).toBeVisible();
     await settled(formMap(page));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     for (const target of [slider(page, 'Start'), slider(page, 'End'), knob(page, 'start'), knob(page, 'end'), button(form(page), 'Cancel'), button(form(page), 'Save')]) {
@@ -342,64 +346,57 @@ test('a line held back from a hike shared on another phone says so, and Share it
   account.files.set(LINE, Buffer.from('there'));
   await page.goto('hikes');
   await expect(page.getByTestId('hike-row')).toHaveCount(1);
-  const [lines, [hike]] = kept({ hike: { ...shared, owner: ME.id, notTaken: 'line' } });
+  const [lines, [hike]] = kept({ hike: { ...shared, owner: ME.id, notTaken: 'line', pending: true } });
   const { startedAt, endedAt, bbox } = lines[0];
   await keepLines(page, lines, [{
     ...hike, line: { fileId: LINE, source: 'recorded', startedAt, endedAt, bbox, heightsFrom: 'map', terrain: 2, uploaded: true, untaken: true, held: 'shared' }
   }]);
   await page.goto(`hike?id=${HIKE}`);
   await expect(page.getByText("This hike's line wasn't sent, because the hike has been shared from another of your phones since: sharing it again shows its line too.")).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await page.waitForTimeout(1500);
-  expect(account.hikePuts.every((w) => !w.line)).toBe(true);
+  // Something else of the hike waited to be sent: it goes, and the line does not go with it.
+  await expect.poll(() => account.hikePuts.length, { timeout: 20_000 }).toBeGreaterThan(0);
+  expect(account.hikePuts.filter((w) => w.line)).toEqual([]);
   await button(page, 'Share its line').click();
   await expect.poll(() => account.hikePuts.at(-1)?.line?.fileId, { timeout: 20_000 }).toBe(LINE);
   expect(account.hikePuts.at(-1)!.visibility).toBe('FRIENDS');
   await expect(page.getByText("This hike's line wasn't sent", { exact: false })).toHaveCount(0);
 });
 
-for (const slower of [1, 4]) {
-  test(`a recording of six hours, a point a second, opens and is dragged without long waits${slower > 1 ? `, on a processor ${slower} times slower` : ''}`, async ({ page }) => {
-    const n = 21_600;
-    const long: Pt[] = Array.from({ length: n }, (_, i) => {
-      const [lon, lat, height] = gorge(i, n);
-      // Six times up and down in height, and a position that is never quite still.
-      return [lon + 0.00001 * Math.sin(i * 1.7), lat + 0.00001 * Math.cos(i * 2.3), height + Math.round(40 * Math.sin(i / 570)), START + i * 1000];
-    });
-    await open(page, { segments: [long] });
-    await settled(pageMap(page));
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: slower });
-    const opened = await page.evaluate(() => new Promise<number>((done) => {
-      const t = performance.now();
-      [...document.querySelectorAll('button')].find((b) => b.textContent === 'Move start or end')!.click();
-      const look = () => (document.querySelector('[data-testid="part-line"]') ? requestAnimationFrame(() => done(performance.now() - t)) : requestAnimationFrame(look));
-      look();
-    }));
-    await graph(page).scrollIntoViewIfNeeded();
-    await page.evaluate(() => {
-      const w = window as unknown as { gaps: number[]; halt?: boolean };
-      w.gaps = [];
-      let last = performance.now();
-      const frame = (t: number) => { w.gaps.push(t - last); last = t; if (!w.halt) requestAnimationFrame(frame); };
-      requestAnimationFrame(frame);
-    });
-    const from = await middle(slider(page, 'End'));
-    const t = Date.now();
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    for (let i = 1; i <= 40; i++) await page.mouse.move(from.x - i * 3, from.y);
-    await page.mouse.up();
-    const drag = Date.now() - t;
-    await expect(figure(form(page), 'Time')).not.toContainText(/6 h$/);
-    const gaps = await page.evaluate(() => {
-      const w = window as unknown as { gaps: number[]; halt?: boolean };
-      w.halt = true;
-      return w.gaps.slice(1).sort((a, b) => b - a);
-    });
-    const times = { opened: Math.round(opened), drag, longestFrame: Math.round(gaps[0]), frames: gaps.length };
-    console.log(`six hours, ${slower}x slower: ${JSON.stringify(times)}`);
-    expect(times.opened).toBeLessThan(10_000);
-    expect(times.longestFrame).toBeLessThan(3_000);
+test('a recording of six hours, a point a second, opens and is dragged without long waits', async ({ page }) => {
+  const n = 21_600;
+  const long: Pt[] = Array.from({ length: n }, (_, i) => {
+    const [lon, lat, height] = gorge(i, n);
+    // Six times up and down in height, and a position that is never quite still.
+    return [lon + 0.00001 * Math.sin(i * 1.7), lat + 0.00001 * Math.cos(i * 2.3), height + Math.round(40 * Math.sin(i / 570)), START + i * 1000];
   });
-}
+  await open(page, { segments: [long] });
+  await settled(pageMap(page));
+  const opened = await page.evaluate(() => new Promise<number>((done) => {
+    const t = performance.now();
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Move start or end')!.click();
+    const look = () => (document.querySelector('[data-testid="part-line"]') ? requestAnimationFrame(() => done(performance.now() - t)) : requestAnimationFrame(look));
+    look();
+  }));
+  await graph(page).scrollIntoViewIfNeeded();
+  await page.evaluate(() => {
+    const w = window as unknown as { gaps: number[]; halt?: boolean };
+    w.gaps = [];
+    let last = performance.now();
+    const frame = (t: number) => { w.gaps.push(t - last); last = t; if (!w.halt) requestAnimationFrame(frame); };
+    requestAnimationFrame(frame);
+  });
+  const from = await middle(slider(page, 'End'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 40; i++) await page.mouse.move(from.x - i * 3, from.y);
+  await page.mouse.up();
+  await expect(figure(form(page), 'Time')).not.toContainText(/6 h$/);
+  const gaps = await page.evaluate(() => {
+    const w = window as unknown as { gaps: number[]; halt?: boolean };
+    w.halt = true;
+    return w.gaps.slice(1).sort((a, b) => b - a);
+  });
+  // About ten times what it took on a desktop computer: 0.21 s to open, and 0.18 s for the longest frame of a drag.
+  expect(opened).toBeLessThan(2_100);
+  expect(gaps[0]).toBeLessThan(1_800);
+});

@@ -148,7 +148,8 @@
       A hike you logged by hand is marked so. With no line it has no distance, climb, time or line of
       its own: if it was on one of our routes, they see the route's line instead.
       If you have moved where a hike starts or ends, the line, distance, climb and time they see are of the
-      part between, and a photo taken outside it is shown without its place.
+      part between. A photo taken outside that part is still shown, without its time. Its place is shown
+      only if it was taken within about 100 metres or 10 minutes of that part, and then as a point on it.
       When "Hide where it starts and ends" is on for a hike (it is off unless you turn it on), at least 300
       metres around where the line starts and ends is left off the line they see. The hidden area is
       not centred on the spot, and it stays the same for every hike you start or end there, so that
@@ -292,7 +293,7 @@
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
     <li>{UPDATED}: You can now move where a hike starts and ends. The rest of its recording is kept on
-      your account, and only you can get it.</li>
+      your device, and on your account if you're signed in, and only you can get it.</li>
     <li>31 December 2026: A recording is now kept as part of its hike, and routes to follow are a list of
       their own. Who can see them hasn't changed.</li>
     <li>29 December 2026: "Hide where it starts and ends" is now off for a new hike unless you turn it on. Hikes you already have

@@ -582,8 +582,9 @@ for (const from of ['the app, not recording', 'the website']) {
     expect(hike.line).not.toBeNull();
     await page.goto('hikes', { waitUntil: 'networkidle' });
     await expect(hikeRow(page, /3\.0 km( · \d+ m)? · 40 min/)).toBeVisible();
-    // From the hike's start, a minute before the first place recorded.
-    await expect(hikeRow(page, /200 m( · \d+ m)? · 5 min/)).toBeVisible();
+    // From the hike's start, a minute before the first place recorded: 5 min, and the time this test takes to get
+    // from the one to the other, which on a slow machine makes it 6.
+    await expect(hikeRow(page, /200 m( · \d+ m)? · [56] min/)).toBeVisible();
   });
 }
 

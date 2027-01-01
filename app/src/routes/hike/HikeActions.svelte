@@ -11,6 +11,7 @@
   import { standingOf } from '$lib/friends/own-hikes';
   import { isLocked, viewer } from '$lib/journal/store';
   import { exportLine, followLine, showLine } from '$lib/library/line-actions';
+  import { lineNotSent } from '$lib/hike/line-not-sent';
   import { trackOnMap } from '$lib/tracks/layer';
   import { NOTHING_IN_BOTH } from '$lib/sync/hike-line';
   import { canMovePart, samePart } from '$lib/tracks/part';
@@ -96,6 +97,7 @@
 </script>
 
 <div class="actions">
+  {#if lineNotSent(hike.line)}<p class="error">{lineNotSent(hike.line)}</p>{/if}
   {#if line}
     {#if !mapped}<p class="note">This hike is outside the country Spoorsny maps, so the map can't show it. It can still be followed and exported.</p>{/if}
     {#if mapped}<button type="button" class="ks-btn ks-btn-wide" disabled={waiting || nothing} onclick={() => void show(line)}>Show on map</button>{/if}
