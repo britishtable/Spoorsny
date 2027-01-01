@@ -564,6 +564,10 @@ describe('a line that is not on the account', () => {
     await applyServerHike({ ...hikeNow(hk.id), line: { ...hikeNow(hk.id).line!, ...why } });
     const said = await screen.findByText(says);
     expect(said.parentElement!.contains(button('Move start or end'))).toBe(true);
+    // Signed out of its account there is no such button, and nothing to be done about it.
+    await applyServerHike({ ...hikeNow(hk.id), owner: 'another' });
+    await waitFor(() => expect(has('Move start or end')).toBe(false));
+    expect(screen.queryByText(says)).toBeNull();
   });
 });
 

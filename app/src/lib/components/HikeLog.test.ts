@@ -360,6 +360,12 @@ describe('HikeLog', () => {
     render(HikeLog, { routeId: 'r1' });
     expect(screen.getByText("Couldn't sync: Too long")).toBeTruthy();
     expect(screen.queryByText(/its? line|hike's line/i)).toBeNull();
+    cleanup();
+    // Signed out of its account, there is nothing the hiker can do about it here.
+    await replaceAll({ hikes: [{ ...walked, owner: 'another', line: { ...walked.line!, ...why } }], routeNotes: [] });
+    render(HikeLog, { routeId: 'r1' });
+    expect(screen.getByText(/Sign in to/)).toBeTruthy();
+    expect(screen.queryByText(says)).toBeNull();
   });
 
   it('signed in: a pending hike shows Not synced yet', async () => {

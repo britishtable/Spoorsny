@@ -97,7 +97,7 @@
 </script>
 
 <div class="actions">
-  {#if lineNotSent(hike.line)}<p class="error">{lineNotSent(hike.line)}</p>{/if}
+  {#if !locked && lineNotSent(hike.line)}<p class="error">{lineNotSent(hike.line)}</p>{/if}
   {#if line}
     {#if !mapped}<p class="note">This hike is outside the country Spoorsny maps, so the map can't show it. It can still be followed and exported.</p>{/if}
     {#if mapped}<button type="button" class="ks-btn ks-btn-wide" disabled={waiting || nothing} onclick={() => void show(line)}>Show on map</button>{/if}

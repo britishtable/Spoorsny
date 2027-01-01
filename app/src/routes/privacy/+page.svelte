@@ -148,8 +148,8 @@
       A hike you logged by hand is marked so. With no line it has no distance, climb, time or line of
       its own: if it was on one of our routes, they see the route's line instead.
       If you have moved where a hike starts or ends, the line, distance, climb and time they see are of the
-      part between. A photo taken outside that part is still shown, without its time. Its place is shown
-      only if it was taken within about 100 metres or 10 minutes of that part, and then as a point on it.
+      part between. A photo taken outside that part is still shown. Its place is shown only if it was
+      taken within about 100 metres or 10 minutes of that part. Friends are never shown when a photo was taken.
       When "Hide where it starts and ends" is on for a hike (it is off unless you turn it on), at least 300
       metres around where the line starts and ends is left off the line they see. The hidden area is
       not centred on the spot, and it stays the same for every hike you start or end there, so that

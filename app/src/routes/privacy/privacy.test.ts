@@ -185,7 +185,7 @@ describe('privacy policy', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toContain('You can move where a hike starts and ends. The rest of the recording is kept on your account, and only you can get it.');
-		expect(text).toContain('If you have moved where a hike starts or ends, the line, distance, climb and time they see are of the part between. A photo taken outside that part is still shown, without its time. Its place is shown only if it was taken within about 100 metres or 10 minutes of that part, and then as a point on it.');
+		expect(text).toContain('If you have moved where a hike starts or ends, the line, distance, climb and time they see are of the part between. A photo taken outside that part is still shown. Its place is shown only if it was taken within about 100 metres or 10 minutes of that part. Friends are never shown when a photo was taken.');
 		expect(text).toContain('all of each recording, with where you moved its start or end');
 		expect(text).toContain("1 January 2027: You can now move where a hike starts and ends. The rest of its recording is kept on your device, and on your account if you're signed in, and only you can get it.");
 	});

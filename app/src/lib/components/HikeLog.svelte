@@ -523,7 +523,7 @@
             {#if h.review}<p class="review-line">{reviewSummary(h.review)}</p>{/if}
             {#if h.syncError}<p class="err">Couldn't sync: {h.syncError}</p>
             {:else}
-              {#if lineNotSent(h.line)}<p class="err">{lineNotSent(h.line)}</p>{/if}
+              {#if !isLocked(h, $viewer) && lineNotSent(h.line)}<p class="err">{lineNotSent(h.line)}</p>{/if}
               {#if h.pending && $syncState.status !== 'off'}
                 <p class="hint">{$syncState.status === 'offline' ? 'Will send when you have signal' : 'Not synced yet'}</p>
               {/if}
