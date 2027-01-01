@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TrackPt } from './gpx';
-import { canMovePart, cutTo, endsAt, placeNear, placesAt, placesOf, samePart, type Cuttable } from './part';
+import { canMovePart, cutTo, endsAt, placeNear, placesAt, placesOf, samePart, upTo, type Cuttable } from './part';
 
 const T0 = Date.parse('2026-12-01T06:00:00Z');
 const min = (n: number) => T0 + n * 60_000;
@@ -151,6 +151,26 @@ describe('the part of a line', () => {
     const got = cutTo(given, { from: min(1), to: min(5) });
     expect(given).toEqual(before);
     expect(got).toEqual({ name: 'Lion\'s Head', segments: [[pt(1), pt(2)]], mapHeights: [[2, 3]] });
+  });
+});
+
+describe('how much of a line is from before an instant', () => {
+  const at = (...times: number[]): TrackPt[] => times.map((t, i) => [19.3, -33.4 + i / 1000, null, t]);
+
+  it.each([
+    [0, 'none'], [1, 'none'], [1.5, 'none'], [2, 'part'], [3.5, 'part'], [4, 'all'], [9, 'all']
+  ] as const)('at %s, of points at 1, 2, 3 and 4: %s', (to, is) => {
+    expect(upTo([at(1, 2, 3, 4)], to)).toBe(is);
+  });
+
+  it('a point before a pause and one after it are no line', () => {
+    expect(upTo([at(1, 5), at(6, 7)], 1)).toBe('none');
+    expect(upTo([at(1, 5), at(6, 7)], 6)).toBe('part');
+  });
+
+  it('where the clock went back, it ends at the first point from after', () => {
+    expect(upTo([at(1, 2, 9, 3, 4)], 5)).toBe('part');
+    expect(upTo([at(1, 9, 2, 3, 4)], 5)).toBe('none');
   });
 });
 

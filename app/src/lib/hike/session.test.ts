@@ -135,7 +135,7 @@ beforeEach(() => {
   });
   let n = 0;
   f.startHike.mockImplementation(async () => {
-    const h = { id: `hike-${++n}`, finishedAt: null, deleted: false };
+    const h = { id: `hike-${++n}`, finishedAt: null, deleted: false, line: null };
     f.journal.set(h.id, h);
     return h;
   });
@@ -573,6 +573,35 @@ describe('the recording at Finish', () => {
     expect(get(s.hikeSession)).toBeNull();
   });
 
+  it('one that ended earlier and cannot be filed is still going, and keeps its recording', async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    f.points = [1, 2, 3].map((min) => ({ at: T0 + min * 60_000 }));
+    f.recording = true;
+    f.saveRecording.mockRejectedValueOnce(new Error('disk full'));
+    const at = new Date(T0 + 150_000).toISOString();
+    await expect(s.endHike({ visibility: 'FRIENDS', at })).rejects.toThrow('disk full');
+    expect(f.finishHike).not.toHaveBeenCalled();
+    expect(f.journal.get('hike-1')!.finishedAt).toBeNull();
+    expect(f.points).toHaveLength(3);
+    expect(get(s.hikeSession)).not.toBeNull();
+    expect(localStorage.getItem('ks-hike-recording')).toBe('hike-1');
+    // Recording again, as it was; ended again, it is filed as its line.
+    expect(f.startTrack).toHaveBeenCalledTimes(2);
+    await s.endHike({ visibility: 'FRIENDS', at });
+    expect(f.saveRecording).toHaveBeenLastCalledWith(expect.objectContaining({ activeHikeId: 'hike-1', visibility: 'FRIENDS', endAt: T0 + 150_000 }));
+  });
+
+  it("the hike's summary is of the part", async () => {
+    const s = await load();
+    await s.beginHike(plan, opts);
+    for (const [m, sec] of [[300, 10], [410, 25], [1100, 300], [1210, 330]]) walk(s, m, sec);
+    expect(get(s.hikeSession)!.notices.passed.map((p) => p.id)).toEqual(['w', 'c']);
+    // Passed after the hike ended, the cave is no part of it, recorded or not.
+    const { passed } = await s.endHike({ visibility: 'FRIENDS', at: new Date(T0 + 60_000).toISOString() });
+    expect(passed.map((p) => p.id)).toEqual(['w']);
+  });
+
   it("does not file a recording the hiker started themselves", async () => {
     f.recording = true;
     const s = await load();
@@ -598,7 +627,8 @@ describe('an answer given to a hike that is already finished', () => {
     real();
     const s = await load();
     await s.beginHike(plan, opts);
-    f.points = [{ at: 1 }, { at: 2 }];
+    // Recorded after the time it ended, so none of it is the hike's line.
+    f.points = [1, 2].map((min) => ({ at: Date.parse(at) + min * 60_000 }));
     f.saveRecording.mockRejectedValueOnce(new Error('disk full'));
     const failed = await s.finishAnyHike('hike-1', { visibility: 'FRIENDS', at }).catch((e: unknown) => e);
     // Not "still going": it is finished, and only its recording is not saved.

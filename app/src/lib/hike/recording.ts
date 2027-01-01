@@ -6,7 +6,8 @@ import { derived, get, writable, type Readable } from 'svelte/store';
 import type { Hike, Visibility } from '../data/types';
 import { journalLoaded, visibleHikes } from '../journal/store';
 import { clearTrack, flushTrack, startTrack, stopTrack, trackReady, trackState, type TrackState } from '../track/recorder';
-import { hasLine } from '../track/track';
+import { hasLine, lineSegments } from '../track/track';
+import { upTo } from '../tracks/part';
 import { saveRecording } from '../tracks/save-recording';
 
 export const RECORDING_KEY = 'ks-hike-recording';
@@ -96,13 +97,16 @@ export function recordingOf(hike: Pick<Hike, 'id' | 'startedAt'>): 'own' | 'othe
 
 /**
  * Whether ending a hike under way leaves it with no line, and what then becomes of the recorder's: 'nothing' is
- * there, one that is not this hike's is 'kept' on the recorder, or this hike's is saved as a hike 'apart', as this
- * one ended before now (`earlier`) or is an account's that is signed out (`locked`). Null when it has its line, or that is not known yet.
+ * there, one that is not this hike's is 'kept' on the recorder, or this hike's is saved as a hike 'apart', as nothing of it
+ * is from before this one ended (`at`, ms; null: now) or this is an account's that is signed out (`locked`). Null when it has its line, or that is not known yet.
  */
-export function withoutLine(hike: Pick<Hike, 'id' | 'line'>, track: TrackState, { earlier, locked }: { earlier: boolean; locked: boolean }): 'nothing' | 'kept' | 'apart' | null {
+export function withoutLine(hike: Pick<Hike, 'id' | 'line'>, track: TrackState, { at, locked }: { at: number | null; locked: boolean }): 'nothing' | 'kept' | 'apart' | null {
   if (hike.line !== null || track.ready === false) return null;
   const line = hasLine(track.points);
-  if (recordingOwner() === hike.id) return !line ? 'nothing' : earlier || locked ? 'apart' : null;
+  if (recordingOwner() === hike.id) {
+    if (!line) return 'nothing';
+    return locked || (at !== null && upTo(lineSegments(track.points), at) === 'none') ? 'apart' : null;
+  }
   return line || track.recording ? 'kept' : 'nothing';
 }
 
@@ -116,13 +120,13 @@ export async function discardRecording(hike: Pick<Hike, 'id' | 'startedAt'>): Pr
 
 /**
  * Saves this hike's recording, as Save does from the recorder's own button: with `open` (the hike is
- * still under way in the journal) as the hike's line, which finishes the hike; otherwise as a hike of its
- * own that only the hiker sees, since the line may run on past where this one ended. The recorder is emptied, so the next hike starts afresh. A
+ * still under way in the journal) as the hike's line, which finishes the hike, and ends on it at `at` (ISO) where the hiker
+ * said when it ended; otherwise as a hike of its own that only the hiker sees, since none of it may be this one's. The recorder is emptied, so the next hike starts afresh. A
  * recording with no line in it is left for releaseRecording to stop.
  *
  * Throws when it could not be saved: the points stay, and the recorder runs on (or stays paused), as the hike does.
  */
-export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility; routeFirst?: boolean; hideEnds?: boolean; showEndsChosen?: true } | null): Promise<void> {
+export async function fileRecording(hikeId: string, open: { routeId: string | null; visibility: Visibility; routeFirst?: boolean; hideEnds?: boolean; showEndsChosen?: true; at?: string } | null): Promise<void> {
   if (recordingOwner() !== hikeId) return;
   await flushTrack();
   if (!hasLine(get(trackState).points)) return;
@@ -140,7 +144,8 @@ export async function fileRecording(hikeId: string, open: { routeId: string | nu
       ...(open.showEndsChosen ? { showEndsChosen: true as const } : {}),
       routeFirst: open.routeFirst,
       activeHikeId: hikeId,
-      endedAt
+      endedAt,
+      ...(open.at === undefined ? {} : { endAt: Date.parse(open.at) })
     } : { name: '', routeId: null });
   } catch (e) {
     // Not saved: the hike is still running, so is its recording.

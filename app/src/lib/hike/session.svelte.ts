@@ -15,13 +15,13 @@ import { markOnce } from '../perf/marks';
 import { startLive, stopLive } from '../position/live';
 import { ROUGH_FIX_M } from '../position/route-status';
 import type { Fix } from '../position/source';
-import { startTrack, trackReady, trackState } from '../track/recorder';
+import { flushTrack, startTrack, trackReady, trackState } from '../track/recorder';
 import { walkedM, type TrackPoint } from '../track/track';
 import { crumbAt } from './pace';
 import { aheadItems, crossedBetween, freeItems, stepNotices, type AheadItem, type Candidate, type Notice, type NoticeState, type Pass } from './ahead';
 import { reversedPlan, type HikePlan } from './plan';
 import { canAlert, pocketAlerts, syncPocketAlerts } from './pocket';
-import { claimRecording, discardRecording, fileRecording, fromBefore, recordingOwner, recordingPaused, releaseRecording } from './recording';
+import { claimRecording, discardRecording, fileRecording, fromBefore, recordingOwner, recordingPaused, releaseRecording, withoutLine } from './recording';
 import { stepProgress, type HikeProgress } from './progress';
 import { emptyRecorder } from './unsaved-track';
 
@@ -390,16 +390,20 @@ async function finish(hikeId: string, answer: Finish): Promise<Finished> {
       throw open ? e : new HikeFinishedError('recording', e);
     }
   }
-  if (open && answer.at !== undefined) {
-    // It ended before now: its recording, which ran on past that, is saved as a hike of its own, for the hiker alone to see.
-    await finishHike(hikeId, answer);
-    open = false;
+  const at = answer.at === undefined ? null : Date.parse(answer.at);
+  if (open && at !== null) {
+    await flushTrack();
+    if (withoutLine(hike!, get(trackState), { at, locked: isLocked(hike!, get(viewer)) }) === 'apart') {
+      // None of its recording can be its line: that is saved as a hike of its own, for the hiker alone to see.
+      await finishHike(hikeId, answer);
+      open = false;
+    }
   }
-  // The recording this hike started is saved as its line, which also finishes it; a failed
+  // The recording this hike started is saved as its line, which also finishes it, then or now; a failed
   // filing keeps the points and the hike running, to be tried again.
   try {
     await fileRecording(hikeId, open ? { routeId: hike!.routeId ?? null, visibility: answer.visibility, routeFirst: answer.routeFirst,
-      hideEnds: answer.hideEnds ?? hike!.hideEnds, showEndsChosen: answer.showEndsChosen } : null);
+      hideEnds: answer.hideEnds ?? hike!.hideEnds, showEndsChosen: answer.showEndsChosen, at: answer.at } : null);
   } catch (e) {
     throw open ? e : new HikeFinishedError('recording', e);
   }
@@ -407,7 +411,8 @@ async function finish(hikeId: string, answer: Finish): Promise<Finished> {
   if (open && after && !after.deleted && after.finishedAt === null) await finishHike(hikeId, answer);
   const live = get(store);
   const session = live?.hikeId === hikeId ? live : saved();
-  const passed = session?.hikeId === hikeId ? session.notices.passed : [];
+  // What was passed after it ended is no part of it, whether or not it has a line to say so.
+  const passed = session?.hikeId === hikeId ? session.notices.passed.filter((p) => at === null || p.at <= at) : [];
   const plan = session?.hikeId === hikeId ? session.plan : null;
   await leaveHike(hikeId);
   return { passed, plan };

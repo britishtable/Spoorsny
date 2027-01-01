@@ -26,7 +26,7 @@ vi.mock('../tracks/save-recording', () => ({ saveRecording: f.saveRecording }));
 
 import { get } from 'svelte/store';
 import 'fake-indexeddb/auto';
-import { claimRecording, fileRecording, hikeOnRecorder, recordingOwner, recordingPaused, releaseRecording } from './recording';
+import { claimRecording, fileRecording, hikeOnRecorder, recordingOwner, recordingPaused, releaseRecording, withoutLine } from './recording';
 import { hikes, journalLoaded, viewer } from '../journal/store';
 import type { Hike } from '../data/types';
 
@@ -114,6 +114,41 @@ describe('the hike the recorder is on', () => {
   });
 });
 
+describe('withoutLine', () => {
+  const track = (at: number[], over: object = {}) =>
+    ({ recording: true, problem: null, points: at.map((s) => ({ lon: 18.4, lat: -33.9, at: s * 1000, accuracy: 5 })), ...over }) as Parameters<typeof withoutLine>[1];
+  const hike = { id: 'a', line: null };
+  const four = track([1, 60, 120, 180]);
+
+  it.each([
+    ['ended now', null, null], ['ended between two of its points', 90_000, null], ['ended after its last', 300_000, null],
+    ['ended at its second', 60_000, null], ['ended before its second', 30_000, 'apart'], ['ended before its first', 0, 'apart']
+  ] as const)('of a hike with a recording that %s', (_when, at, is) => {
+    claimRecording('a');
+    expect(withoutLine(hike, four, { at, locked: false })).toBe(is);
+    // Signed out of its account, the hike takes no line.
+    expect(withoutLine(hike, four, { at, locked: true })).toBe('apart');
+  });
+
+  it('two points with a pause between them are no line, so nothing of it is the hike', () => {
+    claimRecording('a');
+    const paused = track([1, 60, 120]);
+    paused.points[1].resumed = true;
+    expect(withoutLine(hike, paused, { at: 90_000, locked: false })).toBe('apart');
+    expect(withoutLine(hike, paused, { at: 120_000, locked: false })).toBeNull();
+  });
+
+  it('with nothing recorded, or a recording that is not its own, when it ended is no matter', () => {
+    for (const at of [null, 30_000, 90_000]) {
+      localStorage.clear();
+      expect(withoutLine(hike, four, { at, locked: false })).toBe('kept');
+      claimRecording('a');
+      expect(withoutLine(hike, track([1]), { at, locked: false })).toBe('nothing');
+      expect(withoutLine(hike, track([], { ready: false }), { at, locked: false })).toBeNull();
+    }
+  });
+});
+
 describe('fileRecording', () => {
   it("files the hike's own recording as its line, through the recorder's Save path", async () => {
     claimRecording('a');
@@ -134,6 +169,12 @@ describe('fileRecording', () => {
     claimRecording('a');
     await fileRecording('a', { routeId: 'r1', visibility: 'FRIENDS', routeFirst: true });
     expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ activeHikeId: 'a', routeFirst: true }));
+  });
+
+  it('says when the hike ended, where the hiker did', async () => {
+    claimRecording('a');
+    await fileRecording('a', { routeId: 'r1', visibility: 'FRIENDS', at: '1970-01-01T00:01:30.000Z' });
+    expect(f.saveRecording).toHaveBeenCalledWith(expect.objectContaining({ activeHikeId: 'a', visibility: 'FRIENDS', endAt: 90_000 }));
   });
 
   it('saves a hike only the hiker sees for a hike that is no longer open: nobody was asked', async () => {

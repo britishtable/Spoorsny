@@ -9,7 +9,7 @@ import {
 } from '$lib/library/routes';
 import { formatDistance, type Point3 } from '$lib/map/profile';
 import { haversineM } from '$lib/map/snap';
-import { trackSegments, type TrackPoint } from '$lib/track/track';
+import { lineSegments, type TrackPoint } from '$lib/track/track';
 import type { ParsedTrack, TrackPt } from './gpx';
 import { mapHeightsFor, sound, withMapHeights, type TileReader } from './heights';
 import { measure, timesOf, type Measured } from './measure';
@@ -449,12 +449,9 @@ export function fromRecording(
   marks: { lon: number; lat: number; note: string }[],
   name: string
 ): ParsedTrack {
-  const segments = trackSegments(points).map((s) => s.map((p): TrackPt => [p.lon, p.lat, p.alt ?? null, p.at]));
-  // A stretch of one point is no line, as in a file (gpx.ts); kept only where there is nothing else.
-  const lines = segments.filter((s) => s.length >= 2);
   return {
     name,
-    segments: lines.length ? lines : segments,
+    segments: lineSegments(points),
     marks: marks.map((m) => ({ lon: m.lon, lat: m.lat, name: m.note || 'Marked spot' }))
   };
 }

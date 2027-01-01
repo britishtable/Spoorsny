@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { get } from 'svelte/store';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,7 +26,8 @@ vi.mock('../position/live', () => ({ startLive: () => Symbol('live'), stopLive: 
 
 import EndHikeSheet from './EndHikeSheet.svelte';
 import * as journal from '../journal/store';
-import { hikes, replaceAll, startHike } from '../journal/store';
+import { activeHike, deleteHike, hikes, logHike, replaceAll, startHike } from '../journal/store';
+import { newLine } from '../tracks/measure';
 import { claimRecording } from '../hike/recording';
 import { TrackNotReadError } from '../track/recorder';
 
@@ -47,6 +48,9 @@ async function open(points: number, { own = false, recording = true, locked = fa
 const NONE = 'This hike will be saved without a line.';
 const KEPT = 'This hike will be saved without a line, and the recording on the map stays there for you to save as a hike or clear.';
 const APART = 'This hike will be saved without a line, and what was recorded is saved as a separate hike that only you can see.';
+const PART = 'The line ends where the hike did. The rest of the recording is kept, and only you can see it.';
+/** A time from now, by when one of the points is taken each minute. */
+const inMinutes = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 const said = () => screen.queryByText(/without a line/)?.textContent ?? null;
 
 beforeAll(() => {
@@ -84,10 +88,28 @@ describe('ending a hike that is saved with no line', () => {
     expect(said()).toBe(KEPT);
   });
 
-  it('says where the recording goes when the hike ended before now', async () => {
-    await open(2, { own: true, at: new Date().toISOString() });
-    expect(said()).toBe(APART);
+  it('says where the line ends when the hike ended before now', async () => {
+    const { id, onfinished } = await open(4, { own: true, at: inMinutes(1.5) });
+    expect(screen.getByText(PART).getAttribute('role')).toBe('status');
+    expect(said()).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Save hike' }));
+    await waitFor(() => expect(onfinished).toHaveBeenCalled());
+    expect([...get(hikes).keys()]).toEqual([id]);
+    expect(get(hikes).get(id)!.line).toMatchObject({ source: 'recorded', part: { from: null } });
   });
+
+  it('says nothing of the line where the hike ended after the last of it', async () => {
+    await open(2, { own: true, at: inMinutes(5) });
+    expect(screen.queryByText(PART)).toBeNull();
+    expect(said()).toBeNull();
+  });
+
+  it.each([['before its second point', { at: 0.5 }], ['signed out of its account', { at: 1.5, locked: true }]])(
+    'says where the recording goes when the hike ended before now: %s', async (_why, { at, ...how }) => {
+      await open(4, { own: true, at: inMinutes(at), ...how });
+      expect(said()).toBe(APART);
+      expect(screen.queryByText(PART)).toBeNull();
+    });
 
   it("says that the line goes to a separate hike when signed out of the hike's account, as it then does", async () => {
     const { id, onfinished } = await open(2, { own: true, locked: true });
@@ -202,6 +224,25 @@ describe('Hide where it starts and ends', () => {
     await waitFor(() => expect(onfinished).toHaveBeenCalled());
     expect(get(hikes).get(id)).toMatchObject({ line: { source: 'recorded' }, hideEnds: !off });
     expect(get(hikes).get(id)!.showEndsChosen).toBe(off ? true : undefined);
+  });
+});
+
+describe('the line of a hike that ended before now', () => {
+  it('has its own ends compared with the places other hikes hide, and how others see it is asked', async () => {
+    // Another hike hides a place by the recording's end, where this one never was.
+    await replaceAll({ hikes: [], routeNotes: [] });
+    const other = await logHike({ routeId: null, date: null, notes: '', hideEnds: true }, newLine('o1', {
+      name: 'Home', marks: [], segments: [[[18.4, -33.87, null, 1], [18.5, -33.5, null, 2]]]
+    }, 'recorded'));
+    await open(4, { own: true, at: inMinutes(1.5) });
+    const words = () => screen.getByRole('switch', { name: 'Hide where it starts and ends' }).closest('.hide-ends')!.querySelector('p')!.textContent;
+    const apart = words();
+    expect(screen.getByRole('switch', { name: 'Show the route first' })).toBeTruthy();
+    cleanup();
+    await deleteHike(get(activeHike)!.id);
+    await open(4, { own: true });
+    expect(words()).not.toBe(apart);
+    expect(other.hideEnds).toBe(true);
   });
 });
 

@@ -175,17 +175,93 @@ describe('saving a recording as a hike', () => {
     })]);
   });
 
-  it('a hike said to have ended earlier is saved without a line, and what was recorded is a second hike only the hiker sees', async () => {
-    const { claimRecording } = await import('$lib/hike/recording');
-    const { finishAnyHike } = await import('$lib/hike/session.svelte');
-    const started = await journal.startHike('r1');
-    claimRecording(started.id);
-    await finishAnyHike(started.id, { visibility: 'FRIENDS', at: started.startedAt! });
-    const [t] = get(store.savedTracks);
-    expect(get(journal.hikes).get(started.id)).toMatchObject({ line: null, visibility: 'FRIENDS', finishedAt: started.startedAt });
-    expect([...get(journal.hikes).values()].filter((h) => h.id !== started.id)).toEqual([
-      expect.objectContaining({ id: t.id, line: expect.objectContaining({ fileId: t.id }), visibility: 'PRIVATE', routeId: null })
-    ]);
+  describe('a hike said to have ended before its recording did', () => {
+    const iso = (ms: number) => new Date(ms).toISOString();
+    /** A hike started at the epoch and still recording, with fixes 1, 60, 120 and 180 s after that. */
+    async function going() {
+      await rec.clearTrack();
+      journal.setClockForTests(() => iso(0));
+      const { id } = await journal.startHike(null, undefined, { title: 'Walk' });
+      (await import('$lib/hike/recording')).claimRecording(id);
+      await rec.startTrack();
+      [1, 60, 120, 180].forEach((s, i) => emit(p(-33.48 - i / 1000, s * 1000)));
+      return id;
+    }
+    const finish = async (id: string, at: number) =>
+      (await import('$lib/hike/session.svelte')).finishAnyHike(id, { visibility: 'FRIENDS', at: iso(at) });
+    const others = (id: string) => [...get(journal.hikes).values()].filter((h) => h.id !== id);
+
+    it('a hike said to have ended earlier has its recording, and ends on it there', async () => {
+      const id = await going();
+      await finish(id, 90_000);
+      expect(others(id)).toEqual([]);
+      const hike = get(journal.hikes).get(id)!;
+      expect(hike).toMatchObject({
+        visibility: 'FRIENDS', shareConfirmed: true, startedAt: iso(0), finishedAt: iso(90_000), movingS: 59,
+        line: { fileId: id, startedAt: 1_000, endedAt: 60_000, part: { from: null, to: 90_000, movedAt: 0 }, partWaiting: true }
+      });
+      const [shown] = get(store.savedTracks);
+      expect(shown.segments.flat().map((q) => q[3])).toEqual([1_000, 60_000]);
+      expect(hike.distanceM).toBeCloseTo(111, 0);
+      const db = await import('$lib/journal/db');
+      expect((await db.getAllPoints()).map((x) => x.segments.flat().length)).toEqual([4]);
+      expect(await db.getAllHikes()).toEqual([hike]);
+      expect(get(rec.trackState)).toMatchObject({ points: [], recording: false });
+      // And no more than that is sent for others to see.
+      const { toWrite } = await import('$lib/sync/sync');
+      expect(toWrite(hike).line!.line!.flat()).toHaveLength(2);
+    });
+
+    it('what it came to is of the part too', async () => {
+      const id = await going();
+      await finish(id, 90_000);
+      const pass = (name: string, at: number) => ({ id: name, name, kind: 'cave', at, alongM: 0 });
+      const { summariseFinished } = await import('$lib/hike/summary-view');
+      await summariseFinished(id, { passed: [pass('Before', 30_000), pass('After', 150_000)], plan: null });
+      const { summary } = get(journal.hikes).get(id)!;
+      expect(summary).toMatchObject({ part: { from: null, to: 90_000 }, actual: { elapsedS: 90 } });
+      expect(summary!.passed.map((x) => x.name)).toEqual(['Before']);
+      expect(summary!.shape.flat()).toHaveLength(2);
+    });
+
+    it('ended earlier than its second point, its recording is a hike of its own as before', async () => {
+      const id = await going();
+      await finish(id, 30_000);
+      expect(get(journal.hikes).get(id)).toMatchObject({ line: null, visibility: 'FRIENDS', finishedAt: iso(30_000) });
+      const [other, ...more] = others(id);
+      expect(more).toEqual([]);
+      expect(other).toMatchObject({ visibility: 'PRIVATE', routeId: null, finishedAt: iso(180_000), line: { fileId: other.id, endedAt: 180_000 } });
+      expect(other.line).not.toHaveProperty('part');
+      expect(get(rec.trackState).points).toEqual([]);
+    });
+
+    it('said to have ended after its last point, it has no mark', async () => {
+      const id = await going();
+      await finish(id, 300_000);
+      expect(others(id)).toEqual([]);
+      const hike = get(journal.hikes).get(id)!;
+      expect(hike).toMatchObject({ finishedAt: iso(300_000), line: { endedAt: 180_000 } });
+      expect(hike.line).not.toHaveProperty('part');
+      expect(hike.line).not.toHaveProperty('partWaiting');
+    });
+
+    it('where the hike cannot take it, the recording is for the hiker alone, whoever sees the hike', async () => {
+      const id = await going();
+      await journal.applyServerHike({ ...get(journal.hikes).get(id)!, owner: 'u1' });
+      const { hikeId } = await save.saveRecording(input('', { routeId: 'r1', activeHikeId: id, endAt: 90_000 }));
+      expect(hikeId).not.toBe(id);
+      expect(get(journal.hikes).get(hikeId)).toMatchObject({ visibility: 'PRIVATE', routeId: null, line: { endedAt: 180_000 } });
+      expect(get(journal.hikes).get(id)).toMatchObject({ line: null, finishedAt: null });
+    });
+
+    it('a recording saved already as another hike is not shared by the answer', async () => {
+      const id = await going();
+      const boom = vi.spyOn(rec, 'clearTrack').mockRejectedValueOnce(new Error('busy'));
+      const first = await save.saveRecording(unasked);
+      boom.mockRestore();
+      expect(await save.saveRecording(input('', { activeHikeId: id, endAt: 90_000 }))).toEqual(first);
+      expect(get(journal.hikes).get(first.hikeId)!.visibility).toBe('PRIVATE');
+    });
   });
 
   it('shares the hike as asked', async () => {

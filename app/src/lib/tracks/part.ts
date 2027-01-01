@@ -84,6 +84,13 @@ export function samePart(a: PartEnds | null | undefined, b: PartEnds | null | un
   return (a?.from ?? null) === (b?.from ?? null) && (a?.to ?? null) === (b?.to ?? null);
 }
 
+/** How much of a line is the hike's that ended at this instant (ms): all of it, the part up to then, or none, as that would be no line. */
+export function upTo(segments: TrackPt[][], at: number): 'all' | 'part' | 'none' {
+  const line = { segments };
+  const cut = cutTo(line, { from: null, to: at });
+  return cut === line ? 'all' : cut.segments.length ? 'part' : 'none';
+}
+
 /** At least three points, each with a time, none before the last. */
 export function canMovePart(segments: TrackPt[][]): boolean {
   const times = segments.flatMap((s) => s.map((p) => p[3]));

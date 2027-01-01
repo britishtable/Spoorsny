@@ -14,6 +14,8 @@
   import { closeOnBack } from '$lib/native/back';
   import { NATIVE } from '$lib/native/flag';
   import { TrackNotReadError, trackReady, trackState } from '$lib/track/recorder';
+  import { lineSegments } from '$lib/track/track';
+  import { cutTo, upTo } from '$lib/tracks/part';
   import { EndsChoice } from '$lib/hike/ends-choice.svelte';
   import { endsOf } from '$lib/hike/ends-nearby';
   import HideEndsSwitch from './HideEndsSwitch.svelte';
@@ -56,7 +58,11 @@
   const ends = new EndsChoice(() => hike?.hideEnds ?? false);
   /** Saved before the recorder was read, which then had its line: how others see it is asked first. */
   let lineFound = $state(false);
-  let recorded = $derived({ segments: [$trackState.points.map((p): [number, number, null, null] => [p.lon, p.lat, null, null])] });
+  let endAt = $derived(at === undefined ? null : Date.parse(at));
+  /** What is recorded, as far as the hike goes. */
+  let recorded = $derived(cutTo({ segments: lineSegments($trackState.points) }, { from: null, to: endAt }));
+  /** Its line ends before the recording does. */
+  let endsEarlier = $state(false);
   let canLead = $derived(hasLine && !locked && choice !== 'PRIVATE');
   /** What is on the recorder is known only once it has been read, a moment after the app opens. */
   let recorder = $state<'unread' | 'read' | 'unreadable'>('unread');
@@ -66,8 +72,9 @@
     // Unreadable, a hike that was never recorded still has no line; of one that was, nothing is known.
     const known = recorder === 'read' || (recorder === 'unreadable' && recordingOwner() !== hikeId);
     if (busy) return;
-    noLine = NATIVE && known && hike && !over ? withoutLine(hike, track, { earlier: at !== undefined, locked }) : null;
+    noLine = NATIVE && known && hike && !over ? withoutLine(hike, track, { at: endAt, locked }) : null;
     hasLine = !!hike && (hike.line !== null || (NATIVE && recorder === 'read' && !over && noLine === null));
+    endsEarlier = hasLine && !over && hike?.line === null && endAt !== null && upTo(lineSegments(track.points), endAt) === 'part';
   });
   let dialog = $state<HTMLDialogElement>();
   let title = $state<HTMLElement>();
@@ -159,6 +166,7 @@
         {#if canLead}<HideEndsSwitch bind:checked={ends.hidden} {hike} ends={hike?.line ? undefined : endsOf(recorded)} /><RouteFirstSwitch bind:checked={routeFirst} />{/if}
       {/if}
       {#if noLine}<p role="status">{NO_LINE[noLine]}</p>{/if}
+      {#if endsEarlier}<p role="status">The line ends where the hike did. The rest of the recording is kept, and only you can see it.</p>{/if}
       {#if lineFound && canLead}<p role="status">This hike has a line. Check how others see it, then save.</p>{/if}
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
       <button type="submit" class="ks-btn ks-btn-primary ks-btn-wide" disabled={busy}>{busy ? 'Saving…' : 'Save hike'}</button>

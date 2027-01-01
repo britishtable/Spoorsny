@@ -2,12 +2,14 @@ import { get } from 'svelte/store';
 import { clearTrack, flushTrack, trackState, waypoints } from '$lib/track/recorder';
 import { hasLine, type TrackPoint } from '$lib/track/track';
 import { beforeWrite } from '$lib/journal/db';
-import { hikes, hydrate, isLocked, journalLoaded, logHike, updateHike, viewer } from '$lib/journal/store';
+import { hikes, hydrate, isLocked, journalLoaded, logHike, now, updateHike, viewer } from '$lib/journal/store';
 import { saDate } from '$lib/journal/sa-date';
-import type { Hike, Visibility } from '$lib/data/types';
+import type { Hike, HikeLine, Visibility } from '$lib/data/types';
 import { changeHike } from '$lib/hike/change-hike';
+import { partFields } from '$lib/hike/move-part';
 import { loadPoints, pointsHere } from '$lib/library/points';
-import { newLine, timesOf } from './measure';
+import { newLine, timesOf, type TakenLine } from './measure';
+import { upTo } from './part';
 import type { ParsedTrack } from './gpx';
 import { fromRecording, giveHeights } from './store';
 
@@ -42,6 +44,19 @@ export interface SaveRecordingInput {
   activeHikeId?: string | null;
   /** When that hike ended (ms), if it may be after the last point: the recording was paused then. */
   endedAt?: number;
+  /**
+   * When that hike ended (ms), as the hiker said: it keeps the whole recording, and ends on it there. Where it cannot take
+   * it, or none of it is from before then, the recording is a hike that only the hiker sees.
+   */
+  endAt?: number;
+}
+
+/** The line, ending for this hike at `to`: the points are all kept, and what is said of them is of the part up to then. */
+function endedAt(hike: Hike, line: TakenLine, to: number): TakenLine {
+  const own = { ...hike, ...line.fields, line: line.fields.line as HikeLine };
+  const fields = partFields(own, line.points!, { from: null, to, movedAt: Date.parse(now()) });
+  if (!fields) throw new Error('Nothing of the recording is from before the hike ended.');
+  return { ...line, fields: { ...line.fields, ...fields } };
 }
 
 /**
@@ -97,8 +112,9 @@ async function save(input: SaveRecordingInput, points: TrackPoint[]): Promise<st
   const already = savedAs(recorded);
   const lead = input.routeFirst === undefined ? {} : { routeFirst: input.routeFirst };
   if (already) {
-    // What the hiker answered this time is what they want; with no form there is no answer.
-    if (input.visibility !== undefined && !isLocked(already, get(viewer))) {
+    // What the hiker answered this time is what they want; with no form there is no answer. Nor is there where the
+    // answer is for a hike that ended before this recording did.
+    if (input.visibility !== undefined && input.endAt === undefined && !isLocked(already, get(viewer))) {
       // The form comes filled in with the day's name: left so, it is no answer.
       const typed = input.name.trim();
       await changeHike(already, {
@@ -107,22 +123,28 @@ async function save(input: SaveRecordingInput, points: TrackPoint[]): Promise<st
     }
     return already.id;
   }
+  const { endAt } = input;
+  const is = endAt === undefined ? 'all' : upTo(recorded.segments, endAt);
   const active = input.visibility !== undefined && input.activeHikeId ? get(hikes).get(input.activeHikeId) : undefined;
-  if (active && !active.deleted && active.finishedAt === null && !active.line && !isLocked(active, get(viewer))) {
+  if (active && is !== 'none' && !active.deleted && active.finishedAt === null && !active.line && !isLocked(active, get(viewer))) {
     // Never finished before it began: the recording may have started first.
-    const end = Math.max(to, input.endedAt ?? to, active.startedAt === null ? to : Date.parse(active.startedAt));
+    const end = endAt ?? Math.max(to, input.endedAt ?? to, active.startedAt === null ? to : Date.parse(active.startedAt));
+    const finishedAt = new Date(end).toISOString();
+    const line = newLine(active.id, recorded, 'recorded');
     await updateHike(active.id, {
-      finishedAt: new Date(end).toISOString(), visibility: input.visibility, ...lead,
+      finishedAt, visibility: input.visibility, ...lead,
       ...ends,
       ...(active.routeId === null && !active.title.trim() ? { title: name } : {})
-    }, newLine(active.id, recorded, 'recorded'));
+    }, is === 'part' ? endedAt({ ...active, finishedAt }, line, end) : line);
     return active.id;
   }
   const id = crypto.randomUUID();
+  // It runs on past where the hike asked about ended: on the way home, it may be.
+  const alone = endAt !== undefined;
   await logHike({
-    id, routeId: input.routeId, title: name, notes: '',
+    id, routeId: alone ? null : input.routeId, title: name, notes: '',
     date: saDate(from), startedAt: new Date(from).toISOString(), finishedAt: new Date(to).toISOString(),
-    visibility: input.visibility ?? 'PRIVATE', hideEnds: input.hideEnds, ...lead
+    visibility: alone ? 'PRIVATE' : (input.visibility ?? 'PRIVATE'), hideEnds: input.hideEnds, ...(alone ? {} : lead)
   }, newLine(id, recorded, 'recorded'));
   return id;
 }

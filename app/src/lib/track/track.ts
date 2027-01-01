@@ -1,4 +1,5 @@
 import { formatDistance } from '$lib/map/profile';
+import type { TrackPt } from '$lib/tracks/gpx';
 import { walkedTrack } from '$lib/tracks/walked';
 
 /** One recorded point of the breadcrumb track. `at` is the fix's own time, in ms. */
@@ -51,6 +52,13 @@ export function trackSegments<P extends Pick<TrackPoint, 'resumed'>>(track: P[])
     out[out.length - 1].push(p);
   }
   return out;
+}
+
+/** The recording as the segments of a line. A stretch of one point is no line, as in a file (gpx.ts); kept only where there is nothing else. */
+export function lineSegments(track: TrackPoint[]): TrackPt[][] {
+  const segments = trackSegments(track).map((s) => s.map((p): TrackPt => [p.lon, p.lat, p.alt ?? null, p.at]));
+  const lines = segments.filter((s) => s.length >= 2);
+  return lines.length ? lines : segments;
 }
 
 /** Whether there is anything to draw or to save: a stretch of two points or more. */
