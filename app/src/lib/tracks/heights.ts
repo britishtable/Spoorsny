@@ -1,6 +1,6 @@
 import { haversineM } from '../map/snap';
 import type { ParsedTrack, TrackPt } from './gpx';
-import type { SavedTrack } from './store';
+import type { AnyLine } from './store';
 
 /**
  * Heights for a track that came without any (a planner's route, a drawn line): read from the
@@ -201,7 +201,7 @@ export async function withMapHeights(t: ParsedTrack, read: TileReader): Promise<
  * The track with the heights no ground has taken out of those read from the map. One whose terrain
  * is known was read soundly. Its own heights are never touched: a file may be of a walk anywhere.
  */
-export function sound<T extends SavedTrack>(t: T): T {
+export function sound<T extends AnyLine>(t: T): T {
   if (t.heightsFrom !== 'map' || t.terrain !== undefined || !t.segments?.length) return t;
   const mend = (s: TrackPt[], z: (number | null)[] | undefined) => (z?.length === s.length ? soundHeights(s, z) : z);
   if (t.mapHeights) {

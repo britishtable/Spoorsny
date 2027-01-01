@@ -96,6 +96,20 @@ describe('moving where a hike starts and ends', () => {
     expect(hike().line!.part).toEqual({ from: null, to: min(7), movedAt: ahead + 1 });
   });
 
+  it('nothing else of the hike is made later by it', async () => {
+    await walked({ summary: undefined });
+    await setSummary('h1', buildSummary({ plan: null, track: twelve(), startedAt: min(0), finishedAt: min(11), hideEnds: false, passes: [] }));
+    const { updatedAt } = hike();
+    await movePart('h1', { from: null, to: min(7) });
+    expect(hike()).toMatchObject({ updatedAt, pending: true, summary: { part: { to: min(7) } }, line: { partWaiting: true } });
+  });
+
+  it('one the account refused is sent again with its new part', async () => {
+    await walked({ syncError: 'No.', nextTryAt: 9e12, repairSent: { of: 'x', to: 103 } });
+    await movePart('h1', { from: null, to: min(7) });
+    for (const k of ['syncError', 'nextTryAt', 'repairSent']) expect(hike()).not.toHaveProperty(k);
+  });
+
   it('put down where it was, nothing changes', async () => {
     await walked();
     const before = hike();

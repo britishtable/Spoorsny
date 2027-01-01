@@ -4,16 +4,17 @@ import {
   type Hike, type HikeLine, type JournalPlan, type LinePart, type OwnRoute, type Review, type RouteNotes, type Visibility
 } from '../data/types';
 import { keptSummary } from '../library/figures';
+import { pinAgain } from '../hike/move-part';
 import { asLine, moveOf, notYetTaken, pointsOf, routeOf, type OldHike, type Points } from '../library/move';
 import { givenUp, replaceLibrary } from '../library/routes';
 import { hikesWithPhotos } from '../photos/store';
 import { get } from 'svelte/store';
 import { asSummary, cleanPlan, cleanReview, convertJournal, isPlan } from './convert';
-import { loadTracks, measure, trackGpx, wholeLinesOf, type SavedTrack, type WholeLine } from '../tracks/store';
+import { figuresMark, loadTracks, measure, trackGpx, wholeLinesOf, type AnyLine, type SavedTrack, type WholeLine } from '../tracks/store';
 import { cutTo, samePart } from '../tracks/part';
 import { parseGpx } from '../tracks/gpx';
 import { getAllHikes, getAllRouteNotes, type Replacement, type Stored } from './db';
-import { canReview, isLocked, localDate, notesByRoute, now, reviewProblem, scrubbed, viewer as viewerNow } from './store';
+import { canReview, hikes as hikesNow, isLocked, localDate, notesByRoute, now, reviewProblem, scrubbed, viewer as viewerNow } from './store';
 import type { Visit } from '../visits/store';
 import type { components } from '../api/schema';
 
@@ -32,7 +33,7 @@ export interface ExportedTrack { id: string; name: string; source: SavedTrack['s
  * or undefined or throws when it cannot; those are counted in `leftOut`. No `ensure` (signed
  * out): all of them are.
  */
-export async function collectLines<T extends SavedTrack>(
+export async function collectLines<T extends AnyLine>(
   all: T[], viewer: string | null,
   ensure: ((id: string) => Promise<T | undefined>) | null
 ): Promise<{ lines: T[]; leftOut: number }> {
@@ -99,7 +100,8 @@ interface Brought { hikes: Hike[]; routes: OwnRoute[]; points: Points[]; made: R
  * version 4 by the moving rule first, as a phone's own were (library/move.ts). A route is only ever added: one that is
  * here stays as it is, and one deleted here is not brought back. What is here is read from the device and all of it
  * written in one go: what is in memory may be behind, or not have been read. Refused where the hikes could not be
- * given their lines (NotMovedError). `skipped`: the lines in the file that could not be read.
+ * given their lines (NotMovedError). `skipped`: the lines in the file that could not be read. Photos here are pinned again
+ * on a hike that is another part of its recording by it.
  */
 export async function importFile(json: string, mode: 'merge' | 'replace'): Promise<{ skipped: number }> {
   const file = parse(json);
@@ -118,17 +120,70 @@ export async function importFile(json: string, mode: 'merge' | 'replace'): Promi
   const withPhotos = await hikesWithPhotos().catch(() => new Set<string>());
   const me = get(viewerNow);
   const read = new Set([...points, ...listed.tracks].map((t) => t.id));
+  let before: Hike[] = [];
   await replaceLibrary((stored) => {
+    before = stored.hikes;
+    const inFile = 'routes' in file ? withoutEmptyParts(file.hikes, points, stored, me) : undefined;
     const brought = 'routes' in file
-      ? { hikes: file.hikes, routes: listed.tracks.map(routeOf), points: [...points, ...listed.tracks.map(pointsOf)], made: new Set<string>(), read }
+      ? { hikes: inFile!.hikes, routes: listed.tracks.map(routeOf), points: [...points, ...listed.tracks.map(pointsOf)], made: new Set<string>(), read }
       : { ...movedIn(stored, file, listed.tracks, me, withPhotos), read };
-    return withFile(stored, brought, file.routeNotes, mode, me);
+    const to = withFile(stored, brought, file.routeNotes, mode, me);
+    return inFile ? { ...to, hikes: to.hikes.map(inFile.alone) } : to;
   });
+  for (const h of before) {
+    const is = get(hikesNow).get(h.id);
+    if (!is || h.deleted || is.deleted || samePart(h.line?.part, is.line?.part)) continue;
+    await pinAgain(is).catch((e) => console.warn('import: photos keep their old places', e));
+  }
   return { skipped };
+}
+
+/**
+ * The file's hikes, without marks that leave nothing of the recording in the file: such marks say nothing of where the
+ * hike was, and without any the hike is the whole recording. So that nobody sees more for it than before the import, a
+ * hike that is here with that recording keeps the marks it has here, if any, with all that is of them, and who sees it
+ * and whether its ends are hidden. Any other is its owner's alone from now on (`alone`, asked of each hike once the file
+ * is read in), whatever the file or the hike here says, until they choose again.
+ */
+function withoutEmptyParts(hikes: Hike[], points: Points[], stored: Stored, me: string | null): { hikes: Hike[]; alone: (h: Hike) => Hike } {
+  const files = new Map([...stored.points, ...points].map((p) => [p.id, p]));
+  const alone = new Map<string, string>();
+  const out = hikes.map((h): Hike => {
+    const p = h.line?.part && files.get(h.line.fileId);
+    if (!h.line || !p || !p.segments.some((s) => s.length > 1) || cutTo({ segments: p.segments }, h.line.part).segments.length) return h;
+    const own = stored.hikes.find((x) => x.id === h.id);
+    if (own?.line?.fileId === h.line.fileId && !own.deleted) {
+      const { startedAt, finishedAt, distanceM, ascentM, movingS, measuredOn, visible, visibility, shareConfirmed } = own;
+      return {
+        ...h, line: { ...own.line, uploaded: false }, startedAt, finishedAt, distanceM, ascentM, movingS, measuredOn, visible,
+        visibility, shareConfirmed, hideEnds: own.hideEnds || h.hideEnds
+      };
+    }
+    if (!own || !isLocked(own, me)) alone.set(h.id, h.line.fileId);
+    const { part: _p, partWaiting: _w, ...line } = h.line;
+    const { distanceM, ascentM, movingS, startedAt, endedAt, bbox } = measure({ segments: p.segments });
+    const at = (was: string | null, ms: number | null) => (was === null || ms === null ? was : new Date(ms).toISOString());
+    return {
+      ...h, line: { ...line, startedAt, endedAt, bbox }, distanceM, ascentM, movingS, measuredOn: figuresMark(line),
+      startedAt: at(h.startedAt, startedAt), finishedAt: at(h.finishedAt, endedAt)
+    };
+  });
+  return {
+    hikes: out,
+    alone: (h) => {
+      if (h.deleted || !h.line || alone.get(h.id) !== h.line.fileId) return h;
+      // Later than any copy the account has, or who sees it there would stand.
+      const { shareConfirmed: _s, ...rest } = h;
+      return { ...rest, visibility: 'PRIVATE', updatedAt: now(), pending: true };
+    }
+  };
 }
 
 const linesHere = (stored: Stored): Map<string, WholeLine> =>
   new Map(wholeLinesOf(stored.hikes, stored.routes, new Map(stored.points.map((p) => [p.id, p]))).map((t) => [t.id, t]));
+
+/** As the moving rule takes a line: it knows of no parts, and what it gives is written, not shown. */
+const asHad = ({ whole: _, ...t }: WholeLine): SavedTrack => t;
 
 /**
  * The hikes and lines of a file from before version 4, moved. A line that is here is taken as it is here, and one
@@ -149,11 +204,11 @@ function movedIn(stored: Stored, file: OldData, inFile: SavedTrack[], me: string
   const given = inFile.filter((t) => !refused.has(t.id) && usable(t.id)).map((t): SavedTrack => {
     const l = lines.get(t.id);
     // Here without its points, it takes the file's.
-    return !l ? t : l.segments.length ? l : { ...l, segments: t.segments, marks: t.marks, needsFile: false };
+    return !l ? t : l.segments.length ? asHad(l) : { ...asHad(l), segments: t.segments, marks: t.marks, needsFile: false };
   });
   // A hike in the file may have a line that is only here.
   const has = new Set(given.map((t) => t.id));
-  for (const id of wanted) if (id !== null && !has.has(id) && lines.has(id) && usable(id)) given.push(lines.get(id)!);
+  for (const id of wanted) if (id !== null && !has.has(id) && lines.has(id) && usable(id)) given.push(asHad(lines.get(id)!));
 
   const deleted = new Set([...stored.hikes, ...file.hikes].filter((h) => h.deleted).map((h) => h.id));
   const moved = moveOf(coming, given, deleted, withPhotos);
@@ -348,7 +403,7 @@ interface Exporting {
   visits?: ExportedVisit[]; words?: ExportedWords; premium?: components['schemas']['PremiumRecord'];
 }
 
-const exportedLine = (t: SavedTrack): ExportedTrack => ({ id: t.id, name: t.name, source: t.source, addedAt: t.addedAt, gpx: trackGpx(t) });
+const exportedLine = (t: AnyLine): ExportedTrack => ({ id: t.id, name: t.name, source: t.source, addedAt: t.addedAt, gpx: trackGpx(t) });
 
 const fileOf = (version: 3 | 5, d: Exporting, own: object): string => JSON.stringify({
   version, exportedAt: new Date().toISOString(), ...own,

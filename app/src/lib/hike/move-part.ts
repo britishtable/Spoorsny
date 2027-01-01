@@ -5,15 +5,16 @@
 import { get } from 'svelte/store';
 import type { Hike, HikeLine, LinePart, PartEnds } from '../data/types';
 import { beforeWrite } from '../journal/db';
-import { hikes, isLocked, LockedHikeError, now, setSummary, updateHike, viewer } from '../journal/store';
-import { measuredSummary } from '../library/figures';
+import { hikes, isLocked, LockedHikeError, now, takePart, viewer } from '../journal/store';
+import { keptSummary, measuredSummary } from '../library/figures';
+import { haversineM } from '../map/snap';
 import type { Points } from '../library/move';
 import { pointsHere } from '../library/points';
 import { pinFor, type Pin } from '../photos/pin';
-import { loadPhotos, photoRecords, updatePhoto } from '../photos/store';
+import { applyServerPhoto, loadPhotos, photoRecords, updatePhoto } from '../photos/store';
 import { measure, timesOf } from '../tracks/measure';
 import { cutTo, samePart } from '../tracks/part';
-import { figuresMark, loadTracks, trackRecords } from '../tracks/store';
+import { figuresMark, linesOf, loadTracks, trackRecords } from '../tracks/store';
 import { summaryNow, trackOf } from './summary-view';
 
 /** The points of its recording are not here, so there is nothing to move an end along. */
@@ -57,11 +58,16 @@ export function partFields(hike: Hike & { line: HikeLine }, points: Points, part
   };
 }
 
+/** To half a metre: found on the line again, a pin is not where it was to the last digit. */
 const samePin = (a: Pin | null, b: Pin | null): boolean =>
-  a === b || (a !== null && b !== null && a.lon === b.lon && a.lat === b.lat && a.alongM === b.alongM);
+  a === b || (a !== null && b !== null && haversineM([a.lon, a.lat], [b.lon, b.lat]) < 0.5 && Math.abs(a.alongM - b.alongM) < 0.5);
 
-/** Pins the hike's photos to its part: by when they were taken, else where they were if that is on it, else nowhere. */
-async function pinAgain(hike: Hike): Promise<void> {
+/**
+ * Pins the hike's photos to its part: by when they were taken, else where they were if that is on it, else nowhere.
+ * `onlyHere`: for marks that came from the account. Each phone then finds the pins for itself, and nothing is sent, or a
+ * caption changed on another phone meanwhile would be lost to it.
+ */
+export async function pinAgain(hike: Hike, onlyHere = false): Promise<void> {
   const part = trackOf(hike, get(trackRecords));
   if (!part) return;
   await loadPhotos();
@@ -69,14 +75,14 @@ async function pinAgain(hike: Hike): Promise<void> {
     if (p.hikeId !== hike.id || p.deleted) continue;
     const pin = pinFor(part.segments, p.takenAt === null ? null : Date.parse(p.takenAt), p.pin);
     if (samePin(pin, p.pin)) continue;
-    await updatePhoto(p.id, { pin }).catch((e) => console.warn('hike: a photo keeps its old place', e));
+    await (onlyHere ? applyServerPhoto(p.id, (c) => (c && !c.deleted ? { ...c, pin } : undefined)) : updatePhoto(p.id, { pin })).catch((e) => console.warn('hike: a photo keeps its old place', e));
   }
 }
 
 /**
  * Moves where a hike starts and ends. Throws LockedHikeError, NotOnThisPhoneError, NothingLeftError (under two points),
- * and changes nothing then. The hike is written once, with its line and its figures; what follows from it is written
- * after, and where that fails the move stands: the summary is made again as it is read (summaryNow).
+ * and changes nothing then. The hike is written once, with its line, figures and summary, and is no later for it
+ * (takePart). Its photos are written after, and where that fails the move stands.
  */
 export async function movePart(hikeId: string, ends: PartEnds): Promise<void> {
   await Promise.all([loadTracks(), beforeWrite()]);
@@ -92,15 +98,8 @@ export async function movePart(hikeId: string, ends: PartEnds): Promise<void> {
   const movedAt = Math.max(Date.parse(now()), (line.part?.movedAt ?? -Infinity) + 1);
   const fields = partFields({ ...hike, line }, points, { from: ends.from, to: ends.to, movedAt });
   if (!fields) throw new NothingLeftError();
-  const { startedAt, finishedAt, ...taken } = fields;
-  await updateHike(hikeId, { startedAt, finishedAt }, { fields: { ...taken, visible: hike.visible } });
-
-  const moved = get(hikes).get(hikeId)!;
-  try {
-    const summary = summaryNow(moved, trackOf(moved, get(trackRecords)));
-    if (summary && summary !== measuredSummary(moved)) await setSummary(hikeId, summary);
-    await pinAgain(moved);
-  } catch (e) {
-    console.warn('hike: after moving its ends', e);
-  }
+  const next: Hike = { ...hike, ...fields };
+  const summary = summaryNow(next, trackOf(next, linesOf([next], [], get(pointsHere))));
+  await takePart(hikeId, { ...fields, ...(summary && summary !== measuredSummary(next) ? { summary: keptSummary(summary) } : {}) });
+  await pinAgain(get(hikes).get(hikeId)!).catch((e) => console.warn('hike: after moving its ends', e));
 }

@@ -1981,9 +1981,10 @@ describe('a hike that is a part of its recording', () => {
 		const h = await walk();
 		await syncNow();
 		await movePart(h.id, { from: null, to: minute(7) });
+		server.hikePuts.length = 0;
 		await whileSending(() => movePart(h.id, { from: null, to: minute(5) }));
-		expect(hike(h.id)).toMatchObject({ pending: true, line: { partWaiting: true } });
 		await syncNow();
+		expect(server.hikePuts.map((p) => p.body.line!.part!.to)).toEqual([7, 5].map((n) => new Date(minute(n)).toISOString()));
 		isOf(server.hike(h.id)!, 0, 5);
 		hereIs(h.id, 0, 5);
 		expect(hike(h.id).line).not.toHaveProperty('partWaiting');

@@ -1,13 +1,13 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { get } from 'svelte/store';
 import {
   collectLines, exportableHikes, exportableNotes, exportableVisits, merge, parse, replaceEffect, serialize, serializeOld, type OldData
 } from './io';
 import type { Visit } from '../visits/store';
 import type { SavedTrack, WholeLine } from '../tracks/store';
-import { min, trimmed, twelve } from '../hike/fixtures/twelve';
+import { min, point, trimmed, twelve } from '../hike/fixtures/twelve';
 import type { Hike, LinePart } from '../data/types';
 import { cutTo } from '../tracks/part';
 import { measure } from '../tracks/measure';
@@ -436,6 +436,8 @@ describe('import of a file', () => {
     const file = async (hikes = [...get(journal.hikes).values()]) => io.serialize({ hikes, routeNotes: [], lines: (await io.collectLines(get(lines.wholeLines), get(journal.viewer), null)).lines });
     return { lines, journal, routes, io, seed, own, live, routeIds, file, measuredSummary };
   };
+  // The modules' first load is slow, and no case's own.
+  beforeAll(async () => { await load(); }, 60_000);
   /** An export of version 3 with these hikes and these lines in it. */
   const holding = async (hikes: OldHike[], tracks: SavedTrack[] = []) =>
     serializeOld({ hikes, routeNotes: [], lines: (await collectLines(tracks, null, null)).lines });
@@ -688,6 +690,52 @@ describe('import of a file', () => {
       expect(b.live()).toEqual([]);
     });
 
+    it('the photos here are pinned to the part that comes', async () => {
+      const file = await (await walked(PART, { updatedAt: LATE })).file();
+      const a = await walked();
+      const photos = await import('../photos/store');
+      const blob = new Blob([new Uint8Array([1])], { type: 'image/jpeg' });
+      const add = (n: number) => photos.addPhoto('h1', { full: blob, thumb: blob, width: 4, height: 3, takenAt: null, place: null }, { lon: point(n)[0], lat: point(n)[1], alongM: n * 100 });
+      const [on, off] = [await add(3), await add(11)];
+      await a.io.importFile(file, 'merge');
+      const pin = (id: string) => get(photos.photoRecords).find((p) => p.id === id)!.pin;
+      expect(pin(on.id)!.lat).toBeCloseTo(point(3)[1], 6);
+      expect(pin(off.id)).toBeNull();
+    });
+
+    describe('of which nothing is left by its marks', () => {
+      const NOTHING = { from: min(50), to: null, movedAt: 9 };
+      const empty = async (updatedAt: string) => {
+        const raw = JSON.parse(await (await walked(PART, { updatedAt, visibility: 'PUBLIC', shareConfirmed: true })).file());
+        raw.hikes[0].line.part = NOTHING;
+        return JSON.stringify(raw);
+      };
+
+      it.each([['merge', EARLY], ['merge', LATE], ['replace', EARLY], ['replace', LATE]] as const)('a hike that is here keeps its marks, and who sees it: %s, %s', async (mode, updatedAt) => {
+        for (const part of [PART, undefined]) {
+          const file = await empty(updatedAt);
+          const a = await walked(part, { visibility: 'FRIENDS', shareConfirmed: true });
+          const was = a.own('h1')!;
+          await a.io.importFile(file, mode);
+          const { startedAt, finishedAt, distanceM, visibility, shareConfirmed } = was;
+          expect(a.own('h1'), updatedAt).toMatchObject({ startedAt, finishedAt, distanceM, visibility, shareConfirmed, line: { endedAt: was.line!.endedAt } });
+          expect(a.own('h1')!.line!.part).toEqual(part);
+          expect(shown(a)).toBe(part ? 8 : 12);
+        }
+      });
+
+      it('one that is not here comes whole, and nobody else sees it', async () => {
+        const file = await empty(LATE);
+        const a = await load();
+        await a.io.importFile(file, 'merge');
+        const { distanceM } = a.lines.measure(twelve());
+        expect(a.own('h1')).toMatchObject({ visibility: 'PRIVATE', distanceM, startedAt: new Date(min(0)).toISOString(), finishedAt: new Date(min(11)).toISOString(), line: { endedAt: min(11) } });
+        expect(a.own('h1')).not.toHaveProperty('shareConfirmed');
+        expect(a.own('h1')!.line).not.toHaveProperty('part');
+        expect(shown(a)).toBe(12);
+      });
+    });
+
     it('a version 4 file reads as it did', async () => {
       const file = JSON.parse(await (await walked()).file());
       const b = await load();
@@ -696,27 +744,25 @@ describe('import of a file', () => {
       expect(shown(b)).toBe(12);
     });
 
-    it('of two sets of marks of one hike the later is taken, with all that goes with it, whichever hike is the later', async () => {
+    it.each([[EARLY, 'Up'], [LATE, 'File']])('of two sets of marks of one hike the later is taken, with all that goes with it, whichever hike is the later: %s', async (updatedAt, title) => {
       const [inFile, here] = [{ from: null, to: min(7), movedAt: 5 }, { from: null, to: min(4), movedAt: 9 }];
       const file = async (part: LinePart | undefined, updatedAt: string) => (await walked(part, { updatedAt, title: 'File' })).file();
       const get4 = (a: Awaited<ReturnType<typeof load>>) => { const x = a.own('h1')!; return [x.title, shown(a), x.finishedAt, Math.round(x.distanceM! / 100), x.line!.endedAt, x.line!.part?.movedAt]; };
       const at = (n: number) => new Date(min(n)).toISOString();
-      for (const [updatedAt, title] of [[EARLY, 'Up'], [LATE, 'File']]) {
-        const older = await file(inFile, updatedAt);
-        const a = await walked(here);
-        await a.io.importFile(older, 'merge');
-        expect(get4(a), updatedAt).toEqual([title, 5, at(4), 4, min(4), 9]);
-        const newer = await file(here, updatedAt);
-        const b = await walked(inFile);
-        await b.io.importFile(newer, 'merge');
-        expect(get4(b), updatedAt).toEqual([title, 5, at(4), 4, min(4), 9]);
-        // A file from before there were marks undoes none.
-        const none = await file(undefined, updatedAt);
-        const c = await walked(inFile);
-        await c.io.importFile(none, 'merge');
-        expect(get4(c), updatedAt).toEqual([title, 8, at(7), 7, min(7), 5]);
-        expect(await stored()).toBe(12);
-      }
+      const older = await file(inFile, updatedAt);
+      const a = await walked(here);
+      await a.io.importFile(older, 'merge');
+      expect(get4(a), updatedAt).toEqual([title, 5, at(4), 4, min(4), 9]);
+      const newer = await file(here, updatedAt);
+      const b = await walked(inFile);
+      await b.io.importFile(newer, 'merge');
+      expect(get4(b), updatedAt).toEqual([title, 5, at(4), 4, min(4), 9]);
+      // A file from before there were marks undoes none.
+      const none = await file(undefined, updatedAt);
+      const c = await walked(inFile);
+      await c.io.importFile(none, 'merge');
+      expect(get4(c), updatedAt).toEqual([title, 8, at(7), 7, min(7), 5]);
+      expect(await stored()).toBe(12);
     });
 
     it('Replace takes the file’s marks, or that it has none', async () => {

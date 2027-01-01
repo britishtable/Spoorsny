@@ -10,6 +10,7 @@ import { applyAccountHike, applyRoute, loadRoutes, onRouteWrite, ownRouteRecords
 import { pullRoutes, pushRoutes } from '$lib/library/routes-sync';
 import { asSummary, cleanPlan, cleanReview } from '$lib/journal/convert';
 import { summaryAfterHideEnds, summaryNow, trackOf } from '$lib/hike/summary-view';
+import { pinAgain } from '$lib/hike/move-part';
 import { flushOutbox, onOutboxWrite, OutboxOfflineError } from '$lib/reports/outbox';
 import { measure } from '$lib/tracks/measure';
 import { cutTo, samePart } from '$lib/tracks/part';
@@ -305,6 +306,19 @@ async function keep(h: Hike, local: Hike | undefined): Promise<void> {
 	await applyAccountHike(h);
 	// Heights now known to be the map's are made sound, as every change of a line has them (applyLine).
 	if (h.line?.heightsFrom && before?.fileId === h.line.fileId && !before.heightsFrom && !h.line.needsFile) await applyLine(h.line.fileId, (c) => ({ ...c }));
+	// Said by the account to start or end elsewhere: its photos here are on the part now, or back where they were.
+	if (local && !h.deleted && !samePart(before?.part, h.line?.part)) await pinHere(h);
+}
+
+/** Pins the photos of a hike to its part, on this phone alone. They are no reason for a run to fail. */
+const pinHere = (h: Hike) => pinAgain(h, true).catch((e) => console.warn('sync: photos keep their old places', e));
+
+/** The same for every hike of `me` with a part: a photo, or the points, may have come after the marks. */
+async function pinParts(me: string): Promise<void> {
+	const withPhotos = new Set(get(photoRecords).flatMap((p) => (p.hikeId && !p.deleted ? p.hikeId : [])));
+	for (const h of [...get(hikes).values()]) {
+		if (!h.deleted && h.owner === me && withPhotos.has(h.id) && !samePart(h.line?.part, null)) await pinHere(h);
+	}
 }
 
 /**
@@ -571,6 +585,7 @@ async function runOnce(): Promise<void> {
 		// After the hikes (a hike's tick shows only with its hike) and before the photos (a visit's photo needs its visit).
 		await visitPhase(() => pullVisits(client, me));
 		await photoPhase(() => pullPhotos(client, me));
+		await pinParts(me);
 		// Route notes last: private planning notes, never in the way of the hikes and reports.
 		await pushNotes(client, me);
 		await pullNotes(client, me);

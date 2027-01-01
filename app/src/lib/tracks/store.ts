@@ -87,13 +87,18 @@ export interface SavedTrack extends ParsedTrack {
   attempts?: number;
   /** Where on its recording the hike starts and ends (HikeLine). */
   part?: LinePart;
+  /** Never on a line that is shown: a WholeLine does not pass for one. */
+  whole?: never;
 }
 
 /**
  * A line with every point it has: what is stored, uploaded, measured from and exported as data. Its times, box and
- * figures are the part's. Only this may be written back (applyLine): a line written without the points outside its part would lose them for good.
+ * figures are the part's. Only this may be written back (applyLine): a line written without the points outside its part would
+ * lose them for good. And it never passes for a SavedTrack, or what lies outside the part would be shown with it.
  */
-export interface WholeLine extends SavedTrack { whole: true }
+export interface WholeLine extends Omit<SavedTrack, 'whole'> { whole: true }
+/** For what asks or says nothing of a line's points to anyone. */
+export type AnyLine = SavedTrack | WholeLine;
 
 /** A hike's or a route's line with all its points: made once for the record and the points it has. */
 const views = new WeakMap<object, { points: Points | undefined; view: WholeLine }>();
@@ -303,7 +308,7 @@ async function edit(id: string, fn: (t: WholeLine) => WholeLine | undefined): Pr
  * recording, whose GPS heights wander by tens of metres and drop away in a gorge (the profile
  * of a Skeleton Gorge walk showed holes the path never had). An imported file keeps its own.
  */
-export function wantsMapHeights(t: SavedTrack): boolean {
+export function wantsMapHeights(t: AnyLine): boolean {
   return t.heightsFrom !== 'map' && (t.ascentM === null || t.source === 'recorded');
 }
 
@@ -348,13 +353,13 @@ async function give(id: string, t: WholeLine, read: TileReader, made: (c: WholeL
 }
 
 /** What to keep of a putting right that is about to be sent: which copy it is of. */
-export const repairOf = (t: SavedTrack, to: number): RepairSent => ({ of: copyOf(t.updatedAt, t.measuredOn), to });
+export const repairOf = (t: AnyLine, to: number): RepairSent => ({ of: copyOf(t.updatedAt, t.measuredOn), to });
 /** Whether the account was sent this for the copy it still has. */
-export const repairRefused = (t: SavedTrack, to: number): boolean =>
+export const repairRefused = (t: AnyLine, to: number): boolean =>
   t.repairSent?.to === to && t.repairSent.of === copyOf(t.updatedAt, t.measuredOn);
 
 /** Whether a track's heights are the map's, of older terrain than `edition`: what is not known is old. */
-export const oldHeights = (t: SavedTrack, edition: number | undefined): boolean =>
+export const oldHeights = (t: AnyLine, edition: number | undefined): boolean =>
   t.heightsFrom === 'map' && edition !== undefined && (t.terrain ?? 0) < edition;
 
 /** Tracks the map had no terrain for, by its edition: not asked about again until the app starts again. */
@@ -391,7 +396,11 @@ export async function rereadHeights(id: string, read: TileReader): Promise<boole
   let sends = false;
   await applyLine(id, (c) => {
     if (!oldHeights(c, read.edition) || c.segments.length !== t.segments.length) return undefined;
-    const points = mapHeights ? { segments: c.segments, mapHeights } : { segments: filled!.segments };
+    // The region read may not reach all of a recording, which is found by its part: where it says nothing, what is kept stays.
+    const had = sound(c);
+    const points = mapHeights
+      ? { segments: c.segments, mapHeights: mapHeights.map((s, i) => s.map((h, j) => h ?? had.mapHeights?.[i]?.[j] ?? null)) }
+      : { segments: filled!.segments.map((s, i) => s.map((p, j): TrackPt => (p[2] === null ? [p[0], p[1], had.segments[i]?.[j]?.[2] ?? null, p[3]] : p))) };
     const own = { ...c, ...points, terrain: read.edition };
     const measuredOn = figuresMark(own);
     if (!read.published || (c.measuredOn ?? 0) >= measuredOn || repairRefused(c, measuredOn)) return own;

@@ -50,6 +50,7 @@ async function phone(account: FakeAccount, before: Before = {}) {
 	const tracks = await import('$lib/tracks/store');
 	const { newLine } = await import('$lib/tracks/measure');
 	const { movePart } = await import('$lib/hike/move-part');
+	const photos = await import('$lib/photos/store');
 	const { configureSession, restoreSession } = await import('$lib/account/session');
 	const { syncNow, syncState } = await import('./sync');
 	configureSession({ storage: { load: () => signedIn, save: () => {}, clear: () => {} }, fetch: account.fetch, baseUrl: BASE });
@@ -83,6 +84,14 @@ async function phone(account: FakeAccount, before: Before = {}) {
 			return journal.logHike({ id, routeId: null, date: '2026-12-01', notes: '', title: 'Walk', startedAt: at(line.segments[0][0]), finishedAt: at(line.segments[0].at(-1)!) }, newLine(id, line, 'recorded'));
 		}),
 		movePart: on(movePart),
+		addPhoto: on(async (hikeId: string, p: TrackPt) => {
+			const file = new Blob([new Uint8Array([1])], { type: 'image/jpeg' });
+			const taken = new Date(p[3]!).toISOString();
+			return (await photos.addPhoto(hikeId, { full: file, thumb: file, width: 4, height: 3, takenAt: taken, place: null }, { lon: p[0], lat: p[1], alongM: 0 })).id;
+		}),
+		/** A photo as the account gives it, pinned on another phone. */
+		photoComes: on((id: string) => photos.applyServerPhoto(id, (c) => ({ ...c!, pin: { lon: 18.4, lat: -33.9401, alongM: 1100 }, pending: false, uploaded: true }))),
+		photo: (id: string) => get(photos.photoRecords).find((p) => p.id === id),
 		giveHeights: on(async (id: string) => tracks.giveHeights(id, Object.assign(async () => flat(terrain.heightM), { edition: 1, published: true }))),
 		/** The points of the line that are kept, and those that are shown. */
 		kept: (id: string) => get(points.pointsHere).get(id)?.segments.flat() ?? [],
@@ -453,6 +462,52 @@ describe('a hike trimmed on one of two phones', () => {
 		await inTurn(a, b, aFirst);
 		await areAll(7);
 		for (const h of [a.hike(id), b.hike(id), account.hike(id)]) expect(h!.title).toBe('Mine');
+	});
+
+	it.each(ORDERS)('a title changed before a trim on another phone outlives the trim: %s syncs first', async (_, aFirst) => {
+		const { account, a, b, id, areAll } = await both();
+		await a.updateHike(id, { title: 'Before it' });
+		pass();
+		await b.movePart(id, { from: null, to: minute(7) });
+		await inTurn(a, b, aFirst);
+		await areAll(7);
+		for (const h of [a.hike(id), b.hike(id), account.hike(id)]) expect(h!.title).toBe('Before it');
+	});
+
+	it('a hike of which only the part changed is sent, and is no later for it', async () => {
+		const { account, a, id } = await both();
+		const { updatedAt } = account.hike(id)!;
+		account.hikePuts.length = 0;
+		await a.movePart(id, { from: null, to: minute(7) });
+		await a.sync();
+		expect(account.hikePuts.map((p) => p.id)).toEqual([id]);
+		expect(Date.parse(account.hike(id)!.updatedAt)).toBe(Date.parse(updatedAt));
+		expect(account.hike(id)!.line!.line!.flat()).toHaveLength(8);
+	});
+
+	it('the photos here are pinned to the part that comes, and back when it is moved back out', async () => {
+		const { account, a, b, id } = await both();
+		account.net.photoStorage = true;
+		const [inside, after] = [await b.addPhoto(id, twelve[3]), await b.addPhoto(id, [...twelve[11].slice(0, 3), minute(40)] as unknown as TrackPt)];
+		const late = b.photo(after)!;
+		await a.movePart(id, { from: null, to: minute(7) });
+		await a.sync();
+		await b.run();
+		expect(b.photo(inside)!.pin).toMatchObject({ lat: twelve[3][1] });
+		// Nobody wrote on it: what was written on another phone meanwhile is not undone.
+		expect(b.photo(after)).toMatchObject({ pin: null, updatedAt: late.updatedAt });
+		// One that comes later, still pinned where the hike no longer is.
+		await b.photoComes(after);
+		await b.run();
+		expect(b.photo(after)).toMatchObject({ pin: null, pending: false });
+		const near = await b.addPhoto(id, [...twelve[11].slice(0, 3), minute(12)] as unknown as TrackPt);
+		await b.run();
+		expect(b.photo(near)!.pin!.lat).toBeCloseTo(twelve[7][1], 6);
+		pass();
+		await a.movePart(id, { from: null, to: null });
+		await a.sync();
+		await b.run();
+		expect(b.photo(near)!.pin!.lat).toBeCloseTo(twelve[11][1], 6);
 	});
 
 	it.each(ORDERS)('the later of two trims is on both, with its figures: %s syncs first', async (_, aFirst) => {

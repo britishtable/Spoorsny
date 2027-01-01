@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { get } from 'svelte/store';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseGpx, type ParsedTrack } from './gpx';
+import { parseGpx, type ParsedTrack, type TrackPt } from './gpx';
 import { syntheticWalk } from '../hike/fixtures/synthetic-walk';
 import { walkedTrack } from './walked';
 import { min, point, trimmed, twelve } from '../hike/fixtures/twelve';
@@ -321,6 +321,22 @@ describe('a line of which the hike is a part', () => {
     expect(shown().distanceM).toBeCloseTo(700, 0);
     // The map's heights are kept for every point as well.
     if (shown().mapHeights) expect(mod.wholeLine('h1')!.mapHeights![0]).toHaveLength(12);
+  });
+
+  it.each([
+    ['beside a recording', 'recorded', (p: TrackPt) => p],
+    ['in an import', 'imported', (p: TrackPt): TrackPt => [p[0], p[1], null, p[3]]]
+  ] as const)('heights read again never put nothing in the place of one that is kept: %s', async (_, source, as) => {
+    // The last four, past the part, are on ground that the region read the second time does not have.
+    const across = { ...twelve(), segments: [twelve().segments[0].map((p, i) => as([p[0] + (i < 8 ? 0 : 0.2), p[1], p[2], p[3]]))] };
+    const { shown } = await hikeOf8(across, source);
+    await mod.giveHeights('h1', terrain(100, 1));
+    const all = terrain(160, 2);
+    const near = Math.floor(((18.4 + 180) / 360) * 2 ** 12);
+    await mod.rereadHeights('h1', Object.assign(async (_z: number, x: number) => (x === near ? all() : null), { edition: 2, published: true }));
+    const line = mod.wholeLine('h1')!;
+    expect(line.mapHeights?.[0] ?? line.segments[0].map((p) => p[2])).toEqual([...Array(8).fill(160), ...Array(4).fill(100)]);
+    expect(shown().terrain).toBe(2);
   });
 
   it('a recording whose part has no heights of its own takes the map’s beside it', async () => {

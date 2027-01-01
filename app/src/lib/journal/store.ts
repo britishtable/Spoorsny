@@ -402,6 +402,24 @@ export async function updateHike(
   await localWriteHike(next, line);
 }
 
+/**
+ * Changes which part of its recording a hike is, with all that goes with that (hike/move-part.ts). It is sent, but the
+ * hike is no later for it: the marks have a time of their own (`movedAt`), and a title changed on another phone before
+ * them is not to be lost to them.
+ */
+export async function takePart(
+  id: string, fields: Pick<Hike, 'line' | 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn' | 'startedAt' | 'finishedAt' | 'summary'>
+): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  const h = requireEditable(id);
+  const next: Hike = { ...h, ...fields, owner: h.owner ?? get(viewer), pending: true };
+  // What the account refused, or was sent to put right, was of the other part.
+  for (const k of ['syncError', 'nextTryAt', 'attempts', 'repairSent'] as const) delete next[k];
+  await writeHike(next);
+  notifyLocalWrite();
+}
+
 /** A hike deleted for good, scrubbed as on the server: only the route and visibility stay. */
 export function scrubbed(h: Hike): Hike {
   const next: Hike = {

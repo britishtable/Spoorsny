@@ -54,7 +54,8 @@ export async function exportAll(): Promise<Exported> {
     : null;
   // The whole of each recording, whatever part of it is the hike: this is the hiker's data.
   const whole = old ? null : await collectLines(get(wholeLines), get(viewer), ensure);
-  const { lines, leftOut } = whole ?? (await collectLines(old![1], get(viewer), null));
+  const before = old && (await collectLines(old[1], get(viewer), null));
+  const { leftOut } = (whole ?? before)!;
   // The places ticked, named where the list of places can be read (it is kept once it has been).
   await loadVisits().catch(() => {});
   const index = await loadLandmarkIndex(fetch, base);
@@ -69,7 +70,7 @@ export async function exportAll(): Promise<Exported> {
     visits: exportableVisits(get(visitRecords), byId, mine, names), words: words ?? undefined, premium: premium?.record
   };
   return {
-    json: old ? serializeOld({ hikes: exportableHikes(old[0], mine), lines, ...rest })
+    json: old ? serializeOld({ hikes: exportableHikes(old[0], mine), lines: before!.lines, ...rest })
       : serialize({ hikes: exportableHikes([...get(hikes).values()], mine), lines: whole!.lines, ...rest }),
     leftOut, wordsLeftOut: words === null, premiumLeftOut: premium?.missing ?? false
   };

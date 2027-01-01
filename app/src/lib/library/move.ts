@@ -1,6 +1,6 @@
 import type { Hike, HikeLine, OwnRoute } from '$lib/data/types';
 import type { MeasuredSummary } from '$lib/hike/summary';
-import type { SavedTrack } from '$lib/tracks/store';
+import type { AnyLine, SavedTrack } from '$lib/tracks/store';
 import { adoptionOf, library, OLD_DEFAULT } from './rule';
 
 /**
@@ -34,7 +34,7 @@ function present<T extends object>(of: T): T {
 }
 
 /** The mark of a track's figures as the account has it: 0 for those from the map with nothing noted (sync/sync.ts). */
-const markOf = (t: SavedTrack): number | undefined => t.measuredOn ?? (t.heightsFrom === 'map' ? 0 : undefined);
+const markOf = (t: AnyLine): number | undefined => t.measuredOn ?? (t.heightsFrom === 'map' ? 0 : undefined);
 
 /** Deleted here, and the account has not taken it yet. */
 const waits = (t: Pick<SavedTrack, 'deleted' | 'pending' | 'syncError'>): boolean => t.deleted && (t.pending || t.syncError !== undefined);
@@ -59,7 +59,7 @@ function withFetch(hikes: OldHike[], tracks: SavedTrack[]): OldHike[] {
   });
 }
 
-const lineOf = (t: SavedTrack): HikeLine => present({
+const lineOf = (t: AnyLine): HikeLine => present({
   fileId: t.id, source: t.source, startedAt: t.startedAt, endedAt: t.endedAt, bbox: t.bbox, heightsFrom: t.heightsFrom, terrain: t.terrain,
   uploaded: t.uploaded, needsFile: t.needsFile, nextTryAt: t.nextTryAt, attempts: t.attempts
 });
@@ -68,7 +68,7 @@ const lineOf = (t: SavedTrack): HikeLine => present({
 export const notYetTaken = (line: HikeLine | null): HikeLine | null => (line?.uploaded ? { ...line, untaken: true } : line);
 
 /** What a hike has of this line, as its own. */
-export const asLine = (t: SavedTrack): Pick<Hike, 'line' | 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn' | 'visible'> =>
+export const asLine = (t: AnyLine): Pick<Hike, 'line' | 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn' | 'visible'> =>
   ({ line: lineOf(t), distanceM: t.distanceM, ascentM: t.ascentM, movingS: t.movingS, measuredOn: markOf(t), visible: t.visible });
 
 type Figures = Pick<Hike, 'distanceM' | 'ascentM' | 'movingS' | 'measuredOn'>;

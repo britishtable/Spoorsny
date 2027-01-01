@@ -1,7 +1,7 @@
 import type { Point3 } from '$lib/map/profile';
 import { profileStretches, type SavedTrack } from './store';
 
-type Segments = Pick<SavedTrack, 'segments' | 'mapHeights'>;
+type Segments = Pick<SavedTrack, 'segments' | 'mapHeights' | 'whole'>;
 
 /** The line to follow: the track's segments in order, end to end, or all of it backwards. */
 export function followCoords(t: Segments, reverse: boolean): Point3[] {
