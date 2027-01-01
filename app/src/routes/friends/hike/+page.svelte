@@ -19,7 +19,7 @@
   import { loadRouteTitles, routeTitles } from '$lib/friends/route-titles';
   import { hikeSummaryHref, routeLine } from '$lib/hike/summary-view';
   import { visibleHikes } from '$lib/journal/store';
-  import { lineProblem } from '$lib/sync/hike-line';
+  import { lineNotSent } from '$lib/hike/line-not-sent';
   import { answerWords } from '$lib/reviews/reviews';
   import Comments from '$lib/components/Comments.svelte';
   import WellDone from '$lib/components/WellDone.svelte';
@@ -219,7 +219,7 @@
       {/if}
       {#if own.syncError}<p class="error">Couldn't send it: {own.syncError}</p>
       {:else}
-        {#if lineProblem(own.line)}<p class="error">Its line couldn't be sent: {lineProblem(own.line)}</p>{/if}
+        {#if lineNotSent(own.line)}<p class="error">{lineNotSent(own.line)}</p>{/if}
         {#if own.pending}<p role="status">{standing === 'private' || standing === 'unconfirmed' ? 'Not sent yet. If the hike was shared before, it still is until then.' : 'Your changes are not sent yet. They go when you have signal.'}</p>{/if}
       {/if}
       {#if sharing}<HikeSharing hike={own} onclose={() => void closeSharing()} />{/if}

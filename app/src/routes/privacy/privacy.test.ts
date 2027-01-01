@@ -116,7 +116,7 @@ describe('privacy policy', () => {
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
 		expect(text).toContain("Your friends can see your display name, and the hikes you've ended and shared with Friends or Everyone: the route or title, the day, the distance, climb and time, your description, your review, your photos and where on the line each was taken, and the line itself. A hike you logged by hand is marked so. With no line it has no distance, climb, time or line of its own: if it was on one of our routes, they see the route's line instead.");
 		expect(text).toContain('When "Hide where it starts and ends" is on for a hike (it is off unless you turn it on), at least 300 metres around where the line starts and ends is left off the line they see. The hidden area is not centred on the spot, and it stays the same for every hike you start or end there, so that where the line stops doesn\'t show exactly where you were. A photo taken inside it is shown without its place, and the distance and climb they see are for the part of the line that is shown. The time they see is the whole hike\'s, from start to finish. While it is off for a hike, the people you share that hike with see exactly where it starts and ends.');
-		expect(text).toContain('We keep each hidden area with your account, and the spot it was made for, which nobody else is shown. We forget the spot when you delete the last line that uses it, and the area when you delete your account.');
+		expect(text).toContain('We keep each hidden area with your account, and the spot it was made for, which nobody else is shown. We forget the spot when you delete the last line that uses it, or move that line\'s start or end away from it, and the area when you delete your account.');
 		expect(text).toContain("They never see your notes, a hike you haven't ended, one logged for a day still to come, where you are now, the times you set out and got back, or a hike set to Just me.");
 		expect(text).toContain('with at least 300 metres around where it starts and ends left off, if you turn that on');
 		expect(text).toContain('The description is the part other people read. Your notes on a hike and your notes on a route are never shown to anyone.');
@@ -152,7 +152,7 @@ describe('privacy policy', () => {
 	it('dates the change that let friends see hikes', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain('Last updated 31 December 2026');
+		expect(text).toContain('Last updated 1 January 2027');
 		expect(text).toContain('24 December 2026: Friends can now see the hikes you share with them.');
 	});
 
@@ -180,6 +180,14 @@ describe('privacy policy', () => {
 		expect(text).toContain('Hikes with their lines, unsaved recordings, routes to follow, route notes and settings are kept on your device only.');
 		expect(text).toContain("31 December 2026: A recording is now kept as part of its hike, and routes to follow are a list of their own. Who can see them hasn't changed.");
 		expect(text).toContain('29 December 2026: "Hide where it starts and ends" is now off for a new hike');
+	});
+	it('says what is kept of a recording whose start or end was moved, and who can get it', () => {
+		const { container } = render(Page);
+		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain('You can move where a hike starts and ends. The rest of the recording is kept on your account, and only you can get it.');
+		expect(text).toContain('If you have moved where a hike starts or ends, the line, distance, climb and time they see are of the part between, and a photo taken outside it is shown without its place.');
+		expect(text).toContain('all of each recording, with where you moved its start or end');
+		expect(text).toContain('1 January 2027: You can now move where a hike starts and ends.');
 	});
 
 	it('says how photos are kept, and who sees them', () => {

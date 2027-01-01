@@ -50,6 +50,7 @@ import { friendsHikes, loadFriendsHikes, type FriendHike, type SharedHike, type 
 import { hikes, replaceAll } from '$lib/journal/store';
 import type { Hike } from '$lib/data/types';
 import { NETWORK_MESSAGE } from '$lib/friends/friends';
+import { NOTHING_IN_BOTH } from '$lib/sync/hike-line';
 
 const user = { id: 'u1', displayName: 'Thandi', initials: 'T', role: 'USER' as const };
 const sam = { id: 'p1', displayName: 'Sam van Wyk', initials: 'SV', mutualFriends: 0, relation: 'FRIEND' as const };
@@ -299,6 +300,9 @@ describe("a friend's hike", () => {
       expect(screen.queryByText(/Couldn't send it/)).toBeNull();
       own({ syncError: undefined, line: { ...line!, held: 'unverified' } });
       expect(await screen.findByText("Its line couldn't be sent: Verify your email address to keep lines on your account.")).toBeTruthy();
+      own({ syncError: undefined, line: { ...line!, refused: NOTHING_IN_BOTH } });
+      expect(await screen.findByText("This hike's line wasn't sent, because where it starts and ends on this phone and on another of your phones have nothing in common: move its start or end to send it.")).toBeTruthy();
+      expect(screen.queryByText(/couldn't be sent/)).toBeNull();
       own({ syncError: 'Too long', line: { ...line!, refused: 'Another hike has that line.' } });
       expect(await screen.findByText("Couldn't send it: Too long")).toBeTruthy();
       expect(screen.queryByText(/Its line/)).toBeNull();

@@ -11,7 +11,7 @@
   import type { Snippet } from 'svelte';
   import EmptyState from './EmptyState.svelte';
   import { syncState } from '../sync/sync';
-  import { lineProblem } from '../sync/hike-line';
+  import { lineNotSent } from '../hike/line-not-sent';
   import NotTaken from './NotTaken.svelte';
   import { session, defaultHikeVisibility } from '../account/session';
   import { DIFFICULTY_GRADED, DIFFICULTY_UNGRADED } from '../data/types';
@@ -523,7 +523,7 @@
             {#if h.review}<p class="review-line">{reviewSummary(h.review)}</p>{/if}
             {#if h.syncError}<p class="err">Couldn't sync: {h.syncError}</p>
             {:else}
-              {#if lineProblem(h.line)}<p class="err">Its line couldn't be sent: {lineProblem(h.line)}</p>{/if}
+              {#if lineNotSent(h.line)}<p class="err">{lineNotSent(h.line)}</p>{/if}
               {#if h.pending && $syncState.status !== 'off'}
                 <p class="hint">{$syncState.status === 'offline' ? 'Will send when you have signal' : 'Not synced yet'}</p>
               {/if}

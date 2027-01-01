@@ -25,7 +25,7 @@ const hike = {
 type Drawn = { texts: string[]; lines: number; shared: number };
 
 /** Opens the hike's page, synced from the account, with everything drawn on a picture kept on window. */
-async function openHike(page: Page, withoutEnds: Answer) {
+async function openHike(page: Page, withoutEnds: Answer, of: Record<string, unknown> = hike) {
   await page.addInitScript(() => {
     const drawn = { texts: [] as string[], lines: 0, shared: 0 };
     (window as unknown as { drawn: typeof drawn }).drawn = drawn;
@@ -38,7 +38,7 @@ async function openHike(page: Page, withoutEnds: Answer) {
   });
   await signedIn(page, ({ method, path, query }) => {
     if (method === 'GET' && path === '/api/v2/hikes') {
-      return { json: { hikes: Number(query.get('since') ?? 0) < 1 ? [hike] : [], next: 1, hasMore: false } };
+      return { json: { hikes: Number(query.get('since') ?? 0) < 1 ? [of] : [], next: 1, hasMore: false } };
     }
     if (path === `/api/v1/hikes/${HIKE}/without-ends`) return withoutEnds;
     return undefined;
@@ -72,5 +72,19 @@ test('when the account cannot be reached, the picture has the name and day alone
   await expect(page.getByText("The picture shows only the name and day, because its line without the start and end comes from your account and we can't reach it right now.")).toBeVisible();
   const { texts, lines } = await share(page);
   expect(texts).toEqual(['Up the kloof', '14 Jul 2026', 'Spoorsny']);
+  expect(lines).toBe(0);
+});
+
+test('a picture of a trimmed hike draws nothing outside it', { tag: '@core' }, async ({ page }) => {
+  // The summary is of the whole recording, from before its end was moved on another phone; its points are not on this one.
+  const part = { from: null, to: '2026-07-14T08:00:00Z', movedAt: '2026-07-15T08:00:00Z' };
+  await openHike(page, { status: 404 }, {
+    ...hike, hideEnds: false, finishedAt: part.to, distanceM: 5200, ascentM: 410, movingS: 7000,
+    line: { ...hike.line, endedAt: part.to, part }
+  });
+  await expect(page.locator('.chips li').filter({ hasText: 'Time' })).toContainText('2 h');
+  await expect(page.getByTestId('locator-map')).toHaveCount(0);
+  const { texts, lines } = await share(page);
+  expect(texts).toEqual(['Up the kloof', '14 Jul 2026', 'Distance', '5.2 km', 'Climb', '410 m', 'Time', '2 h', 'Spoorsny']);
   expect(lines).toBe(0);
 });

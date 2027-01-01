@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '31 December 2026';
+  const UPDATED = '1 January 2027';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -98,7 +98,8 @@
       line of its hike, or with your routes to follow if it has no hike. Routes to follow are a list of
       their own. Once you're signed in and have confirmed your email address, both are kept with your
       account, so a new phone gets them back. Only you can see your routes to follow. A hike's line is shown to the people you share that hike with, with at least 300
-      metres around where it starts and ends left off, if you turn that on. The files are stored with
+      metres around where it starts and ends left off, if you turn that on. You can move where a hike
+      starts and ends. The rest of the recording is kept on your account, and only you can get it. The files are stored with
       Cloudflare and deleted when you delete them or your account.</li>
     <li><strong>Your photos.</strong> When you add a photo to a hike, the app makes a smaller copy of it
       on your phone or in your browser, without the location and camera details the original carries,
@@ -146,6 +147,8 @@
       description, your review, your photos and where on the line each was taken, and the line itself.
       A hike you logged by hand is marked so. With no line it has no distance, climb, time or line of
       its own: if it was on one of our routes, they see the route's line instead.
+      If you have moved where a hike starts or ends, the line, distance, climb and time they see are of the
+      part between, and a photo taken outside it is shown without its place.
       When "Hide where it starts and ends" is on for a hike (it is off unless you turn it on), at least 300
       metres around where the line starts and ends is left off the line they see. The hidden area is
       not centred on the spot, and it stays the same for every hike you start or end there, so that
@@ -153,7 +156,7 @@
       without its place, and the distance and climb they see are for the part of the line that
       is shown. The time they see is the whole hike's, from start to finish. While it is off for a hike, the people you share that hike with see exactly where
       it starts and ends. We keep each hidden area with your account, and the spot it was made for,
-      which nobody else is shown. We forget the spot when you delete the last line that uses it, and
+      which nobody else is shown. We forget the spot when you delete the last line that uses it, or move that line's start or end away from it, and
       the area when you delete your account. They never see your notes, a hike you haven't ended,
       one logged for a day still to come, where you are
       now, the times you set out and got back, or a hike set to Just me.</li>
@@ -258,7 +261,7 @@
   <h2>Seeing, correcting and deleting your data</h2>
   <ul>
     <li><strong>See or export:</strong> Settings has "Export my data", which saves your hikes with their
-      lines, routes to follow, notes, comments and the hikes you've said well done on as a file, and "Export photos", which saves your photos and
+      lines (all of each recording, with where you moved its start or end), routes to follow, notes, comments and the hikes you've said well done on as a file, and "Export photos", which saves your photos and
       your profile picture. For a copy of what the server holds, write to us.</li>
     <li><strong>Correct:</strong> write to us to change your display name or email address.</li>
     <li><strong>Delete:</strong> on the <a href="{base}/account">account page</a>, sign in and choose
@@ -288,7 +291,9 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
-    <li>{UPDATED}: A recording is now kept as part of its hike, and routes to follow are a list of
+    <li>{UPDATED}: You can now move where a hike starts and ends. The rest of its recording is kept on
+      your account, and only you can get it.</li>
+    <li>31 December 2026: A recording is now kept as part of its hike, and routes to follow are a list of
       their own. Who can see them hasn't changed.</li>
     <li>29 December 2026: "Hide where it starts and ends" is now off for a new hike unless you turn it on. Hikes you already have
       stay as they are. Friends see the whole time a hike took, whether or not its ends are hidden.</li>

@@ -37,6 +37,7 @@ import { hikeOf, trackOf } from '../library/fixtures';
 import { seed, walkOf } from '../library/seed-fixtures';
 import { trackRecords } from '../tracks/store';
 import { waitForMove } from '../journal/db';
+import { NOTHING_IN_BOTH } from '../sync/hike-line';
 import { failMove, movedAgain } from '../library/failed-move-fixture';
 import { moveStores, NotMovedError } from '../library/move-stores';
 import { livePosition, setSource, startLive, stopLive } from '../position/live';
@@ -339,24 +340,26 @@ describe('HikeLog', () => {
   });
 
   it.each([
-    [{ refused: "Say how big the line's file is: at most 5 MB." }, 'This recording is too big to keep on your account.'],
-    [{ refused: 'Your hikes and routes fill the 200 MB an account can keep. Delete some to add more.' }, 'Your account is full.'],
-    [{ refused: 'Another hike has that line.' }, 'Another hike already has this line.'],
-    [{ refused: 'fileId must be a UUID (track_id)' }, 'The account would not take it.'],
-    [{ held: 'unverified' as const }, 'Verify your email address to keep lines on your account.'],
-    [{ held: 'too-many' as const }, 'Too many uploads for now. It will be tried again later.']
+    [{ refused: "Say how big the line's file is: at most 5 MB." }, "Its line couldn't be sent: This recording is too big to keep on your account."],
+    [{ refused: 'Your hikes and routes fill the 200 MB an account can keep. Delete some to add more.' }, "Its line couldn't be sent: Your account is full."],
+    [{ refused: 'Another hike has that line.' }, "Its line couldn't be sent: Another hike already has this line."],
+    [{ refused: 'fileId must be a UUID (track_id)' }, "Its line couldn't be sent: The account would not take it."],
+    [{ held: 'unverified' as const }, "Its line couldn't be sent: Verify your email address to keep lines on your account."],
+    [{ held: 'too-many' as const }, "Its line couldn't be sent: Too many uploads for now. It will be tried again later."],
+    // This phone's own reason is a sentence of its own, with what to do.
+    [{ refused: NOTHING_IN_BOTH }, "This hike's line wasn't sent, because where it starts and ends on this phone and on another of your phones have nothing in common: move its start or end to send it."]
   ])('a line that could not be sent says so of the line, not the hike: %o', async (why, says) => {
     const walked = walkOf({ id: 'h1', routeId: 'r1' }, trackOf({ id: 't1', uploaded: false }));
     await replaceAll({ hikes: [{ ...walked, line: { ...walked.line!, ...why } }], routeNotes: [] });
     render(HikeLog, { routeId: 'r1' });
-    expect(screen.getByText(`Its line couldn't be sent: ${says}`)).toBeTruthy();
+    expect(screen.getByText(says)).toBeTruthy();
     expect(screen.queryByText(/^Couldn't sync/)).toBeNull();
     cleanup();
     // The hike itself comes first.
     await replaceAll({ hikes: [{ ...walked, syncError: 'Too long', line: { ...walked.line!, ...why } }], routeNotes: [] });
     render(HikeLog, { routeId: 'r1' });
     expect(screen.getByText("Couldn't sync: Too long")).toBeTruthy();
-    expect(screen.queryByText(/Its line/)).toBeNull();
+    expect(screen.queryByText(/its? line|hike's line/i)).toBeNull();
   });
 
   it('signed in: a pending hike shows Not synced yet', async () => {
