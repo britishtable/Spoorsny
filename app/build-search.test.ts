@@ -46,9 +46,9 @@ describe.runIf(built)('the built site, as a search engine reads it', () => {
     expect(pages.length).toBeGreaterThan(500);
   });
 
-  it('lets a search engine list the map, the routes, the areas and the privacy page, and marks every other page noindex', () => {
+  it('lets a search engine list the map, the routes, the areas, the privacy page and the terms of use, and marks every other page noindex', () => {
     const open = pages.filter((p) => !p.noindex && p.refresh === null).map((p) => p.path).filter((p) => !/^\/(route|area)\//.test(p));
-    expect(open.sort()).toEqual(['/', '/privacy']);
+    expect(open.sort()).toEqual(['/', '/privacy', '/terms']);
     // A page robots.txt keeps a search engine from reading is one whose noindex it never sees.
     expect(readFileSync(resolve(build, 'robots.txt'), 'utf-8')).not.toContain('Disallow');
   });
