@@ -31,6 +31,7 @@ import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig;
 import za.kaapspoor.server.media.InMemoryMediaStoreConfig.InMemoryMediaStore;
 import za.kaapspoor.server.photo.PhotoFixtures;
+import za.kaapspoor.server.visit.VisitFixtures;
 
 /** How many photos, and how many bytes of them, by whether the account has premium at that moment. The numbers are set small. */
 @SpringBootTest(properties = {"kaapspoor.premium.mode=ON", "kaapspoor.photos.per-hike-free=2",
@@ -122,6 +123,24 @@ class PhotosByPlanApiTest {
                 .andExpect(jsonPath("$.detail").value("You've added 4 photos, the most for a hike."))
                 .andExpect(jsonPath("$.limit").doesNotExist())
                 .andExpect(jsonPath("$.premiumAllows").doesNotExist());
+    }
+
+    @Test
+    void aPlaceHasTheSameTwoNumbers() throws Exception {
+        VisitFixtures v = new VisitFixtures(mvc, json, jdbc, store);
+        v.landmark("test/hut", "hut", 300, 400);
+        UUID visit = v.tick(token, "test/hut", "FRIENDS", clock.instant());
+        for (int i = 0; i < 2; i++) {
+            UUID id = UUID.randomUUID();
+            v.plant(user, id, 10, 10);
+            v.putPhoto(token, id, v.visitPhotoBody(visit, clock.instant())).andExpect(status().isOk());
+        }
+        v.uploadForVisit(token, UUID.randomUUID(), visit, 10, 10).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("A place can have at most 2 photos."))
+                .andExpect(jsonPath("$.limit").value("PLACE"))
+                .andExpect(jsonPath("$.premiumAllows").value(4));
+        subscribed();
+        v.uploadForVisit(token, UUID.randomUUID(), visit, 10, 10).andExpect(status().isOk());
     }
 
     @Test
