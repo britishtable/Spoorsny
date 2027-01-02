@@ -694,6 +694,18 @@
         ],
         "type" : "object"
       },
+      "FreeRegionWrite" : {
+        "properties" : {
+          "group" : {
+            "pattern" : "^[a-z0-9-]{1,64}$",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "group"
+        ],
+        "type" : "object"
+      },
       "FriendHike" : {
         "properties" : {
           "ascentM" : {
@@ -2783,6 +2795,17 @@
         ],
         "type" : "object"
       },
+      "PremiumModeResponse" : {
+        "properties" : {
+          "limit" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "limit"
+        ],
+        "type" : "object"
+      },
       "PremiumRecord" : {
         "properties" : {
           "billingEvents" : {
@@ -2855,6 +2878,13 @@
           "canBuy" : {
             "type" : "boolean"
           },
+          "endedAt" : {
+            "format" : "date-time",
+            "type" : [
+              "string",
+              "null"
+            ]
+          },
           "foundingTester" : {
             "type" : "boolean"
           },
@@ -2904,6 +2934,12 @@
           },
           "premium" : {
             "type" : "boolean"
+          },
+          "regionLimit" : {
+            "type" : [
+              "boolean",
+              "null"
+            ]
           },
           "source" : {
             "enum" : [
@@ -5834,6 +5870,35 @@
         ]
       }
     },
+    "/api/v1/me/premium/free-region" : {
+      "put" : {
+        "operationId" : "chooseFreeRegion",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FreeRegionWrite"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PremiumResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "premium-controller"
+        ]
+      }
+    },
     "/api/v1/me/premium/record" : {
       "get" : {
         "operationId" : "record",
@@ -6239,6 +6304,26 @@
         },
         "tags" : [
           "photo-controller"
+        ]
+      }
+    },
+    "/api/v1/premium/mode" : {
+      "get" : {
+        "operationId" : "premiumMode",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PremiumModeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "premium-mode-controller"
         ]
       }
     },

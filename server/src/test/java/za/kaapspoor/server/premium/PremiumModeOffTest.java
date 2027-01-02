@@ -7,6 +7,7 @@ import static za.kaapspoor.server.premium.PremiumFixtures.user;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -90,6 +91,22 @@ class PremiumModeOffTest {
                 .andExpect(jsonPath("$.limits.photosPerHike").value(20))
                 .andExpect(jsonPath("$.limits.photoBytes").value(500_000_000L));
         assertThat(api.premiumOf(api.admin()).get("canBuy").asBoolean()).isFalse();
+    }
+
+    @Test
+    void modeOffSaysThereIsNoLimitAndNothingEnded() throws Exception {
+        mvc.perform(get("/api/v1/premium/mode")).andExpect(status().isOk()).andExpect(jsonPath("$.limit").value(false));
+        User u = api.user("Once had it");
+        grant(jdbc, u.id(), "SUPPORT", clock.instant().minus(Duration.ofDays(3)));
+
+        // The choice is the account's, not the mode's: it is kept for the day there is a limit.
+        mvc.perform(put("/api/v1/me/premium/free-region").header("Authorization", u.auth())
+                        .contentType("application/json").content("{\"group\": \"cape-town\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.regionLimit").value(false))
+                .andExpect(jsonPath("$.premium").value(false))
+                .andExpect(jsonPath("$.endedAt").doesNotExist())
+                .andExpect(jsonPath("$.freeRegionGroup").value("cape-town"));
     }
 
     @Test

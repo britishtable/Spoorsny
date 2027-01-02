@@ -1,6 +1,7 @@
 package za.kaapspoor.server.premium;
 
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -9,11 +10,15 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import za.kaapspoor.server.premium.PremiumDtos.FreeRegionWrite;
 import za.kaapspoor.server.premium.PremiumDtos.PremiumRecord;
 import za.kaapspoor.server.premium.PremiumDtos.PremiumResponse;
+import za.kaapspoor.server.web.BadRequestException;
 import za.kaapspoor.server.web.RateLimits;
 import za.kaapspoor.server.web.RateLimits.Limit;
 
@@ -25,7 +30,10 @@ public class PremiumController {
     static final String ANOTHERS = "This Google account's subscription belongs to another Spoorsny account."
             + " Sign in to that one, or write to us.";
     static final String NO_ANSWER = "We couldn't check with Google Play just now. Try again in a few minutes.";
+    static final String CHANGED_LATELY = "Your free offline map can be changed once every 30 days.";
+    static final String NOT_A_REGION = "That isn't a region.";
 
+    private static final Pattern REGION_GROUP = Pattern.compile("[a-z0-9-]{1,64}");
     private static final Logger log = LoggerFactory.getLogger(PremiumController.class);
 
     private final PremiumService premium;
@@ -75,6 +83,28 @@ public class PremiumController {
         }
         reminder.remind(userId);
         return answer(userId);
+    }
+
+    /**
+     * Makes a region group the account's free offline map, and answers as the GET does. 409 when the account has
+     * another, chosen less than 30 days ago: the problem's {@code premium} is then the account's answer as it stands.
+     */
+    @PutMapping("/free-region")
+    public PremiumResponse chooseFreeRegion(@AuthenticationPrincipal Jwt jwt,
+            @RequestBody(required = false) FreeRegionWrite body) {
+        limits.hit(Limit.PREMIUM_READ_ACCOUNT, jwt.getSubject());
+        if (body == null || body.group() == null || !REGION_GROUP.matcher(body.group()).matches()) {
+            throw new BadRequestException(NOT_A_REGION);
+        }
+        UUID userId = UUID.fromString(jwt.getSubject());
+        premium.chooseFreeRegion(userId, body.group());
+        PremiumResponse now = answer(userId);
+        if (!body.group().equals(now.freeRegionGroup())) {
+            ResponseStatusException refused = new ResponseStatusException(HttpStatus.CONFLICT, CHANGED_LATELY);
+            refused.getBody().setProperty("premium", now);
+            throw refused;
+        }
+        return now;
     }
 
     private PremiumResponse answer(UUID userId) {

@@ -61,6 +61,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/routes/*/reports").permitAll()
                         // Weather for a position: a safety matter, so no sign-in.
                         .requestMatchers(HttpMethod.GET, "/api/v1/forecast").permitAll()
+                        // Whether there is a limit on offline maps: the same answer for everyone.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/premium/mode").permitAll()
                         // A shared photo's file: the signed link is the permission, and an <img> sends no token.
                         .requestMatchers(HttpMethod.GET, "/api/v1/photos/*/shared/*").permitAll()
                         // The same for a hike's map picture.

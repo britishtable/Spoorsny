@@ -54,6 +54,11 @@ public class PremiumService {
         return properties.mode();
     }
 
+    /** Whether accounts without premium are held to one free offline map: not while premium is off for everyone. */
+    public boolean regionLimit() {
+        return properties.mode() != PremiumMode.OFF;
+    }
+
     public boolean isPremium(UUID userId) {
         return entitlement(userId).premium();
     }
@@ -140,6 +145,8 @@ public class PremiumService {
                             rs.getObject("trial_used_at", OffsetDateTime.class) == null,
                             rs.getString("free_region_group"),
                             chosen == null ? null : chosen.plus(FREE_REGION_CHANGE_AFTER),
+                            regionLimit(),
+                            e.premium() ? null : endedAt(userId),
                             e.premium()
                                     ? new PremiumLimits(properties.premiumPhotosPerHike(), properties.premiumPhotoBytes())
                                     : new PremiumLimits(properties.freePhotosPerHike(), properties.freePhotoBytes()),
@@ -147,6 +154,38 @@ public class PremiumService {
                 },
                 userId);
         return found.stream().findFirst();
+    }
+
+    /**
+     * Makes {@code group} the account's free offline map if it has none, or has had another for 30 days. Otherwise
+     * nothing changes, and the date of one chosen again is not moved. The rule is in the one statement, so of two
+     * phones choosing at once the second is held to the first's choice. Kept in every mode.
+     */
+    void chooseFreeRegion(UUID userId, String group) {
+        OffsetDateTime now = clock.instant().atOffset(ZoneOffset.UTC);
+        jdbc.update("update app_user set free_region_group = ?, free_region_chosen_at = ?"
+                        + " where id = ? and deleted_at is null and (free_region_group is null"
+                        + " or (free_region_group <> ? and (free_region_chosen_at is null or free_region_chosen_at <= ?)))",
+                group, now, userId, group, now.minus(FREE_REGION_CHANGE_AFTER));
+    }
+
+    /**
+     * When an account that is not premium last stopped being so: the latest end of its subscriptions that count and
+     * its grants. Null when it never was, and in mode OFF.
+     */
+    private Instant endedAt(UUID userId) {
+        Standing s = standing(userId);
+        if (s == null) {
+            return null;
+        }
+        // least() passes over a null: a grant ends at its date or when it was taken back, whichever came first.
+        Instant ended = instant(jdbc.queryForObject(
+                "select max(least(ends_at, revoked_at)) from premium_grant where user_id = ?",
+                OffsetDateTime.class, userId));
+        for (Sub sub : s.counting) {
+            ended = ended == null ? sub.ended() : later(ended, sub.ended());
+        }
+        return ended;
     }
 
     /** Whether buying through Google Play is open at all: the mode is not OFF, and RevenueCat's keys are set. */
@@ -203,15 +242,16 @@ public class PremiumService {
                 userId, now.atOffset(ZoneOffset.UTC));
         boolean sandboxCounts = "ADMIN".equals(roles.get(0)) || grants.stream().anyMatch(g -> "TESTER".equals(g.reason));
         List<Sub> counting = jdbc.query(
-                        "select id, reference, source, plan, state, period_end, will_renew, trial, grace_ends_at, sandbox"
-                                + " from subscription where user_id = ?",
+                        "select id, reference, source, plan, state, period_end, will_renew, trial, grace_ends_at, sandbox,"
+                                + " updated_at from subscription where user_id = ?",
                         (rs, i) -> new Sub(
                                 rs.getObject("id", UUID.class), rs.getString("reference"),
                                 Source.valueOf(rs.getString("source")), Plan.valueOf(rs.getString("plan")),
                                 SubState.valueOf(rs.getString("state")),
                                 instant(rs.getObject("period_end", OffsetDateTime.class)),
                                 rs.getBoolean("will_renew"), rs.getBoolean("trial"),
-                                instant(rs.getObject("grace_ends_at", OffsetDateTime.class)), rs.getBoolean("sandbox")),
+                                instant(rs.getObject("grace_ends_at", OffsetDateTime.class)), rs.getBoolean("sandbox"),
+                                instant(rs.getObject("updated_at", OffsetDateTime.class))),
                         userId)
                 .stream().filter(sub -> !sub.sandbox || sandboxCounts).toList();
         return new Standing(now, counting, grants.stream().map(Grant::endsAt).toList());
@@ -223,11 +263,24 @@ public class PremiumService {
 
     private record Sub(
             UUID id, String reference, Source source, Plan plan, SubState state, Instant periodEnd, boolean willRenew, boolean trial,
-            Instant graceEndsAt, boolean sandbox) {
+            Instant graceEndsAt, boolean sandbox, Instant updatedAt) {
 
         /** What is paid for, or allowed after a failed payment, runs to here. */
         Instant end() {
             return state == SubState.GRACE && graceEndsAt != null ? graceEndsAt : periodEnd;
+        }
+
+        /**
+         * When it stopped giving premium, for one that no longer does. A hold begins after days of grace that the
+         * row no longer holds, so it is counted from when it was heard of. A refund, or one the cashier stopped
+         * reporting, ends then too, before its date. The two days a late renewal is allowed are not counted.
+         */
+        Instant ended() {
+            return switch (state) {
+                case TRIAL, ACTIVE, CANCELLED, GRACE -> end();
+                case ON_HOLD -> updatedAt;
+                case EXPIRED, REVOKED -> updatedAt.isBefore(periodEnd) ? updatedAt : periodEnd;
+            };
         }
 
         boolean gives(Instant now) {

@@ -836,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/premium/free-region": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["chooseFreeRegion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/premium/record": {
         parameters: {
             query?: never;
@@ -1022,6 +1038,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["upload_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/premium/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["premiumMode"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1503,6 +1535,9 @@ export interface components {
             windFromDeg: number;
             /** Format: double */
             windKmh: number;
+        };
+        FreeRegionWrite: {
+            group: string;
         };
         FriendHike: {
             /**
@@ -2116,6 +2151,9 @@ export interface components {
             /** Format: int32 */
             photosPerHike: number;
         };
+        PremiumModeResponse: {
+            limit: boolean;
+        };
         PremiumRecord: {
             billingEvents: components["schemas"]["RecordedBillingEvent"][];
             foundingTester: boolean;
@@ -2133,6 +2171,8 @@ export interface components {
             /** Format: date-time */
             asOf: string;
             canBuy: boolean;
+            /** Format: date-time */
+            endedAt?: string | null;
             foundingTester: boolean;
             /** Format: date-time */
             freeRegionChangeFrom?: string | null;
@@ -2146,6 +2186,7 @@ export interface components {
             plan?: "MONTHLY" | "YEARLY" | "YEARLY_TESTER" | null;
             playAvailable: boolean;
             premium: boolean;
+            regionLimit?: boolean | null;
             /** @enum {string|null} */
             source?: "PLAY" | "WEB" | null;
             /** @enum {string|null} */
@@ -3816,6 +3857,30 @@ export interface operations {
             };
         };
     };
+    chooseFreeRegion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FreeRegionWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumResponse"];
+                };
+            };
+        };
+    };
     record: {
         parameters: {
             query?: never;
@@ -4088,6 +4153,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhotoUpload"];
+                };
+            };
+        };
+    };
+    premiumMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumModeResponse"];
                 };
             };
         };
