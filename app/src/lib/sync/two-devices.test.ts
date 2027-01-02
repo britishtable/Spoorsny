@@ -607,6 +607,30 @@ describe('a hike trimmed on one of two phones', () => {
 			const minuteOf = (p: number[]) => twelve.findIndex((t) => t[0] === p[0] && t[1] === p[1]);
 			return [minuteOf(drawn[0]), minuteOf(drawn.at(-1)!)];
 		};
+		it('an end narrowed elsewhere is heard before the push, though an earlier pull passed its copy over', async () => {
+			const x = await both();
+			const { account, a, b, id } = x;
+			await a.updateHike(id, { visibility: 'FRIENDS' });
+			await a.sync();
+			await b.sync();
+			pass();
+			await b.movePart(id, { from: minute(3) });
+			await b.sync();
+			expect(onAccount(x)).toEqual([3, 11]);
+			pass();
+			// An edit here that the account fails: this run's pull passes the account's copy over, and moves on.
+			account.fail.add(id);
+			await a.updateHike(id, { title: 'Later' });
+			await a.run();
+			account.fail.delete(id);
+			pass();
+			await a.movePart(id, { to: minute(8) });
+			await a.run();
+			await a.run();
+			expect(onAccount(x)).toEqual([3, 8]);
+			expect(account.friendSees(id)!.line!.flat()).toHaveLength(6);
+		});
+
 		/** All three have the hike between these minutes, with the figures and the times of that part. */
 		const are = async (x: Both, from: number, to: number) => {
 			const { account, a, b, id } = x;

@@ -651,7 +651,8 @@ async function askedFirst(client: Client, me: string, sent: Hike): Promise<'send
  * run sends what is here before it hears the rest, and much rests on that order.
  */
 async function otherEndsHeard(client: Client, me: string): Promise<void> {
-	let since = (await getMeta<number>(`syncCursor:${me}`)) ?? 0;
+	// From the start, not from where the last pull got to: a pull passes over the account's copy of a hike that waits here, and moves on.
+	let since = 0;
 	for (;;) {
 		const res = await request(() => client.GET('/api/v2/hikes', { params: { query: { since } } }));
 		stillSignedInAs(me);
