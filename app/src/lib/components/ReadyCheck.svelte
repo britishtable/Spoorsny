@@ -119,7 +119,7 @@
       health,
       battery,
       fixes: {
-        download: region ? () => downloadRegionPack(region.id) : undefined,
+        download: region ? async () => void (await downloadRegionPack(region.id)) : undefined,
         updateForecast: top
           ? async () => {
               await fetchForecast(top.lat, top.lon, top.altM);

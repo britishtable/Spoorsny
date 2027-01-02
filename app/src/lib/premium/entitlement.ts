@@ -44,6 +44,10 @@ const lookedAt = writable(0);
 
 /** The last answer for the signed-in account, or null signed out or before the first one. */
 export const premiumAnswer: Readable<PremiumAnswer | null> = derived(keptStore, (k) => k?.answer ?? null);
+/** The last answer that arrived from the server in this run, for the account signed in. Never one kept from before. */
+export interface FreshPremium { userId: string; answer: PremiumAnswer; heardAt: number }
+const freshStore = writable<FreshPremium | null>(null);
+export const freshPremium: Readable<FreshPremium | null> = { subscribe: freshStore.subscribe };
 /** True when the signed-in account counts as premium right now, by premiumNow. */
 export const isPremium: Readable<boolean> = derived([keptStore, lookedAt], ([k]) => premiumNow(k, clock()));
 
@@ -66,6 +70,9 @@ function readKept(userId: string): Kept | null {
 function writeKept(userId: string, kept: Kept): void {
 	try { store()?.setItem(premiumKey(userId), JSON.stringify(kept)); } catch { /* private mode: it lasts until the page closes */ }
 }
+
+/** Whether the answer kept for an account, signed in or not, still counts as premium. */
+export const keptPremium = (userId: string): boolean => premiumNow(readKept(userId), clock());
 
 /** Asks the server. Keeps the old answer on any failure. Never throws. Resolves true when a fresh answer arrived. */
 export async function refreshPremium(): Promise<boolean> {
@@ -90,7 +97,26 @@ function keep(id: string, data: PremiumAnswer | undefined): data is PremiumAnswe
 	writeKept(id, kept);
 	keptStore.set(kept);
 	lookedAt.set(clock());
+	freshStore.set({ userId: id, ...kept });
 	return true;
+}
+
+/**
+ * Makes a region group the account's free offline map. 'refused': it has another, chosen under 30 days ago, and
+ * that answer is kept. 'failed': nothing was heard. Never throws.
+ */
+export async function chooseFreeRegion(group: string): Promise<'ok' | 'refused' | 'failed'> {
+	const id = get(session)?.id;
+	const client = id ? api() : null;
+	if (!id || !client) return 'failed';
+	try {
+		const { data, error, response } = await client.PUT('/api/v1/me/premium/free-region', { body: { group } });
+		// The contract lists no 409 body: it is the account's answer as it stands, under `premium`.
+		if (response.status === 409) return keep(id, (error as { premium?: PremiumAnswer } | undefined)?.premium) ? 'refused' : 'failed';
+		return response.ok && keep(id, data) ? 'ok' : 'failed';
+	} catch {
+		return 'failed';
+	}
 }
 
 /**
@@ -125,6 +151,7 @@ export function startPremium(opts: { storage?: Storage; now?: () => number } = {
 		const id = u?.id ?? null;
 		if (id === current) return;
 		current = id;
+		freshStore.set(null);
 		keptStore.set(id ? readKept(id) : null);
 		lookedAt.set(clock());
 		if (id) ask();
@@ -138,6 +165,7 @@ export function startPremium(opts: { storage?: Storage; now?: () => number } = {
 	return () => {
 		stopSession();
 		document.removeEventListener('visibilitychange', onVisible);
+		freshStore.set(null);
 		keptStore.set(null);
 	};
 }

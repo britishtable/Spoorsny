@@ -2,6 +2,7 @@ import { derived, writable, type Readable } from 'svelte/store';
 import type { PackFs } from './packs';
 import { parseManifest, tileDownloadUrl, tileFileUrl, type TileManifest, type TileRegion } from './tile-manifest';
 import { registerArchive, unregisterArchive } from './tiles';
+import { askMayDownload, connectRegionLimit, downloadedRegion, groupOfId, isPaused, pausedGroups } from '$lib/premium/region-limit';
 
 /**
  * A region's map, kept on the phone by the hiker's choice.
@@ -14,8 +15,11 @@ import { registerArchive, unregisterArchive } from './tiles';
  *
  * A region stays in the list for as long as it is on the phone, whether or not it is still
  * offered: what takes space can always be seen and deleted.
+ *
+ * A region Premium no longer covers is paused (premium/region-limit.ts): its files stay, whole, and are not
+ * registered, so its map is read from the site like that of any region not downloaded.
  */
-export type RegionPackStatus = 'unknown' | 'absent' | 'downloading' | 'ready' | 'error';
+export type RegionPackStatus = 'unknown' | 'absent' | 'downloading' | 'ready' | 'paused' | 'error';
 
 export interface RegionPackState {
   status: RegionPackStatus;
@@ -66,7 +70,11 @@ export function configureRegionPacks(f: PackFs, builtIn: TileManifest, siteManif
   fetchSite = siteManifest ?? null;
   offered.set(manifest().regions);
   on.set(true);
+  connectRegionLimit(downloadedGroups);
+  stopPausing?.();
+  stopPausing = pausedGroups.subscribe(() => Object.keys(current).forEach(followPause));
 }
+let stopPausing: (() => void) | null = null;
 
 export const regionPacksAvailable = () => fs !== null;
 
@@ -80,6 +88,13 @@ export const manifest = (): TileManifest => site ?? bundled;
 const offered = writable<TileRegion[]>([]);
 /** The same, for a screen to follow: it changes when the site's list arrives. */
 export const offeredRegions: Readable<TileRegion[]> = { subscribe: offered.subscribe };
+
+/** The region groups with a map on the phone that is still offered; null until every region was looked for. */
+const downloadedGroups: Readable<string[] | null> = derived([store, offered], ([$all]) =>
+  bundled.regions.length && bundled.regions.every((r) => $all[r.id])
+    ? [...new Set(Object.keys($all).filter((id) => $all[id].version && regionOf(id)).map(groupOfId))]
+    : null
+);
 
 const regionOf = (id: string): TileRegion | undefined => manifest().regions.find((r) => r.id === id);
 
@@ -161,7 +176,24 @@ async function settle(regionId: string): Promise<void> {
   }
 }
 
-/** Looks for a downloaded region and serves it if it is whole. Never downloads. */
+function letGo(id: string, region: TileRegion): void {
+  for (const f of region.files) unregisterArchive(tileFileUrl(f.name, id));
+}
+
+/** Brings one region in line with which are paused. No file is touched. */
+function followPause(id: string): void {
+  const s = current[id];
+  const region = regionOf(id);
+  if (!s?.version || !region || busy.has(id)) return;
+  if (isPaused(id) && s.status === 'ready') {
+    letGo(id, region);
+    set(id, { ...s, status: 'paused' });
+  } else if (!isPaused(id) && s.status === 'paused') {
+    void checkRegionPack(id).catch(() => {});
+  }
+}
+
+/** Looks for a downloaded region and serves it if it is whole, unless it is paused. Never downloads. */
 export async function checkRegionPack(regionId: string): Promise<void> {
   const region = regionOf(regionId);
   if (!fs || !region || busy.has(regionId)) return;
@@ -171,8 +203,10 @@ export async function checkRegionPack(regionId: string): Promise<void> {
     set(regionId, { status: 'absent', progress: 0 });
     return;
   }
-  serve(regionId, region, found);
-  set(regionId, withUpdate(regionId, { status: 'ready', progress: 1, version: found.version, bytes: found.bytes }));
+  const paused = isPaused(regionId);
+  if (paused) letGo(regionId, region);
+  else serve(regionId, region, found);
+  set(regionId, withUpdate(regionId, { status: paused ? 'paused' : 'ready', progress: 1, version: found.version, bytes: found.bytes }));
 }
 
 /**
@@ -209,10 +243,30 @@ export async function findLeftoverPacks(): Promise<void> {
  * files go to a folder beside the old one and take its place only when all four are whole.
  * For the swap itself the old copy is set aside, not deleted, and goes back if the new one
  * cannot take its place: a failure at any point leaves whatever was there before, still served.
+ *
+ * 'sheet': Premium's limit does not allow it, and nothing was downloaded or changed. Else 'tried': the
+ * region's state says how it went.
  */
-export async function downloadRegionPack(regionId: string): Promise<void> {
-  if (!fs || busy.has(regionId) || !regionOf(regionId)) return;
+export async function downloadRegionPack(regionId: string): Promise<'tried' | 'sheet'> {
+  if (!fs || busy.has(regionId) || !regionOf(regionId)) return 'tried';
   busy.add(regionId);
+  const wasPaused = isPaused(regionId);
+  let whole = false;
+  try {
+    if ((await askMayDownload(regionId)) === 'sheet') return 'sheet';
+    whole = await fetchRegion(regionId, fs);
+  } finally {
+    busy.delete(regionId);
+    // Paused, or no longer, while this ran. Downloaded though paused (Premium is back, and a recording keeps
+    // that from being acted on), it stays in use.
+    if (isPaused(regionId) !== wasPaused) followPause(regionId);
+  }
+  if (whole) await downloadedRegion(regionId);
+  return 'tried';
+}
+
+/** The download itself. True when the new map is whole and in use. */
+async function fetchRegion(regionId: string, fs: PackFs): Promise<boolean> {
   const before = current[regionId];
   const had = before?.version ? { version: before.version, bytes: before.bytes } : {};
   const dir = dirOf(regionId);
@@ -265,6 +319,7 @@ export async function downloadRegionPack(regionId: string): Promise<void> {
     serve(regionId, region, found);
     set(regionId, withUpdate(regionId, { status: 'ready', progress: 1, version: found.version, bytes: found.bytes }));
     await fs.removeDir(aside).catch(() => {});
+    return true;
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     await fs.removeDir(fresh).catch(() => {});
@@ -277,8 +332,7 @@ export async function downloadRegionPack(regionId: string): Promise<void> {
     } else {
       set(regionId, { status: 'error', progress: 0, error });
     }
-  } finally {
-    busy.delete(regionId);
+    return false;
   }
 }
 

@@ -12,7 +12,7 @@ export const REMIND_MS = 2 * DAY_MS;
  * the region limit, the photo limits and the badge each switch their own on when they are built.
  */
 export const EXTRAS: { text: string; ready: boolean }[] = [
-	{ text: 'Every offline region, with its updates', ready: false },
+	{ text: 'Every offline region, with its updates', ready: true },
 	{ text: '100 photos on a hike, and 5 GB for them all', ready: false },
 	{ text: 'A supporter badge beside your name', ready: false }
 ];

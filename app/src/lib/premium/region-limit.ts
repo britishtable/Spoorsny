@@ -1,0 +1,367 @@
+import { derived, get, writable, type Readable } from 'svelte/store';
+import { publicApi, session } from '$lib/account/session';
+import { currentRegion, groupOf, REGIONS } from '$lib/map/region';
+import { trackState } from '$lib/track/recorder';
+import { chooseFreeRegion, freshPremium, isPremium, keptPremium, premiumAnswer, refreshPremium } from './entitlement';
+
+/**
+ * Which downloaded maps Premium covers. Without Premium one region (one group: both Drakensberg halves are
+ * one) is kept on the phone; the others work for 7 days after it ends and are then paused, never deleted.
+ *
+ * The phone keeps one decision, and everything reads that. It is made anew only from a fresh answer of the
+ * server, and never while a recording runs: an answer heard then waits until the hike is saved. With no answer
+ * ever heard there is no decision, and no limit.
+ */
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** How long every map goes on working after Premium ends. */
+export const STAY_MS = 7 * DAY_MS;
+/** How long a free map is kept before another may be chosen, signed out. Signed in, the server says. */
+export const CHANGE_AFTER_MS = 30 * DAY_MS;
+const ASK_AGAIN_MS = 60_000;
+export const DECISION_KEY = 'spoorsny.region-limit';
+
+export interface Decision {
+	/** Whether the server has the limit on for whoever this was decided for. */
+	limit: boolean;
+	/** Groups whose maps stay on the phone but are not used. */
+	pausedGroups: string[];
+	/** When the maps beyond the free one pause, or did (ISO); null when there are none. */
+	from: string | null;
+	/** When Premium ended, as first heard for this lapse; null when it never was, or the server had no date. */
+	endedAt: string | null;
+	/** The 7 days are over and no free map was ever chosen: nothing is paused until this is answered. */
+	askWhichToKeep: boolean;
+	freeGroup: string | null;
+	/** From when the free map may be changed (ISO). */
+	changeFrom: string | null;
+	/** The account this was last decided for; null for a phone that is signed out. */
+	owner: string | null;
+	/** That account has signed out since. */
+	signedOut: boolean;
+}
+
+/** What the server just said. `replaces`: the free map the hiker has given up, with this very answer, for `freeGroup`. */
+export interface FreshAnswer {
+	owner: string | null;
+	limit: boolean;
+	premium: boolean;
+	endedAt: string | null;
+	freeGroup: string | null;
+	changeFrom: string | null;
+	replaces?: string | null;
+}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** The decision a fresh answer leads to. `now` is the server's clock where the answer carries it. */
+export function decide(previous: Decision | null, fresh: FreshAnswer, now: number, downloadedGroups: string[]): Decision {
+	const groups = [...new Set(downloadedGroups)];
+	const own = fresh.freeGroup !== null;
+	const base: Decision = {
+		limit: fresh.limit, pausedGroups: [], from: null, endedAt: null, askWhichToKeep: false,
+		freeGroup: fresh.freeGroup ?? previous?.freeGroup ?? null,
+		changeFrom: own ? fresh.changeFrom : (previous?.changeFrom ?? null),
+		owner: fresh.owner, signedOut: false
+	};
+	if (!fresh.limit || fresh.premium) return base;
+	if (base.freeGroup === null && groups.length === 1) {
+		base.freeGroup = groups[0];
+		base.changeFrom = fresh.owner === null ? iso(now + CHANGE_AFTER_MS) : null;
+	}
+	const beyond = groups.filter((g) => g !== base.freeGroup);
+	if (!beyond.length) return base;
+
+	const ended = fresh.endedAt === null ? NaN : Date.parse(fresh.endedAt);
+	let from: number;
+	if (previous?.from != null) {
+		// The same lapse: the date the hiker was first told stands, wherever the server's has moved.
+		from = Date.parse(previous.from);
+		base.endedAt = previous.endedAt;
+	} else {
+		base.endedAt = Number.isFinite(ended) ? fresh.endedAt : null;
+		if (fresh.replaces != null && beyond.every((g) => g === fresh.replaces)) from = now; // they were told that it pauses
+		else from = ended + STAY_MS > now ? ended + STAY_MS : now + STAY_MS; // ended long ago, or no date: from today
+	}
+	base.from = iso(from);
+	if (now < from) return base;
+	if (base.freeGroup === null) base.askWhichToKeep = true;
+	else base.pausedGroups = beyond;
+	return base;
+}
+
+export interface LimitState {
+	/** The server has the limit on for this account, or for a phone that is signed out. */
+	limit: boolean;
+	premium: boolean;
+	freeGroup: string | null;
+	pausedGroups: string[];
+	/** Groups with a map on the phone. */
+	groupsOnPhone: string[];
+}
+
+/** Whether a region of this group may be downloaded or updated, or the sheet about Premium opens instead. */
+export function mayDownload(group: string, s: LimitState): 'yes' | 'sheet' {
+	if (!s.limit || s.premium || group === s.freeGroup) return 'yes';
+	// Nothing to choose between yet: the first region becomes the free one.
+	if (s.freeGroup === null && s.groupsOnPhone.every((g) => g === group)) return 'yes';
+	// A map that still works can still be updated.
+	return s.groupsOnPhone.includes(group) && !s.pausedGroups.includes(group) ? 'yes' : 'sheet';
+}
+
+/** The group a region counts in, by its id. */
+export function groupOfId(regionId: string): string {
+	const region = REGIONS.find((r) => r.id === regionId);
+	return region ? groupOf(region) : regionId;
+}
+
+function read(): Decision | null {
+	try {
+		const v = JSON.parse(localStorage.getItem(DECISION_KEY) ?? 'null');
+		const text = (x: unknown) => x === null || typeof x === 'string';
+		const date = (x: unknown) => x === null || (typeof x === 'string' && Number.isFinite(Date.parse(x)));
+		const ok = v && typeof v.limit === 'boolean' && typeof v.askWhichToKeep === 'boolean' && typeof v.signedOut === 'boolean'
+			&& Array.isArray(v.pausedGroups) && v.pausedGroups.every((g: unknown) => typeof g === 'string')
+			&& text(v.freeGroup) && text(v.owner) && date(v.from) && date(v.endedAt) && date(v.changeFrom);
+		return ok ? v : null;
+	} catch {
+		return null;
+	}
+}
+
+const decision = writable<Decision | null>(read());
+function write(d: Decision): void {
+	try { localStorage.setItem(DECISION_KEY, JSON.stringify(d)); } catch { /* it lasts until the app closes */ }
+	decision.set(d);
+}
+
+/** Groups with a map on the phone; null until the phone has been searched. */
+const onPhone = writable<string[] | null>(null);
+
+export const pausedGroups: Readable<string[]> = derived(decision, (d) => d?.pausedGroups ?? []);
+export const isPaused = (regionId: string): boolean => get(pausedGroups).includes(groupOfId(regionId));
+
+/** What the screens say about the limit. Every date is ISO. */
+export interface RegionLimitView extends LimitState {
+	/** From when another free map may be chosen; null when it may be now. */
+	changeFrom: string | null;
+	/** "Premium ended on": null when it never was, or no map is beyond the free one. */
+	endedAt: string | null;
+	/** "These maps stay on this phone until": null when no map is beyond the free one. */
+	stayUntil: string | null;
+	askWhichToKeep: boolean;
+	/** The group to offer first when asking which to keep: the one the map was last on, if it is on the phone. */
+	suggestedGroup: string | null;
+}
+
+export const regionLimit: Readable<RegionLimitView> = derived(
+	[decision, onPhone, session, premiumAnswer, isPremium, currentRegion],
+	([$d, $onPhone, $session, $answer, $premium, $region]) => {
+		const groupsOnPhone = $onPhone ?? [];
+		const mine = $answer?.freeRegionGroup != null;
+		const changeFrom = (mine ? $answer.freeRegionChangeFrom : $d?.changeFrom) ?? null;
+		return {
+			// An account that was never heard from has no limit, whatever was last decided for another.
+			limit: $session ? $answer?.regionLimit === true : ($d?.limit ?? false),
+			premium: $premium,
+			freeGroup: (mine ? $answer.freeRegionGroup : $d?.freeGroup) ?? null,
+			pausedGroups: $d?.pausedGroups ?? [],
+			groupsOnPhone,
+			changeFrom: changeFrom !== null && Date.parse(changeFrom) > Date.now() ? changeFrom : null,
+			endedAt: $d?.endedAt ?? null,
+			stayUntil: $d?.from ?? null,
+			askWhichToKeep: $d?.askWhichToKeep ?? false,
+			suggestedGroup: groupsOnPhone.includes(groupOf($region)) ? groupOf($region) : (groupsOnPhone[0] ?? null)
+		};
+	}
+);
+
+/** mayDownload for a region, by what the phone knows now. */
+export const mayDownloadRegion = (regionId: string): 'yes' | 'sheet' => mayDownload(groupOfId(regionId), get(regionLimit));
+
+/**
+ * The same, asking the server first where its answer could change it: Premium bought on the website a minute ago,
+ * or a free map chosen on another phone. With no answer, what the phone knows stands.
+ */
+export async function askMayDownload(regionId: string): Promise<'yes' | 'sheet'> {
+	const s = get(regionLimit);
+	if (s.limit && !s.premium && (s.freeGroup === null || mayDownloadRegion(regionId) === 'sheet')) await askAfresh();
+	return mayDownloadRegion(regionId);
+}
+
+/** An answer not yet decided on, with the time it was true: the decision may have to wait for a recording. */
+let pending: { fresh: FreshAnswer; now: number } | null = null;
+
+function take(fresh: FreshAnswer, now: number): void {
+	pending = { fresh, now };
+	settle();
+}
+
+/** Decides on the answer that waits, if this is a moment when the maps may change. */
+function settle(): void {
+	if (!pending) return;
+	const { fresh, now } = pending;
+	if ((get(session)?.id ?? null) !== fresh.owner) { pending = null; return; }
+	const groups = get(onPhone);
+	const track = get(trackState);
+	// Not searched yet, or not known to be idle, is not "nothing there".
+	if (groups === null || track.recording || track.ready === false) return;
+	const previous = get(decision);
+	const next = decide(previous, fresh, now, groups);
+	// Paused with points still on the recorder, the hike is not over: no map is taken from it.
+	if (track.points.length && next.pausedGroups.some((g) => !previous?.pausedGroups.includes(g))) return;
+	pending = null;
+	write(next);
+	// The account has no free map and this phone has one: it becomes the account's, unless another phone was first.
+	if (fresh.owner !== null && fresh.limit && !fresh.premium && fresh.freeGroup === null && next.freeGroup !== null) {
+		void chooseFreeRegion(next.freeGroup);
+	}
+}
+
+const signedOutAnswer = (limit: boolean): FreshAnswer =>
+	({ owner: null, limit, premium: false, endedAt: null, freeGroup: null, changeFrom: null });
+
+/** Whether the limit is on for a phone that is signed out; null with no answer. */
+async function readMode(): Promise<boolean | null> {
+	const client = publicApi();
+	if (!client) return null;
+	try {
+		const { data, response } = await client.GET('/api/v1/premium/mode');
+		return response.ok && typeof data?.limit === 'boolean' ? data.limit : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Whether the phone may be treated as signed out. Not while a stored sign-in may still be on its way at start-up,
+ * nor while the last account's Premium still counts: a sign-in that ended by itself takes no maps away.
+ */
+function trulySignedOut(): boolean {
+	if (get(session)) return false;
+	const d = get(decision);
+	return !d?.owner || (d.signedOut && !keptPremium(d.owner));
+}
+
+let askedAt = -Infinity;
+async function askAfresh(): Promise<void> {
+	if (get(session)) { await refreshPremium(); return; }
+	if (!trulySignedOut()) return;
+	askedAt = Date.now();
+	const limit = await readMode();
+	if (limit !== null && trulySignedOut()) take(signedOutAnswer(limit), Date.now());
+}
+
+export type FreeChoice =
+	| { result: 'ok' }
+	/** Another was chosen under 30 days ago, perhaps on another phone: `freeGroup` is the free map until `changeFrom`. */
+	| { result: 'refused'; freeGroup: string | null; changeFrom: string | null }
+	/** No answer from the server: nothing has changed. */
+	| { result: 'failed' };
+
+let choosing: { group: string; replaces: string | null } | null = null;
+
+/**
+ * Makes a group the free map, by the hiker's own tap. The one before it is paused at once, or after the 7 days
+ * where they are running, or once a recording is saved. Downloads nothing.
+ */
+export async function makeFreeGroup(group: string): Promise<FreeChoice> {
+	const refused = (): FreeChoice => {
+		const { freeGroup, changeFrom } = get(regionLimit);
+		return { result: 'refused', freeGroup, changeFrom };
+	};
+	if (get(session)) {
+		choosing = { group, replaces: get(regionLimit).freeGroup };
+		try {
+			const said = await chooseFreeRegion(group);
+			return said === 'refused' ? refused() : { result: said };
+		} finally {
+			choosing = null;
+		}
+	}
+	const before = get(regionLimit);
+	if (before.freeGroup !== null && before.freeGroup !== group && before.changeFrom !== null) return refused();
+	const limit = trulySignedOut() ? await readMode() : null;
+	if (limit === null || !trulySignedOut()) return { result: 'failed' };
+	keepChoice(group);
+	take({ ...signedOutAnswer(limit), replaces: before.freeGroup }, Date.now());
+	return { result: 'ok' };
+}
+
+/** The phone's own note of its free map. It says nothing of which maps are paused. */
+function keepChoice(group: string): void {
+	const d = get(decision) ?? decide(null, signedOutAnswer(false), Date.now(), []);
+	if (d.freeGroup === group && d.changeFrom !== null) return;
+	write({ ...d, freeGroup: group, changeFrom: iso(Date.now() + CHANGE_AFTER_MS), askWhichToKeep: false });
+}
+
+/**
+ * The answer to "which map do you want to keep?", asked once. null, for a question closed without one, keeps the
+ * suggested map. With no signal the answer is kept on the phone and the others pause at the next fresh answer.
+ */
+export async function answerWhichToKeep(group: string | null): Promise<void> {
+	const s = get(regionLimit);
+	const keep = group !== null && s.groupsOnPhone.includes(group) ? group : s.suggestedGroup;
+	if (!s.askWhichToKeep || keep === null) return;
+	keepChoice(keep);
+	await askAfresh();
+}
+
+/** A region has been downloaded: with the limit on and no free map, its group becomes the free one. */
+export async function downloadedRegion(regionId: string): Promise<void> {
+	const s = get(regionLimit);
+	if (!s.limit || s.premium || s.freeGroup !== null) return;
+	if (get(session)) await chooseFreeRegion(groupOfId(regionId));
+	else keepChoice(groupOfId(regionId));
+}
+
+let disconnect: (() => void) | null = null;
+
+/** Given by region-packs once the app has file access: the website, with no downloads, never decides anything. */
+export function connectRegionLimit(groups: Readable<string[] | null>): () => void {
+	disconnect?.();
+	pending = null;
+	decision.set(read());
+	let searched = false;
+	let user = get(session)?.id ?? null;
+	const stops = [
+		groups.subscribe((g) => {
+			onPhone.set(g);
+			if (g === null) return;
+			if (!searched) {
+				searched = true;
+				if (!get(session)) void askAfresh();
+			}
+			settle();
+		}),
+		freshPremium.subscribe((f) => {
+			if (!f) return;
+			const a = f.answer;
+			const asOf = Date.parse(a.asOf);
+			const freeGroup = a.freeRegionGroup ?? null;
+			take({
+				owner: f.userId, limit: a.regionLimit === true, premium: a.premium, endedAt: a.endedAt ?? null, freeGroup,
+				changeFrom: a.freeRegionChangeFrom ?? null, replaces: choosing?.group === freeGroup ? choosing.replaces : null
+			}, Number.isFinite(asOf) ? asOf : f.heardAt);
+		}),
+		trackState.subscribe(settle),
+		session.subscribe((u) => {
+			const was = user;
+			user = u?.id ?? null;
+			if (was === null || user !== null) return;
+			const d = get(decision);
+			if (d?.owner) write({ ...d, signedOut: true });
+			void askAfresh();
+		})
+	];
+	const onVisible = () => {
+		if (document.visibilityState === 'visible' && !get(session) && Date.now() - askedAt >= ASK_AGAIN_MS) void askAfresh();
+	};
+	document.addEventListener('visibilitychange', onVisible);
+	disconnect = () => {
+		for (const stop of stops) stop();
+		document.removeEventListener('visibilitychange', onVisible);
+		disconnect = null;
+	};
+	return disconnect;
+}
