@@ -19,12 +19,12 @@ export const HOME_DESCRIPTION =
 export const SHARE_IMAGE = `${SITE}/icons/icon-512.png`;
 
 /**
- * The pages a search engine may list, by SvelteKit route id: the map, the routes, the areas and the
- * privacy page. Every other page shows only what is on the reader's own phone or account, so it is
+ * The pages a search engine may list, by SvelteKit route id: the map, the routes, the areas, the
+ * privacy page and the terms of use. Every other page shows only what is on the reader's own phone or account, so it is
  * marked noindex, and so is a page made later until it is named here. robots.txt must not keep a
  * search engine from reading those pages: one it cannot read can still be listed, by its address alone.
  */
-const IN_SEARCH = new Set(['/', '/route/[id]', '/area/[id]', '/privacy']);
+const IN_SEARCH = new Set(['/', '/route/[id]', '/area/[id]', '/privacy', '/terms']);
 export const inSearch = (routeId: string | null): boolean => routeId !== null && IN_SEARCH.has(routeId);
 
 export interface SeoRegion {

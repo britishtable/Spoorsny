@@ -157,6 +157,8 @@ test.describe('Routes to follow', () => {
     expect(hikePuts[0].line).toMatchObject({ fileId: id });
 
     // One hike, its points where they were, and no route: here now, and after what the account says of it.
+    // Not before the device has written that the account has it: a page loaded before then would send it again.
+    await expect.poll(async () => (await stored<{ pending?: boolean }>(page, 'walks')).map((h) => h.pending === true)).toEqual([false]);
     await page.goto('routes');
     await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
     await page.goto('hikes');

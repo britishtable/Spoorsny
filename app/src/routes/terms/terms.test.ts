@@ -14,7 +14,7 @@ describe('terms of use', () => {
 
 	it('keeps what a hiker posts theirs, shown only to those they chose', () => {
 		const t = text();
-		expect(t).toContain('Your hikes, photos, notes, comments, reviews and reports stay yours.');
+		expect(t).toContain('The hikes, photos, notes, comments, reviews and reports you post stay yours.');
 		expect(t).toContain("We don't sell what you post, use it in adverts, or pass it on for training AI.");
 		expect(t).toContain('it ends when you delete the thing or your account');
 	});

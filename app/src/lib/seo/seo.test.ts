@@ -201,8 +201,8 @@ describe('inPlace', () => {
 });
 
 describe('inSearch', () => {
-  it('is the map, the routes, the areas and the privacy page, and nothing else', () => {
-    for (const id of ['/', '/route/[id]', '/area/[id]', '/privacy']) expect(inSearch(id)).toBe(true);
+  it('is the map, the routes, the areas, the privacy page and the terms of use, and nothing else', () => {
+    for (const id of ['/', '/route/[id]', '/area/[id]', '/privacy', '/terms']) expect(inSearch(id)).toBe(true);
     for (const id of ['/account', '/admin', '/been', '/f', '/friends', '/friends/hike', '/hike', '/hikes', '/profile', '/reset-password', '/routes', '/settings', '/t', '/tracks', '/verify-email', '/premium', '/draw', '/a-page-not-made-yet', null])
       expect(inSearch(id)).toBe(false);
   });

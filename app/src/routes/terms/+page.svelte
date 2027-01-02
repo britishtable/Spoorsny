@@ -42,7 +42,7 @@
   </ul>
 
   <h2>What you post</h2>
-  <p>Your hikes, photos, notes, comments, reviews and reports stay yours.</p>
+  <p>The hikes, photos, notes, comments, reviews and reports you post stay yours.</p>
   <ul>
     <li>You give us leave to store them and to show them to the people you chose: only you, your
       friends, or everyone. That leave is for running Spoorsny and nothing else. It isn't exclusive,
