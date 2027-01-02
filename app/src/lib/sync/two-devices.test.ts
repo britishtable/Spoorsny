@@ -11,6 +11,9 @@ import type { DemTile } from '$lib/tracks/heights';
 import type { SavedTrack } from '$lib/tracks/store';
 import { BASE, fakeAccount, type FakeAccount, type HikeWrite } from './fake-account';
 
+// Each phone loads the whole app again: under a full run of the suite a test here can take many times what it does alone.
+vi.setConfig({ testTimeout: 30_000 });
+
 // Kept across resetModules, as in tracks/store.test.ts.
 vi.mock('svelte/store', (original) => original());
 vi.mock('idb', (original) => original());
@@ -73,7 +76,7 @@ async function phone(account: FakeAccount, before: Before = {}, closed?: IDBFact
 		walked: () => get(journal.walkedHikes).map((h) => h.id).sort(),
 		counts: () => { const { pendingCount, errorCount } = get(syncState); return { pendingCount, errorCount }; },
 		exported: on(async () => (JSON.parse((await (await import('$lib/journal/export-all')).exportAll()).json).hikes as { id: string }[]).map((h) => h.id).sort()),
-		importFile: on(async (json: string) => (await import('$lib/journal/io')).importFile(json, 'merge')),
+		importFile: on(async (json: string, mode: 'merge' | 'replace' = 'merge') => (await import('$lib/journal/io')).importFile(json, mode)),
 		exportFile: on(async () => (await (await import('$lib/journal/export-all')).exportAll()).json),
 		readNotTaken: on(journal.readNotTaken), shareLine: on((id: string) => { const h = get(journal.hikes).get(id)!; return journal.updateHike(id, { visibility: journal.visibilityOf(h) }); }), words: (id: string) => journal.notTakenWords(get(journal.hikes).get(id)!),
 		photosOn: (id: string) => get(photos.photoRecords).filter((p) => p.hikeId === id && !p.deleted).map((p) => p.id),
@@ -128,8 +131,9 @@ type Phone = Awaited<ReturnType<typeof phone>>;
 
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
 /** The account once its server has made the same move of what was synced to it, by the same rule. */
-async function moved({ hikes = [], tracks = [] }: Before): Promise<FakeAccount> {
-	const account = fakeAccount();
+const moved = (before: Before): Promise<FakeAccount> => sent(fakeAccount(), before);
+/** What a phone had `before`, on the account as the move sends it. */
+async function sent(account: FakeAccount, { hikes = [], tracks = [] }: Before): Promise<FakeAccount> {
 	const line = new Map(tracks.map((t) => [t.id, t]));
 	for (const t of tracks) account.putFile(me.id, t.id, await encodeTrackFile(t));
 	const m = moveOf(hikes, tracks);
@@ -530,7 +534,8 @@ describe('a hike trimmed on one of two phones', () => {
 		expect(b.photo(after)).toMatchObject({ pin: null, pending: false });
 		const near = await b.addPhoto(id, [...twelve[11].slice(0, 3), minute(12)] as unknown as TrackPt);
 		await b.run();
-		expect(b.photo(near)!.pin!.lat).toBeCloseTo(twelve[7][1], 6);
+		// Taken minutes after the end that was moved, it is not at that end: only at one that is the recording's own.
+		expect(b.photo(near)!.pin).toBeNull();
 		pass();
 		await a.movePart(id, { from: null, to: null });
 		await a.sync();
@@ -556,11 +561,13 @@ describe('a hike trimmed on one of two phones', () => {
 		expect(account.photos.get(photo)).toMatchObject({ description: 'The dam' });
 	});
 
-	it.each(ORDERS)('the later of two trims is on both, with its figures: %s syncs first', async (_, aFirst) => {
+	it.each(ORDERS)('the later of two trims of both ends is on both, with its figures: %s syncs first', async (_, aFirst) => {
 		const { a, b, id, areAll } = await both();
 		await a.movePart(id, { from: minute(3), to: minute(9) });
 		pass();
-		await b.movePart(id, { from: null, to: minute(5) });
+		// Both ends are the hiker's word here: put at the recording's own start and back is moved, though it ends where it was.
+		await b.movePart(id, { from: minute(1), to: minute(5) });
+		await b.movePart(id, { from: null });
 		await inTurn(a, b, aFirst);
 		await areAll(5);
 	});
@@ -590,6 +597,200 @@ describe('a hike trimmed on one of two phones', () => {
 			expect(h).toMatchObject({ distanceM, ascentM, movingS, line: { line: [inside.map((p) => [p[0], p[1]])] } });
 			expect([h.startedAt, h.finishedAt, h.line!.startedAt, h.line!.endedAt].map((t) => Date.parse(t!))).toEqual([minute(first), minute(5), minute(first), minute(5)]);
 		});
+
+	describe('an end the hiker did not move on this phone is where another phone left it', () => {
+		const HOUR = 3600_000;
+		type Both = Awaited<ReturnType<typeof both>>;
+		/** What the account shows of the hike: the minutes of its first and last point. */
+		const onAccount = ({ account, id }: Both): [number, number] => {
+			const drawn = account.hike(id)!.line!.line!.flat();
+			const minuteOf = (p: number[]) => twelve.findIndex((t) => t[0] === p[0] && t[1] === p[1]);
+			return [minuteOf(drawn[0]), minuteOf(drawn.at(-1)!)];
+		};
+		/** All three have the hike between these minutes, with the figures and the times of that part. */
+		const are = async (x: Both, from: number, to: number) => {
+			const { account, a, b, id } = x;
+			const inside = twelve.slice(from, to + 1);
+			const { measure } = await import('$lib/tracks/measure');
+			const { distanceM, ascentM, movingS } = measure({ segments: [inside] });
+			for (const p of [a, b]) {
+				expect(p.kept(id)).toEqual(twelve);
+				expect(p.shown(id)).toEqual(inside);
+				expect(p.hike(id)).toMatchObject({
+					distanceM, ascentM, movingS, startedAt: iso(minute(from)), finishedAt: iso(minute(to)), pending: false,
+					line: { startedAt: minute(from), endedAt: minute(to), part: { from: from === 0 ? null : minute(from), to: to === 11 ? null : minute(to) } }
+				});
+				expect(p.hike(id)!.line).not.toHaveProperty('partWaiting');
+				expect(p.hike(id)!.syncError).toBeUndefined();
+			}
+			const h = account.hike(id)!;
+			expect(h).toMatchObject({ distanceM, ascentM, movingS });
+			expect(onAccount(x)).toEqual([from, to]);
+			expect([h.startedAt, h.finishedAt, h.line!.startedAt, h.line!.endedAt].map((t) => Date.parse(t!))).toEqual([minute(from), minute(to), minute(from), minute(to)]);
+		};
+		/** Each syncs in turn. Once the account has the start no earlier than this, it never has it earlier again; and so the end, no later. */
+		const inTurnNeverWider = async (x: Both, aFirst: boolean, from: number, to: number) => {
+			const narrowed = { start: false, end: false };
+			for (const p of aFirst ? [x.a, x.b, x.a, x.b] : [x.b, x.a, x.b, x.a]) {
+				await p.sync();
+				const [first, last] = onAccount(x);
+				if (narrowed.start) expect(first).toBeGreaterThanOrEqual(from);
+				if (narrowed.end) expect(last).toBeLessThanOrEqual(to);
+				narrowed.start ||= first >= from;
+				narrowed.end ||= last <= to;
+				pass();
+			}
+			expect(narrowed.start || narrowed.end).toBe(true);
+		};
+		/** On a phone whose clock is an hour fast; the account's is right. */
+		const fast = async (x: Both, fn: () => Promise<unknown>) => {
+			const real = Date.now();
+			x.account.net.clock = iso(real);
+			vi.setSystemTime(real + HOUR);
+			try { await fn(); } finally {
+				vi.setSystemTime(real);
+				x.account.net.clock = null;
+			}
+		};
+
+		it.each(ORDERS.flatMap((o) => [[...o, 'the start was narrowed first'], [...o, 'the end was moved first']] as const))(
+			'a start narrowed on one phone and an end moved on another that had not heard: neither is put back once the account has it: %s syncs first (%s, %s)', async (_, aFirst, which) => {
+				const x = await both();
+				const { a, b, id } = x;
+				const startFirst = which === 'the start was narrowed first';
+				const moves = [() => b.movePart(id, { from: minute(3) }), () => a.movePart(id, { to: minute(8) })];
+				for (const move of startFirst ? moves : moves.reverse()) { await move(); pass(); }
+				await inTurnNeverWider(x, aFirst, 3, 8);
+				// The phone whose move is the later goes by what the account has of the other end, so both cuts stay where the earlier
+				// move reached the account first. Where the later one did, the earlier, not yet sent, gives way to it whole, as
+				// between any two trims: the later is the hiker's last word.
+				const [from, to] = startFirst === aFirst ? (startFirst ? [0, 8] : [3, 11]) : [3, 8];
+				await are(x, from, to);
+			});
+
+		it.each(ORDERS)('nor an end narrowed there by a start moved here later: %s syncs first', async (_, aFirst) => {
+			const x = await both();
+			const { a, b, id } = x;
+			await b.movePart(id, { to: minute(6) });
+			pass();
+			await a.movePart(id, { from: minute(2) });
+			pass();
+			await inTurnNeverWider(x, aFirst, 2, 6);
+			await are(x, 2, aFirst ? 11 : 6);
+		});
+
+		it('an end moved with no signal, on a phone that then changes the title, goes with the start as the account has it by then', async () => {
+			const x = await both();
+			const { account, a, b, id } = x;
+			await b.movePart(id, { from: minute(3) });
+			await b.sync();
+			expect(onAccount(x)).toEqual([3, 11]);
+			pass();
+			account.net.down = true;
+			await a.movePart(id, { to: minute(8) });
+			await a.run();
+			expect(a.hike(id)).toMatchObject({ pending: true, line: { part: { from: null, to: minute(8) }, partKept: { side: 'from' } } });
+			pass();
+			account.net.down = false;
+			// Later than the account's copy: the copy itself is not taken, and its start still is.
+			await a.updateHike(id, { title: 'Back in reach' });
+			account.hikePuts.length = 0;
+			await a.sync();
+			// One write, that never showed the start again.
+			expect(account.hikePuts.map((p) => [p.body.line!.part!.from, p.body.line!.part!.to].map((t) => Date.parse(t!)))).toEqual([[minute(3), minute(8)]]);
+			expect(onAccount(x)).toEqual([3, 8]);
+			await b.sync();
+			await are(x, 3, 8);
+			for (const h of [a.hike(id), b.hike(id), account.hike(id)]) expect(h!.title).toBe('Back in reach');
+		});
+
+		it('the account is asked first only where an end was moved here and the other was not', async () => {
+			const x = await both();
+			const { account, a, id } = x;
+			account.log.length = 0;
+			await a.movePart(id, { from: null, to: minute(8) });
+			await a.sync();
+			expect(account.log.slice(0, 2)).toEqual(['hikes:get', `hike:${id}`]);
+			pass();
+			account.log.length = 0;
+			await a.movePart(id, { from: minute(2), to: minute(7) });
+			await a.sync();
+			expect(account.log[0]).toBe(`hike:${id}`);
+			await a.sync();
+			expect(a.hike(id)!.line).not.toHaveProperty('partKept');
+		});
+
+		it.each(ORDERS)('both ends moved here, one after the other, are the hiker’s later word on both: %s syncs first', async (_, aFirst) => {
+			const x = await both();
+			const { a, b, id } = x;
+			await b.movePart(id, { from: minute(3), to: null });
+			pass();
+			await a.movePart(id, { from: null, to: minute(8) });
+			pass();
+			await a.movePart(id, { from: minute(1), to: minute(8) });
+			pass();
+			await inTurn(a, b, aFirst);
+			await are(x, 1, 8);
+		});
+
+		it.each(ORDERS)('with nothing of the recording between the start set there and the end set here, the hike stays as the account has it: %s syncs first', async (_, aFirst) => {
+			const x = await both();
+			const { a, b, id } = x;
+			await b.movePart(id, { from: minute(8), to: null });
+			await b.sync();
+			pass();
+			await a.movePart(id, { from: null, to: minute(5) });
+			pass();
+			await inTurnNeverWider(x, aFirst, 8, 11);
+			await are(x, 8, 11);
+		});
+
+		it('a phone whose clock is fast does not undo, with its next write, an end narrowed elsewhere since', async () => {
+			const x = await both();
+			const { account, a, b, id } = x;
+			await fast(x, async () => {
+				await a.movePart(id, { from: null, to: minute(8) });
+				await a.sync();
+			});
+			// What the account made of its moment is the one the phone goes by from then on.
+			expect(a.hike(id)!.line!.part!.movedAt).toBe(Date.parse(account.hike(id)!.line!.part!.movedAt));
+			expect(a.hike(id)!.line!.part!.movedAt).toBeLessThanOrEqual(Date.now());
+			pass();
+			await b.sync();
+			await b.movePart(id, { from: null, to: minute(6) });
+			await b.sync();
+			expect(onAccount(x)).toEqual([0, 6]);
+			pass();
+			await fast(x, async () => {
+				await a.updateHike(id, { title: 'Ahead of its time' });
+				await a.run();
+				expect(onAccount(x)).toEqual([0, 6]);
+				await a.sync();
+			});
+			await b.sync();
+			await are(x, 0, 6);
+			expect(account.hike(id)!.title).toBe('Ahead of its time');
+		});
+
+		it.each(ORDERS)('nor does it put back a start narrowed elsewhere when it moves the end: %s syncs first', async (_, aFirst) => {
+			const x = await both();
+			const { a, b, id } = x;
+			await b.movePart(id, { from: minute(3), to: null });
+			pass();
+			await fast(x, () => a.movePart(id, { from: null, to: minute(8) }));
+			let narrowed = false;
+			for (const p of aFirst ? [a, b, a, b] : [b, a, b, a]) {
+				await (p === a ? fast(x, () => a.sync()) : b.sync());
+				const [first, last] = onAccount(x);
+				if (narrowed) expect(first).toBe(3);
+				narrowed ||= first === 3;
+				if (p === a) expect(last).toBe(8);
+				pass();
+			}
+			// Sent first, its later move is the hiker's last word, and the narrowing not yet sent gives way to it, as to any later trim.
+			await are(x, aFirst ? 0 : 3, 8);
+		});
+	});
 
 	it.each(ORDERS)('moved back out on one phone, it is the whole on both: %s syncs first', async (_, aFirst) => {
 		const { account, a, b, id } = await both();
@@ -705,6 +906,36 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 		expect(account.log.filter((l) => l.startsWith('r2'))).toEqual([]);
 	});
 
+	it('a pair that reaches a phone after its first join is joined too, and one that is shared still is not', async () => {
+		const account = reach(await moved(split()));
+		const a = await phone(account);
+		await a.sync();
+		expect(a.library().hikes).toEqual(['h1: rec 22']);
+		pass();
+		// From a phone still on the build before this one: two more walks, split the same way, one of them shared.
+		const DAY = 86_400_000;
+		const later = (hikeId: string, recId: string, days: number, over: Partial<OldHike> = {}): Required<Before> => {
+			const [{ hikes: [h], tracks: [t] }, on] = [split(over), (ms: number) => ms + days * DAY];
+			const day = iso(on(at('06:00')))!.slice(0, 10);
+			return {
+				hikes: [{ ...h, id: hikeId, date: day, startedAt: iso(on(at('06:00'))), finishedAt: iso(on(at('08:00'))), updatedAt: iso(Date.now())! }],
+				tracks: [{ ...t, id: recId, segments: [all.map((p): TrackPt => [p[0], p[1], p[2], on(p[3]!)])], startedAt: on(t.startedAt!), endedAt: on(t.endedAt!), addedAt: on(t.addedAt), updatedAt: iso(Date.now())! }]
+			};
+		};
+		await sent(account, later('h2', 'rec2', 1));
+		await sent(account, later('h3', 'rec3', 2, { visibility: 'FRIENDS' }));
+		await a.sync();
+		await a.sync();
+		expect(a.library().hikes).toEqual(['h1: rec 22', 'h2: rec2 22', 'h3: none', 'rec3: rec3 22']);
+		expect([...account.hikes.values()].filter((r) => !r.hike.deleted).map((r) => `${r.hike.id}: ${r.hike.line?.fileId ?? 'none'}`).sort()).toEqual(['h1: rec', 'h2: rec2', 'h3: none', 'rec3: rec3']);
+		expect(a.shown('rec2').map((p) => p[3])).toEqual(between('06:00', '08:00').map((p) => p[3]! + DAY));
+		expect(a.kept('rec2')).toHaveLength(22);
+		// Another phone, that joined them all at once, has the same.
+		const b = await phone(account);
+		await b.sync();
+		expect(b.library()).toEqual(a.library());
+	});
+
 	it.each(ORDERS)("an end the hiker moved on one phone is not put back by the other's join: %s syncs first", async (_, aFirst) => {
 		const { account, a, b } = await both();
 		await a.sync();
@@ -712,6 +943,91 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 		await a.movePart('h1', { from: null, to: at('07:00') });
 		await inTurn(a, b, aFirst);
 		areOne(account, [a, b], '06:00', '07:00');
+	});
+
+	describe('"Replace with this file" never makes a hike wider than it is here', () => {
+		/** A walk shared with friends, on the account; what they see of it, and the hike's own times there. */
+		const shared = async () => {
+			const account = reach(fakeAccount());
+			const a = await phone(account);
+			const { id } = await a.walk(trackOf({ segments: [all] }));
+			await a.updateHike(id, { visibility: 'FRIENDS' });
+			await a.sync();
+			pass();
+			const seen = () => account.friendSees(id)!.line!.flat();
+			const is = (from: string, to: string) => {
+				expect(seen()).toEqual(flat2(between(from, to)));
+				expect(a.shown(id)).toEqual(between(from, to));
+				expect(a.kept(id)).toEqual(all);
+				const h = account.hike(id)!;
+				expect([h.startedAt, h.finishedAt, h.line!.startedAt, h.line!.endedAt].map((t) => Date.parse(t!))).toEqual([at(from), at(to), at(from), at(to)]);
+				expect(a.hike(id)).toMatchObject({ startedAt: iso(at(from)), finishedAt: iso(at(to)), distanceM: h.distanceM, pending: false });
+				expect(a.hike(id)!.syncError).toBeUndefined();
+			};
+			const replace = async (file: string) => {
+				pass();
+				await a.importFile(file, 'replace');
+				pass();
+				await a.run();
+				await a.sync();
+			};
+			return { account, a, id, is, replace };
+		};
+		const asVersion4 = (file: string): string => {
+			const f = JSON.parse(file);
+			return JSON.stringify({ ...f, version: 4, hikes: f.hikes.map((h: { line: object }) => ({ ...h, line: { ...h.line, part: undefined } })) });
+		};
+
+		it.each([['as it was written', false], ['from a build that knew of no part', true]] as const)('a file from before a trim, %s, leaves the trim', async (_, old) => {
+			const { account, a, id, is, replace } = await shared();
+			const whole = await a.exportFile();
+			await a.movePart(id, { from: at('06:30'), to: at('08:00') });
+			await a.sync();
+			is('06:30', '08:00');
+			const { distanceM } = account.hike(id)!;
+			const { part } = a.hike(id)!.line!;
+			await replace(old ? asVersion4(whole) : whole);
+			is('06:30', '08:00');
+			expect(account.hike(id)!.distanceM).toBe(distanceM);
+			// The very marks: nothing was moved.
+			expect(a.hike(id)!.line!.part).toEqual(part);
+		});
+
+		it('a file whose part is the narrower brings it', async () => {
+			const { a, id, is, replace } = await shared();
+			await a.movePart(id, { from: at('07:00'), to: at('07:40') });
+			const narrow = await a.exportFile();
+			pass();
+			await a.movePart(id, { from: at('06:30'), to: at('08:00') });
+			await a.sync();
+			is('06:30', '08:00');
+			await replace(narrow);
+			is('07:00', '07:40');
+		});
+
+		it('of a file cut shorter at one end and a hike cut shorter here at the other, each cut stays', async () => {
+			const { a, id, is, replace } = await shared();
+			await a.movePart(id, { from: at('06:30'), to: null });
+			const file = await a.exportFile();
+			pass();
+			await a.movePart(id, { from: null, to: at('08:00') });
+			await a.sync();
+			is('06:00', '08:00');
+			await replace(file);
+			is('06:30', '08:00');
+		});
+
+		it('a hike that is the whole of its recording here takes the part the file has', async () => {
+			const { a, id, is, replace } = await shared();
+			await a.movePart(id, { from: at('06:30'), to: at('08:00') });
+			const file = await a.exportFile();
+			pass();
+			await a.movePart(id, { from: null, to: null });
+			await a.sync();
+			is('06:00', '09:30');
+			await replace(file);
+			is('06:30', '08:00');
+		});
 	});
 
 	it.each(ORDERS.flatMap((o) => [[...o, 'FRIENDS'], [...o, 'PUBLIC']] as const))('a shared hike is left split: %s syncs first (%s, %s)', async (_, aFirst, visibility) => {
@@ -1325,6 +1641,32 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 			expect(account.friendSees('h1')!.line!.flat()).toEqual(flat2(between('06:00', '07:30')));
 			expect(c.hike('h1')!.line).not.toHaveProperty('held');
 			safe(account, [c]);
+		});
+
+		it.each(['merge', 'replace'] as const)('is held back still after the phone reads its own export in (%s)', async (mode) => {
+			const { account, c } = await imported();
+			await c.run();
+			expect(c.hike('h1')!.line!.held).toBe('shared');
+			const file = await c.exportFile();
+			expect(file).not.toContain('"held"');
+			pass();
+			await c.importFile(file, mode);
+			expect(c.hike('h1')).toMatchObject({ visibility: 'FRIENDS', line: { fileId: 'rec', held: 'shared' } });
+			expect(c.words('h1')).toBe(SAYS);
+			const lines = account.hikePuts.filter((p) => p.id === 'h1' && p.body.line).length;
+			for (let i = 0; i < 3; i++) {
+				vi.setSystemTime(Date.now() + 3600_000);
+				await c.run();
+				expect(account.friendSees('h1')).toEqual(NO_LINE);
+			}
+			expect(account.hikePuts.filter((p) => p.id === 'h1' && p.body.line)).toHaveLength(lines);
+			expect(c.words('h1')).toBe(SAYS);
+			safe(account, [c]);
+			// The button still shares it.
+			pass();
+			await c.shareLine('h1');
+			await c.sync();
+			expect(account.friendSees('h1')!.line!.flat()).toEqual(flat2(between('06:00', '08:00')));
 		});
 
 		it('the same where its write could not be sent and the sharing was heard of first', async () => {
@@ -2124,6 +2466,56 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 				for (const p of [a, b]) expect(p.library().hikes).toEqual(['rec: rec 22']);
 				safe(account, [a, b]);
 				expect(a.hike('rec')).not.toHaveProperty('goneByJoin');
+			});
+
+			it('it is given the recording again between the asking and the deletion: the account keeps it and its recording, and the phone has it back with nothing said', async () => {
+				const before = split();
+				const account = reach(await moved(before));
+				const real = account.fetch;
+				let how: 'cut' | 'window' | 'open' = 'cut';
+				account.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+					const req = input instanceof Request ? input : new Request(input, init);
+					if (req.method === 'PUT' && req.url.endsWith('/api/v2/hikes/rec')) {
+						if (how === 'cut') throw new TypeError('Failed to fetch');
+						if (how === 'window') {
+							how = 'open';
+							// On another phone, after this one asked: the hike that had the recording is deleted, and a file of the hiker's gives it back to its own.
+							const { revision: _r, mapPictureCurrent: _m, part: _p, line, ...h1 } = account.hike('h1')!;
+							const file = account.objects.get(account.key(me.id, 'rec'))!;
+							account.putHike(me.id, 'h1', { ...h1, deleted: true, updatedAt: iso(Date.now())! } as HikeWrite);
+							account.putFile(me.id, 'rec', file);
+							const { revision: _v, mapPictureCurrent: _c, part: _q, line: _l, ...rec } = account.hike('rec')!;
+							const { fileBytes: _b, ...given } = line!;
+							account.putHike(me.id, 'rec', { ...rec, startedAt: h1.startedAt, finishedAt: h1.finishedAt, line: given, updatedAt: iso(Date.now())! } as HikeWrite);
+							expect(account.hike('rec')).toMatchObject({ deleted: false, line: { fileId: 'rec' } });
+						}
+					}
+					return real(req);
+				}) as typeof fetch;
+				const a = await phone(account, before);
+				await a.run();
+				expect([a.hike('rec')!.deleted, account.hike('rec')!.deleted, account.hike('h1')!.line!.fileId]).toEqual([true, false, 'rec']);
+				pass();
+				how = 'window';
+				await a.run();
+				expect(how).toBe('open');
+				// It knew of no line when it was asked to go, and says so: the account does not take a recording with it.
+				expect(account.hikePuts.at(-1)).toMatchObject({ id: 'rec', body: { deleted: true, knowsNoLine: true } });
+				expect(account.hike('rec')).toMatchObject({ deleted: false, line: { fileId: 'rec' } });
+				expect(account.objects.has(account.key(me.id, 'rec'))).toBe(true);
+				// Nobody asked to delete it: it is back as the account has it, and nothing is said.
+				expect(a.hike('rec')).toMatchObject({ deleted: false, line: { fileId: 'rec' } });
+				expect(a.hike('rec')).not.toHaveProperty('notTaken');
+				expect(a.hike('rec')).not.toHaveProperty('goneByJoin');
+				expect(a.words('rec')).toBeUndefined();
+				pass();
+				await a.run();
+				pass();
+				await a.sync();
+				expect(a.listed()).toEqual(['rec']);
+				expect(a.words('rec')).toBeUndefined();
+				expect(a.library().hikes).toEqual(['rec: rec 22']);
+				safe(account, [a]);
 			});
 
 			it('what was carried to the hike is not carried again where the deletion fails once more and the hiker changes the hike', async () => {

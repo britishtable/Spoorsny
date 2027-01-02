@@ -280,6 +280,11 @@ export function fakeAccount() {
 		const row = hikes.get(w.line!.fileId);
 		return row?.owner === owner && !row.hike.line && !!row.hike.part && against(partOf(w), row.hike.part) === 'not taken';
 	};
+	/** The write's line is not taken for that reason, as fileFor finds (HikeService.trimmedAway): the file is another's than the hike's own, and no hike has it. */
+	const trimmedAway = (owner: string, id: string, stored: ServerHike | undefined, w: HikeWrite) => {
+		const { fileId } = w.line!;
+		return fileId !== stored?.line?.fileId && fileId !== id && !heldByAnother(owner, id, fileId) && wasTrimmed(owner, w);
+	};
 	/** It takes off the line the hike has: not when it names another, nor when it names none and knows of none. */
 	const removesLineOf = (stored: ServerHike | undefined, w: HikeWrite) =>
 		w.lineRemoved === true && stored?.line != null && ((w.removedFileId == null && w.knowsNoLine !== true) || w.removedFileId === stored.line.fileId);
@@ -317,7 +322,8 @@ export function fakeAccount() {
 		const bytes = w.deleted || !w.line || fate === 'stays' ? null : fileFor(owner, id, stored, w);
 		// Its line cannot be taken, and what it says of the hike may be of more than the part kept.
 		const onlyPart = fate === 'given' && bytes === null && takesOnlyPart(owner, id, stored, w);
-		if (fate === 'given' && bytes === null && !onlyPart) fate = stored?.part ? 'stays' : 'as before';
+		// Refused because its file was trimmed, it is of more than that part, and so are the write's times and figures.
+		if (fate === 'given' && bytes === null && !onlyPart) fate = stored?.part || trimmedAway(owner, id, stored, w) ? 'stays' : 'as before';
 		const unheard = unheardLine(stored, w);
 		const staysHidden = stored?.hideEnds === true && w.hideEnds === false && w.showEndsChosen !== true;
 		let hike: ServerHike = {
@@ -359,7 +365,7 @@ export function fakeAccount() {
 		else if (w.lineRemoved) {
 			if (!removesLineOf(stored, w)) return stored;
 			hike = { ...stored, line: null, figuresMark: null };
-		} else if ((fate === 'given' && stored.part ? 'stays' : fate) !== 'stays' && any && ofItsLine(w, stored.line) && mark(w.figuresMark) > mark(stored.figuresMark)) hike = { ...stored, ...all };
+		} else if ((fate === 'given' && (stored.part || trimmedAway(owner, stored.id, stored, w)) ? 'stays' : fate) !== 'stays' && any && ofItsLine(w, stored.line) && mark(w.figuresMark) > mark(stored.figuresMark)) hike = { ...stored, ...all };
 		else return stored;
 		return keep(owner, { ...hike, revision: next('hikes') }, stored);
 	}

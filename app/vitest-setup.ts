@@ -24,3 +24,6 @@ if (typeof Blob !== 'undefined' && typeof Blob.prototype.arrayBuffer !== 'functi
     });
   };
 }
+
+// SvelteKit's client reads this as it loads; a test that loads the app's modules again under load can find it gone.
+(globalThis as { __SVELTEKIT_PAYLOAD__?: unknown }).__SVELTEKIT_PAYLOAD__ ??= {};

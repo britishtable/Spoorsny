@@ -7,6 +7,7 @@ import { saDate } from '$lib/journal/sa-date';
 import type { Hike, HikeLine, Visibility } from '$lib/data/types';
 import { changeHike } from '$lib/hike/change-hike';
 import { partFields } from '$lib/hike/move-part';
+import { lookAgain } from '$lib/library/join';
 import { loadPoints, pointsHere } from '$lib/library/points';
 import { newLine, timesOf, type TakenLine } from './measure';
 import { upTo } from './part';
@@ -146,5 +147,7 @@ async function save(input: SaveRecordingInput, points: TrackPoint[]): Promise<st
     date: saDate(from), startedAt: new Date(from).toISOString(), finishedAt: new Date(to).toISOString(),
     visibility: alone ? 'PRIVATE' : (input.visibility ?? 'PRIVATE'), hideEnds: input.hideEnds, ...(alone ? {} : lead)
   }, newLine(id, recorded, 'recorded'));
+  // Where it was not taken by the hike it was walked as, it may yet be joined to it, as those split before this build were.
+  await lookAgain(get(viewer)).catch((e) => console.warn('recording: not looked at again for its hike', e));
   return id;
 }

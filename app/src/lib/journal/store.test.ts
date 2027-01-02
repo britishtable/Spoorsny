@@ -513,6 +513,23 @@ describe('reviews', () => {
     await expect(setReview('h1', { enjoyment: 3 })).rejects.toBeInstanceOf(ReviewNotAllowedError);
   });
 
+  it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])('a review is allowed by the day in South Africa, which is the account’s, on a phone in %s', async (zone) => {
+    const { saDate } = await import('./sa-date');
+    const was = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      const [today, tomorrow] = [saDate(Date.now()), saDate(Date.now() + 86_400_000)];
+      await replaceAll({ hikes: [done('h1', { date: today }), done('h2', { date: tomorrow }), done('h3', { date: today, review: { enjoyment: 3 } })], routeNotes: [] });
+      await expect(setReview('h1', { enjoyment: 3 })).resolves.toBeTruthy();
+      await expect(setReview('h2', { enjoyment: 3 })).rejects.toBeInstanceOf(ReviewNotAllowedError);
+      await expect(updateHike('h3', { title: 'Today' })).resolves.toBeUndefined();
+      await expect(updateHike('h3', { date: tomorrow })).rejects.toBeInstanceOf(ReviewNotAllowedError);
+    } finally {
+      if (was === undefined) delete process.env.TZ;
+      else process.env.TZ = was;
+    }
+  });
+
   it('setReview(null) on an active hike succeeds', async () => {
     await replaceAll({ hikes: [done('h1', { finishedAt: null, review: { enjoyment: 3 } })], routeNotes: [] });
     const out = await setReview('h1', null);

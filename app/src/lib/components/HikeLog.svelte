@@ -6,6 +6,7 @@
     logHike, updateHike, ActiveHikeError, viewer, isLocked, ownTitle,
     setReview, canReview, byHand, visibilityOf, localDate, ReviewNotAllowedError, InvalidReviewError, LockedHikeError
   } from '../journal/store';
+  import { saDate } from '../journal/sa-date';
   import { DIFFICULTY_WORDS } from '../reviews/reviews';
   import ReviewForm from './ReviewForm.svelte';
   import type { Snippet } from 'svelte';
@@ -280,7 +281,8 @@
     if (r.enjoyment !== undefined) parts.push(`${r.enjoyment}/5`);
     return parts.length ? parts.join(' · ') : 'Reviewed';
   }
-  let today = $state(localDate());
+  // The day in South Africa: the account allows a review by that, wherever the phone is.
+  let today = $state(saDate(Date.now()));
   let finishedHike = $derived(finishedId ? $hikes.find((h) => h.id === finishedId) : undefined);
   async function save(e: Event): Promise<void> {
     e.preventDefault();

@@ -81,6 +81,17 @@ describe('addPhotos', () => {
     expect(result.failed).toEqual([{ name: 'x.jpg', reason: "Couldn't add this photo. Try again." }]);
   });
 
+  it('a photo taken outside an end that the hiker moved is not pinned at that end', async () => {
+    const fake = async () => prepared('2026-12-21T07:15:00.000Z');
+    await add.addPhotos({ hikeId: 'h1' }, [file('a.jpg')], track, undefined, fake);
+    await add.addPhotos({ hikeId: 'h2' }, [file('b.jpg')], track, undefined, fake, { from: null, to: T0 + 600_000 });
+    await add.addPhotos({ hikeId: 'h3' }, [file('c.jpg')], track, undefined, fake, { from: T0, to: null });
+    const [a, b, c] = get(store.photoRecords);
+    expect(a.pin).not.toBeNull();
+    expect(b.pin).toBeNull();
+    expect(c.pin).not.toBeNull();
+  });
+
   it('a visit parent adds unpinned photos, whatever track is given', async () => {
     const fake = async () => ({ ...prepared('2026-12-21T07:05:00.000Z'), place: { lon: 18.42, lat: -33.9495 } });
     const result = await add.addPhotos({ visitId: 'v1' }, [file('a.jpg')], track, undefined, fake);

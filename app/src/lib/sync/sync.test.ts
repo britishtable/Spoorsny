@@ -25,7 +25,7 @@ import { giveHeights, loadTracks, resetTracksForTests, trackRecords, type WholeL
 import type { Hike, PartEnds } from '$lib/data/types';
 import { walkedFigures, type HikeSummary, type MeasuredSummary } from '$lib/hike/summary';
 import { movePart } from '$lib/hike/move-part';
-import { lineProblem } from './hike-line';
+import { NOTHING_IN_BOTH } from './hike-line';
 import { makeSummary, trackOf as lineOf } from '$lib/hike/summary-view';
 import { keptSummary } from '$lib/library/figures';
 import HikeLog from '$lib/components/HikeLog.svelte';
@@ -2518,12 +2518,11 @@ describe('a hike that is a part of its recording', () => {
 		expect(sends()).toEqual(done);
 	});
 
-	const NOTHING = 'Where it starts and ends here, and where its recording was cut on another phone, have nothing in common.';
 	/** Not on the account, and not tried: the hiker is told why, and all its points stay. */
 	async function isLeftHere(id: string): Promise<void> {
 		expect(server.hike('own')!.line).toBeNull();
 		expect(hike('own').line).toMatchObject({ fileId: id });
-		expect(lineProblem(hike('own').line)).toBe(NOTHING);
+		expect(hike('own').line!.refused).toBe(NOTHING_IN_BOTH);
 		expect(get(syncState)).toMatchObject({ status: 'idle', pendingCount: 0, errorCount: 1 });
 		expect(get(pointsHere).get(id)!.segments).toEqual([twelve]);
 		const done = sends();
@@ -2536,7 +2535,7 @@ describe('a hike that is a part of its recording', () => {
 		expect(lastBody().line).toBeUndefined();
 		expect(sends()).toEqual([done[0], done[1] + 1]);
 		expect(server.hike('own')).toMatchObject({ notes: 'Written since', line: null });
-		expect(lineProblem(hike('own').line)).toBe(NOTHING);
+		expect(hike('own').line!.refused).toBe(NOTHING_IN_BOTH);
 	}
 
 	it('marks left that leave nothing of a line with none of its own: the whole is not sent in their place, and its file is tried no more', async () => {

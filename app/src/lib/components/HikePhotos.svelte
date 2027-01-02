@@ -105,7 +105,7 @@
     result = null;
     adding = { done: 0, total: files.length };
     try {
-      result = await addPhotos(parent, files, visit ? null : track, (p) => (adding = p));
+      result = await addPhotos(parent, files, visit ? null : track, (p) => (adding = p), undefined, hike?.line?.part ?? null);
     } finally {
       adding = null;
     }

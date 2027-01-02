@@ -323,6 +323,13 @@ export interface HikeLine {
   part?: LinePart;
   /** The marks were moved, and the account has not said that it has them. This phone's own. */
   partWaiting?: true;
+  /**
+   * With `partWaiting`: the end that the hiker did not move here, in the marks of that very `movedAt`. It may have been
+   * moved on another phone since this one last heard, and is then as the account has it before the marks are sent
+   * (sync/sync.ts). Absent, or of another `movedAt`: both ends are this phone's word, as they are for any marks that the
+   * hiker's own hand did not set (a join, a file read in, what a run narrows). This phone's own.
+   */
+  partKept?: { side: 'from' | 'to'; movedAt: number };
 }
 
 /** One walk, its line with it: the journal's unit. Many per route. A hike as it was before it had its line is library/move.ts's OldHike. */

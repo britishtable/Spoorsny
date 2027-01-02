@@ -14,7 +14,7 @@ import { get } from 'svelte/store';
 import type { Hike, HikeLine, LinePart, PartEnds } from '$lib/data/types';
 import { partFields, pinAgain } from '$lib/hike/move-part';
 import { summaryNow, trackOf } from '$lib/hike/summary-view';
-import { beforeWrite, getMeta } from '$lib/journal/db';
+import { beforeWrite, getMeta, setMeta } from '$lib/journal/db';
 import { saDate } from '$lib/journal/sa-date';
 import { applyHikes, hikes, now, scrubbed } from '$lib/journal/store';
 import { applyServerPhoto, hikesWithPhotos, loadPhotos, photoRecords } from '$lib/photos/store';
@@ -33,6 +33,16 @@ interface Waiting extends Join { hike: Hike; made: Hike }
 
 /** Whether the step is done, and what of it waits; for hikes on no account under "none". */
 const doneKey = (me: string | null) => `joined:${me ?? 'none'}`;
+/** The hike made for a recording, with it: what a hike that never had a line may be joined to (joinsOf). */
+export const hasOwnRecording = (h: Hike | undefined): boolean => h !== undefined && !h.deleted && h.line?.source === 'recorded' && h.line.fileId === h.id;
+/**
+ * One such has come to this phone since its hikes were joined: from another phone of the account on a build before the
+ * join, from a file read in, or as a recording that its hike could not take when it was saved. The next run looks at all
+ * of them again (joinSplitHikes); which are joined is for the rule there, as it was the first time.
+ */
+export async function lookAgain(me: string | null): Promise<void> {
+  if (await getMeta<boolean>(doneKey(me))) await setMeta(doneKey(me), false);
+}
 const waitingKey = (me: string | null) => `joinedAway:${me ?? 'none'}`;
 
 /** What is in both: the later start and the earlier finish. */

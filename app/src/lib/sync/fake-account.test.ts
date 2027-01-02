@@ -9,7 +9,8 @@ const review = (over: Partial<NonNullable<HikeWrite['review']>>, more: Partial<H
 	hike({ ...more, review: over as HikeWrite['review'] });
 const line = (over: Partial<NonNullable<HikeWrite['line']>> = {}): HikeWrite['line'] =>
 	({ fileId: 'file', source: 'RECORDED', startedAt: null, endedAt: null, bbox: null, line: null, ...over });
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+/** The day in South Africa, which is the account's, so many days from now. */
+const inDays = (n: number) => new Date(Date.now() + n * 86_400_000 + 2 * 3600_000).toISOString().slice(0, 10);
 
 describe('the stand-in account', () => {
 	it.each<[string, HikeWrite, RegExp]>([
@@ -250,6 +251,23 @@ describe('the part of its recording that a hike is, on the stand-in account', ()
 		const { put } = account();
 		put(part(), 'file');
 		expect(put(between(at('06:30'), null, at('10:30')), 'own')).toMatchObject({ title: 'Mine', line: null, part: null, startedAt: null, finishedAt: null, distanceM: null });
+	});
+
+	it('a line refused because its file was trimmed brings none of the whole recording’s times or figures (HikeService.trimmedAway)', () => {
+		const { server, put, file } = account();
+		put(part(), 'file');
+		put(part({ lineRemoved: true, line: undefined, updatedAt: late }), 'file');
+		keepsItsMarks(server.hike('file'));
+		file();
+		// A hike new to the account: nothing of the whole is kept for it.
+		expect(put(whole({ title: 'Mine' }), 'new')).toMatchObject({ title: 'Mine', line: null, part: null, startedAt: null, finishedAt: null, distanceM: null, ascentM: null, movingS: null, figuresMark: null });
+		// One that was there keeps its own times and figures, and takes the rest of the write.
+		put(hike({ title: 'Was', startedAt: at('06:00'), finishedAt: at('07:00'), distanceM: 700, figuresMark: 1 }), 'was');
+		expect(put(whole({ title: 'Is', updatedAt: late }), 'was')).toMatchObject({ title: 'Is', line: null, startedAt: at('06:00'), finishedAt: at('07:00'), distanceM: 700, figuresMark: 1 });
+		// An older write, with better figures of the whole: none.
+		expect(put(whole({ title: 'Older', updatedAt: early, figuresMark: 9000 }), 'was')).toMatchObject({ title: 'Is', line: null, finishedAt: at('07:00'), distanceM: 700, figuresMark: 1 });
+		// The recording's own hike is not refused its file so.
+		expect(server.hike('new')!.line).toBeNull();
 	});
 
 	it('the part of the giver is taken where that is no wider than the write has, whenever each was moved', () => {

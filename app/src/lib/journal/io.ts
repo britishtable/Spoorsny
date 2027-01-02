@@ -4,7 +4,8 @@ import {
   type Hike, type HikeLine, type JournalPlan, type LinePart, type OwnRoute, type Review, type RouteNotes, type Visibility
 } from '../data/types';
 import { keptSummary } from '../library/figures';
-import { pinAgain } from '../hike/move-part';
+import { partFields, pinAgain } from '../hike/move-part';
+import { hasOwnRecording, lookAgain, narrower } from '../library/join';
 import { asLine, moveOf, notYetTaken, pointsOf, routeOf, type OldHike, type Points } from '../library/move';
 import { givenUp, replaceLibrary } from '../library/routes';
 import { hikesWithPhotos } from '../photos/store';
@@ -14,7 +15,8 @@ import { loadTracks, measure, trackGpx, wholeLinesOf, type AnyLine, type SavedTr
 import { cutTo, samePart } from '../tracks/part';
 import { parseGpx } from '../tracks/gpx';
 import { getAllHikes, getAllRouteNotes, type Replacement, type Stored } from './db';
-import { canReview, hikes as hikesNow, isLocked, localDate, notesByRoute, now, reviewProblem, scrubbed, viewer as viewerNow } from './store';
+import { canReview, hikes as hikesNow, isLocked, notesByRoute, now, reviewProblem, scrubbed, viewer as viewerNow } from './store';
+import { saDate } from './sa-date';
 import type { Visit } from '../visits/store';
 import type { components } from '../api/schema';
 
@@ -135,6 +137,9 @@ export async function importFile(json: string, mode: 'merge' | 'replace'): Promi
     };
     return withFile(stored, brought, file.routeNotes, mode, me);
   });
+  // A recording's own hike that was not here may be the other half of a hike with no line: the join looks again.
+  const had = new Set(before.filter(hasOwnRecording).map((h) => h.id));
+  for (const owner of new Set([...get(hikesNow).values()].filter((h) => hasOwnRecording(h) && !had.has(h.id)).map((h) => h.owner))) await lookAgain(owner);
   for (const h of before) {
     const is = get(hikesNow).get(h.id);
     if (!is || h.deleted || is.deleted || samePart(h.line?.part, is.line?.part)) continue;
@@ -233,14 +238,47 @@ const samePoints = (a: Points, b: Points): boolean =>
 const boundsOf = (line: HikeLine, p: Points): HikeLine['bbox'] => (line.bbox.every(Number.isFinite) ? line.bbox : measure(cutTo({ segments: p.segments }, line.part)).bbox);
 
 /**
- * The marks of a line taken from a file. Where the line has others here that are as late or later, the file's are moved
- * now: the account goes by the later, and would undo what the hiker chose. Of the same ends, the later is kept.
+ * The marks of a line taken from a file, where the line has others here. Read in beside what is here (`merge`), the later
+ * of the two is the hiker's last word, as between two phones. Otherwise a file never makes a hike wider than it is here:
+ * the narrower of the two on each side, so what was cut off here stays off, whatever the file says or does not know
+ * of marks (one from before version 5 knows of none), and what the file cut off goes. Those here stay as they are where
+ * the file's are no narrower; any others are said now, later than both, for the account goes by the later. Of the same
+ * ends, the later is kept. Both ends are this phone's word then (HikeLine.partKept).
  */
-function marksOf(line: HikeLine, here: LinePart | undefined): Pick<HikeLine, 'part' | 'partWaiting'> {
+function marksOf(line: HikeLine, here: LinePart | undefined, mode: 'merge' | 'replace'): Pick<HikeLine, 'part' | 'partWaiting'> {
   const { part } = line;
-  if (!here || (part?.movedAt ?? -Infinity) > here.movedAt) return part ? { part, partWaiting: true } : {};
+  if (!here) return part ? { part, partWaiting: true } : {};
+  if (part && part.movedAt > here.movedAt && (mode === 'merge' || samePart(part, here))) return { part, partWaiting: true };
   if (samePart(part, here)) return { part: here, partWaiting: true };
-  return { part: { from: part?.from ?? null, to: part?.to ?? null, movedAt: Math.max(Date.parse(now()), here.movedAt + 1) }, partWaiting: true };
+  const ends = narrower(part ?? { from: null, to: null }, here);
+  if (samePart(ends, here)) return { part: here, partWaiting: true };
+  if (part && samePart(ends, part) && part.movedAt > here.movedAt) return { part, partWaiting: true };
+  return { part: { ...ends, movedAt: Math.max(Date.parse(now()), here.movedAt + 1, (part?.movedAt ?? -Infinity) + 1) }, partWaiting: true };
+}
+
+/**
+ * The hike a file brought (`file`), once its line has other marks than the file's (`next`, marksOf): its start, its finish,
+ * its figures and its line's times and box are of the part that the hike is now, not of the file's. As they are here,
+ * where those are the marks here; else measured on the points, as when the hiker moves an end (partFields).
+ */
+function cutAs(file: Hike & { line: HikeLine }, next: Hike & { line: HikeLine }, points: Points | undefined, own: Hike | undefined): Hike & { line: HikeLine } {
+  const { part } = next.line;
+  if (!part || samePart(part, file.line.part)) return next;
+  if (own && !own.deleted && own.line?.fileId === next.line.fileId && samePart(own.line.part, part)) {
+    const { distanceM, ascentM, movingS, measuredOn, startedAt, finishedAt, summary } = own;
+    const { startedAt: from, endedAt: to, bbox } = own.line;
+    const as: Hike & { line: HikeLine } = { ...next, distanceM, ascentM, movingS, measuredOn, startedAt, finishedAt, summary, line: { ...next.line, startedAt: from, endedAt: to, bbox } };
+    if (measuredOn === undefined) delete as.measuredOn;
+    if (!summary) delete as.summary;
+    return as;
+  }
+  const fields = points ? partFields(file, points, part) : null;
+  if (!fields) return next;
+  const { startedAt, endedAt, bbox } = fields.line!;
+  const { distanceM, ascentM, movingS, measuredOn } = fields;
+  const as: Hike & { line: HikeLine } = { ...next, distanceM, ascentM, movingS, measuredOn, startedAt: fields.startedAt, finishedAt: fields.finishedAt, line: { ...next.line, startedAt, endedAt, bbox } };
+  if (measuredOn === undefined) delete as.measuredOn;
+  return as;
 }
 
 /** The hike as the file has it, with the line it has here and all that is measured on it: the figures, and the summary's pace and profile. */
@@ -263,6 +301,15 @@ function withFile(stored: Stored, brought: Brought, routeNotes: RouteNotes[], mo
   const merged = merge({ hikes: stored.hikes, routeNotes: [...notesByRoute(stored.routeNotes).values()] }, { hikes: brought.hikes, routeNotes }, mode, me);
 
   const points: Points[] = [];
+  /**
+   * A line held back here from those its hike is shared with (HikeLine.held) is held back still, and the hiker told so,
+   * whatever file the hike comes back in: a file says nothing of it (lessOwn), and read in, the line would go to them.
+   */
+  const heldStill = (next: Hike & { line: HikeLine }, visible = next.visible): Hike => {
+    const own = local.get(next.id);
+    return own && !own.deleted && own.line?.fileId === next.line.fileId && own.line.held === 'shared'
+      ? { ...next, visible, line: { ...next.line, held: 'shared' }, notTaken: 'line' } : { ...next, visible };
+  };
   /** The hike with its line as it is on this device: the points here stay, unless the file's hike is taken and brings others. */
   const settled = (h: Hike & { line: HikeLine }): Hike => {
     const { line } = h;
@@ -272,7 +319,7 @@ function withFile(stored: Stored, brought: Brought, routeNotes: RouteNotes[], mo
     if (!ofFile && isLocked(h, me)) return h;
     if (p && (ofFile ? !kept || !samePoints(p, kept) : !kept)) {
       points.push(p);
-      if (ofFile) return { ...h, line: { ...line, ...marksOf(line, l?.part), bbox: boundsOf(line, p), needsFile: false }, visible: l?.visible ?? h.visible };
+      if (ofFile) return heldStill(cutAs(h, { ...h, line: { ...line, ...marksOf(line, l?.part, mode), bbox: boundsOf(line, p), needsFile: false }, visible: l?.visible ?? h.visible }, p, local.get(h.id)));
       // The heights are those of the points that came.
       const theirs = [...fileLines.keys()].find((x) => x.fileId === line.fileId);
       return { ...h, line: { ...line, bbox: boundsOf(line, p), heightsFrom: theirs?.heightsFrom, terrain: theirs?.terrain, needsFile: false } };
@@ -280,9 +327,10 @@ function withFile(stored: Stored, brought: Brought, routeNotes: RouteNotes[], mo
     if (!ofFile) return h;
     if (!l) return { ...h, line: { ...line, needsFile: !kept } };
     const own = asLine(l);
-    // Its times and box are the part's: where that is another in the file, they come with it.
-    const ofPart = samePart(line.part, l.part) ? {} : { startedAt: line.startedAt, endedAt: line.endedAt, bbox: kept ? boundsOf(line, kept) : line.bbox };
-    return { ...h, line: notYetTaken({ ...own.line!, ...ofPart, ...marksOf(line, l.part) }), visible: own.visible };
+    const marks = marksOf(line, l.part, mode);
+    // Its times and box are the part's: where that is another in the file, and is taken, they come with it.
+    const ofPart = samePart(marks.part, l.part) ? {} : { startedAt: line.startedAt, endedAt: line.endedAt, bbox: kept ? boundsOf(line, kept) : line.bbox };
+    return heldStill(cutAs(h, { ...h, line: notYetTaken({ ...own.line!, ...ofPart, ...marks })! }, kept, local.get(h.id)) as Hike & { line: HikeLine }, own.visible);
   };
 
   // A line is one hike's: that of the one that has it here, else of the hiker's own before the one made for the
@@ -518,7 +566,7 @@ function toHike(x: unknown, version: 2 | 3, bare = false): OldHike | null {
     for (const k of Object.keys(REVIEW_CHECKS)) if (k in review) known[k] = (review as Record<string, unknown>)[k];
     hike.review = known as Review;
     // The same validity the store enforces; a review the server would 400 must not be imported.
-    if (reviewProblem(hike.review) || !canReview(hike, localDate())) return null;
+    if (reviewProblem(hike.review) || !canReview(hike, saDate(Date.now()))) return null;
   }
   return hike;
 }

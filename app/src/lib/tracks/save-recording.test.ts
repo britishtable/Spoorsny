@@ -225,8 +225,12 @@ describe('saving a recording as a hike', () => {
     });
 
     it('ended earlier than its second point, its recording is a hike of its own as before', async () => {
+      const { getMeta, setMeta } = await import('$lib/journal/db');
       const id = await going();
+      // The hikes split from their recordings were joined once on this phone: this pair is looked at with the next run.
+      await setMeta('joined:none', true);
       await finish(id, 30_000);
+      expect(await getMeta('joined:none')).toBe(false);
       expect(get(journal.hikes).get(id)).toMatchObject({ line: null, visibility: 'FRIENDS', finishedAt: iso(30_000) });
       const [other, ...more] = others(id);
       expect(more).toEqual([]);

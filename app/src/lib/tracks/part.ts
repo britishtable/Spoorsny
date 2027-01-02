@@ -115,6 +115,8 @@ export function placesOf(segments: TrackPt[][]): Place[] {
 /**
  * Marks at these places; null at the recording's own first and last. A mark is an instant and takes in every place at
  * it, so one beside others of the same instant is as good as at the outermost of them, which is where placesAt has it.
+ * Only for places of a line that canMovePart allows, whose times run on: on any other, a mark at a place's time could
+ * take in more of the recording than what is between the two places.
  */
 export function endsAt(places: Place[], first: number, last: number): PartEnds {
   while (first > 0 && places[first - 1].time === places[first].time) first--;

@@ -132,7 +132,7 @@ export const notTakenWords = (h: Hike): string | undefined => h.notTaken && NOT_
 export const mayBeJoined = (h: Hike | undefined): boolean =>
   h !== undefined && (h.left !== undefined || (!h.deleted && (h.line?.fileId === h.id || h.lineKnown === true)));
 
-/** May this hike be reviewed: live, not in progress, not dated after `today` (YYYY-MM-DD). */
+/** May this hike be reviewed: live, not in progress, not dated after `today` (YYYY-MM-DD): the day in South Africa (saDate), which is what the account goes by. */
 export function canReview(h: Pick<Hike, 'deleted' | 'startedAt' | 'finishedAt' | 'date'>, today: string): boolean {
   if (h.deleted) return false;
   if (h.startedAt !== null && h.finishedAt === null) return false;
@@ -423,7 +423,7 @@ export async function updateHike(
     next.line = line;
   }
   // Never drop a review silently: refuse the edit that would make the server refuse it.
-  if (next.review && !canReview(next, localDate())) throw new ReviewNotAllowedError();
+  if (next.review && !canReview(next, saDate(Date.now()))) throw new ReviewNotAllowedError();
   await localWriteHike(next, line);
 }
 
@@ -507,7 +507,7 @@ export async function setReview(hikeId: string, review: Review | null): Promise<
   if (waiting) await waiting;
   const h = requireEditable(hikeId);
   if (review !== null) {
-    if (!canReview(h, localDate())) throw new ReviewNotAllowedError();
+    if (!canReview(h, saDate(Date.now()))) throw new ReviewNotAllowedError();
     const problem = reviewProblem(review);
     if (problem) throw new InvalidReviewError(problem);
   }

@@ -190,6 +190,18 @@ describe('the photos of a hike whose ends are moved', () => {
     expect(pinOf(after.id)!.lat).toBeCloseTo(spot(10).lat, 6);
   });
 
+  it('one taken just outside an end that was moved has no place on the hike, as it has at an end that is the recording’s own', async () => {
+    await walked();
+    const [early, late, last] = [await add(min(1), at(1)), await add(min(8), at(8)), await add(min(11) + 5 * 60_000, at(11))];
+    await movePart('h1', { from: min(2), to: min(7) });
+    expect([pinOf(early.id), pinOf(late.id), pinOf(last.id)]).toEqual([null, null, null]);
+    // Only the start is moved: minutes after the recording's own end is still at that end.
+    await movePart('h1', { from: min(2), to: null });
+    expect(pinOf(early.id)).toBeNull();
+    expect(pinOf(late.id)).toMatchObject({ lat: at(8).lat });
+    expect(pinOf(last.id)).toMatchObject({ lat: at(11).lat });
+  });
+
   it('one that has moved is no later for it, and is not sent', async () => {
     await walked();
     const { id } = await add(min(40), at(10));

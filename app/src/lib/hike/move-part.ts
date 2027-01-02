@@ -41,6 +41,8 @@ type PartFields = Pick<Hike, 'line' | 'distanceM' | 'ascentM' | 'movingS' | 'mea
  * recording's own first or last time where there is none. A hike that says no time still says none: the line's are not its own.
  */
 export function partFields(hike: Hike & { line: HikeLine }, points: Points, part: LinePart): PartFields | null {
+  // Both ends are said by whoever asks for these: which of them the hiker moved, only movePart knows.
+  const { partKept: _k, ...line } = hike.line;
   const cut = cutTo({ segments: points.segments, mapHeights: points.mapHeights }, part);
   if (cut.segments.reduce((n, s) => n + s.length, 0) < 2) return null;
   const { startedAt, endedAt, bbox, distanceM, ascentM, movingS } = measure(cut);
@@ -51,11 +53,26 @@ export function partFields(hike: Hike & { line: HikeLine }, points: Points, part
     return was === null || from === to || at === null ? was : new Date(at).toISOString();
   };
   return {
-    line: { ...hike.line, startedAt, endedAt, bbox, part, partWaiting: true },
+    line: { ...line, startedAt, endedAt, bbox, part, partWaiting: true },
     distanceM, ascentM, movingS, measuredOn: figuresMark(hike.line),
     startedAt: moved(hike.startedAt, old?.from ?? null, part.from, whole.startedAt),
     finishedAt: moved(hike.finishedAt, old?.to ?? null, part.to, whole.endedAt)
   };
+}
+
+/** The end of marks still to be sent that the hiker did not move here (HikeLine.partKept); undefined where both are this phone's word. */
+export const keptSide = (line: HikeLine): 'from' | 'to' | undefined =>
+  line.partWaiting && line.part && line.partKept?.movedAt === line.part.movedAt ? line.partKept.side : undefined;
+
+/**
+ * Which end stays unmoved here once the hiker has moved to `ends`. Of marks the account has answered for, it is the one
+ * that is where it was. Of marks still waiting, it is the one that was unmoved before and is again: an end moved here once
+ * is this phone's word until the account has it.
+ */
+function unmoved(line: HikeLine, ends: PartEnds): 'from' | 'to' | undefined {
+  const same = (['from', 'to'] as const).filter((k) => ends[k] === (line.part?.[k] ?? null));
+  if (same.length !== 1) return undefined;
+  return !line.partWaiting || keptSide(line) === same[0] ? same[0] : undefined;
 }
 
 /** To half a metre: found on the line again, a pin is not where it was to the last digit. */
@@ -64,6 +81,8 @@ const samePin = (a: Pin | null, b: Pin | null): boolean =>
 
 /**
  * Pins the hike's photos to its part: by when they were taken, else where they were if that is on it, else nowhere.
+ * One taken outside an end that the hiker moved has no place on it, however near that end: the minutes of slack are
+ * for an end that is the recording's own.
  * Each phone finds the pins for itself, so the photo is no later for it and is not sent: a caption changed on another
  * phone before the marks would be lost to it. What others are given of a pin outside the part, the account sees to.
  */
@@ -73,7 +92,7 @@ export async function pinAgain(hike: Hike): Promise<void> {
   await loadPhotos();
   for (const p of get(photoRecords)) {
     if (p.hikeId !== hike.id || p.deleted) continue;
-    const pin = pinFor(part.segments, p.takenAt === null ? null : Date.parse(p.takenAt), p.pin);
+    const pin = pinFor(part.segments, p.takenAt === null ? null : Date.parse(p.takenAt), p.pin, hike.line?.part);
     if (samePin(pin, p.pin)) continue;
     await applyServerPhoto(p.id, (c) => (c && !c.deleted ? { ...c, pin } : undefined)).catch((e) => console.warn('hike: a photo keeps its old place', e));
   }
@@ -102,6 +121,8 @@ export async function movePart(hikeId: string, to: Partial<PartEnds>): Promise<v
   const movedAt = Math.max(Date.parse(now()), (line.part?.movedAt ?? -Infinity) + 1);
   const fields = partFields({ ...hike, line }, points, { from: ends.from, to: ends.to, movedAt });
   if (!fields) throw new NothingLeftError();
+  const side = unmoved(line, ends);
+  if (side) fields.line = { ...fields.line!, partKept: { side, movedAt } };
   const next: Hike = { ...hike, ...fields };
   const summary = summaryNow(next, trackOf(next, linesOf([next], [], get(pointsHere))));
   await takePart(hikeId, { ...fields, ...(summary && summary !== measuredSummary(next) ? { summary: keptSummary(summary) } : {}) });

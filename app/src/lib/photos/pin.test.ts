@@ -63,6 +63,41 @@ describe('pinByTime', () => {
   });
 });
 
+describe('at an end the hiker moved', () => {
+  const seg = [at(0, T0), at(1, T0 + MIN), at(2, T0 + 2 * MIN)];
+  const [before, after] = [T0 - 2 * MIN, T0 + 4 * MIN];
+
+  it('a photo taken outside it is not pinned there, as it is at an end that is the recording’s own', () => {
+    expect(pinByTime([seg], after)).not.toBeNull();
+    expect(pinByTime([seg], after, { from: null, to: T0 + 2 * MIN })).toBeNull();
+    expect(pinByTime([seg], before, { from: null, to: T0 + 2 * MIN })).toEqual({ lon: LON, lat: -33.95, alongM: 0 });
+    expect(pinByTime([seg], before, { from: T0, to: null })).toBeNull();
+    expect(pinByTime([seg], after, { from: T0, to: null })!.lat).toBeCloseTo(-33.95 + 2 * STEP, 9);
+    expect(pinByTime([seg], before, { from: T0, to: T0 + 2 * MIN })).toBeNull();
+    expect(pinByTime([seg], after, { from: T0, to: T0 + 2 * MIN })).toBeNull();
+  });
+
+  it('one taken at the end itself, or inside, is pinned as ever', () => {
+    const marks = { from: T0, to: T0 + 2 * MIN };
+    expect(pinByTime([seg], T0, marks)!.alongM).toBe(0);
+    expect(pinByTime([seg], T0 + 2 * MIN, marks)!.lat).toBeCloseTo(-33.95 + 2 * STEP, 9);
+    expect(pinByTime([seg], T0 + MIN / 2, marks)!.alongM).toBeCloseTo(50, 0);
+  });
+
+  it('a mark between two points counts from the mark, not from the last point inside it', () => {
+    // The part ends half a minute after its last point: a photo in that half minute is of the hike.
+    const marks = { from: null, to: T0 + 2.5 * MIN };
+    expect(pinByTime([seg], T0 + 2.4 * MIN, marks)!.lat).toBeCloseTo(-33.95 + 2 * STEP, 9);
+    expect(pinByTime([seg], T0 + 2.6 * MIN, marks)).toBeNull();
+  });
+
+  it('pinFor takes the marks', () => {
+    expect(pinFor([seg], after, null, { from: null, to: T0 + 2 * MIN })).toBeNull();
+    expect(pinFor([seg], after, null)).not.toBeNull();
+    expect(pinFor([seg], after, null, null)).not.toBeNull();
+  });
+});
+
 describe('pinByPlace', () => {
   it('trackWithoutTimesPinsByPlaceOnly', () => {
     const seg = [at(0, null), at(1, null), at(2, null)];

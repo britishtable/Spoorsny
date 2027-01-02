@@ -16,7 +16,8 @@
   import { session, verified } from '$lib/account/session';
   import { renderShareCard, shareHike } from '$lib/hike/share-image';
   import { cutOf, hidesEnds, pictureNote, pictureOf, type Cut } from '$lib/hike/share-picture';
-  import { canReview, hikeName, isLocked, journalLoaded, journalUnreadable, localDate, setSummary, viewer, visibleHikes } from '$lib/journal/store';
+  import { canReview, hikeName, isLocked, journalLoaded, journalUnreadable, setSummary, viewer, visibleHikes } from '$lib/journal/store';
+  import { saDate } from '$lib/journal/sa-date';
   import HikesUnread from '$lib/components/HikesUnread.svelte';
   import MoveFailed from '$lib/components/MoveFailed.svelte';
   import NotTaken from '$lib/components/NotTaken.svelte';
@@ -255,7 +256,7 @@
         {/if}
       </section>
     {/if}
-    {#if canReview(hike, localDate())}
+    {#if canReview(hike, saDate(Date.now()))}
       {#key hike.id}<HikePhotos {hike} {track} editable={!isLocked(hike, $viewer)} openId={photoId} />{/key}
     {/if}
   {/if}

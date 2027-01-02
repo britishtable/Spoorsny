@@ -18,6 +18,9 @@ import { withSummary } from '../library/figures';
 import { walkOf } from '../library/seed-fixtures';
 import { visibilityOf } from './store';
 
+// Each phone loads the whole app again: under a full run of the suite a test here can take many times what it does alone.
+vi.setConfig({ testTimeout: 30_000 });
+
 const BASE = {
   routeId: 'a--b--c', title: '', date: '2026-07-02', notes: 'n', updatedAt: '2026-07-02T10:00:00.000Z', owner: 'u1'
 };
@@ -145,6 +148,24 @@ describe('serializeOld / parse', () => {
       const raw = JSON.parse(serializeOld({ hikes: [o('1', over)], routeNotes: [] }));
       raw.hikes[0].review = review;
       expect(() => parseOld(JSON.stringify(raw))).toThrow('The file contains a malformed hike.');
+    }
+  });
+
+  it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])('a review in a file is allowed by the day in South Africa, on a phone in %s', async (zone) => {
+    const { saDate } = await import('./sa-date');
+    const was = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      const read = (date: string) => {
+        const raw = JSON.parse(serializeOld({ hikes: [o('1', { date })], routeNotes: [] }));
+        raw.hikes[0].review = { enjoyment: 3 };
+        return () => parseOld(JSON.stringify(raw));
+      };
+      expect(read(saDate(Date.now()))().hikes[0].review).toEqual({ enjoyment: 3 });
+      expect(read(saDate(Date.now() + 86_400_000))).toThrow('The file contains a malformed hike.');
+    } finally {
+      if (was === undefined) delete process.env.TZ;
+      else process.env.TZ = was;
     }
   });
 
@@ -776,6 +797,25 @@ describe('import of a file', () => {
       });
     });
 
+    it('a recording’s own hike that a file brings has the join look again, and one that was here does not', async () => {
+      const file = await (await walked()).file();
+      const b = await load();
+      const { getMeta, setMeta } = await import('./db');
+      await setMeta('joined:none', true);
+      await b.io.importFile(file, 'merge');
+      expect(b.own('h1')!.line!.fileId).toBe('t1');
+      // Not its recording's own: nothing to join it to.
+      expect(await getMeta('joined:none')).toBe(true);
+      const own = JSON.parse(file);
+      own.hikes[0].id = own.hikes[0].line.fileId = 't9';
+      await b.io.importFile(JSON.stringify(own), 'merge');
+      expect(b.own('t9')!.line!.fileId).toBe('t9');
+      expect(await getMeta('joined:none')).toBe(false);
+      await setMeta('joined:none', true);
+      await b.io.importFile(JSON.stringify(own), 'merge');
+      expect(await getMeta('joined:none')).toBe(true);
+    });
+
     it('a version 4 file reads as it did', async () => {
       const file = JSON.parse(await (await walked()).file());
       const b = await load();
@@ -805,16 +845,47 @@ describe('import of a file', () => {
       expect(await stored()).toBe(12);
     });
 
-    it('Replace takes the file’s marks, or that it has none', async () => {
-      for (const part of [PART, undefined]) {
+    it('Replace never makes the hike wider than it is here: against a file’s wider marks, or none, those here stay as they are', async () => {
+      const here = { from: null, to: min(4), movedAt: 9 };
+      for (const part of [PART, { ...PART, movedAt: 20 }, undefined]) {
         const file = await (await walked(part)).file();
-        const a = await walked({ from: null, to: min(4), movedAt: 9 });
+        const a = await walked(here);
+        const was = a.own('h1')!;
         await a.io.importFile(file, 'replace');
-        expect([shown(a), a.own('h1')!.line!.part, a.own('h1')!.line!.endedAt]).toEqual([part ? 8 : 12, { from: null, to: part?.to ?? null, movedAt: expect.any(Number) }, part ? min(7) : min(11)]);
-        // Later than the marks that were here, or the account would bring those back.
-        expect(a.own('h1')!.line).toMatchObject({ partWaiting: true });
-        expect(a.own('h1')!.line!.part!.movedAt).toBeGreaterThan(9);
+        const h = a.own('h1')!;
+        expect([shown(a), h.line!.part, h.line!.endedAt]).toEqual([5, here, min(4)]);
+        // All that is of the part is as it was here, not the file's of more.
+        expect([h.distanceM, h.ascentM, h.movingS, h.startedAt, h.finishedAt]).toEqual([was.distanceM, was.ascentM, was.movingS, was.startedAt, was.finishedAt]);
+        expect(await stored()).toBe(12);
       }
+    });
+
+    it('Replace takes what the file cut off: the narrower of the two at each end, said later than both', async () => {
+      const at = (n: number) => new Date(min(n)).toISOString();
+      for (const [inFile, here, first, last] of [
+        [{ from: null, to: min(4), movedAt: 5 }, { from: null, to: min(7), movedAt: 9 }, 0, 4],
+        [{ from: min(2), to: null, movedAt: 5 }, { from: null, to: min(7), movedAt: 9 }, 2, 7],
+        [{ from: min(2), to: min(9), movedAt: 20 }, { from: min(1), to: min(7), movedAt: 9 }, 2, 7]
+      ] as const) {
+        const file = await (await walked(inFile)).file();
+        const a = await walked(here);
+        await a.io.importFile(file, 'replace');
+        const h = a.own('h1')!;
+        const { distanceM, ascentM, movingS } = a.lines.measure(cutTo(twelve(), { from: min(first), to: min(last) }));
+        expect([shown(a), h.line!.startedAt, h.line!.endedAt]).toEqual([last - first + 1, min(first), min(last)]);
+        expect(h.line!.part).toMatchObject({ from: first === 0 ? null : min(first), to: min(last) });
+        expect([h.startedAt, h.finishedAt, h.distanceM, h.ascentM, h.movingS]).toEqual([at(first), at(last), distanceM, ascentM, movingS]);
+        // Later than the marks that were here and the file's, or the account would bring the wider back.
+        expect(h.line).toMatchObject({ partWaiting: true });
+        expect(h.line!.part!.movedAt).toBeGreaterThan(Math.max(inFile.movedAt, here.movedAt));
+      }
+    });
+
+    it('Replace with a file that has marks, where the hike here has none, takes them', async () => {
+      const file = await (await walked(PART)).file();
+      const a = await walked();
+      await a.io.importFile(file, 'replace');
+      expect([shown(a), a.own('h1')!.line!.part, a.own('h1')!.line!.endedAt]).toEqual([8, PART, min(7)]);
     });
 
     it('marks at the same ends keep the later time they were moved', async () => {

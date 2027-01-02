@@ -8,8 +8,16 @@ export interface Pin {
   alongM: number;
 }
 
-/** A photo taken this long before the first point, or after the last, still pins at that end. */
+/**
+ * A photo taken this long before the first point, or after the last, still pins at that end: where the end is the
+ * recording's own. At an end the hiker moved, what was taken outside it is not of the hike (Marks).
+ */
 export const PIN_TIME_SLACK_MS = 10 * 60_000;
+/** Where the hiker set the hike to start and end on its recording, in ms; null at an end that is the recording's own. */
+export interface Marks {
+  from: number | null;
+  to: number | null;
+}
 /** A photo's own position pins it only when it's this close to the line. */
 export const PIN_PLACE_MAX_M = 100;
 
@@ -34,8 +42,11 @@ interface Timed {
   t: number;
 }
 
-/** The point the hiker was at when the photo was taken, interpolated between the two points either side. */
-export function pinByTime(segments: TrackPt[][], takenAtMs: number): Pin | null {
+/**
+ * The point the hiker was at when the photo was taken, interpolated between the two points either side. `segments` are
+ * the hike's part of its recording and `marks` what cut them so: a photo from outside a mark has no place on the hike.
+ */
+export function pinByTime(segments: TrackPt[][], takenAtMs: number, marks?: Marks | null): Pin | null {
   const timed: Timed[] = [];
   segments.forEach((seg, s) =>
     seg.forEach((p, i) => {
@@ -53,7 +64,9 @@ export function pinByTime(segments: TrackPt[][], takenAtMs: number): Pin | null 
 
   const first = timed[0];
   const last = timed[timed.length - 1];
-  if (takenAtMs < first.t - PIN_TIME_SLACK_MS || takenAtMs > last.t + PIN_TIME_SLACK_MS) return null;
+  const from = marks?.from ?? null;
+  const to = marks?.to ?? null;
+  if (takenAtMs < (from ?? first.t - PIN_TIME_SLACK_MS) || takenAtMs > (to ?? last.t + PIN_TIME_SLACK_MS)) return null;
   if (takenAtMs <= first.t) return pinAt(first);
   if (takenAtMs >= last.t) return pinAt(last);
 
@@ -121,16 +134,21 @@ export function pinByPlace(segments: TrackPt[][], lon: number, lat: number): Pin
   return found && found.d <= PIN_PLACE_MAX_M ? found.pin : null;
 }
 
-/** By time first, then by place; null when neither works. */
+/**
+ * By time first, then by place; null when neither works. One with a time outside an end that the hiker moved has no
+ * place on the hike, wherever it was: the account gives others none for it either (SharedHikeService).
+ */
 export function pinFor(
   segments: TrackPt[][],
   takenAtMs: number | null,
   place: { lon: number; lat: number } | null,
+  marks?: Marks | null,
 ): Pin | null {
   if (!segments.some((s) => s.length > 0)) return null;
   if (takenAtMs != null) {
-    const pin = pinByTime(segments, takenAtMs);
+    const pin = pinByTime(segments, takenAtMs, marks);
     if (pin) return pin;
+    if ((marks?.from != null && takenAtMs < marks.from) || (marks?.to != null && takenAtMs > marks.to)) return null;
   }
   return place ? pinByPlace(segments, place.lon, place.lat) : null;
 }
