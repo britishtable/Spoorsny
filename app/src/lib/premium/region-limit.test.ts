@@ -28,14 +28,14 @@ describe('decide', () => {
 		const paused = decide(decide(null, fresh(), NOW, three), fresh(), NOW + 8 * DAY, three);
 		expect(paused.pausedGroups).toEqual(['cederberg', 'hex-river']);
 		for (const a of [fresh({ limit: false }), fresh({ premium: true })]) {
-			expect(decide(paused, a, NOW + 9 * DAY, three)).toMatchObject({ pausedGroups: [], from: null, endedAt: null, askWhichToKeep: false });
+			expect(decide(paused, a, NOW + 9 * DAY, three)).toMatchObject({ pausedGroups: [], dates: {}, endedAt: null, askWhichToKeep: false });
 		}
 	});
 
 	it('pauses the others 7 days after Premium ended, by the date the server gave, and never the free one', () => {
 		const ended = fresh({ endedAt: at(-3) });
 		const first = decide(null, ended, NOW, three);
-		expect(first).toMatchObject({ pausedGroups: [], from: at(4), endedAt: at(-3) });
+		expect(first).toMatchObject({ pausedGroups: [], dates: { cederberg: at(4), 'hex-river': at(4) }, endedAt: at(-3) });
 		expect(decide(first, ended, NOW + 4 * DAY - 1, three).pausedGroups).toEqual([]);
 		expect(decide(first, ended, NOW + 4 * DAY, three).pausedGroups).toEqual(['cederberg', 'hex-river']);
 	});
@@ -43,7 +43,7 @@ describe('decide', () => {
 	it('Premium ended long before the phone hears of the limit: 7 days from that first answer', () => {
 		const ended = fresh({ endedAt: at(-40) });
 		const first = decide(null, ended, NOW, three);
-		expect(first).toMatchObject({ pausedGroups: [], from: at(7), endedAt: at(-40) });
+		expect(first).toMatchObject({ pausedGroups: [], dates: { cederberg: at(7), 'hex-river': at(7) }, endedAt: at(-40) });
 		expect(decide(first, ended, NOW + 6 * DAY, three).pausedGroups).toEqual([]);
 		expect(decide(first, ended, NOW + 7 * DAY, three).pausedGroups).toHaveLength(2);
 	});
@@ -51,36 +51,57 @@ describe('decide', () => {
 	it('the first date heard for a lapse stands until Premium is back', () => {
 		const first = decide(null, fresh({ endedAt: at(0) }), NOW, three);
 		const moved = decide(first, fresh({ endedAt: at(-20) }), NOW + DAY, three);
-		expect(moved).toMatchObject({ pausedGroups: [], from: at(7), endedAt: at(0) });
+		expect(moved).toMatchObject({ pausedGroups: [], dates: { cederberg: at(7), 'hex-river': at(7) }, endedAt: at(0) });
 		const back = decide(moved, fresh({ premium: true }), NOW + 2 * DAY, three);
-		expect(decide(back, fresh({ endedAt: at(30) }), NOW + 30 * DAY, three)).toMatchObject({ from: at(37), endedAt: at(30), pausedGroups: [] });
+		expect(decide(back, fresh({ endedAt: at(30) }), NOW + 30 * DAY, three)).toMatchObject({ dates: { cederberg: at(37), 'hex-river': at(37) }, endedAt: at(30), pausedGroups: [] });
 	});
 
 	it('several regions, never premium, none chosen: 7 days, then the question, and nothing paused until it is answered', () => {
 		const a = fresh({ freeGroup: null });
 		const first = decide(null, a, NOW, three);
-		expect(first).toMatchObject({ pausedGroups: [], from: at(7), askWhichToKeep: false, freeGroup: null });
+		expect(first).toMatchObject({ pausedGroups: [], dates: { 'cape-town': at(7), cederberg: at(7), 'hex-river': at(7) }, askWhichToKeep: false, freeGroup: null });
 		const later = decide(first, a, NOW + 7 * DAY, three);
 		expect(later).toMatchObject({ pausedGroups: [], askWhichToKeep: true });
 		expect(decide(later, fresh({ freeGroup: 'hex-river' }), NOW + 7 * DAY, three)).toMatchObject({ pausedGroups: ['cape-town', 'cederberg'], askWhichToKeep: false });
 	});
 
 	it('the only map on the phone becomes the free one', () => {
-		expect(decide(null, fresh({ freeGroup: null }), NOW, ['cederberg'])).toMatchObject({ freeGroup: 'cederberg', from: null, pausedGroups: [] });
+		expect(decide(null, fresh({ freeGroup: null }), NOW, ['cederberg'])).toMatchObject({ freeGroup: 'cederberg', dates: {}, pausedGroups: [] });
 	});
 
 	it("the account's free region wins over the phone's, whose map pauses after 7 days", () => {
-		const phone = decide(null, fresh({ owner: null, freeGroup: null }), NOW, ['cederberg']);
+		const phone = decide(null, fresh({ freeGroup: 'cederberg' }), NOW, ['cederberg']);
 		const account = decide(phone, fresh({ changeFrom: at(20) }), NOW + DAY, ['cederberg']);
-		expect(account).toMatchObject({ freeGroup: 'cape-town', changeFrom: at(20), pausedGroups: [], from: at(8) });
+		expect(account).toMatchObject({ freeGroup: 'cape-town', changeFrom: at(20), pausedGroups: [], dates: { cederberg: at(8) } });
 		expect(decide(account, fresh(), NOW + 8 * DAY, ['cederberg']).pausedGroups).toEqual(['cederberg']);
+	});
+
+	it('a map that falls beyond the free one later has 7 days of its own, and the others keep their date', () => {
+		const old = decide(null, fresh(), NOW, three);
+		const over = decide(old, fresh(), NOW + 10 * DAY, three);
+		expect(over.pausedGroups).toEqual(['cederberg', 'hex-river']);
+		// Changed on another phone: this phone's Cape Town map is beyond it from now.
+		const moved = fresh({ freeGroup: 'cederberg' });
+		const first = decide(over, moved, NOW + 11 * DAY, three);
+		expect(first.pausedGroups).toEqual(['hex-river']);
+		expect(decide(first, moved, NOW + 18 * DAY - 1, three).pausedGroups).toEqual(['hex-river']);
+		expect(decide(first, moved, NOW + 18 * DAY, three).pausedGroups).toEqual(['cape-town', 'hex-river']);
+	});
+
+	it('the same where Premium ended only days before the free map was changed elsewhere', () => {
+		const a = fresh({ endedAt: at(-3) });
+		const one = decide(null, a, NOW, ['cape-town']);
+		const moved = { ...a, freeGroup: 'cederberg' };
+		const first = decide(one, moved, NOW + DAY, ['cape-town']);
+		expect(decide(first, moved, NOW + 8 * DAY - 1, ['cape-town']).pausedGroups).toEqual([]);
+		expect(decide(first, moved, NOW + 8 * DAY, ['cape-town']).pausedGroups).toEqual(['cape-town']);
 	});
 
 	it('another free map, chosen on this phone: the old one pauses at once, but never a map still in its first days', () => {
 		const one = decide(null, fresh(), NOW, ['cape-town']);
 		const swap = fresh({ freeGroup: 'cederberg', replaces: 'cape-town' });
-		expect(decide(one, swap, NOW, ['cape-town'])).toMatchObject({ pausedGroups: ['cape-town'], from: at(0) });
-		expect(decide(null, swap, NOW, three)).toMatchObject({ pausedGroups: [], from: at(7) });
+		expect(decide(one, swap, NOW, ['cape-town'])).toMatchObject({ pausedGroups: ['cape-town'], dates: { 'cape-town': at(0) } });
+		expect(decide(null, swap, NOW, three)).toMatchObject({ pausedGroups: [], dates: { 'cape-town': at(7), 'hex-river': at(7) } });
 	});
 });
 
@@ -391,17 +412,81 @@ describe('on the phone', () => {
 		expect(files.has('packs/map-cederberg/terrain.pmtiles')).toBe(true);
 	});
 
-	it('a sign-in that ended by itself takes nothing from someone whose Premium still counts', async () => {
+	it('signing out pauses nothing, though the 7 days are over and the limit is on; the next answer for an account does', async () => {
 		have('cape-town', 'cederberg');
-		answer = () => json(account({ premium: true, until: at(20), willRenew: true }));
+		answer = () => json(account({ endedAt: at(0) }));
 		await open('u1');
+		later(20);
 		await session.signOut();
 		await settle();
-		expect(get(lim.regionLimit).stayUntil).toBeNull();
-		later(51); // past its date and the 30 days
+		document.dispatchEvent(new Event('visibilitychange'));
+		later(21);
 		document.dispatchEvent(new Event('visibilitychange'));
 		await settle();
-		expect(get(lim.regionLimit).stayUntil).toBe(at(58));
+		expect(status('cederberg')).toBe('ready');
+		expect(get(lim.pausedGroups)).toEqual([]);
+		await open(null);
+		expect(status('cederberg')).toBe('ready');
+		signIn('u1');
+		await settle();
+		expect(status('cederberg')).toBe('paused');
+	});
+
+	it('signing out un-pauses nothing, whatever the server says of a phone that is signed out', async () => {
+		await lapsed();
+		mode = () => json({ limit: false });
+		await session.signOut();
+		await settle();
+		expect(status('cederberg')).toBe('paused');
+		await open(null);
+		expect(status('cederberg')).toBe('paused');
+	});
+
+	it("signed out, the account's limit is not the phone's: none until the server says so, asked at once and at start-up", async () => {
+		have('cape-town');
+		// A tester, with Premium that has no end.
+		answer = () => json(account({ premium: true }));
+		await open('u1');
+		let asked = 0;
+		mode = () => { asked++; return json({ limit: false }); };
+		await session.signOut();
+		expect(lim.mayDownloadRegion('cederberg')).toBe('yes');
+		await settle();
+		expect(asked).toBe(1);
+		expect(lim.mayDownloadRegion('cederberg')).toBe('yes');
+		await open(null);
+		expect(asked).toBe(2);
+		expect(await packs.downloadRegionPack('cederberg')).toBe('tried');
+		expect(status('cederberg')).toBe('ready');
+
+		mode = () => json({ limit: true });
+		await open(null);
+		expect(lim.mayDownloadRegion('drakensberg-north')).toBe('sheet');
+		mode = offline;
+		await open(null);
+		expect(lim.mayDownloadRegion('drakensberg-north')).toBe('yes');
+	});
+
+	it('an answer asked for before signing in says nothing of the next time the phone is signed out', async () => {
+		have('cape-town');
+		await open(null);
+		expect(lim.mayDownloadRegion('cederberg')).toBe('sheet');
+		signIn('u1');
+		await settle();
+		mode = offline;
+		await session.signOut();
+		await settle();
+		expect(lim.mayDownloadRegion('cederberg')).toBe('yes');
+	});
+
+	it('a paused map deleted and downloaded again while signed out stays in use', async () => {
+		await lapsed();
+		mode = () => json({ limit: false });
+		await session.signOut();
+		await settle();
+		await packs.deleteRegionPack('cederberg');
+		await packs.downloadRegionPack('cederberg');
+		await open(null);
 		expect(status('cederberg')).toBe('ready');
 	});
 
@@ -440,17 +525,15 @@ describe('on the phone', () => {
 		expect(status('cape-town')).toBe('paused');
 	});
 
-	it('the same signed out: once in 30 days, and only with an answer from the server', async () => {
+	it('the same signed out: once in 30 days, and no map is paused for it until an account is heard from', async () => {
 		await open(null);
 		await packs.downloadRegionPack('cape-town');
 		expect(await lim.makeFreeGroup('cederberg')).toEqual({ result: 'refused', freeGroup: 'cape-town', changeFrom: at(30) });
 		later(31);
-		mode = offline;
-		expect(await lim.makeFreeGroup('cederberg')).toEqual({ result: 'failed' });
-		mode = () => json({ limit: true });
 		expect(await lim.makeFreeGroup('cederberg')).toEqual({ result: 'ok' });
-		expect(get(lim.regionLimit)).toMatchObject({ freeGroup: 'cederberg', changeFrom: at(61) });
-		expect(status('cape-town')).toBe('paused');
+		expect(get(lim.regionLimit)).toMatchObject({ freeGroup: 'cederberg', changeFrom: at(61), pausedGroups: [], stayUntil: null });
+		expect(status('cape-town')).toBe('ready');
+		expect(await packs.downloadRegionPack('cederberg')).toBe('tried');
 	});
 
 	it('which to keep is asked once, after the 7 days; closed without an answer, the map last on is kept', async () => {

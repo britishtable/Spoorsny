@@ -5,6 +5,7 @@
    */
   import { onMount, tick } from 'svelte';
   import { base } from '$app/paths';
+  import { session } from '$lib/account/session';
   import { closeOnBack } from '$lib/native/back';
   import { CHANGE_AFTER_MS, groupName, groupOfId, makeFreeGroup, regionLimit } from '$lib/premium/region-limit';
   import { changeFree, day, secondRegion } from '$lib/premium/words';
@@ -20,8 +21,9 @@
   let group = $derived(groupOfId(regionId));
   let name = $derived(groupName(group));
   let free = $derived($regionLimit.freeGroup);
-  /** What the change takes out of use here: the free map, or with none chosen every other one. */
+  /** What the change takes out of use here: the free map, or with none chosen every other one. Signed out, nothing. */
   let pauses = $derived.by(() => {
+    if ($session === null) return null;
     const others = $regionLimit.groupsOnPhone.filter((g) => g !== group);
     if (free === null) return others.length ? 'Your other maps' : null;
     return others.includes(free) ? `The ${groupName(free).replace(/^the /, '')} map` : null;

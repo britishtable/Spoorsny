@@ -71,9 +71,6 @@ function writeKept(userId: string, kept: Kept): void {
 	try { store()?.setItem(premiumKey(userId), JSON.stringify(kept)); } catch { /* private mode: it lasts until the page closes */ }
 }
 
-/** Whether the answer kept for an account, signed in or not, still counts as premium. */
-export const keptPremium = (userId: string): boolean => premiumNow(readKept(userId), clock());
-
 /** Asks the server. Keeps the old answer on any failure. Never throws. Resolves true when a fresh answer arrived. */
 export async function refreshPremium(): Promise<boolean> {
 	const id = get(session)?.id;

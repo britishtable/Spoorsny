@@ -2,7 +2,7 @@ import { derived, writable, type Readable } from 'svelte/store';
 import type { PackFs } from './packs';
 import { parseManifest, tileDownloadUrl, tileFileUrl, type TileManifest, type TileRegion } from './tile-manifest';
 import { registerArchive, unregisterArchive } from './tiles';
-import { askMayDownload, connectRegionLimit, downloadedRegion, groupOfId, isPaused, pausedGroups } from '$lib/premium/region-limit';
+import { askMayDownload, connectRegionLimit, deletedRegion, downloadedRegion, groupOfId, isPaused, pausedGroups } from '$lib/premium/region-limit';
 
 /**
  * A region's map, kept on the phone by the hiker's choice.
@@ -355,4 +355,5 @@ export async function deleteRegionPack(regionId: string): Promise<void> {
   await fs.removeDir(`${dirOf(regionId)}.new`);
   await fs.removeDir(asideOf(dirOf(regionId)));
   set(regionId, { status: 'absent', progress: 0 });
+  deletedRegion(regionId);
 }

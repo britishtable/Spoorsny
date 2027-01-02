@@ -10,7 +10,7 @@
   import { packs, packsAvailable, downloadPack, deletePack } from '$lib/map/packs';
   import { imagery, PACKS } from '$lib/map/imagery';
   import type { Connection } from '$lib/native/connection';
-  import { askMayDownload, regionLimit } from '$lib/premium/region-limit';
+  import { askMayDownload, groupOfId, mayDownload, regionLimit } from '$lib/premium/region-limit';
   import { stayLine } from '$lib/premium/words';
   import { hikeSession } from '$lib/hike/session.svelte';
   import { trackState } from '$lib/track/recorder';
@@ -55,8 +55,14 @@
   let offerFirst = $derived(!!first && (firstSt?.status === 'absent' || firstSt?.status === 'error'));
   let firstAsk = $state<'mobile' | 'none' | null>(null);
   let sheetFor = $state<string | null>(null);
+  // On a hike nothing is said of Premium: a download that would open the sheet is not offered, as in a region's row.
+  let hiking = $derived($hikeSession !== null);
+  let hushed = $derived(hiking && !!first && mayDownload(groupOfId(first.id), $regionLimit) === 'sheet');
+  function openSheet(id: string) {
+    if (!hiking) sheetFor = id;
+  }
   async function download(id: string) {
-    if ((await downloadRegionPack(id)) === 'sheet') sheetFor = id;
+    if ((await downloadRegionPack(id)) === 'sheet') openSheet(id);
   }
   async function getFirst() {
     if (!first) return;
@@ -64,7 +70,7 @@
     firstAsk = null;
     const via = await (connection ?? phoneConnection)();
     if (via === 'none') firstAsk = 'none';
-    else if ((await askMayDownload(id)) === 'sheet') sheetFor = id;
+    else if ((await askMayDownload(id)) === 'sheet') openSheet(id);
     else if (via === 'wifi') void download(id);
     else firstAsk = 'mobile';
   }
@@ -74,7 +80,7 @@
   }
   let firstSize = $derived(first ? `${firstLabel} (${mb(first.bytes)})` : '');
   let empty = $derived(
-    !offerFirst
+    !offerFirst || hushed
       ? { text: 'No maps on this phone yet.' }
       : firstAsk === 'mobile'
         ? { text: `You are on mobile data. Download ${firstSize}?`, action: { label: 'Download', run: confirmFirst } }
@@ -83,11 +89,11 @@
           : { text: 'No maps on this phone yet.', action: { label: `Download ${firstSize}`, run: () => void getFirst() } }
   );
 
-  let stays = $derived(stayLine($regionLimit, Date.now()));
+  let stays = $derived(hiking ? null : stayLine($regionLimit, Date.now()));
   // Which map to keep, where none was ever chosen. Not on a hike: no map changes until it is saved.
   let askKeep = $derived(
     $regionLimit.limit && !$regionLimit.premium && $regionLimit.askWhichToKeep && $regionLimit.groupsOnPhone.length > 1 &&
-      $hikeSession === null && !$trackState.recording
+      !hiking && !$trackState.recording
   );
 
   function deleteSatellite(id: string) {
@@ -133,7 +139,7 @@
       {/each}
     </ul>
   </section>
-  {#if sheetFor}
+  {#if sheetFor && !hiking}
     <FreeMapSheet regionId={sheetFor} onclose={() => (sheetFor = null)} onfree={() => { sheetFor = null; void getFirst(); }} />
   {:else if askKeep}
     <KeepMapSheet />

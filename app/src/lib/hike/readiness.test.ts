@@ -33,6 +33,11 @@ describe('readyLines', () => {
     expect(line('map', { pack: { status: 'error', progress: 0 } })!.fix?.label).toBe('Download');
   });
 
+  it('a paused map where there is no limit says nothing of Premium', () => {
+    const l = line('map', { pack: { status: 'paused', progress: 0 }, beyondFree: false })!;
+    expect([l.text, l.fix, l.premium]).toEqual(["This region's map is paused.", undefined, undefined]);
+  });
+
   it('a map beyond the free one is not offered as a download, paused or not on the phone', () => {
     const says = (status: 'absent' | 'error' | 'paused' | 'ready') => {
       const l = line('map', { pack: { status, progress: 0 }, beyondFree: status !== 'ready' })!;

@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
 	packs: null as unknown as Writable<Record<string, unknown>>,
 	hike: null as unknown as Writable<unknown>,
 	fresh: null as unknown as Writable<unknown>,
+	used: null as unknown as Writable<number>,
+	session: null as unknown as Writable<unknown>,
 	page: { route: { id: '/settings' as string } },
 	download: vi.fn(async (_id: string) => 'tried' as 'tried' | 'sheet'),
 	remove: vi.fn(async (_id: string) => {}),
@@ -21,6 +23,10 @@ vi.mock('$app/state', () => ({ page: h.page }));
 vi.mock('$lib/hike/session.svelte', async () => {
 	h.hike = (await import('svelte/store')).writable(null);
 	return { hikeSession: h.hike };
+});
+vi.mock('$lib/account/session', async (real) => {
+	h.session = (await import('svelte/store')).writable({ id: 'u1' });
+	return { ...(await real<object>()), session: h.session };
 });
 vi.mock('./entitlement', async (real) => {
 	h.fresh = (await import('svelte/store')).writable({});
@@ -37,9 +43,10 @@ vi.mock('./region-limit', async (real) => {
 vi.mock('$lib/map/region-packs', async () => {
 	const { writable } = await import('svelte/store');
 	h.packs = writable({}) as S;
+	h.used = writable(92_000_000);
 	const regions = ['cape-town', 'cederberg'].map((id) => ({ id, bytes: 46_000_000, version: 'v1', files: [] }));
 	return {
-		regionPacks: h.packs, regionPacksOn: writable(true), regionPacksAvailable: () => true, usedBytes: writable(92_000_000),
+		regionPacks: h.packs, regionPacksOn: writable(true), regionPacksAvailable: () => true, usedBytes: h.used,
 		offeredRegions: writable(regions), manifest: () => ({ regions }), downloadRegionPack: h.download, deleteRegionPack: h.remove
 	};
 });
@@ -212,6 +219,55 @@ it('first run offers no second download, and says nothing of Premium', async () 
 	expect(words(container)).toContain('With signal, this map loads as you look at it.');
 	expect(words(container)).not.toMatch(/Premium|free/);
 	currentRegion.set(regionById('cape-town'));
+});
+
+describe('Downloaded maps during a hike', () => {
+	it('says nothing of Premium, and opens no sheet then or when the hike is over', async () => {
+		h.packs.set({ 'cape-town': { status: 'absent', progress: 0 }, cederberg: { status: 'absent', progress: 0 } });
+		h.used.set(0);
+		currentRegion.set(regionById('cederberg'));
+		view({ groupsOnPhone: [], endedAt: at(-1), stayUntil: at(6) });
+		h.hike.set({});
+		const { container } = render(DownloadedMaps, { connection: wifi });
+		expect(container.querySelector('.stays')).toBeNull();
+		expect(screen.queryByRole('button', { name: /^Download the Cederberg|^Download Cederberg/ })).toBeNull();
+		expect(words(container)).not.toMatch(/Premium/);
+		// Refused only after the tap: the answer changed in between.
+		view({ groupsOnPhone: [], freeGroup: null });
+		h.download.mockResolvedValueOnce('sheet');
+		await fireEvent.click(await screen.findByRole('button', { name: /^Download Cederberg/ }));
+		await waitFor(() => expect(h.download).toHaveBeenCalled());
+		expect(screen.queryByRole('dialog')).toBeNull();
+		h.hike.set(null);
+		await new Promise((r) => setTimeout(r, 0));
+		expect(screen.queryByRole('dialog')).toBeNull();
+		currentRegion.set(regionById('cape-town'));
+		h.used.set(92_000_000);
+	});
+
+	it('closes a sheet already open when the hike begins', async () => {
+		h.packs.set({ cederberg: { status: 'absent', progress: 0 } });
+		h.used.set(0);
+		currentRegion.set(regionById('cederberg'));
+		render(DownloadedMaps, { connection: wifi });
+		await fireEvent.click(button('Download Cederberg (46 MB)'));
+		await screen.findByRole('dialog', { name: 'More offline maps', hidden: true });
+		h.hike.set({});
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+		currentRegion.set(regionById('cape-town'));
+		h.used.set(92_000_000);
+	});
+});
+
+it('signed out, the sheet does not say that a map will be paused, as none is', async () => {
+	h.session.set(null);
+	render(RegionPackRow, { regionId: 'cederberg', connection: wifi });
+	await fireEvent.click(button('Download (46 MB)'));
+	await fireEvent.click(await screen.findByRole('button', { name: 'Make the Cederberg my free map', hidden: true }));
+	const text = words(screen.getByRole('dialog', { hidden: true }));
+	expect(text).toContain('Make the Cederberg your free offline map?');
+	expect(text).not.toContain('paused');
+	h.session.set({ id: 'u1' });
 });
 
 describe('the notice that Premium ended', () => {

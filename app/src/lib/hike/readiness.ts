@@ -58,7 +58,10 @@ function mapLine({ native, pack, packBytes, beyondFree, fixes }: ReadyInput): Re
   const size = packBytes ? ` (${Math.round(packBytes / 1_000_000)} MB)` : '';
   const download = fix('Download', fixes?.download);
   const premium = (text: string): ReadyLine => ({ id: 'map', ok: false, text: `${text} ${MORE_MAPS}`, premium: true });
-  if (pack.status === 'paused') return premium("This region's map is paused.");
+  if (pack.status === 'paused') {
+    const text = "This region's map is paused.";
+    return beyondFree ? premium(text) : { id: 'map', ok: false, text };
+  }
   if (pack.status === 'ready')
     return pack.updateTo
       ? { id: 'map', ok: false, text: `Map update available${size}`, ...download }
