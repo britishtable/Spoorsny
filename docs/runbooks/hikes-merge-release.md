@@ -390,9 +390,9 @@ On the phone, and then on the site:
   synced, look at it on the site as that friend: the line has the new end. (With its ends hidden, it stops short of that.)
 - Tap **Move start or end** on it again: the whole recording is still there, past the end you set. Put it back if it
   was only a try.
-- A photo on that hike that you took after the end you set (before you put it back): you still see the photo, and so
-  does the friend, but for the friend it has no place on the map. A photo taken between the start and the end keeps
-  its place for both of you. On your own phone a photo taken outside an end that you moved has no place either.
+- A photo on that hike that you took after the end you set (before you put it back): you and the friend both still
+  see the photo, and for neither of you does it have a place on the map. A photo taken between the start and the end
+  keeps its place for both of you.
 - **Routes to follow** has the imported lines that no hike uses, and any recording that can't be read as a walk.
 - Open two old hikes that had a line: the line, distance, climb and time are there.
 - Open a hike that you share with its ends hidden, as a friend sees it: the ends are still hidden.
@@ -435,8 +435,10 @@ after the tap, and an export made first. It is not part of this release.
   private, or has words of its own in that place. They are kept apart in it so that nobody else is shown them. You can
   delete it, but what is in it goes too, photos included.
 - "This hike's line wasn't sent, because the part you kept on this phone and the part kept on another of your phones
-  don't overlap: move its start or end so that they do." ("device" on the website.) Only where the start and end of one
-  hike were moved on two phones, neither of which had heard of the other, to parts with nothing in common.
+  don't overlap: move its start or end so that they do." ("device" on the website.) Only on a hike that has the
+  recording of another hike, where the two were cut to parts with nothing in common. **Not yet said:** where the start
+  and end of ONE hike were moved on two phones to parts with nothing in common, the move on the phone that syncs second
+  is dropped without a word, and the hike goes back to the other phone's part. A known limit of this release.
 
 **For a person with a phone, before release.** What no test on a computer shows:
 
