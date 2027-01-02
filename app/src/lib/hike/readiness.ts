@@ -6,6 +6,7 @@
 import { ageText, type Forecast } from '$lib/map/forecast';
 import type { RegionPackState } from '$lib/map/region-packs';
 import type { Point3 } from '$lib/map/profile';
+import { MORE_MAPS } from '$lib/premium/words';
 import type { PositionProblem } from '$lib/position/source';
 import type { RecordingHealth } from '$lib/track/health';
 
@@ -14,6 +15,8 @@ export type ReadyLine = {
   ok: boolean;
   text: string;
   fix?: { label: string; run: () => Promise<void> };
+  /** What the text says is part of Premium: "See Premium" follows it. */
+  premium?: true;
 };
 
 type Run = () => Promise<void>;
@@ -23,6 +26,8 @@ export interface ReadyInput {
   /** The route's region on this phone; null when there is no region or nothing is known yet. */
   pack: RegionPackState | null;
   packBytes: number | null;
+  /** The region's map may not be downloaded or updated without Premium. */
+  beyondFree?: boolean;
   routeSaved: boolean;
   /** null: none saved. Left undefined: the route has no height to ask for one at, so nothing is said. */
   forecast: Forecast | null | undefined;
@@ -47,17 +52,20 @@ const LOCATION: Record<PositionProblem, string> = {
 
 const fix = (label: string, run: Run | undefined) => (run ? { fix: { label, run } } : {});
 
-function mapLine({ native, pack, packBytes, fixes }: ReadyInput): ReadyLine | null {
+function mapLine({ native, pack, packBytes, beyondFree, fixes }: ReadyInput): ReadyLine | null {
   if (!native) return { id: 'map', ok: true, text: 'Map needs a connection on the website' };
   if (!pack || pack.status === 'unknown') return null;
   const size = packBytes ? ` (${Math.round(packBytes / 1_000_000)} MB)` : '';
   const download = fix('Download', fixes?.download);
+  const premium = (text: string): ReadyLine => ({ id: 'map', ok: false, text: `${text} ${MORE_MAPS}`, premium: true });
+  if (pack.status === 'paused') return premium("This region's map is paused.");
   if (pack.status === 'ready')
     return pack.updateTo
       ? { id: 'map', ok: false, text: `Map update available${size}`, ...download }
       : { id: 'map', ok: true, text: 'Map downloaded' };
   if (pack.status === 'downloading')
     return { id: 'map', ok: false, text: `Map downloading, ${Math.round(pack.progress * 100)}%` };
+  if (beyondFree) return premium("This region's map is not on this phone.");
   return { id: 'map', ok: false, text: `Map not downloaded${size}`, ...download };
 }
 

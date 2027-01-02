@@ -4,6 +4,7 @@
    * start; each thing that is not ready says so, with a button where the app can put it right.
    */
   import { onMount } from 'svelte';
+  import { base } from '$app/paths';
   import { readyLines, routeTop } from '$lib/hike/readiness';
   import { fetchForecast, forecastKey, onForecastSaved, savedForecast, type Forecast } from '$lib/map/forecast';
   import type { Point3 } from '$lib/map/profile';
@@ -11,6 +12,7 @@
   import { downloadRegionPack, manifest, regionPacks } from '$lib/map/region-packs';
   import { NATIVE } from '$lib/native/flag';
   import { livePosition } from '$lib/position/live';
+  import { groupOfId, mayDownload, regionLimit } from '$lib/premium/region-limit';
   import type { PositionProblem } from '$lib/position/source';
   import type { RecordingHealth } from '$lib/track/health';
 
@@ -111,6 +113,7 @@
       native: NATIVE,
       pack: region ? ($regionPacks[region.id] ?? null) : null,
       packBytes: region ? (manifest().regions.find((r) => r.id === region.id)?.bytes ?? null) : null,
+      beyondFree: region !== null && mayDownload(groupOfId(region.id), $regionLimit) === 'sheet',
       // The app carries every route, line and write-up inside it.
       routeSaved: true,
       forecast,
@@ -141,7 +144,7 @@
     {#each lines as l (l.id)}
       <li class:warn={!l.ok}>
         <span class="mark" aria-hidden="true">{l.ok ? '✓' : '!'}</span>
-        <span class="text">{l.text}</span>
+        <span class="text">{l.text}{#if l.premium}{' '}<a href="{base}/premium">See Premium</a>{/if}</span>
         <span class="sr">{l.ok ? '(ready)' : '(check)'}</span>
         {#if l.fix}
           <button type="button" onclick={() => l.fix?.run()}>{l.fix.label}</button>
@@ -161,6 +164,7 @@
   .mark { flex: none; width: 1rem; text-align: center; font-weight: 700; color: var(--ks-accent-text); }
   .warn .mark { color: var(--ks-caveat); }
   .text { flex: 1; min-width: 0; }
+  a { color: var(--ks-accent-text); text-underline-offset: 2px; }
   button {
     flex: none; min-height: 48px; padding: 0 1rem; font: inherit; font-size: var(--ks-text-md); cursor: pointer;
     border: 1px solid var(--ks-page-outline); border-radius: 999px; background: transparent; color: inherit;

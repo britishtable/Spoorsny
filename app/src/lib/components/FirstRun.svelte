@@ -11,6 +11,7 @@
   } from '$lib/map/region-packs';
   import type { Connection } from '$lib/native/connection';
   import { NATIVE } from '$lib/native/flag';
+  import { groupOfId, mayDownload, regionLimit } from '$lib/premium/region-limit';
 
   // The phone's own answer, loaded in the app only: behind NATIVE the website's bundle drops it.
   async function phoneConnection(): Promise<Connection> {
@@ -57,6 +58,9 @@
   let started = $state<string[]>([]);
   let waiting = $state<string[]>([]);
   let pack = $derived($regionPacks[picked.id]);
+
+  // A second map on an account or phone that has its one. First run says nothing of Premium, so it only offers no download.
+  let notOffered = $derived(mayDownload(groupOfId(picked.id), $regionLimit) === 'sheet');
 
   async function download(id: string) {
     // A failed download may be tried again; otherwise one tap starts it once.
@@ -122,6 +126,8 @@
             <p role="status">Downloading… {Math.round(pack.progress * 100)}%</p>
           {:else if pack?.version}
             <p role="status">Its map is on this phone.</p>
+          {:else if notOffered}
+            <p>With signal, this map loads as you look at it.</p>
           {:else if waiting.includes(picked.id)}
             <p role="status">No signal. The map will download when there's a connection.</p>
           {:else if pack?.status === 'error'}

@@ -70,9 +70,12 @@ const WITH_THE = new Set(['Cederberg', 'Overberg', 'Cape Winelands', 'Cape Penin
   'Garden Route', 'Little Karoo', 'Magaliesberg', 'Northern Drakensberg', 'Southern Drakensberg', 'Mpumalanga Escarpment',
   'Amathole', 'West Coast', 'Wild Coast', 'Groot Winterhoek']);
 
+/** "the Cederberg", "Cape Town". */
+export const withThe = (place: string): string => `${WITH_THE.has(place) ? 'the ' : ''}${place}`;
+
 /** "in Silvermine, Cape Town", "in the Cederberg", "in the Hex River mountains". */
 export function inPlace(place: string): string {
-  return `in ${WITH_THE.has(place) ? 'the ' : ''}${place}${place === 'Hex River' ? ' mountains' : ''}`;
+  return `in ${withThe(place)}${place === 'Hex River' ? ' mountains' : ''}`;
 }
 
 /** "a 2.9 km hike", "an 8.0 km hike", "an 11.4 km hike". */

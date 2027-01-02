@@ -2,15 +2,27 @@
   /**
    * Over the map, in the app: there is no signal and this region's map was never downloaded.
    * The country map is in the app, so there is still a map behind this; only the region's
-   * detail is missing.
+   * detail is missing. A map that is on the phone and paused is not there to be downloaded.
    */
   import { base } from '$app/paths';
-  let { regionName }: { regionName: string } = $props();
+  let { regionName, paused = false, why = null }: {
+    regionName: string;
+    /** On the phone, and not in use. */
+    paused?: boolean;
+    /** The one line that says so; null in hiking mode, which says nothing of Premium. */
+    why?: string | null;
+  } = $props();
 </script>
 
 <div class="notice" role="status">
-  <p>The detailed map of {regionName} needs signal, or a download in Settings.</p>
-  <p class="more">Routes and write-ups still work. With signal, you can download this map in <a href="{base}/settings">Downloaded maps</a>.</p>
+  {#if paused}
+    <p>The detailed map of {regionName} needs signal.</p>
+    {#if why}<p class="more">{why}</p>{/if}
+    <p class="more">Routes and write-ups still work.</p>
+  {:else}
+    <p>The detailed map of {regionName} needs signal, or a download in Settings.</p>
+    <p class="more">Routes and write-ups still work. With signal, you can download this map in <a href="{base}/settings">Downloaded maps</a>.</p>
+  {/if}
 </div>
 
 <style>

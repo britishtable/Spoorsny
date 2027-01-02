@@ -3,6 +3,8 @@
    * One region's map: download it to the phone, see it is there, update it, delete it.
    * Wi-Fi starts a download at once; on mobile data, or when the phone cannot say which it is
    * on, the hiker is asked first. Renders nothing on the website, which has no downloads.
+   * A region Premium does not cover opens the sheet about it in place of the download, and one that is
+   * paused can only be deleted (premium/region-limit.ts).
    * A region that is on the phone but no longer offered keeps its row, to be deleted from.
    */
   import { regionPacks, regionPacksOn, offeredRegions, downloadRegionPack, deleteRegionPack } from '$lib/map/region-packs';
@@ -10,6 +12,9 @@
   import type { Connection } from '$lib/native/connection';
 
   import { NATIVE } from '$lib/native/flag';
+  import { hikeSession } from '$lib/hike/session.svelte';
+  import { askMayDownload, groupOfId, mayDownload, regionLimit } from '$lib/premium/region-limit';
+  import FreeMapSheet from './FreeMapSheet.svelte';
 
   // The phone's own answer, loaded in the app only: behind NATIVE the website's bundle drops it.
   async function phoneConnection(): Promise<Connection> {
@@ -25,6 +30,7 @@
   let offered = $derived($offeredRegions.find((r) => r.id === regionId));
   let size = $derived(offered ? mb(offered.bytes) : '');
   let onPhone = $derived(!!st?.version);
+  let paused = $derived(st?.status === 'paused');
   // A map kept from an older app may be of a region this one no longer knows by name.
   let label = $derived(
     REGIONS.find((r) => r.id === regionId)?.label ?? regionId.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
@@ -34,6 +40,13 @@
   let known = $derived(!!st && st.status !== 'unknown');
   let asking = $state(false);
   let noSignal = $state(false);
+  let sheet = $state(false);
+  // In hiking mode, where nothing is said of Premium, what would only open the sheet is not offered.
+  let hushed = $derived($hikeSession !== null && mayDownload(groupOfId(regionId), $regionLimit) === 'sheet');
+
+  async function get() {
+    if ((await downloadRegionPack(regionId)) === 'sheet') sheet = true;
+  }
 
   async function start() {
     noSignal = false;
@@ -42,12 +55,14 @@
       noSignal = true;
       return;
     }
-    if (via === 'wifi') void downloadRegionPack(regionId);
+    // Before the question about mobile data: nobody is asked to agree to what then does not come.
+    if ((await askMayDownload(regionId)) === 'sheet') sheet = true;
+    else if (via === 'wifi') void get();
     else asking = true;
   }
   function confirm() {
     asking = false;
-    void downloadRegionPack(regionId);
+    void get();
   }
 </script>
 
@@ -58,6 +73,8 @@
       <span class="state">
         {#if st?.status === 'downloading'}
           <span role="status">Downloading… {Math.round(st.progress * 100)}%</span>
+        {:else if paused}
+          Paused · on this phone, {mb(st?.bytes ?? 0)}
         {:else if onPhone}
           On this phone · {mb(st?.bytes ?? offered?.bytes ?? 0)}
         {:else if known}
@@ -80,7 +97,7 @@
         </div>
       {:else}
         <div class="acts">
-          {#if !offered}
+          {#if !offered || paused || hushed}
             <!-- Nothing to download or update: only the space to give back. -->
           {:else if onPhone && st?.updateTo}
             <button type="button" class="get" onclick={start}>{st?.error ? 'Try again' : 'Update'} ({size})</button>
@@ -92,10 +109,13 @@
           {/if}
         </div>
         {#if !offered}<p class="help">This map is no longer offered. Delete it to free the space.</p>{/if}
-        {#if offered && onPhone && st?.updateTo}<p class="help">A newer map is available. The one on this phone stays in use until the new one has downloaded.</p>{/if}
+        {#if offered && onPhone && !paused && st?.updateTo}<p class="help">A newer map is available. The one on this phone stays in use until the new one has downloaded.</p>{/if}
       {/if}
     {/if}
   </div>
+  {#if sheet && $hikeSession === null}
+    <FreeMapSheet {regionId} onclose={() => (sheet = false)} onfree={() => { sheet = false; void start(); }} />
+  {/if}
 {/if}
 
 <style>

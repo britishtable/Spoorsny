@@ -78,6 +78,40 @@ export function standing(a: PremiumAnswer, now: number): { plan: string; says: s
 	return { plan, says };
 }
 
+/** The offline-region limit, as the spec words it. Names come from `groupName`. */
+export const MORE_MAPS = 'Offline maps beyond your free one are part of Premium.';
+
+/** What opens in place of a second region's download. `free`: null where no free map was ever chosen. */
+export const secondRegion = (free: string | null): string =>
+	`${free ? `Your free offline map is ${free}.` : 'One offline map is free.'} Premium keeps every region on your phone.`;
+
+/** Asked before the free map changes. `pauses`: what is then paused on this phone, or null for nothing. */
+export const changeFree = (to: string, pauses: string | null, again: string): string =>
+	`Make ${to} your free offline map?${pauses ? ` ${pauses} will be paused on this phone.` : ''} You can change again after ${again}.`;
+
+interface Lapse { limit: boolean; premium: boolean; pausedGroups: string[]; endedAt: string | null; stayUntil: string | null }
+const bound = (s: Lapse) => s.limit && !s.premium;
+const toCome = (s: Lapse, now: number) => s.stayUntil !== null && Date.parse(s.stayUntil) > now && !s.pausedGroups.length;
+
+/** Downloaded maps' line while the maps beyond the free one still work, or null. */
+export function stayLine(s: Lapse, now: number): string | null {
+	if (!bound(s) || !toCome(s, now)) return null;
+	return `${s.endedAt ? `Premium ended on ${day(s.endedAt, now)}.` : MORE_MAPS} These maps stay on this phone until ${day(s.stayUntil!, now)}.`;
+}
+
+/** The notice that Premium ended, said once for each time it does; null when no map is touched by it. */
+export function endedNotice(s: Lapse, now: number): Notice | null {
+	if (!bound(s) || !s.endedAt || !(s.pausedGroups.length || toCome(s, now))) return null;
+	const others = s.pausedGroups.length
+		? 'Your other maps are paused, not deleted.'
+		: `Your other maps work with no signal until ${day(s.stayUntil!, now)}, and are then paused, not deleted.`;
+	return { key: s.endedAt, text: `Premium ended on ${day(s.endedAt, now)}. One offline map stays free. ${others}` };
+}
+
+/** The no-signal notice's one line more, for a map that is on the phone and paused. */
+export const pausedWhy = (s: Pick<Lapse, 'endedAt'>): string =>
+	s.endedAt ? 'It is paused because Premium ended.' : 'It is paused because it is beyond your free offline map.';
+
 export interface Notice { key: string; text: string }
 /** The one notice shown away from the Premium page: a first charge two days off, or a payment that failed. */
 export function noticeFor(a: PremiumAnswer | null, now: number): Notice | null {

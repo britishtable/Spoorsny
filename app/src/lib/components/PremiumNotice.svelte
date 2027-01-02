@@ -3,9 +3,10 @@
   import { page } from '$app/state';
   import { activeHike } from '../journal/store';
   import { hikeSession } from '../hike/session.svelte';
-  import { premiumAnswer } from '../premium/entitlement';
+  import { freshPremium, premiumAnswer } from '../premium/entitlement';
+  import { regionLimit } from '../premium/region-limit';
   import { BUYING } from '../premium/store';
-  import { noticeFor } from '../premium/words';
+  import { endedNotice, noticeFor } from '../premium/words';
 
   // Said once for each thing that happens, and only off the map: never at start-up, on a hike, or on the
   // page that says it already. Opening that page, or closing this, is the end of it.
@@ -15,6 +16,19 @@
   let notice = $derived(BUYING ? noticeFor($premiumAnswer, Date.now()) : null);
   let quiet = $derived(page.route?.id === '/' || $activeHike !== null || $hikeSession !== null);
   let shown = $derived(notice !== null && notice.key !== closed && !quiet && page.route?.id !== '/premium');
+
+  // That Premium ended, and what it does to the maps on the phone: once, and only from an answer heard in this
+  // run. Having been shown is the end of it, so it is remembered then; until closed it stays for this run.
+  const ENDED = 'spoorsny.premiumEnded';
+  let endedSaid = $state((() => { try { return localStorage.getItem(ENDED); } catch { return null; } })());
+  let ended = $derived($freshPremium ? endedNotice($regionLimit, Date.now()) : null);
+  let endedShown = $derived(!shown && ended !== null && ended.key !== endedSaid && !quiet && page.route?.id !== '/premium');
+  $effect(() => {
+    if (!ended) return;
+    if (page.route?.id === '/premium') endedSaid = ended.key;
+    else if (!endedShown) return;
+    try { localStorage.setItem(ENDED, ended.key); } catch { /* said again next time */ }
+  });
 
   function close(key: string | null) {
     closed = key;
@@ -31,6 +45,11 @@
   <div class="notice" role="status">
     <p>{notice.text} <a href="{base}/premium">See your Premium</a></p>
     <button type="button" class="ks-btn ks-btn-small" onclick={() => close(notice!.key)}>Close</button>
+  </div>
+{:else if endedShown && ended}
+  <div class="notice" role="status">
+    <p>{ended.text} <a href="{base}/premium">See Premium</a></p>
+    <button type="button" class="ks-btn ks-btn-small" onclick={() => (endedSaid = ended!.key)}>Close</button>
   </div>
 {/if}
 

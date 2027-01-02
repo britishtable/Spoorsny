@@ -33,6 +33,18 @@ describe('readyLines', () => {
     expect(line('map', { pack: { status: 'error', progress: 0 } })!.fix?.label).toBe('Download');
   });
 
+  it('a map beyond the free one is not offered as a download, paused or not on the phone', () => {
+    const says = (status: 'absent' | 'error' | 'paused' | 'ready') => {
+      const l = line('map', { pack: { status, progress: 0 }, beyondFree: status !== 'ready' })!;
+      return [l.ok, l.text, l.fix, l.premium];
+    };
+    const not = [false, "This region's map is not on this phone. Offline maps beyond your free one are part of Premium.", undefined, true];
+    expect(says('absent')).toEqual(not);
+    expect(says('error')).toEqual(not);
+    expect(says('paused')).toEqual([false, "This region's map is paused. Offline maps beyond your free one are part of Premium.", undefined, true]);
+    expect(says('ready')).toEqual([true, 'Map downloaded', undefined, undefined]);
+  });
+
   it('a map on its way says how far, with nothing to tap; one not looked for yet says nothing', () => {
     const l = line('map', { pack: { status: 'downloading', progress: 0.4 } })!;
     expect([l.ok, l.text, l.fix]).toEqual([false, 'Map downloading, 40%', undefined]);

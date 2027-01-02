@@ -63,6 +63,9 @@
   import { regionPacks } from '$lib/map/region-packs';
   import { mapUnavailable, tileWatch } from '$lib/map/map-availability';
   import MapUnavailable from './MapUnavailable.svelte';
+  import { hikeSession } from '$lib/hike/session.svelte';
+  import { regionLimit } from '$lib/premium/region-limit';
+  import { pausedWhy } from '$lib/premium/words';
   import { layerVisibility, applyVisibility } from '$lib/map/layer-groups';
   import { legNear } from '$lib/map/network';
   import type { RouteIndexEntry } from '$lib/data/types';
@@ -842,7 +845,10 @@
      are not queryable from Playwright. -->
 <div class="wrap" bind:clientHeight={wrapHeight}>
   <div class="map" class:lost bind:this={container} data-testid="map" data-map-ready={loaded}></div>
-  {#if unavailable && onRegion}<MapUnavailable regionName={$currentRegion.label} />{/if}
+  {#if unavailable && onRegion}
+    {@const paused = $regionPacks[$currentRegion.id]?.status === 'paused'}
+    <MapUnavailable regionName={$currentRegion.label} {paused} why={paused && $hikeSession === null ? pausedWhy($regionLimit) : null} />
+  {/if}
   {#if lost && $hikeStripBottom === 0}
     <p class="no-detail stopped" style:--below-strip={belowStrip} role="status">{STOPPED}</p>
   {:else if !lost && nothingFiner}<p class="no-detail" style:--below-strip={belowStrip} style:--hike-strip="{$hikeStripBottom}px" role="status">No detailed map here yet.</p>{/if}

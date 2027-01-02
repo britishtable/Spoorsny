@@ -1,6 +1,7 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import { publicApi, session } from '$lib/account/session';
 import { currentRegion, groupOf, REGIONS } from '$lib/map/region';
+import { withThe } from '$lib/seo/seo';
 import { trackState } from '$lib/track/recorder';
 import { chooseFreeRegion, freshPremium, isPremium, keptPremium, premiumAnswer, refreshPremium } from './entitlement';
 
@@ -113,6 +114,19 @@ export function mayDownload(group: string, s: LimitState): 'yes' | 'sheet' {
 export function groupOfId(regionId: string): string {
 	const region = REGIONS.find((r) => r.id === regionId);
 	return region ? groupOf(region) : regionId;
+}
+
+/**
+ * A group as it is named in a sentence: "Cape Town", "the Cederberg". Regions counted as one go by the name they
+ * share ("the Drakensberg"), or else by all of theirs ("the Wild Coast and Pondoland").
+ */
+export function groupName(group: string): string {
+	const names = REGIONS.filter((r) => groupOf(r) === group).map((r) => r.label);
+	const shared = group.replace(/-/g, ' ').replace(/\b./g, (c) => c.toUpperCase());
+	if (!names.length) return shared;
+	if (names.length === 1) return withThe(names[0]);
+	if (names.every((n) => n.includes(shared))) return withThe(names[0]).startsWith('the ') ? `the ${shared}` : shared;
+	return names.map(withThe).join(' and ');
 }
 
 function read(): Decision | null {
