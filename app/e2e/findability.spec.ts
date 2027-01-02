@@ -99,7 +99,7 @@ test('no personal page is offered to a search engine, and every public one is @c
     expect(html.match(/<meta name="robots" content="noindex"\s*\/?>/g), path).toHaveLength(1);
     expect(html, path).not.toContain('rel="canonical"');
   }
-  for (const path of ['', `route/${ROUTE}`, 'area/table-mountain', 'privacy']) {
+  for (const path of ['', `route/${ROUTE}`, 'area/table-mountain', 'privacy', 'terms']) {
     const html = await head(path);
     expect(html, path).not.toContain('noindex');
     expect(html.match(/<link rel="canonical" href="[^"]*"/g), path).toEqual([`<link rel="canonical" href="https://spoorsny.app/${path}"`]);

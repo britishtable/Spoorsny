@@ -2,7 +2,7 @@
   import { base } from '$app/paths';
   // Every claim on this page was checked against the code on the date below. When what the app
   // keeps or sends changes, this page changes with it and the date moves.
-  const UPDATED = '1 January 2027';
+  const UPDATED = '2 January 2027';
   const MAIL = 'developer@studenttrove.co.za';
 </script>
 
@@ -207,6 +207,11 @@
     it, or have had it, we keep which plan it is, whether it's running, its dates, whether you've had a
     free week, and Google Play's order number. If you used a closed tester's code, or we gave you Premium,
     we keep that too. We never see your card or bank details.</p>
+  <p>Which offline map is your free one, and when you chose it, is kept on your device, and with your
+    account if you're signed in, so that it is the same on each device you use. If you pay for Premium, a
+    supporter badge is shown beside your name on your profile, in friends lists and beside your comments,
+    to the people who can see those. It says nothing else about your subscription, and a switch in
+    Settings hides it.</p>
   <ul>
     <li><strong>Google Play</strong> takes the payment and holds your payment details, under Google's own
       privacy policy.</li>
@@ -291,7 +296,9 @@
   <h2>Changes</h2>
   <p>When this policy changes, the date at the top changes.</p>
   <ul>
-    <li>{UPDATED}: You can now move where a hike starts and ends. The rest of its recording is kept on
+    <li>{UPDATED}: This page now says where your choice of free offline map is kept, and who sees a
+      supporter badge. Premium isn't on sale yet. There are now <a href="{base}/terms">terms of use</a>.</li>
+    <li>1 January 2027: You can now move where a hike starts and ends. The rest of its recording is kept on
       your device, and on your account if you're signed in, and only you can get it.</li>
     <li>31 December 2026: A recording is now kept as part of its hike, and routes to follow are a list of
       their own. Who can see them hasn't changed.</li>

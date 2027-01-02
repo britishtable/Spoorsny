@@ -292,7 +292,7 @@
     {:else}
       <button class="ks-btn ks-btn-wide out" onclick={leave}>Sign out</button>
       <button class="ks-btn ks-btn-wide ks-btn-quiet ks-btn-danger" onclick={askDelete}>Delete account</button>
-      <p class="hint foot"><a href="{base}/privacy">Privacy policy</a></p>
+      <p class="hint foot"><a href="{base}/privacy">Privacy policy</a> · <a href="{base}/terms">Terms of use</a></p>
     {/if}
   {:else}
     {#if deleted}<p class="done" role="status">Your account has been deleted. What's on this device is still here.</p>{/if}

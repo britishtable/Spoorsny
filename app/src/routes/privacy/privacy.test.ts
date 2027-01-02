@@ -152,7 +152,7 @@ describe('privacy policy', () => {
 	it('dates the change that let friends see hikes', () => {
 		const { container } = render(Page);
 		const text = (container.textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain('Last updated 1 January 2027');
+		expect(text).toContain('Last updated 2 January 2027');
 		expect(text).toContain('24 December 2026: Friends can now see the hikes you share with them.');
 	});
 
