@@ -54,9 +54,12 @@ public class PremiumService {
         return properties.mode();
     }
 
-    /** Whether accounts without premium are held to one free offline map: not while premium is off for everyone. */
-    public boolean regionLimit() {
-        return properties.mode() != PremiumMode.OFF;
+    /**
+     * Whether a phone that is signed out is held to one free offline map: only when anyone may buy premium. Nobody is
+     * limited who cannot get it; for an account, that is whether it may buy.
+     */
+    public boolean signedOutRegionLimit() {
+        return properties.mode() == PremiumMode.ON;
     }
 
     public boolean isPremium(UUID userId) {
@@ -145,8 +148,8 @@ public class PremiumService {
                             rs.getObject("trial_used_at", OffsetDateTime.class) == null,
                             rs.getString("free_region_group"),
                             chosen == null ? null : chosen.plus(FREE_REGION_CHANGE_AFTER),
-                            regionLimit(),
-                            e.premium() ? null : endedAt(userId),
+                            mayBuy,
+                            e.premium() || !mayBuy ? null : endedAt(userId),
                             e.premium()
                                     ? new PremiumLimits(properties.premiumPhotosPerHike(), properties.premiumPhotoBytes())
                                     : new PremiumLimits(properties.freePhotosPerHike(), properties.freePhotoBytes()),
@@ -171,7 +174,7 @@ public class PremiumService {
 
     /**
      * When an account that is not premium last stopped being so: the latest end of its subscriptions that count and
-     * its grants. Null when it never was, and in mode OFF.
+     * its grants. Null when it never was.
      */
     private Instant endedAt(UUID userId) {
         Standing s = standing(userId);

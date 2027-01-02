@@ -28,10 +28,11 @@ public final class PremiumDtos {
      * @param playAvailable this server can hear of purchases made through Google Play; false, the app sells nothing
      * @param testerPrice the account is offered the closed testers' yearly price in place of the ordinary one
      * @param freeRegionChangeFrom when the free offline map may next be changed; null when none is chosen
-     * @param regionLimit whether accounts without premium are held to one free offline map: false while premium is
-     *     off for everyone. A reader that finds it missing takes it as false
+     * @param regionLimit whether this account, without premium, is held to one free offline map: false when premium
+     *     is not open to it (the mode is OFF, or TESTERS and it is neither a closed tester nor an admin). A reader that
+     *     finds it missing takes it as false
      * @param endedAt when premium ended, or for a payment on hold when the hold began; null while premium, when the
-     *     account never had it, and while premium is off for everyone
+     *     account never had it, and when {@code regionLimit} is false
      * @param asOf the server's clock when it answered, so the phone need not trust its own
      */
     public record PremiumResponse(
@@ -56,7 +57,7 @@ public final class PremiumDtos {
             @Schema(requiredMode = REQUIRED) PremiumLimits limits,
             @Schema(requiredMode = REQUIRED) Instant asOf) {}
 
-    /** Whether there is a limit on offline maps without premium. False while premium is off for everyone. */
+    /** Whether a phone that is signed out is held to one free offline map. True only when anyone may buy premium. */
     public record PremiumModeResponse(@Schema(requiredMode = REQUIRED) boolean limit) {}
 
     /** The region group to make the account's free offline map, as the app names it. */
