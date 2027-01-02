@@ -90,6 +90,8 @@ test.describe('Routes to follow', () => {
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await question.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
+    // The page shows it gone before the device has written so: a reload before then would bring it back.
+    await expect.poll(async () => (await stored(page, 'ownRoutes')).filter((r) => !r.deleted).length).toBe(0);
     await page.reload();
     await expect(page.getByText(/^No routes to follow yet\./)).toBeVisible();
   });
@@ -202,6 +204,7 @@ test.describe('Routes to follow', () => {
     await name(page).press('Enter');
     // Named so once it is written: a full load of a page before then, as below, would lose the new name.
     await expect(page).toHaveTitle(/^Up Kasteelspoort/);
+    await expect.poll(async () => (await stored(page, 'ownRoutes')).map((r) => r.name)).toEqual(['Up Kasteelspoort']);
     await page.goto('routes');
     await expect(rows(page)).toHaveText(/Up Kasteelspoort/);
   });
