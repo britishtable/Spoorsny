@@ -1,7 +1,23 @@
 # Play listing, drafts
 
-Drafted 2 January 2027 for the closed test. Nothing here has been entered in Play Console. Every claim
-was checked against the app as it is on `main` that day; recheck the numbers before publishing.
+Drafted 2 January 2027 for the closed test. Every claim was checked against the app as it is on `main`
+that day; recheck the numbers before publishing.
+
+## Entered in Play Console, 2 January 2027
+
+| Part | State |
+|---|---|
+| Listing: name, short and full description | Saved as a draft |
+| Icon, feature graphic, four phone screenshots (`docs/images/play/`) | In the draft |
+| The listing's last step: the AI asset declaration, then Save | Left for the owner |
+| Privacy policy URL | Saved |
+| Ads: none | Saved |
+| Category: Maps & Navigation | Saved |
+| Contact details, tags | Not entered: the owner's |
+| Data safety, content rating, target audience, sign-in details | Not entered: the owner confirms the answers below first |
+
+The screenshots are of the live site at a phone's size, signed out. Better ones, from the Play build on a
+phone (hiking mode, a recorded hike, downloaded maps), can replace them at any time.
 
 ## Store listing
 
@@ -68,7 +84,7 @@ used for on the day.)
 ## Graphics still to make
 
 - Icon, 512 × 512: exists (`app/static/icons/icon-512.png`).
-- Feature graphic, 1024 × 500: to make. The map with one route line, the name, nothing else.
+- Feature graphic, 1024 × 500: made (`docs/images/play/feature-graphic.png`): the icon, the name and one line.
 - Phone screenshots, at least 2, ideally 6, from the Play build on your phone:
   1. The map of a region with routes
   2. A route's page with its description and profile
