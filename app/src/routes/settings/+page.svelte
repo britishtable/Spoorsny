@@ -291,7 +291,7 @@
     {/if}
     <section>
       <p class="ks-row-title">Export</p>
-      <p class="ks-row-about">A file of your hikes, routes to follow, route notes and comments, to keep or to move to another phone.</p>
+      <p class="ks-row-about">A file of your hikes, routes to follow, route notes and comments, to keep or to move to another phone. It holds all of each recording, including what is outside a hike's start and end.</p>
       <button class="ks-btn ks-btn-small" onclick={exportData} disabled={exporting}>Export my data</button>
       {#if leftOut > 0}<p class="ks-muted" role="status">{leftOut === 1
         ? "1 hike or route line wasn't on this device and couldn't be downloaded, so it's not in this file."

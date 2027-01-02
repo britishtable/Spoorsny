@@ -290,6 +290,18 @@ describe("a friend's hike", () => {
     };
     afterEach(() => hikes.set(new Map()));
 
+    it('says that its line is held back, with the button that shares it, where who sees the hike is changed', async () => {
+      const { line } = asLine(trackOf({ id: 't1', owner: 'u1', uploaded: true }));
+      own({ syncError: undefined, notTaken: 'line', line: { ...line!, untaken: true, held: 'shared' } });
+      server.hike = full({ mine: true, person: me, line: null });
+      signIn();
+      render(Page);
+      const panel = await screen.findByRole('region', { name: 'Your hike' });
+      expect(await within(panel).findByText("This hike's line wasn't sent, because the hike has been shared from another of your devices since: sharing it again shows its line too.")).toBeTruthy();
+      expect(within(panel).getByRole('button', { name: 'Share its line' })).toBeTruthy();
+      expect(within(panel).getByRole('button', { name: 'Change who sees it' })).toBeTruthy();
+    });
+
     it('says that its line could not be sent, and why, in words for a hiker; that the hike was refused comes first', async () => {
       const { line } = asLine(trackOf({ id: 't1', owner: 'u1', uploaded: false }));
       own({ syncError: undefined, line: { ...line!, refused: 'Another hike has that line.' } });
@@ -301,7 +313,7 @@ describe("a friend's hike", () => {
       own({ syncError: undefined, line: { ...line!, held: 'unverified' } });
       expect(await screen.findByText("Its line couldn't be sent: Verify your email address to keep lines on your account.")).toBeTruthy();
       own({ syncError: undefined, line: { ...line!, refused: NOTHING_IN_BOTH } });
-      expect(await screen.findByText("This hike's line wasn't sent, because where it starts and ends on this phone and on another of your phones have nothing in common: move its start or end to send it.")).toBeTruthy();
+      expect(await screen.findByText("This hike's line wasn't sent, because the part you kept on this device and the part kept on another of your devices don't overlap: move its start or end so that they do.")).toBeTruthy();
       expect(screen.queryByText(/couldn't be sent/)).toBeNull();
       own({ syncError: 'Too long', line: { ...line!, refused: 'Another hike has that line.' } });
       expect(await screen.findByText("Couldn't send it: Too long")).toBeTruthy();

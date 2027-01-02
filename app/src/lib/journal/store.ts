@@ -11,6 +11,7 @@ import type { TakenLine } from '../tracks/measure';
 import { samePart } from '../tracks/part';
 import { beforeWrite, getAllHikes, getAllRouteNotes, putRouteNotes, replaceAllData, writeLibrary, type Replacement, type Stored } from './db';
 import { currentRouteId } from '../data/former-ids';
+import { deviceWord } from '../native/device-word';
 import { saDate } from './sa-date';
 
 export const hikes = writable<Map<string, Hike>>(new Map());
@@ -118,15 +119,16 @@ export const notOnAccount = (h: Hike | undefined): boolean => h !== undefined &&
 /** Why the hike, or the file of its line, could not sync, in the account's words. */
 export const syncProblem = (h: Hike): string | undefined => h.syncError ?? h.line?.refused;
 
-const NOT_TAKEN = {
-  deletion: "This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both.",
-  sharing: "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too.",
-  line: "This hike's line wasn't sent, because the hike has been shared from another of your phones since: sharing it again shows its line too."
+/** On the website "devices", in the Android app "phones" (deviceWord). */
+const NOT_TAKEN: Record<NonNullable<Hike['notTaken']>, (devices: string) => string> = {
+  deletion: (devices) => `This hike wasn't deleted, because another of your ${devices} has given it a line since: deleting it again deletes both.`,
+  sharing: (devices) => `This hike wasn't shared, because another of your ${devices} has given it a line since: sharing it again shows its line too.`,
+  line: (devices) => `This hike's line wasn't sent, because the hike has been shared from another of your ${devices} since: sharing it again shows its line too.`
 };
 /** Its line is held back still, whatever else of the hike is changed: the hiker is told for as long as it is. */
 const stillHeld = (h: Hike): boolean => h.notTaken === 'line' && h.line?.held === 'shared';
 /** Why something the hiker asked for was not done, until they have read it or change the hike. */
-export const notTakenWords = (h: Hike): string | undefined => h.notTaken && NOT_TAKEN[h.notTaken];
+export const notTakenWords = (h: Hike): string | undefined => h.notTaken && NOT_TAKEN[h.notTaken](`${deviceWord()}s`);
 
 /** Made for a recording, which another hike may have by now: nothing put on it here is to go with it before that is known (library/join.ts). */
 export const mayBeJoined = (h: Hike | undefined): boolean =>
@@ -404,6 +406,27 @@ export async function logHike(input: {
   return localWriteHike(hike, line);
 }
 
+/** A line that was held back as its hike was shared on another phone (HikeLine.held), held back no more. */
+function released(line: Hike['line']): Hike['line'] {
+  if (line?.held !== 'shared') return line;
+  const { held: _h, nextTryAt: _n, attempts: _a, ...rest } = line;
+  return rest;
+}
+
+/**
+ * "Share its line": the line held back from a hike that is shared goes to those the hike is shared with, as the hiker
+ * who has it before them says. Nothing else releases it while the hike is shared. Of a hike that is the hiker's alone
+ * there is nobody to share it with: nothing is changed.
+ */
+export async function shareHeldLine(id: string): Promise<void> {
+  const waiting = beforeWrite();
+  if (waiting) await waiting;
+  const h = requireEditable(id);
+  const visibility = visibilityOf(h);
+  if (h.line?.held !== 'shared' || visibility === 'PRIVATE') return;
+  await localWriteHike({ ...h, visibility, shareConfirmed: true, line: released(h.line) });
+}
+
 /**
  * Changes a hike. Giving `visibility` is the hiker choosing who sees it: leave it out when they did not. Hidden ends
  * are shown only with `showEndsChosen`, the hiker's own doing. `line` is one the hike takes in the same write.
@@ -415,13 +438,12 @@ export async function updateHike(
 ): Promise<void> {
   const waiting = beforeWrite();
   if (waiting) await waiting;
-  const next: Hike = { ...requireEditable(id), ...patch, ...line?.fields };
+  const was = requireEditable(id);
+  const next: Hike = { ...was, ...patch, ...line?.fields };
   if (patch.visibility !== undefined) next.shareConfirmed = true;
-  // Shared by someone who has its line before them: it goes with the hike now.
-  if (patch.visibility !== undefined && patch.visibility !== 'PRIVATE' && next.line?.held === 'shared') {
-    const { held: _h, nextTryAt: _n, attempts: _a, ...line } = next.line;
-    next.line = line;
-  }
+  // The hiker's alone, and shared here by someone who has its line before them: it goes with the hike now. Shared
+  // already, and with others now: they were not asked about the line, which waits for "Share its line" (shareHeldLine).
+  if (patch.visibility !== undefined && patch.visibility !== 'PRIVATE' && visibilityOf(was) === 'PRIVATE') next.line = released(next.line);
   // Never drop a review silently: refuse the edit that would make the server refuse it.
   if (next.review && !canReview(next, saDate(Date.now()))) throw new ReviewNotAllowedError();
   await localWriteHike(next, line);

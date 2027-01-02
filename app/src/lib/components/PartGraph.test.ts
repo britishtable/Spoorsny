@@ -182,6 +182,57 @@ describe('the two handles on the height graph', () => {
     });
   });
 
+  describe('a recording that begins or ends with a rest, so that its first or last places are as far along', () => {
+    // An hour's rest, four minutes of walking, and an hour's rest: a place every 275 px, two at each edge.
+    const rests = [0, 60, 61, 62, 63, 64, 124].map((m, i): Place => ({ at: [18.4, -33.95 + Math.min(Math.max(i - 1, 0), 4) / 1000], time: min(m), alongM: Math.min(Math.max(i - 1, 0), 4) * 100 }));
+
+    it('the end brought to the right edge, or past it, is at the last place: the hike can be the whole again', async () => {
+      const { onmove, at } = open({ of: rests, z: [], first: 2, last: 4 });
+      await at('down', 825);
+      await at('move', 1090);
+      // Short of the edge it takes the inner side, as beside any rest.
+      expect(onmove.mock.lastCall).toEqual([2, 5]);
+      await at('move', 1100);
+      expect(onmove.mock.lastCall).toEqual([2, 6]);
+      await at('move', 1400);
+      expect(onmove.mock.lastCall).toEqual([2, 6]);
+      await at('up', 1400);
+    });
+
+    it('and the start brought to the left edge is at the first', async () => {
+      const { onmove, at } = open({ of: rests, z: [], first: 3, last: 5 });
+      await at('down', 550);
+      await at('move', 10);
+      expect(onmove.mock.lastCall).toEqual([1, 5]);
+      await at('move', 0);
+      expect(onmove.mock.lastCall).toEqual([0, 5]);
+      await at('move', -200);
+      expect(onmove.mock.lastCall).toEqual([0, 5]);
+      await at('up', -200);
+    });
+
+    it('a tap at the edge brings the handle to the outermost place too', async () => {
+      const { onmove, at } = open({ of: rests, z: [], first: 2, last: 4 });
+      await at('down', 1100);
+      await at('up', 1100);
+      expect(onmove.mock.lastCall).toEqual([2, 6]);
+    });
+  });
+
+  it('a drag that the phone takes for a scroll puts both handles back where they were, though they were at one place', async () => {
+    const { onmove, at } = open({ first: 5, last: 5 });
+    await at('down', 480);
+    await at('move', 300);
+    expect(onmove.mock.lastCall).toEqual([3, 5]);
+    await at('cancel', 300);
+    expect(onmove.mock.lastCall).toEqual([5, 5]);
+    // And nothing is asked for where nothing moved.
+    onmove.mockClear();
+    await at('down', 480);
+    await at('cancel', 480);
+    expect(onmove).not.toHaveBeenCalled();
+  });
+
   it('a second finger neither moves nor lets go of the handle the first one has', async () => {
     const { onmove, at } = open();
     await at('down', 0, 1);

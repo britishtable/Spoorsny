@@ -5,7 +5,7 @@ import {
   hikes, visibleHikes, doneRouteIds, activeHike, hikesForRoute, viewer, routeNotes,
   logHike, updateHike, deleteHike, startHike, finishHike, setRouteNotes,
   setReview, canReview, newHikeVisibility, visibilityOf, ReviewNotAllowedError, InvalidReviewError, hydrate, replaceAll, onLocalWrite, applyServerHike, setClockForTests, ActiveHikeError, LockedHikeError, localDate, walkedHikes,
-  isForgotten, FORGOTTEN_AFTER_MS, setSummary, setHikeVisible, removeLine, journalLoaded, journalUnreadable
+  isForgotten, FORGOTTEN_AFTER_MS, setSummary, setHikeVisible, removeLine, journalLoaded, journalUnreadable, shareHeldLine
 } from './store';
 import * as db from './db';
 import { getAllHikes, getAllPoints } from './db';
@@ -464,6 +464,53 @@ describe('a hike and its line', () => {
     expect(get(hikes).get('h1')).toMatchObject({ distanceM: 924, ascentM: 20, movingS: 7200, measuredOn: 203 });
     await setSummary('h1', { ...worse, actual: { ...worse.actual, terrain: 303 } });
     expect(get(hikes).get('h1')).toMatchObject({ distanceM: 999, ascentM: 99, movingS: 6000, measuredOn: 303 });
+  });
+});
+
+describe('a line held back from a hike that was shared on another phone', () => {
+  const held = (over: Partial<Hike> = {}): Hike => hike('h1', {
+    date: '2026-05-05', startedAt: '2026-05-05T06:00:00.000Z', finishedAt: '2026-05-05T10:00:00.000Z', visibility: 'FRIENDS', shareConfirmed: true, notTaken: 'line',
+    line: { fileId: 'rec', source: 'recorded', startedAt: 1, endedAt: 2, bbox: [18, -34, 18.1, -33.9], uploaded: true, untaken: true, held: 'shared' }, ...over
+  });
+  const put = async (over: Partial<Hike> = {}) => { await replaceAll({ hikes: [held(over)], routeNotes: [] }); };
+  const now = () => get(hikes).get('h1')!;
+
+  it('stays held when the hike is shared with others than before: the hiker was not asked about its line', async () => {
+    await put();
+    await updateHike('h1', { visibility: 'PUBLIC' });
+    expect(now()).toMatchObject({ visibility: 'PUBLIC', pending: true, notTaken: 'line', line: { held: 'shared' } });
+    await updateHike('h1', { visibility: 'FRIENDS' });
+    expect(now()).toMatchObject({ visibility: 'FRIENDS', notTaken: 'line', line: { held: 'shared' } });
+    // Nor when it is saved as it is, by a form that says who sees it.
+    await updateHike('h1', { visibility: 'FRIENDS', title: 'Up' });
+    expect(now()).toMatchObject({ title: 'Up', notTaken: 'line', line: { held: 'shared' } });
+  });
+
+  it('goes with the hike by "Share its line", to those the hike is shared with', async () => {
+    await put({ visibility: 'PUBLIC' });
+    await shareHeldLine('h1');
+    expect(now()).toMatchObject({ visibility: 'PUBLIC', shareConfirmed: true, pending: true, line: { fileId: 'rec', untaken: true } });
+    expect(now().line).not.toHaveProperty('held');
+    expect(now()).not.toHaveProperty('notTaken');
+  });
+
+  it('goes with a hike that was the hiker’s alone and is shared here: they have its line before them', async () => {
+    await put({ visibility: 'PRIVATE' });
+    await updateHike('h1', { title: 'Up' });
+    expect(now().line!.held).toBe('shared');
+    await updateHike('h1', { visibility: 'FRIENDS' });
+    expect(now().line).not.toHaveProperty('held');
+    expect(now()).not.toHaveProperty('notTaken');
+    // One logged by hand that nobody was shown yet is the hiker's alone too.
+    await put({ startedAt: null, finishedAt: null, shareConfirmed: false });
+    await updateHike('h1', { visibility: 'FRIENDS' });
+    expect(now().line).not.toHaveProperty('held');
+  });
+
+  it('"Share its line" on a hike that is the hiker’s alone shares nothing', async () => {
+    await put({ visibility: 'PRIVATE' });
+    await shareHeldLine('h1');
+    expect(now()).toMatchObject({ visibility: 'PRIVATE', line: { held: 'shared' } });
   });
 });
 

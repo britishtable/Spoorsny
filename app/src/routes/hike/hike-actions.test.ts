@@ -150,12 +150,15 @@ describe("a hike's line, from its page", () => {
     const { hk } = await open();
     await applyServerHike({ ...hikeNow(hk.id), line: { ...hikeNow(hk.id).line!, part: { from: T0 + 9e7, to: null, movedAt: 1 } } });
     for (const name of ['Show on map', 'Follow again', 'Follow again in reverse', 'Export GPX']) await waitFor(() => expect(button(name).disabled, name).toBe(true));
+    // Why they are off, and what puts it right.
+    expect(screen.getByText("Nothing of the recording is between this hike's start and end: move its start or end.")).toBeTruthy();
     expect(screen.queryByText('Downloading…')).toBeNull();
     expect(document.getElementById('export-note')).toBeNull();
   });
 
   it('still downloading: says so, and nothing that needs its points can be pressed', async () => {
     const { t } = await open();
+    expect(screen.queryByText(/Nothing of the recording/)).toBeNull();
     takePoints(t.id);
     expect(await screen.findByText('Downloading…')).toBeTruthy();
     for (const name of ['Show on map', 'Follow again', 'Follow again in reverse', 'Export GPX']) expect(button(name).disabled).toBe(true);
@@ -555,7 +558,7 @@ it('?photo=<id> opens the viewer on that photo', async () => {
 
 describe('a line that is not on the account', () => {
   it.each([
-    [{ refused: NOTHING_IN_BOTH }, "This hike's line wasn't sent, because where it starts and ends on this phone and on another of your phones have nothing in common: move its start or end to send it."],
+    [{ refused: NOTHING_IN_BOTH }, "This hike's line wasn't sent, because the part you kept on this device and the part kept on another of your devices don't overlap: move its start or end so that they do."],
     [{ refused: 'Another hike has that line.' }, "Its line couldn't be sent: Another hike already has this line."],
     [{ held: 'unverified' }, "Its line couldn't be sent: Verify your email address to keep lines on your account."]
   ] as [Partial<HikeLine>, string][])('is said beside the button that moves its ends: %o', async (why, says) => {
@@ -564,18 +567,56 @@ describe('a line that is not on the account', () => {
     await applyServerHike({ ...hikeNow(hk.id), line: { ...hikeNow(hk.id).line!, ...why } });
     const said = await screen.findByText(says);
     expect(said.parentElement!.contains(button('Move start or end'))).toBe(true);
+    // Said in a place that was there before it, so that it is read out.
+    expect(said.getAttribute('role')).toBe('status');
     // Signed out of its account there is no such button, and nothing to be done about it.
     await applyServerHike({ ...hikeNow(hk.id), owner: 'another' });
     await waitFor(() => expect(has('Move start or end')).toBe(false));
     expect(screen.queryByText(says)).toBeNull();
   });
+
+  it('the place it is said in is on the page before there is anything to say', async () => {
+    const { hk } = await open();
+    const place = document.querySelector('.actions [role="status"].error')!;
+    expect(place.textContent).toBe('');
+    await applyServerHike({ ...hikeNow(hk.id), line: { ...hikeNow(hk.id).line!, held: 'unverified' } });
+    await waitFor(() => expect(place.textContent).toBe("Its line couldn't be sent: Verify your email address to keep lines on your account."));
+  });
+
+  it('in the Android app the other one is a phone', async () => {
+    h.native = true;
+    const { hk } = await open();
+    await applyServerHike({ ...hikeNow(hk.id), line: { ...hikeNow(hk.id).line!, refused: NOTHING_IN_BOTH } });
+    expect(await screen.findByText("This hike's line wasn't sent, because the part you kept on this phone and the part kept on another of your phones don't overlap: move its start or end so that they do.")).toBeTruthy();
+  });
+});
+
+describe('a line held back from a hike shared on another phone', () => {
+  const HELD: Partial<HikeLine> = { uploaded: true, untaken: true, held: 'shared' };
+  const BEFORE = 'Share its line, or make the hike just yours, before moving its start or end.';
+
+  it('says what to do before its start or end can be moved, where the button for that would be', async () => {
+    const { hk } = await open();
+    expect(screen.queryByText(BEFORE)).toBeNull();
+    await applyServerHike({ ...hikeNow(hk.id), notTaken: 'line', line: { ...hikeNow(hk.id).line!, fileId: 'made', ...HELD } });
+    expect(await screen.findByText(BEFORE)).toBeTruthy();
+    expect(has('Move start or end')).toBe(false);
+    expect(has('Share its line')).toBe(true);
+    // Signed out of its account there is nothing to be done about it from here.
+    await applyServerHike({ ...hikeNow(hk.id), owner: 'another' });
+    await waitFor(() => expect(screen.queryByText(BEFORE)).toBeNull());
+    expect(has('Share its line')).toBe(false);
+  });
 });
 
 describe('what the account did not do, on a phone that had not heard of the line', () => {
   it.each([
-    ['deletion', "This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both."],
-    ['sharing', "This hike wasn't shared, because another of your phones has joined it to its recording since: sharing it again shows its line too."]
-  ] as const)('is said until the hiker has read it: %s', async (notTaken, words) => {
+    ['deletion', false, "This hike wasn't deleted, because another of your devices has given it a line since: deleting it again deletes both."],
+    ['sharing', false, "This hike wasn't shared, because another of your devices has given it a line since: sharing it again shows its line too."],
+    ['deletion', true, "This hike wasn't deleted, because another of your phones has given it a line since: deleting it again deletes both."],
+    ['sharing', true, "This hike wasn't shared, because another of your phones has given it a line since: sharing it again shows its line too."]
+  ] as const)('is said until the hiker has read it: %s (in the Android app: %s)', async (notTaken, native, words) => {
+    h.native = native;
     const { hk } = await open();
     expect(screen.queryByText(words)).toBeNull();
     await applyServerHike({ ...hikeNow(hk.id), notTaken });

@@ -232,6 +232,6 @@ it('says at the top which hike was not deleted, and why', async () => {
   const { applyServerHike, hikes } = await import('$lib/journal/store');
   await applyServerHike({ ...get(hikes).get('walk')!, notTaken: 'deletion' });
   const said = await screen.findByText(/This hike wasn't deleted/);
-  expect(said.textContent).toBe("The walk: This hike wasn't deleted, because another of your phones has joined it to its recording since: deleting it again deletes both.");
+  expect(said.textContent).toBe("The walk: This hike wasn't deleted, because another of your devices has given it a line since: deleting it again deletes both.");
   expect(within(said).getByRole('link').getAttribute('href')).toBe('/hike?id=walk');
 });

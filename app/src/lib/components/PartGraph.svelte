@@ -104,11 +104,17 @@
   const REACH = 22;
   /** A finger that lands is never quite still: it drags once it has gone this far, px. */
   const SLOP = 4;
-  /** The handle a finger has: whose finger, where it landed and whether on the handle, how far from its middle, and where the handle was. */
-  let held: { which: Handle; by: number; x: number; on: boolean; off: number; was: number; dragged: boolean } | null = null;
+  /** The handle a finger has: whose finger, where it landed and whether on the handle, how far from its middle, and where the two handles were. */
+  let held: { which: Handle; by: number; x: number; on: boolean; off: number; was: [first: number, last: number]; dragged: boolean } | null = null;
 
-  /** The place nearest to this far along. */
+  /**
+   * The place nearest to this far along. At the graph's own edge, or past it, the end is at the last place and the start
+   * at the first, though others are as far along (a recording that ends or begins with a rest): else the hike could
+   * not be made the whole of its recording again here.
+   */
   function placeAt(x: number, width: number, which: Handle): number {
+    if (which === 'end' && x >= width) return places.length - 1;
+    if (which === 'start' && x <= 0) return 0;
     const m = Math.min(Math.max(x / width, 0), 1) * totalM;
     let best = 0;
     places.forEach((p, i) => {
@@ -124,7 +130,7 @@
     const which = x < (from + to) / 2 ? 'start' : 'end';
     const away = (which === 'start' ? from : to) - x;
     const on = Math.abs(away) <= REACH;
-    held = { which, by: event.pointerId, x: event.clientX, on, off: on ? away : 0, was: which === 'start' ? first : last, dragged: false };
+    held = { which, by: event.pointerId, x: event.clientX, on, off: on ? away : 0, was: [first, last], dragged: false };
     try { graph.setPointerCapture?.(event.pointerId); } catch { /* the finger is gone already */ }
   }
   function drag(event: PointerEvent): void {
@@ -145,7 +151,9 @@
   /** The phone took the finger for its own, to scroll the page: what it moved on the way is put back. */
   function cancel(event: PointerEvent): void {
     if (!held || event.pointerId !== held.by) return;
-    if (held.dragged) take(held.which, held.was);
+    // As they were, both: taken back one at a time, a handle that was at the other's place would stop short of it.
+    const [f, l] = held.was;
+    if (held.dragged && (f !== first || l !== last)) onmove(f, l);
     held = null;
   }
 </script>

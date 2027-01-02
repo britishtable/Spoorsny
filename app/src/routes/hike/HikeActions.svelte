@@ -50,6 +50,9 @@
   /** While its points download only its times say that it will be: disabled until they are here. */
   let offersMove = $derived(!unsettled && (movable || (!locked && standing !== 'going' && waiting && line!.startedAt !== null)));
 
+  /** Its line is held back from a hike shared on another phone (HikeLine.held), and there is no button to move its ends by: that waits for the line. */
+  let heldFirst = $derived(!locked && standing !== 'going' && hike.line?.held === 'shared' && !offersMove);
+
   let busy = $state(false);
   let problem = $state<string | null>(null);
   async function act(run: () => Promise<void>, failed: string): Promise<void> {
@@ -97,7 +100,9 @@
 </script>
 
 <div class="actions">
-  {#if !locked && lineNotSent(hike.line)}<p class="error">{lineNotSent(hike.line)}</p>{/if}
+  <!-- Here before it says anything, so that it is read out when it does. -->
+  <p class="error" role="status">{locked ? '' : (lineNotSent(hike.line) ?? '')}</p>
+  {#if nothing}<p class="note">Nothing of the recording is between this hike's start and end: move its start or end.</p>{/if}
   {#if line}
     {#if !mapped}<p class="note">This hike is outside the country Spoorsny maps, so the map can't show it. It can still be followed and exported.</p>{/if}
     {#if mapped}<button type="button" class="ks-btn ks-btn-wide" disabled={waiting || nothing} onclick={() => void show(line)}>Show on map</button>{/if}
@@ -120,6 +125,8 @@
     <!-- One still going is discarded, not deleted: from the banner, which ends its recording too. -->
     {#if standing !== 'going'}<DeleteHike {hike} small quiet {ondeleted} />{/if}
   </div>
+  <!-- Held back, its line may yet be taken off the hike, and a move with it: no button, and why. -->
+  {#if heldFirst}<p class="note">Share its line, or make the hike just yours, before moving its start or end.</p>{/if}
   <!-- The file is the hiker's own, so its ends are in it: said where it is exported, since from there it may be sent on. -->
   {#if line && !nothing}<p class="note" id="export-note">The GPX file has {trimmed ? "this hike's part of the recording" : 'the whole line'}, where it starts and ends included{line.startedAt !== null ? ', and its times' : ''}{hike.hideEnds ? ', even though your hike hides the ends' : ''}.</p>{/if}
   {#if form === 'edit' && !locked}<EditHike {hike} onclose={() => void close()} />
@@ -136,4 +143,6 @@
   .quiet:empty { display: none; }
   .note { margin: 0; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
   .error { margin: 0; color: var(--ks-error); }
+  /* With nothing to say it takes no room, and is still there to be heard when it has. */
+  .error:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

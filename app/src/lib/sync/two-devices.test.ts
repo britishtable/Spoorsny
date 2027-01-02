@@ -78,7 +78,7 @@ async function phone(account: FakeAccount, before: Before = {}, closed?: IDBFact
 		exported: on(async () => (JSON.parse((await (await import('$lib/journal/export-all')).exportAll()).json).hikes as { id: string }[]).map((h) => h.id).sort()),
 		importFile: on(async (json: string, mode: 'merge' | 'replace' = 'merge') => (await import('$lib/journal/io')).importFile(json, mode)),
 		exportFile: on(async () => (await (await import('$lib/journal/export-all')).exportAll()).json),
-		readNotTaken: on(journal.readNotTaken), shareLine: on((id: string) => { const h = get(journal.hikes).get(id)!; return journal.updateHike(id, { visibility: journal.visibilityOf(h) }); }), words: (id: string) => journal.notTakenWords(get(journal.hikes).get(id)!),
+		readNotTaken: on(journal.readNotTaken), shareLine: on(journal.shareHeldLine), words: (id: string) => journal.notTakenWords(get(journal.hikes).get(id)!),
 		photosOn: (id: string) => get(photos.photoRecords).filter((p) => p.hikeId === id && !p.deleted).map((p) => p.id),
 		sync: on(async () => {
 			await syncNow();
@@ -1583,7 +1583,7 @@ describe('a hike split from its recording by "ended earlier", on two phones', ()
 	});
 
 	describe('a line that came from a file, for a hike shared without one meanwhile', () => {
-		const SAYS = "This hike's line wasn't sent, because the hike has been shared from another of your phones since: sharing it again shows its line too.";
+		const SAYS = "This hike's line wasn't sent, because the hike has been shared from another of your devices since: sharing it again shows its line too.";
 		/** The joined hike in a file of a phone whose join waits, read on a new phone; and the hike shared on the account. */
 		const imported = async () => {
 			const before = split();

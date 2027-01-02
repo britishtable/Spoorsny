@@ -347,7 +347,7 @@ describe('HikeLog', () => {
     [{ held: 'unverified' as const }, "Its line couldn't be sent: Verify your email address to keep lines on your account."],
     [{ held: 'too-many' as const }, "Its line couldn't be sent: Too many uploads for now. It will be tried again later."],
     // This phone's own reason is a sentence of its own, with what to do.
-    [{ refused: NOTHING_IN_BOTH }, "This hike's line wasn't sent, because where it starts and ends on this phone and on another of your phones have nothing in common: move its start or end to send it."]
+    [{ refused: NOTHING_IN_BOTH }, "This hike's line wasn't sent, because the part you kept on this device and the part kept on another of your devices don't overlap: move its start or end so that they do."]
   ])('a line that could not be sent says so of the line, not the hike: %o', async (why, says) => {
     const walked = walkOf({ id: 'h1', routeId: 'r1' }, trackOf({ id: 't1', uploaded: false }));
     await replaceAll({ hikes: [{ ...walked, line: { ...walked.line!, ...why } }], routeNotes: [] });

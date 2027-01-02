@@ -343,6 +343,13 @@ describe('settings', () => {
     expect(JSON.parse(text).hikes.map((x: { id: string }) => x.id)).toEqual(['free']);
   });
 
+  it('says that the file holds all of each recording, what is outside a hike\'s start and end included', async () => {
+    const { container } = render(Page);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Export my data' })).toBeTruthy());
+    expect((container.textContent ?? '').replace(/\s+/g, ' ')).toContain(
+      "A file of your hikes, routes to follow, route notes and comments, to keep or to move to another phone. It holds all of each recording, including what is outside a hike's start and end.");
+  });
+
   it('Export everything works while the move has failed: the old stores, as version 3', async () => {
     await failMove([hikeOf({ id: 'h1', trackId: 't1', title: 'Old walk' }), hikeOf({ id: 'theirs', owner: 'u2' })], [trackOf({ id: 't1' }), trackOf({ id: 'r1', source: 'imported' })]);
     let blob: Blob | undefined;

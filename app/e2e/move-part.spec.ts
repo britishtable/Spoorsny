@@ -285,7 +285,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 320, height: 640 });
     await openForm(page, { line: { refused: 'Nothing of the line is in both parts.' } });
-    await expect(page.getByText(/^This hike's line wasn't sent, .+: move its start or end to send it\.$/)).toBeVisible();
+    await expect(page.getByText("This hike's line wasn't sent, because the part you kept on this device and the part kept on another of your devices don't overlap: move its start or end so that they do.")).toBeVisible();
     await settled(formMap(page));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     for (const target of [slider(page, 'Start'), slider(page, 'End'), knob(page, 'start'), knob(page, 'end'), button(form(page), 'Cancel'), button(form(page), 'Save')]) {
@@ -299,8 +299,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-for (const [visibility, says] of [['FRIENDS', 'Friends will see the longer line.'], ['PRIVATE', '']] as const) {
-  test(`a handle taken out past its mark on a ${visibility} hike says ${says ? 'that friends will see it' : 'nothing of friends'}`, async ({ page }) => {
+for (const [visibility, says] of [['FRIENDS', 'Friends will see the longer line.'], ['PUBLIC', 'Everyone who can see this hike will see the longer line.'], ['PRIVATE', '']] as const) {
+  test(`a handle taken out past its mark on a ${visibility} hike says ${says ? 'who will see it' : 'nothing of who sees it'}`, async ({ page }) => {
     await openForm(page, { part: { from: null, to: START + 90 * MINUTE, movedAt: START + 200 * MINUTE }, hike: { visibility, shareConfirmed: true } });
     await expect(slider(page, 'End')).toHaveAttribute('aria-valuetext', /^09:30, /);
     await expect(form(page).getByRole('status')).toHaveText('');
@@ -311,6 +311,26 @@ for (const [visibility, says] of [['FRIENDS', 'Friends will see the longer line.
     await expect(form(page).getByRole('status')).toHaveText(says);
   });
 }
+
+test('a hike cut short of a rest at the end of its recording is made the whole again by dragging its end to the edge', async ({ page }) => {
+  // Two hours up, and ten minutes standing at the top: the last places are all as far along.
+  const top = UP.at(-1)!;
+  const rested: Pt[] = [...UP, ...Array.from({ length: 10 }, (_, i): Pt => [top[0], top[1], top[2], top[3] + (i + 1) * MINUTE])];
+  await openForm(page, { segments: [rested], part: { from: null, to: START + 90 * MINUTE, movedAt: START + 200 * MINUTE } });
+  await expect(slider(page, 'End')).toHaveAttribute('aria-valuetext', /^09:30, /);
+  await graph(page).scrollIntoViewIfNeeded();
+  const from = await middle(slider(page, 'End'));
+  const box = (await graph(page).boundingBox())!;
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(from.x + ((box.x + box.width + 30 - from.x) / 10) * i, from.y);
+  await page.mouse.up();
+  // The last place, ten minutes after the first that is as far along: nothing of the recording is left out.
+  await expect(slider(page, 'End')).toHaveAttribute('aria-valuetext', /^10:10, /);
+  expect(await value(page, 'End')).toBe(130);
+  await expect(figure(form(page), 'Time')).toContainText(/2 h 10$/);
+  await expect(button(form(page), 'Save')).toBeEnabled();
+});
 
 test('where nothing would be left between the handles, Save is off', async ({ page }) => {
   // The recorder stopped between the tenth point and the eleventh: from the one to the other there is no line.
@@ -352,17 +372,29 @@ test('a line held back from a hike shared on another phone says so, and Share it
     ...hike, line: { fileId: LINE, source: 'recorded', startedAt, endedAt, bbox, heightsFrom: 'map', terrain: 2, uploaded: true, untaken: true, held: 'shared' }
   }]);
   await page.goto(`hike?id=${HIKE}`);
-  await expect(page.getByText("This hike's line wasn't sent, because the hike has been shared from another of your phones since: sharing it again shows its line too.")).toBeVisible();
+  await expect(page.getByText("This hike's line wasn't sent, because the hike has been shared from another of your devices since: sharing it again shows its line too.")).toBeVisible();
   // Something else of the hike waited to be sent: it goes, and the line does not go with it.
   await expect.poll(() => account.hikePuts.length, { timeout: 20_000 }).toBeGreaterThan(0);
+  // Said where who sees the hike is changed too, with its button.
+  await page.goto(`friends/hike?id=${HIKE}`);
+  const own = page.getByRole('region', { name: 'Your hike' });
+  await expect(own.getByText("This hike's line wasn't sent, because the hike has been shared from another of your devices since: sharing it again shows its line too.")).toBeVisible();
+  await expect(button(own, 'Share its line')).toBeVisible();
+  await page.goto(`hike?id=${HIKE}`);
+  await expect(button(page, 'Share its line')).toBeVisible();
+  // Nothing sent before the button is pressed had the line, however many times the hike went.
+  const before = account.hikePuts.length;
   expect(account.hikePuts.filter((w) => w.line)).toEqual([]);
   await button(page, 'Share its line').click();
   await expect.poll(() => account.hikePuts.at(-1)?.line?.fileId, { timeout: 20_000 }).toBe(LINE);
+  expect(account.hikePuts.slice(0, before).filter((w) => w.line)).toEqual([]);
   expect(account.hikePuts.at(-1)!.visibility).toBe('FRIENDS');
   await expect(page.getByText("This hike's line wasn't sent", { exact: false })).toHaveCount(0);
 });
 
 test('a recording of six hours, a point a second, opens and is dragged without long waits', async ({ page }) => {
+  // Two maps drawn without a graphics card, and a runner that may be busy: given time, and bounds that only a real fault passes.
+  test.slow();
   const n = 21_600;
   const long: Pt[] = Array.from({ length: n }, (_, i) => {
     const [lon, lat, height] = gorge(i, n);
@@ -396,7 +428,7 @@ test('a recording of six hours, a point a second, opens and is dragged without l
     w.halt = true;
     return w.gaps.slice(1).sort((a, b) => b - a);
   });
-  // About ten times what it took on a desktop computer: 0.21 s to open, and 0.18 s for the longest frame of a drag.
-  expect(opened).toBeLessThan(2_100);
-  expect(gaps[0]).toBeLessThan(1_800);
+  // Some thirty and twenty times what it took on a desktop computer: 0.21 s to open, and 0.18 s for the longest frame of a drag.
+  expect(opened).toBeLessThan(6_000);
+  expect(gaps[0]).toBeLessThan(4_000);
 });

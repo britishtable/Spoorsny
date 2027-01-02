@@ -28,6 +28,7 @@
   import HikeSharing from '$lib/components/HikeSharing.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
+  import NotTaken from '$lib/components/NotTaken.svelte';
   import PersonMenu from '$lib/components/PersonMenu.svelte';
   import ReportDialog from '$lib/components/ReportDialog.svelte';
   import SharedPhotos from '$lib/components/SharedPhotos.svelte';
@@ -212,6 +213,8 @@
 
 {#snippet ownPanel(words: string)}
   <section class="own" aria-label="Your hike">
+    <!-- A line held back from it is said here too, with its button: this is where who sees the hike is changed. -->
+    {#if own}<NotTaken hike={own} />{/if}
     <p class="lead">{words}</p>
     {#if own && standing !== 'going'}
       {#if standing === 'shared' || standing === 'later'}

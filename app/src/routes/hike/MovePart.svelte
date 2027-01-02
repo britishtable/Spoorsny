@@ -8,10 +8,11 @@
   import CardBody from '$lib/components/CardBody.svelte';
   import LocatorMap from '$lib/components/LocatorMap.svelte';
   import PartGraph, { besideRest, moved as movedTo, type Handle } from '$lib/components/PartGraph.svelte';
-  import type { Hike, PartEnds } from '$lib/data/types';
+  import type { Hike, PartEnds, Visibility } from '$lib/data/types';
   import { movePart, partFields } from '$lib/hike/move-part';
-  import { hikeName } from '$lib/journal/store';
+  import { hikeName, visibilityOf } from '$lib/journal/store';
   import type { Chip } from '$lib/map/info-card';
+  import { closeOnBack } from '$lib/native/back';
   import { formatDistance } from '$lib/map/profile';
   import { haversineM } from '$lib/map/snap';
   import { formatDuration } from '$lib/map/trip-progress';
@@ -104,8 +105,15 @@
     return () => clearTimeout(timer);
   });
 
+  /** Who is shown what comes back of the recording, as the hike is shared. */
+  const LONGER: Record<Visibility, string> = {
+    PRIVATE: '', FRIENDS: 'Friends will see the longer line.', PUBLIC: 'Everyone who can see this hike will see the longer line.'
+  };
+
   let intro: HTMLParagraphElement;
   onMount(() => intro.focus());
+  // The phone's Back closes the form, as Cancel does, and not the page under it.
+  onMount(() => closeOnBack(onclose));
 
   let saving = $state(false);
   let problem = $state<string | null>(null);
@@ -135,7 +143,7 @@
   <div>
     <CardBody card={{ title: '', chips: shown.chips }} short />
     <!-- Here before it says anything, so that it is heard when it does. -->
-    <p class="longer" role="status">{savable && longer && hike.visibility !== 'PRIVATE' ? 'Friends will see the longer line.' : ''}</p>
+    <p class="longer" role="status">{savable && longer ? LONGER[visibilityOf(hike)] : ''}</p>
   </div>
   {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   <div class="pair">

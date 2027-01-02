@@ -289,11 +289,12 @@ describe('the form that moves where a hike starts and ends', () => {
   });
 
   describe('a shared hike made longer', () => {
-    const LONGER = 'Friends will see the longer line.';
+    const FRIENDS = 'Friends will see the longer line.';
+    const EVERYONE = 'Everyone who can see this hike will see the longer line.';
     const part = { from: min(2), to: min(8), movedAt: 1 };
 
-    it.each(['FRIENDS', 'PUBLIC'] as const)('says who sees that, only while it is: %s', async (visibility) => {
-      await open({ visibility }, { part });
+    it.each([['FRIENDS', FRIENDS], ['PUBLIC', EVERYONE]] as const)('says who sees that, only while it is: %s', async (visibility, LONGER) => {
+      await open({ visibility, shareConfirmed: true }, { part });
       const said = within(form()).getByRole('status');
       expect(said.textContent).toBe('');
       await key('End', 'ArrowRight');
@@ -309,8 +310,29 @@ describe('the form that moves where a hike starts and ends', () => {
     it('is not said of a private one', async () => {
       await open({ visibility: 'PRIVATE' }, { part });
       await key('End', 'End');
-      expect(screen.queryByText(LONGER)).toBeNull();
+      for (const words of [FRIENDS, EVERYONE]) expect(screen.queryByText(words)).toBeNull();
     });
+
+    it('nor of one logged by hand that nobody has been shown', async () => {
+      await open({ visibility: 'FRIENDS', startedAt: null, finishedAt: null }, { part });
+      await key('End', 'End');
+      expect(button('Save').disabled).toBe(false);
+      for (const words of [FRIENDS, EVERYONE]) expect(screen.queryByText(words)).toBeNull();
+    });
+  });
+
+  it('the phone\'s Back closes it, and changes nothing', async () => {
+    await open();
+    await key('End', 'ArrowLeft');
+    const back = new Event('kaapspoor:back', { cancelable: true });
+    window.dispatchEvent(back);
+    await closed();
+    expect(back.defaultPrevented).toBe(true);
+    expect(hikeNow().line).not.toHaveProperty('part');
+    // Closed, it hears Back no more.
+    const again = new Event('kaapspoor:back', { cancelable: true });
+    window.dispatchEvent(again);
+    expect(again.defaultPrevented).toBe(false);
   });
 
   it('a start dropped on the map beside a pause takes the side after it, and an end the side before', async () => {
