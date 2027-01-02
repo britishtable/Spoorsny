@@ -1,17 +1,25 @@
 package za.kaapspoor.server.premium;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import za.kaapspoor.server.photo.PhotoProperties;
 import za.kaapspoor.server.premium.PremiumDtos.PremiumLimits;
 import za.kaapspoor.server.premium.PremiumDtos.PremiumResponse;
 
@@ -40,10 +48,13 @@ public class PremiumService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final PremiumProperties properties;
+    private final PhotoProperties photos;
 
     private final ObjectProvider<Cashier> cashiers;
 
-    PremiumService(JdbcTemplate jdbc, Clock clock, PremiumProperties properties, ObjectProvider<Cashier> cashiers) {
+    PremiumService(JdbcTemplate jdbc, Clock clock, PremiumProperties properties, PhotoProperties photos,
+            ObjectProvider<Cashier> cashiers) {
+        this.photos = photos;
         this.cashiers = cashiers;
         this.jdbc = jdbc;
         this.clock = clock;
@@ -66,6 +77,60 @@ public class PremiumService {
         return entitlement(userId).premium();
     }
 
+    /** What the account may store at this moment, by whether it is premium. */
+    public PremiumLimits limits(UUID userId) {
+        return limits(isPremium(userId));
+    }
+
+    private PremiumLimits limits(boolean premium) {
+        return premium
+                ? new PremiumLimits(photos.perHikePremium(), photos.accountBytesPremium())
+                : new PremiumLimits(photos.perHikeFree(), photos.accountBytes());
+    }
+
+    /** What the account could store with premium: empty when it has premium, or cannot get it. */
+    public Optional<PremiumLimits> premiumWouldAllow(UUID userId) {
+        boolean mayBuy = jdbc.query("select role, founding_tester from app_user where id = ? and deleted_at is null",
+                (rs, i) -> mayBuy(rs.getString("role"), rs.getBoolean("founding_tester")), userId)
+                .stream().findFirst().orElse(false);
+        return mayBuy && !isPremium(userId) ? Optional.of(limits(true)) : Optional.empty();
+    }
+
+    private boolean mayBuy(String role, boolean tester) {
+        return switch (properties.mode()) {
+            case OFF -> false;
+            case TESTERS -> tester || "ADMIN".equals(role);
+            case ON -> true;
+        };
+    }
+
+    /**
+     * Which of these accounts are shown with the supporter badge: premium now by a subscription that is paid for
+     * ({@link Sub#paid}), with the badge switched on. Nobody while the mode is OFF.
+     */
+    public Set<UUID> supporters(Collection<UUID> accounts) {
+        if (properties.mode() == PremiumMode.OFF || accounts.isEmpty()) {
+            return Set.of();
+        }
+        Instant now = clock.instant();
+        Set<UUID> found = new HashSet<>();
+        new NamedParameterJdbcTemplate(jdbc).query("select s.user_id, " + SUB_COLUMNS + " from subscription s"
+                        + " join app_user u on u.id = s.user_id"
+                        + " where u.id in (:accounts) and u.deleted_at is null and u.show_supporter_badge",
+                new MapSqlParameterSource("accounts", accounts), rs -> {
+                    Sub sub = sub(rs);
+                    if (sub.paid() && sub.gives(now)) {
+                        found.add(rs.getObject("user_id", UUID.class));
+                    }
+                });
+        return found;
+    }
+
+    /** Kept in every mode, and for an account with no subscription: it says what to do should there be one. */
+    void showSupporterBadge(UUID userId, boolean show) {
+        jdbc.update("update app_user set show_supporter_badge = ? where id = ? and deleted_at is null", show, userId);
+    }
+
     /**
      * When several things give premium, this reports the subscription with the latest period end, and
      * {@code until} is the latest end of all of them (null if an open grant applies). An account that is
@@ -85,7 +150,7 @@ public class PremiumService {
             if (sub.gives(s.now)) {
                 premium = true;
                 until = later(until, sub.end());
-                paid |= sub.state != SubState.TRIAL && !sub.trial;
+                paid |= sub.paid();
                 shown = shown == null || sub.periodEnd.isAfter(shown.periodEnd) ? sub : shown;
             }
         }
@@ -127,16 +192,12 @@ public class PremiumService {
      */
     public Optional<PremiumResponse> answer(UUID userId) {
         List<PremiumResponse> found = jdbc.query(
-                "select role, founding_tester, trial_used_at, free_region_group, free_region_chosen_at"
-                        + " from app_user where id = ? and deleted_at is null",
+                "select role, founding_tester, trial_used_at, free_region_group, free_region_chosen_at,"
+                        + " show_supporter_badge from app_user where id = ? and deleted_at is null",
                 (rs, i) -> {
                     Entitlement e = entitlement(userId);
                     boolean tester = rs.getBoolean("founding_tester");
-                    boolean mayBuy = switch (properties.mode()) {
-                        case OFF -> false;
-                        case TESTERS -> tester || "ADMIN".equals(rs.getString("role"));
-                        case ON -> true;
-                    };
+                    boolean mayBuy = mayBuy(rs.getString("role"), tester);
                     Instant chosen = instant(rs.getObject("free_region_chosen_at", OffsetDateTime.class));
                     return new PremiumResponse(
                             e.premium(), e.until(), e.state(), e.plan(), e.source(), e.willRenew(), e.trial(),
@@ -150,9 +211,9 @@ public class PremiumService {
                             chosen == null ? null : chosen.plus(FREE_REGION_CHANGE_AFTER),
                             mayBuy,
                             e.premium() || !mayBuy ? null : endedAt(userId),
-                            e.premium()
-                                    ? new PremiumLimits(properties.premiumPhotosPerHike(), properties.premiumPhotoBytes())
-                                    : new PremiumLimits(properties.freePhotosPerHike(), properties.freePhotoBytes()),
+                            limits(e.premium()),
+                            e.premium() || !mayBuy ? null : limits(true),
+                            e.paid() ? rs.getBoolean("show_supporter_badge") : null,
                             clock.instant());
                 },
                 userId);
@@ -245,19 +306,23 @@ public class PremiumService {
                 userId, now.atOffset(ZoneOffset.UTC));
         boolean sandboxCounts = "ADMIN".equals(roles.get(0)) || grants.stream().anyMatch(g -> "TESTER".equals(g.reason));
         List<Sub> counting = jdbc.query(
-                        "select id, reference, source, plan, state, period_end, will_renew, trial, grace_ends_at, sandbox,"
-                                + " updated_at from subscription where user_id = ?",
-                        (rs, i) -> new Sub(
-                                rs.getObject("id", UUID.class), rs.getString("reference"),
-                                Source.valueOf(rs.getString("source")), Plan.valueOf(rs.getString("plan")),
-                                SubState.valueOf(rs.getString("state")),
-                                instant(rs.getObject("period_end", OffsetDateTime.class)),
-                                rs.getBoolean("will_renew"), rs.getBoolean("trial"),
-                                instant(rs.getObject("grace_ends_at", OffsetDateTime.class)), rs.getBoolean("sandbox"),
-                                instant(rs.getObject("updated_at", OffsetDateTime.class))),
-                        userId)
+                        "select " + SUB_COLUMNS + " from subscription s where s.user_id = ?", (rs, i) -> sub(rs), userId)
                 .stream().filter(sub -> !sub.sandbox || sandboxCounts).toList();
         return new Standing(now, counting, grants.stream().map(Grant::endsAt).toList());
+    }
+
+    private static final String SUB_COLUMNS = "s.id, s.reference, s.source, s.plan, s.state, s.period_end, s.will_renew,"
+            + " s.trial, s.grace_ends_at, s.sandbox, s.updated_at";
+
+    private static Sub sub(ResultSet rs) throws SQLException {
+        return new Sub(
+                rs.getObject("id", UUID.class), rs.getString("reference"),
+                Source.valueOf(rs.getString("source")), Plan.valueOf(rs.getString("plan")),
+                SubState.valueOf(rs.getString("state")),
+                instant(rs.getObject("period_end", OffsetDateTime.class)),
+                rs.getBoolean("will_renew"), rs.getBoolean("trial"),
+                instant(rs.getObject("grace_ends_at", OffsetDateTime.class)), rs.getBoolean("sandbox"),
+                instant(rs.getObject("updated_at", OffsetDateTime.class)));
     }
 
     private record Standing(Instant now, List<Sub> counting, List<Instant> grantEnds) {}
@@ -271,6 +336,11 @@ public class PremiumService {
         /** What is paid for, or allowed after a failed payment, runs to here. */
         Instant end() {
             return state == SubState.GRACE && graceEndsAt != null ? graceEndsAt : periodEnd;
+        }
+
+        /** Whether money was paid for it: not in a free week (a cancelled one among them), and not by a test purchase. */
+        boolean paid() {
+            return state != SubState.TRIAL && !trial && !sandbox;
         }
 
         /**

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -16,6 +17,7 @@ import za.kaapspoor.server.account.DisplayNames;
 import za.kaapspoor.server.account.Verification;
 import za.kaapspoor.server.friends.FriendDtos.Person;
 import za.kaapspoor.server.friends.FriendDtos.Relation;
+import za.kaapspoor.server.premium.PremiumService;
 import za.kaapspoor.server.web.BadRequestException;
 
 /**
@@ -63,9 +65,11 @@ public class PeopleSearchService {
     private final SearchLimiter limiter;
     private final Verification verification;
     private final AvatarService avatars;
+    private final PremiumService premium;
 
     PeopleSearchService(NamedParameterJdbcTemplate jdbc, SearchLimiter limiter, Verification verification,
-            AvatarService avatars) {
+            AvatarService avatars, PremiumService premium) {
+        this.premium = premium;
         this.avatars = avatars;
         this.verification = verification;
         this.jdbc = jdbc;
@@ -129,6 +133,15 @@ public class PeopleSearchService {
      */
     public Optional<Person> reached(UUID me, UUID other) {
         return person(me, other).map(PeopleSearchService::alone);
+    }
+
+    /**
+     * The same people, each supporter with their badge. Only for a profile, the list of friends and the comments:
+     * nowhere else says who is one.
+     */
+    public List<Person> withBadges(Collection<Person> shown) {
+        Set<UUID> supporters = premium.supporters(shown.stream().map(Person::id).toList());
+        return shown.stream().map(p -> supporters.contains(p.id()) ? p.asSupporter() : p).toList();
     }
 
     /** Without the number of friends in common. */

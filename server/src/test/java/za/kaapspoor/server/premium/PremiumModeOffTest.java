@@ -8,6 +8,7 @@ import static za.kaapspoor.server.premium.PremiumFixtures.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -32,6 +33,7 @@ import za.kaapspoor.server.TestClockConfig;
 import za.kaapspoor.server.TestData;
 import za.kaapspoor.server.TestcontainersConfig;
 import za.kaapspoor.server.mail.RecordingMailerConfig;
+import za.kaapspoor.server.photo.PhotoFixtures;
 import za.kaapspoor.server.premium.PremiumApi.User;
 
 /** The mode left at its default, as it is everywhere until the owner sets it: nothing counts. */
@@ -107,6 +109,38 @@ class PremiumModeOffTest {
                 .andExpect(jsonPath("$.premium").value(false))
                 .andExpect(jsonPath("$.endedAt").doesNotExist())
                 .andExpect(jsonPath("$.freeRegionGroup").value("cape-town"));
+    }
+
+    /** With premium off no answer has a field more than it had, and the photo limit is the one number. */
+    @Test
+    void modeOffAddsNothingToAnyAnswer() throws Exception {
+        User payer = api.user("Payer Person");
+        User friend = api.user("Friend Person");
+        jdbc.update("update app_user set email_verified = true");
+        sub(jdbc, payer.id(), Source.PLAY, SubState.ACTIVE, clock.instant().plus(Duration.ofDays(30)));
+        jdbc.update("insert into friendship (user_a, user_b, created_at) values (least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now())",
+                payer.id(), friend.id(), payer.id(), friend.id());
+        for (String path : new String[] {"/api/v1/people/" + payer.id() + "/profile", "/api/v1/friends"}) {
+            mvc.perform(get(path).header("Authorization", friend.auth())).andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("Payer Person")))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("supporter"))));
+        }
+        JsonNode answer = api.premiumOf(payer);
+        assertThat(answer.has("supporterBadge")).isFalse();
+        assertThat(answer.has("premiumLimits")).isFalse();
+
+        PhotoFixtures photos = new PhotoFixtures(mvc, json, jdbc, null);
+        UUID hike = photos.hike(payer.token(), "PRIVATE", clock.instant());
+        for (int i = 0; i < 20; i++) {
+            jdbc.update("insert into photo (id, user_id, hike_id, description, width, height, full_bytes, thumb_bytes,"
+                            + " client_updated_at, revision, received_at) values (?, ?, ?, '', 4, 3, 10, 10, now(), ?, now())",
+                    UUID.randomUUID(), payer.id(), hike, i + 1);
+        }
+        JsonNode refused = api.read(photos.upload(payer.token(), UUID.randomUUID(), hike, 10, 10)
+                .andExpect(status().isConflict()));
+        assertThat(refused.get("detail").asText()).isEqualTo("You've added 20 photos, the most for a hike.");
+        assertThat(refused.has("limit")).isFalse();
+        assertThat(refused.has("premiumAllows")).isFalse();
     }
 
     @Test

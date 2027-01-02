@@ -51,12 +51,13 @@ kaapspoor:
   # (KAAPSPOOR_MEDIA_ENDPOINT, KAAPSPOOR_MEDIA_ACCESS_KEY_ID, KAAPSPOOR_MEDIA_SECRET_ACCESS_KEY). Unset, no call can be made.
   media:
     bucket: spoorsny-media
-  # Photos one person may add to one hike. Every account has the free number until premium exists.
+  # Photos one person may add to one hike or place, free and with premium.
   photos:
     per-hike-free: 20
     per-hike-premium: 100
     # Every live photo's two files, per account: 500 MB, about 150 photos at the largest size.
     account-bytes: 500000000
+    account-bytes-premium: 5000000000
     # A photo is shown to the people who may see its hike. false makes every photo owner-only again.
     shared: true
   # "Been here". A visit, and a photo on it, is its owner's only until places among friends are built and
@@ -82,10 +83,6 @@ kaapspoor:
   # and then nobody is premium whatever the tables say. The defaults, for reference:
   # premium:
   #   mode: "OFF"
-  #   free-photos-per-hike: 20
-  #   premium-photos-per-hike: 100
-  #   free-photo-bytes: 500000000
-  #   premium-photo-bytes: 5000000000
   # Buying in the Android app, through RevenueCat. Both are secrets, set where the server runs
   # (KAAPSPOOR_PREMIUM_REVENUECAT_API_KEY and KAAPSPOOR_PREMIUM_REVENUECAT_WEBHOOK_SECRET). With either
   # missing, nothing is asked of RevenueCat and nothing can be bought. docs/premium-setup-play.md has the steps.

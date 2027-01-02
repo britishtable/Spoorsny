@@ -884,6 +884,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/premium/supporter-badge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["showSupporterBadge"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/premium/tester-code": {
         parameters: {
             query?: never;
@@ -2053,6 +2069,7 @@ export interface components {
             mutualFriends: number;
             /** @enum {string} */
             relation: "NONE" | "FRIEND" | "REQUEST_SENT" | "REQUEST_RECEIVED";
+            supporter?: boolean;
         };
         Photo: {
             deleted: boolean;
@@ -2186,11 +2203,13 @@ export interface components {
             plan?: "MONTHLY" | "YEARLY" | "YEARLY_TESTER" | null;
             playAvailable: boolean;
             premium: boolean;
+            premiumLimits?: components["schemas"]["PremiumLimits"];
             regionLimit?: boolean | null;
             /** @enum {string|null} */
             source?: "PLAY" | "WEB" | null;
             /** @enum {string|null} */
             state?: "TRIAL" | "ACTIVE" | "CANCELLED" | "GRACE" | "ON_HOLD" | "EXPIRED" | "REVOKED" | null;
+            supporterBadge?: boolean;
             testerPrice: boolean;
             trial: boolean;
             trialAvailable: boolean;
@@ -2465,6 +2484,9 @@ export interface components {
             placesThisYear: number;
             /** Format: int32 */
             placesTotal: number;
+        };
+        SupporterBadgeWrite: {
+            show: boolean;
         };
         TesterCode: {
             code: string;
@@ -3909,6 +3931,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumResponse"];
+                };
+            };
+        };
+    };
+    showSupporterBadge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SupporterBadgeWrite"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

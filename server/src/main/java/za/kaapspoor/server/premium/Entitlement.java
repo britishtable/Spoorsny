@@ -13,7 +13,7 @@ import java.time.Instant;
  *     subscription, as when premium comes from a grant alone
  * @param periodEnd when that subscription renews or ends, whatever a grant adds to {@code until}; past, when its
  *     payment failed or its renewal has not been heard of yet
- * @param paid true only for a subscription past its trial: the supporter badge's rule
+ * @param paid true only for a subscription past its trial that is no test purchase: the supporter badge's rule
  */
 public record Entitlement(
         @Schema(requiredMode = REQUIRED) boolean premium,

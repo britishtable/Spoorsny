@@ -63,7 +63,7 @@ public class ProfileService {
 
     @Transactional(readOnly = true)
     public Profile profile(UUID me, UUID id) {
-        Person person = open(me, id);
+        Person person = people.withBadges(List.of(open(me, id))).get(0);
         Totals totals = hikes.totalsOf(me, id);
 
         String year = String.valueOf(LocalDate.ofInstant(clock.instant(), SA).getYear());

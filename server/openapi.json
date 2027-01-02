@@ -2480,6 +2480,9 @@
               "REQUEST_RECEIVED"
             ],
             "type" : "string"
+          },
+          "supporter" : {
+            "type" : "boolean"
           }
         },
         "required" : [
@@ -2935,6 +2938,9 @@
           "premium" : {
             "type" : "boolean"
           },
+          "premiumLimits" : {
+            "$ref" : "#/components/schemas/PremiumLimits"
+          },
           "regionLimit" : {
             "type" : [
               "boolean",
@@ -2965,6 +2971,9 @@
               "string",
               "null"
             ]
+          },
+          "supporterBadge" : {
+            "type" : "boolean"
           },
           "testerPrice" : {
             "type" : "boolean"
@@ -3989,6 +3998,17 @@
           "hikes",
           "placesThisYear",
           "placesTotal"
+        ],
+        "type" : "object"
+      },
+      "SupporterBadgeWrite" : {
+        "properties" : {
+          "show" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "show"
         ],
         "type" : "object"
       },
@@ -5922,6 +5942,35 @@
     "/api/v1/me/premium/refresh" : {
       "post" : {
         "operationId" : "refreshPremium",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PremiumResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [
+          "premium-controller"
+        ]
+      }
+    },
+    "/api/v1/me/premium/supporter-badge" : {
+      "put" : {
+        "operationId" : "showSupporterBadge",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupporterBadgeWrite"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "content" : {

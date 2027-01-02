@@ -24,6 +24,8 @@ import za.kaapspoor.server.media.MediaStore.Signed;
 import za.kaapspoor.server.media.MediaStore.StoredObject;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoChanges;
 import za.kaapspoor.server.account.Verification;
+import za.kaapspoor.server.premium.PremiumDtos.PremiumLimits;
+import za.kaapspoor.server.premium.PremiumService;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoUpload;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoUploadRequest;
 import za.kaapspoor.server.photo.PhotoDtos.PhotoWrite;
@@ -57,9 +59,12 @@ public class PhotoService {
     private final Verification verification;
     private final PhotoLinks links;
     private final RateLimits limits;
+    private final PremiumService premium;
 
     PhotoService(PhotoRepository photos, MediaStore media, JdbcTemplate jdbc, Clock clock, PhotoProperties properties,
-            PhotoAccess access, Verification verification, PhotoLinks links, RateLimits limits) {
+            PhotoAccess access, Verification verification, PhotoLinks links, RateLimits limits,
+            PremiumService premium) {
+        this.premium = premium;
         this.limits = limits;
         this.links = links;
         this.verification = verification;
@@ -75,9 +80,9 @@ public class PhotoService {
         return "photos/" + userId + "/" + photoId + "/" + size;
     }
 
-    /** How many photos this person may add to one hike. Everyone has the free number until premium exists. */
+    /** How many photos this person may add to one hike, or one place, as their plan is now. */
     public int perHikeLimit(UUID userId) {
-        return properties.perHikeFree();
+        return premium.limits(userId).photosPerHike();
     }
 
     /**
@@ -119,7 +124,11 @@ public class PhotoService {
         } else {
             requireUnderLimit(userId, r.hikeId(), r.visitId());
         }
-        requireRoom(userId, id, r.fullBytes() + r.thumbBytes());
+        long bytes = r.fullBytes() + r.thumbBytes();
+        // Putting back a file that storage lost adds nothing: an account over its space since premium ended may.
+        if (found.isEmpty() || bytes > found.get().getFullBytes() + found.get().getThumbBytes()) {
+            requireRoom(userId, id, bytes);
+        }
         return new PhotoUpload(
                 media.signPut(key(userId, id, FULL), CONTENT_TYPE, r.fullBytes(), UPLOAD_TTL),
                 media.signPut(key(userId, id, THUMB), CONTENT_TYPE, r.thumbBytes(), UPLOAD_TTL));
@@ -344,10 +353,27 @@ public class PhotoService {
                 + (visitId != null ? "visit_id" : "hike_id") + " = ?", Integer.class, userId,
                 visitId != null ? visitId : hikeId);
         if (live != null && live >= limit) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, visitId != null
+            Integer more = premium.premiumWouldAllow(userId).map(PremiumLimits::photosPerHike)
+                    .filter(most -> live < most).orElse(null);
+            throw atLimit(visitId != null
                     ? "A place can have at most " + limit + " photos."
-                    : "You've added " + limit + " photos, the most for a hike.");
+                    : "You've added " + limit + " photos, the most for a hike.",
+                    visitId != null ? "PLACE" : "HIKE", more);
         }
+    }
+
+    /**
+     * 409. Where premium would let this very photo on, and the account can get it, the problem says so: {@code limit}
+     * is what is full (HIKE, PLACE or ACCOUNT) and {@code premiumAllows} the number premium has there (photos, or for
+     * an account bytes). Without the two there is nothing more to be had.
+     */
+    private static ResponseStatusException atLimit(String detail, String full, Number premiumAllows) {
+        ResponseStatusException refused = new ResponseStatusException(HttpStatus.CONFLICT, detail);
+        if (premiumAllows != null) {
+            refused.getBody().setProperty("limit", full);
+            refused.getBody().setProperty("premiumAllows", premiumAllows);
+        }
+        return refused;
     }
 
     /** A photo never moves: not to another hike, and not between a hike and a place. */
@@ -401,8 +427,9 @@ public class PhotoService {
     private void requireRoom(UUID userId, UUID id, long adding) {
         Long stored = jdbc.queryForObject("select coalesce(sum(full_bytes + thumb_bytes), 0) from photo"
                 + " where user_id = ? and id <> ? and deleted_at is null", Long.class, userId, id);
-        if (stored != null && stored + adding > properties.accountBytes()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, ACCOUNT_FULL);
+        if (stored != null && stored + adding > premium.limits(userId).photoBytes()) {
+            throw atLimit(ACCOUNT_FULL, "ACCOUNT", premium.premiumWouldAllow(userId).map(PremiumLimits::photoBytes)
+                    .filter(most -> stored + adding <= most).orElse(null));
         }
     }
 

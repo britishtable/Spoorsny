@@ -166,6 +166,7 @@ public class CommentService {
         if (rows.stream().anyMatch(r -> r.author().equals(me))) {
             authors.put(me, people.self(me));
         }
+        people.withBadges(authors.values()).forEach(author -> authors.put(author.id(), author));
         List<Comment> out = new ArrayList<>();
         for (Row r : rows) {
             Person author = authors.get(r.author());

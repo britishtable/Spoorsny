@@ -210,6 +210,11 @@ class PremiumServiceTest {
         grant(jdbc, granted, "TESTER", in(Duration.ofDays(7)));
         assertThat(premium.entitlement(granted).premium()).isTrue();
         assertThat(premium.entitlement(granted).paid()).isFalse();
+
+        // The tester's grant makes a test purchase count, and nobody paid for it.
+        sub(jdbc, granted, Source.PLAY, Plan.YEARLY, SubState.ACTIVE, in(Duration.ofDays(7)), null, false, true);
+        assertThat(premium.entitlement(granted).state()).isEqualTo(SubState.ACTIVE);
+        assertThat(premium.entitlement(granted).paid()).isFalse();
     }
 
     @Test

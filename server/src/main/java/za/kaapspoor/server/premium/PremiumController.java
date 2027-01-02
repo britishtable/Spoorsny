@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import za.kaapspoor.server.premium.PremiumDtos.FreeRegionWrite;
 import za.kaapspoor.server.premium.PremiumDtos.PremiumRecord;
 import za.kaapspoor.server.premium.PremiumDtos.PremiumResponse;
+import za.kaapspoor.server.premium.PremiumDtos.SupporterBadgeWrite;
 import za.kaapspoor.server.web.BadRequestException;
 import za.kaapspoor.server.web.RateLimits;
 import za.kaapspoor.server.web.RateLimits.Limit;
@@ -32,6 +33,7 @@ public class PremiumController {
     static final String NO_ANSWER = "We couldn't check with Google Play just now. Try again in a few minutes.";
     static final String CHANGED_LATELY = "Your free offline map can be changed once every 30 days.";
     static final String NOT_A_REGION = "That isn't a region.";
+    static final String SHOW_OR_HIDE = "Say whether to show the badge.";
 
     private static final Pattern REGION_GROUP = Pattern.compile("[a-z0-9-]{1,64}");
     private static final Logger log = LoggerFactory.getLogger(PremiumController.class);
@@ -105,6 +107,19 @@ public class PremiumController {
             throw refused;
         }
         return now;
+    }
+
+    /** Shows or hides the supporter badge beside the account's name, and answers as the GET does. */
+    @PutMapping("/supporter-badge")
+    public PremiumResponse showSupporterBadge(@AuthenticationPrincipal Jwt jwt,
+            @RequestBody(required = false) SupporterBadgeWrite body) {
+        limits.hit(Limit.PREMIUM_READ_ACCOUNT, jwt.getSubject());
+        if (body == null || body.show() == null) {
+            throw new BadRequestException(SHOW_OR_HIDE);
+        }
+        UUID userId = UUID.fromString(jwt.getSubject());
+        premium.showSupporterBadge(userId, body.show());
+        return answer(userId);
     }
 
     private PremiumResponse answer(UUID userId) {

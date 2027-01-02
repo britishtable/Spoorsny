@@ -76,6 +76,15 @@ class RegionLimitTestersModeTest {
         }
     }
 
+    /** What Premium would allow is told only to someone who can have it. */
+    @Test
+    void premiumsPhotoNumbersAreOfferedToATesterAndNobodyElse() throws Exception {
+        User tester = api.user("Tester");
+        jdbc.update("update app_user set founding_tester = true where id = ?", tester.id());
+        assertThat(api.premiumOf(tester).get("premiumLimits").get("photosPerHike").asInt()).isEqualTo(100);
+        assertThat(api.premiumOf(api.user("Ordinary")).has("premiumLimits")).isFalse();
+    }
+
     @Test
     void aPhoneSignedOutIsNotLimited() throws Exception {
         mvc.perform(get("/api/v1/premium/mode")).andExpect(status().isOk()).andExpect(jsonPath("$.limit").value(false));

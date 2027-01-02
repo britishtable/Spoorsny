@@ -238,12 +238,12 @@ class PremiumApiTest {
         record(u).andExpect(status().isUnauthorized());
     }
 
-    /** Until the supporter badge is built, nothing any member is sent says who has premium, not even to a friend. */
+    /** Premium that is not paid for is never told to another member, not even a friend. Paid, the badge says so: SupporterBadgeApiTest. */
     @Test
     void noOtherMemberIsToldWhoHasPremium() throws Exception {
         User payer = api.user("Payer Person");
         User friend = api.user("Friend Person");
-        sub(jdbc, payer.id(), Source.PLAY, SubState.ACTIVE, now.plus(Duration.ofDays(30)));
+        sub(jdbc, payer.id(), Source.PLAY, Plan.YEARLY, SubState.TRIAL, now.plus(Duration.ofDays(7)), null, true, false);
         grant(jdbc, payer.id(), "TESTER", null);
         jdbc.update("update app_user set founding_tester = true, searchable = true, email_verified = true where id in (?, ?)",
                 payer.id(), friend.id());

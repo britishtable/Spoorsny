@@ -53,13 +53,13 @@ public class FriendService {
 
     @Transactional(readOnly = true)
     public FriendsOverview overview(UUID me) {
-        List<Person> friends = jdbc.queryForList(
+        List<Person> friends = people.withBadges(jdbc.queryForList(
                         "select case when user_a = ? then user_b else user_a end from friendship where ? in (user_a, user_b)",
                         UUID.class, me, me).stream()
                 .map(id -> people.person(me, id)).flatMap(Optional::stream)
                 .sorted(Comparator.comparing(Person::displayName, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Person::id))
-                .toList();
+                .toList());
         List<FriendRequest> incoming = requests(me,
                 "select r.id, r.from_user as other, r.created_at from friend_request r"
                         + " where r.to_user = ? and r.declined_at is null order by r.created_at, r.id", false);

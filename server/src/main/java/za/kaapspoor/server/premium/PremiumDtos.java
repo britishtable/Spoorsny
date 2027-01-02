@@ -2,6 +2,7 @@ package za.kaapspoor.server.premium;
 
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -33,6 +34,10 @@ public final class PremiumDtos {
      *     finds it missing takes it as false
      * @param endedAt when premium ended, or for a payment on hold when the hold began; null while premium, when the
      *     account never had it, and when {@code regionLimit} is false
+     * @param limits what the account may store now
+     * @param premiumLimits what it could store with premium; absent when it has premium, or cannot get it
+     * @param supporterBadge whether the supporter badge is shown beside its name; absent without a subscription that is
+     *     paid for, and then there is nothing to switch
      * @param asOf the server's clock when it answered, so the phone need not trust its own
      */
     public record PremiumResponse(
@@ -55,7 +60,12 @@ public final class PremiumDtos {
             @Schema(types = {"boolean", "null"}) Boolean regionLimit,
             @Schema(types = {"string", "null"}) Instant endedAt,
             @Schema(requiredMode = REQUIRED) PremiumLimits limits,
+            @JsonInclude(JsonInclude.Include.NON_NULL) PremiumLimits premiumLimits,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean supporterBadge,
             @Schema(requiredMode = REQUIRED) Instant asOf) {}
+
+    /** Whether to show the supporter badge beside the account's name. */
+    public record SupporterBadgeWrite(@Schema(requiredMode = REQUIRED) Boolean show) {}
 
     /** Whether a phone that is signed out is held to one free offline map. True only when anyone may buy premium. */
     public record PremiumModeResponse(@Schema(requiredMode = REQUIRED) boolean limit) {}
