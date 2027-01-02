@@ -40,6 +40,16 @@ describe('PersonRow', () => {
 		expect(screen.getByRole('link', { name: 'Sam Dlamini' }).getAttribute('href')).toBe('/profile?id=p1');
 	});
 
+	it('marks a supporter beside the name, and nobody else', () => {
+		const row = render(PersonRow, { person: { ...sam(0), supporter: true } });
+		expect(screen.getByRole('img', { name: 'Supporter' })).toBeTruthy();
+		// The name is still the link's whole name.
+		expect(screen.getByRole('link', { name: 'Sam Dlamini' })).toBeTruthy();
+		row.unmount();
+		render(PersonRow, { person: sam(0) });
+		expect(screen.queryByRole('img', { name: 'Supporter' })).toBeNull();
+	});
+
 	it('is no link where there may be no profile to open', () => {
 		render(PersonRow, { person: sam(0), linked: false });
 		expect(screen.queryByRole('link')).toBeNull();

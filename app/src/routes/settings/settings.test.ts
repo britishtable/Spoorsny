@@ -605,6 +605,61 @@ describe('settings: friends and privacy', () => {
   });
 });
 
+describe('settings: the supporter badge', () => {
+  const NAME = 'Show a supporter badge beside my name';
+  const answer = (over: object) => ({
+    premium: true, until: new Date(Date.now() + 86_400_000).toISOString(), state: 'ACTIVE', plan: 'YEARLY', source: 'PLAY', willRenew: true,
+    limits: { photosPerHike: 100, photoBytes: 5_000_000_000 }, asOf: new Date().toISOString(), ...over
+  });
+  let stop: () => void = () => {};
+  let shown: boolean[] = [];
+  let up = true;
+  afterEach(() => { stop(); localStorage.removeItem('spoorsny.premium:u1'); });
+
+  async function signedInWith(over: object) {
+    shown = [];
+    up = true;
+    const s: StoredSession = { accessToken: 'a', accessExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: 'r', user: { id: 'u1', displayName: 'T', initials: 'T', role: 'USER' } };
+    configureSession({ storage: { load: () => s, save: () => {}, clear: () => {} }, baseUrl: 'http://srv',
+      fetch: (async (r: Request) => {
+        if (r.url.endsWith('/me/premium')) return json(answer(over));
+        if (r.url.endsWith('/me/premium/supporter-badge')) {
+          if (!up) throw new TypeError('offline');
+          const { show } = await r.json();
+          shown.push(show);
+          return json(answer({ ...over, supporterBadge: show }));
+        }
+        return json({}, 404);
+      }) as typeof fetch });
+    restoreSession();
+    const { premiumAnswer, startPremium } = await import('$lib/premium/entitlement');
+    stop = startPremium();
+    await waitFor(() => expect(get(premiumAnswer)).not.toBeNull());
+    render(Page);
+  }
+  const badge = () => screen.queryByRole('switch', { name: NAME }) as HTMLInputElement | null;
+
+  it('is offered to someone who pays, and saved on the server', async () => {
+    await signedInWith({ supporterBadge: true });
+    expect(badge()!.checked).toBe(true);
+    await fireEvent.click(badge()!);
+    await waitFor(() => expect(shown).toEqual([false]));
+    await waitFor(() => expect(badge()!.disabled).toBe(false));
+    expect(badge()!.checked).toBe(false);
+
+    up = false;
+    await fireEvent.click(badge()!);
+    expect(await screen.findByText("Couldn't save that. Try again.")).toBeTruthy();
+    expect(badge()!.checked).toBe(false);
+  });
+
+  it('is not there for anyone else', async () => {
+    await signedInWith({ state: null, plan: null, source: null });
+    expect(screen.getByRole('switch', { name: 'Let people find me by name' })).toBeTruthy();
+    expect(badge()).toBeNull();
+  });
+});
+
 describe('settings: larger text', () => {
   const norm = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
 

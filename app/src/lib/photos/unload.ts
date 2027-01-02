@@ -3,10 +3,10 @@ import { viewer } from '$lib/journal/store';
 import { NATIVE } from '$lib/native/flag';
 import { photoRecords } from './store';
 
-/** How many of the signed-in viewer's photos (or unowned ones) wait for their files to go up. */
+/** How many of the signed-in viewer's photos (or unowned ones) wait for their files to go up. One held at a limit does not wait for this page. */
 const waitingToUpload = derived([photoRecords, viewer], ([$p, $v]) =>
   // Signed out, nothing uploads: the photos wait for an account, not for this page.
-  $v === null ? 0 : $p.filter((p) => !p.deleted && p.pending && !p.uploaded && (p.owner === null || p.owner === $v)).length,
+  $v === null ? 0 : $p.filter((p) => !p.deleted && p.pending && !p.uploaded && !p.held && (p.owner === null || p.owner === $v)).length,
 );
 
 /**

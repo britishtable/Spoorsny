@@ -244,11 +244,12 @@ it('never mentions the website, a card or paying anywhere but Google Play', asyn
 	}
 });
 
-it('claims no feature this version does not have', () => {
+it('names every feature this version has', () => {
 	show(a());
 	expect(text()).toContain('Every offline region, with its updates');
 	expect(text()).toContain('One offline region, with its updates');
-	expect(text()).not.toMatch(/badge|100 photos/);
+	expect(text()).toContain('100 photos on a hike, and 5 GB for them all');
+	expect(text()).toContain('A supporter badge beside your name');
 });
 
 it('without the key there is nothing here', () => {

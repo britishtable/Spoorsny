@@ -93,6 +93,18 @@ describe('profile page', () => {
 		expect(screen.queryByText(/This is your profile/)).toBeNull();
 	});
 
+	it('a supporter has a mark beside the name', async () => {
+		profile = { ...full, person: { ...sam, supporter: true } };
+		const page = render(Page);
+		expect(await screen.findByRole('img', { name: 'Supporter' })).toBeTruthy();
+		expect(screen.getByRole('heading', { level: 1, name: 'Sam van Wyk' })).toBeTruthy();
+		page.unmount();
+		profile = full;
+		render(Page);
+		await screen.findByRole('heading', { level: 1, name: 'Sam van Wyk' });
+		expect(screen.queryByRole('img', { name: 'Supporter' })).toBeNull();
+	});
+
 	it('opening the profile of someone who accepted your request makes that seen', async () => {
 		accepted = [{ person: sam, seen: false }, { person: { ...sam, id: 'p2' }, seen: false }];
 		await refreshNews();

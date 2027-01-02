@@ -3,7 +3,7 @@ import { api, session } from '$lib/account/session';
 
 export type Relation = 'NONE' | 'FRIEND' | 'REQUEST_SENT' | 'REQUEST_RECEIVED';
 /** `avatarUrl` is a link to their picture, good for a while; none when they have no picture. */
-export interface Person { id: string; displayName: string; initials: string; mutualFriends: number; relation: Relation; avatarUrl?: string | null }
+export interface Person { id: string; displayName: string; initials: string; mutualFriends: number; relation: Relation; avatarUrl?: string | null; supporter?: boolean }
 export interface FriendRequest { id: string; person: Person; sentAt: string }
 export interface Overview { friends: Person[]; incoming: FriendRequest[]; outgoing: FriendRequest[] }
 

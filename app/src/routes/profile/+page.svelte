@@ -24,6 +24,7 @@
   import HikesUnread from '$lib/components/HikesUnread.svelte';
   import FriendHikeRow from '$lib/components/FriendHikeRow.svelte';
   import PersonMenu from '$lib/components/PersonMenu.svelte';
+  import SupporterBadge from '$lib/components/SupporterBadge.svelte';
   import ReportDialog from '$lib/components/ReportDialog.svelte';
 
   const WRONG = 'Something went wrong. Try again.';
@@ -224,7 +225,7 @@
     <div class="top">
       <Avatar {person} size={96} />
       <div class="title">
-        <h1>{person.displayName}</h1>
+        <div class="name"><h1>{person.displayName}</h1>{#if person.supporter}<SupporterBadge />{/if}</div>
         {#if profile.mine}
           <a class="change" href="{base}/account">Change your picture</a>
         {:else}
@@ -315,7 +316,8 @@
   .mine { margin: 0 0 1rem; line-height: 1.45; font-size: var(--ks-text-sm); color: var(--ks-page-muted); }
   .top { display: flex; align-items: center; gap: 1rem; }
   .title { flex: 1; min-width: 0; }
-  h1 { margin: 0; overflow-wrap: anywhere; }
+  .name { display: flex; align-items: center; gap: 0.5rem; }
+  h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.4rem; }
   .change { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   .confirm { margin-top: 0.75rem; }

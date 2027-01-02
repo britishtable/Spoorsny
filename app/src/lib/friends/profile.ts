@@ -20,8 +20,8 @@ export interface Profile { person: Person; mine: boolean; stats: Stats; places: 
 export async function loadProfile(id: string): Promise<Profile | null> {
 	try {
 		const p = (await ask((c) => c.GET('/api/v1/people/{id}/profile', { params: { path: { id } } }))) as Profile;
-		// The link to the picture stops working after a while: it is not kept. Nor is an answer for someone who has just signed out.
-		if (p.mine && get(session)?.id === id) keepProfile(id, JSON.stringify({ ...p, person: { ...p.person, avatarUrl: null } }));
+		// The link to the picture stops working after a while: it is not kept. Nor is the supporter badge, which may be gone by then, nor an answer for someone who has just signed out.
+		if (p.mine && get(session)?.id === id) keepProfile(id, JSON.stringify({ ...p, person: { ...p.person, avatarUrl: null, supporter: undefined } }));
 		return p;
 	} catch (e) {
 		if (e instanceof FriendsError && e.status === 404) return null;

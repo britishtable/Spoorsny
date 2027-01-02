@@ -36,6 +36,14 @@ beforeEach(() => {
 });
 
 describe('Comments', () => {
+	it("marks a supporter's comment, and no other", async () => {
+		h.load.mockResolvedValue([comment('c1', { person: { ...sam, supporter: true } }), comment('c2', { person: me, mine: true })]);
+		show();
+		const [theirs, mine] = await screen.findAllByRole('listitem');
+		expect(within(theirs).getByRole('img', { name: 'Supporter' })).toBeTruthy();
+		expect(within(mine).queryByRole('img', { name: 'Supporter' })).toBeNull();
+	});
+
 	it('shows each with who, the day and "edited", as plain text, and no clock time', async () => {
 		h.load.mockResolvedValue([comment('c1', { body: '<b>x</b>\nand more', edited: true })]);
 		show();

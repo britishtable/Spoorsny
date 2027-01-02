@@ -1,6 +1,7 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import type { components } from '$lib/api/schema';
 import { api, session } from '$lib/account/session';
+import { photoLimit } from '$lib/photos/store';
 import { premiumKey } from './kept';
 
 /**
@@ -87,6 +88,12 @@ export async function refreshPremium(): Promise<boolean> {
 	return keep(id, data);
 }
 
+/** How many photos a hike may have, where the answer says. Before the first answer it is what /me said (session.ts). */
+function learnPhotoLimit(answer: PremiumAnswer): void {
+	const most = answer.limits?.photosPerHike;
+	if (typeof most === 'number' && most > 0) photoLimit.set(most);
+}
+
 function keep(id: string, data: PremiumAnswer | undefined): data is PremiumAnswer {
 	// Signed out, or someone else signed in, while the answer was on its way: it is not theirs.
 	if (!data || typeof data.premium !== 'boolean' || get(session)?.id !== id) return false;
@@ -95,6 +102,7 @@ function keep(id: string, data: PremiumAnswer | undefined): data is PremiumAnswe
 	keptStore.set(kept);
 	lookedAt.set(clock());
 	freshStore.set({ userId: id, ...kept });
+	learnPhotoLimit(data);
 	return true;
 }
 
@@ -113,6 +121,19 @@ export async function chooseFreeRegion(group: string): Promise<'ok' | 'refused' 
 		return response.ok && keep(id, data) ? 'ok' : 'failed';
 	} catch {
 		return 'failed';
+	}
+}
+
+/** Shows or hides the supporter badge beside the account's name. False when the server did not say it was done. Never throws. */
+export async function showSupporterBadge(show: boolean): Promise<boolean> {
+	const id = get(session)?.id;
+	const client = id ? api() : null;
+	if (!id || !client) return false;
+	try {
+		const { data, response } = await client.PUT('/api/v1/me/premium/supporter-badge', { body: { show } });
+		return response.ok && keep(id, data);
+	} catch {
+		return false;
 	}
 }
 
@@ -149,7 +170,10 @@ export function startPremium(opts: { storage?: Storage; now?: () => number } = {
 		if (id === current) return;
 		current = id;
 		freshStore.set(null);
-		keptStore.set(id ? readKept(id) : null);
+		const kept = id ? readKept(id) : null;
+		keptStore.set(kept);
+		// With no signal a subscriber still has Premium's number of photos.
+		if (kept && premiumNow(kept, clock())) learnPhotoLimit(kept.answer);
 		lookedAt.set(clock());
 		if (id) ask();
 	});

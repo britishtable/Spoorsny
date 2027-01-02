@@ -6,7 +6,7 @@ import { lastOwnProfile, loadProfile, statsLine } from './profile';
 const stats = { hikes: 12, distanceM: 143_400, ascentM: 9200, placesTotal: 31, placesThisYear: 7 };
 const none = { hikes: 0, distanceM: 0, ascentM: 0, placesTotal: 0, placesThisYear: 0 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-const person = (id: string) => ({ id, displayName: 'Thandi', initials: 'T', mutualFriends: 0, relation: 'NONE', avatarUrl: 'https://media.test/signed' });
+const person = (id: string) => ({ id, displayName: 'Thandi', initials: 'T', mutualFriends: 0, relation: 'NONE', avatarUrl: 'https://media.test/signed', supporter: true });
 
 describe('statsLine', () => {
 	it('says each figure in words', () => {
@@ -40,6 +40,7 @@ describe('loadProfile', () => {
 		await loadProfile('u1');
 		expect(lastOwnProfile('u1')?.stats).toEqual(stats);
 		expect(JSON.stringify({ ...localStorage })).not.toContain('media.test');
+		expect(lastOwnProfile('u1')?.person.supporter).toBeUndefined();
 		await signOut();
 		expect(lastOwnProfile('u1')).toBeNull();
 		expect(Object.keys(localStorage).filter((k) => k.startsWith('spoorsny.profile'))).toEqual([]);

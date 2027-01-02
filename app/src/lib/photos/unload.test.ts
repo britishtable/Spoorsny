@@ -43,6 +43,13 @@ describe('the website warns before closing while photos wait to upload', () => {
     expect(leave()).toBe(false);
   });
 
+  it('a photo held at the free limit is not waiting for this page', async () => {
+    stop = unload.guardPhotoUploads();
+    const p = await photos.addPhoto('h1', ready, null);
+    await photos.applyServerPhoto(p.id, (c) => c && { ...c, held: 'HIKE' });
+    expect(leave()).toBe(false);
+  });
+
   it("another account's waiting photos don't count", async () => {
     stop = unload.guardPhotoUploads();
     journal.viewer.set('other');

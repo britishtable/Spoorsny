@@ -146,9 +146,10 @@ function baseUrl(): string | null {
 
 function setCurrent(s: StoredSession | null) {
 	current = s;
+	// First: whoever hears of the new user may already know something of theirs (the photo limit Premium gives).
+	followUser(s ? s.user.id : null);
 	store.set(s ? s.user : null);
 	viewer.set(s ? s.user.id : null);
-	followUser(s ? s.user.id : null);
 }
 
 function guard<T>(fn: () => T): T | null {

@@ -20,7 +20,7 @@
   import { saDate } from '$lib/journal/sa-date';
   import { loadBlocked, unblockPerson, type BlockedPerson } from '$lib/friends/friends';
   import type { Visibility } from '$lib/data/types';
-  import { premiumAnswer } from '$lib/premium/entitlement';
+  import { isPremium, premiumAnswer, showSupporterBadge } from '$lib/premium/entitlement';
   import { BUYING } from '$lib/premium/store';
   import { concerns } from '$lib/premium/words';
   import DownloadedMaps from '$lib/components/DownloadedMaps.svelte';
@@ -101,6 +101,19 @@
     } finally {
       savingSearch = false;
     }
+  }
+
+  // Only someone with a subscription that is paid for has a badge to show: for anyone else the server says nothing of it.
+  let badge = $derived($isPremium ? ($premiumAnswer?.supporterBadge ?? null) : null);
+  let badgeError = $state(false);
+  let savingBadge = $state(false);
+  async function changeBadge(e: Event) {
+    const box = e.currentTarget as HTMLInputElement;
+    badgeError = false;
+    savingBadge = true;
+    badgeError = !(await showSupporterBadge(box.checked));
+    savingBadge = false;
+    if (badgeError) box.checked = badge === true;
   }
 
   let blocked = $state<BlockedPerson[] | null>(null);
@@ -270,6 +283,13 @@
         </label>
         <p class="ks-row-about">Off: only people with your invite link can add you.</p>
         {#if searchError}<p class="error" role="alert">{searchError}</p>{/if}
+        {#if badge !== null}
+          <label class="switch">
+            <span>Show a supporter badge beside my name</span>
+            <input type="checkbox" role="switch" class="ks-switch" checked={badge} disabled={savingBadge} onchange={changeBadge} />
+          </label>
+          {#if badgeError}<p class="error" role="alert">Couldn't save that. Try again.</p>{/if}
+        {/if}
         <h3 class="ks-row-title">Blocked people</h3>
         {#if blocked && blocked.length}
           <ul class="blocked">

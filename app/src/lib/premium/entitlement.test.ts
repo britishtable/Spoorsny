@@ -1,8 +1,9 @@
 import { get } from 'svelte/store';
+import { photoLimit } from '$lib/photos/store';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { configureSession, restoreSession, signOut, type StoredSession, type TokenStorage } from '$lib/account/session';
 import {
-	isPremium, premiumAnswer, premiumNow, refreshPremium, RENEWING_ALLOWANCE_MS, startPremium, type Kept, type PremiumAnswer
+	isPremium, premiumAnswer, premiumNow, refreshPremium, RENEWING_ALLOWANCE_MS, showSupporterBadge, startPremium, type Kept, type PremiumAnswer
 } from './entitlement';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -82,6 +83,7 @@ describe('premiumNow', () => {
 
 describe('the kept answer', () => {
 	let answer: () => Response | Promise<Response>;
+	let badge: (show: boolean) => Response;
 	let asked: number;
 	let now: number;
 	let stop: (() => void) | null;
@@ -113,6 +115,7 @@ describe('the kept answer', () => {
 			const req = input instanceof Request ? input : new Request(input, init);
 			const p = new URL(req.url).pathname;
 			if (p === '/api/v1/me/premium') { asked++; return answer(); }
+			if (p === '/api/v1/me/premium/supporter-badge') return badge((await req.json()).show);
 			if (p === '/api/v1/auth/logout') return new Response(null, { status: 204 });
 			return new Response(null, { status: 404 });
 		}) as typeof fetch;
@@ -237,6 +240,40 @@ describe('the kept answer', () => {
 		expect(get(premiumAnswer)).toBeNull();
 		expect(await refreshPremium()).toBe(false);
 		expect(asked).toBe(0);
+	});
+
+	it('the photo limit follows the answer, and the kept one where there is no signal', async () => {
+		signInAs('u1');
+		start();
+		await flush();
+		expect(get(photoLimit)).toBe(100);
+		answer = () => json(free());
+		await refreshPremium();
+		expect(get(photoLimit)).toBe(20);
+		answer = () => json(paid(NOW + 10 * DAY));
+		await refreshPremium();
+		stop!();
+		await signOut();
+		expect(get(photoLimit)).toBe(20);
+
+		answer = () => { throw new TypeError('offline'); };
+		start();
+		signInAs('u1');
+		await flush();
+		expect(get(photoLimit)).toBe(100);
+	});
+
+	it('the supporter badge is switched on the server, and its answer is kept', async () => {
+		answer = () => json(paid(NOW + 10 * DAY, { supporterBadge: true }));
+		signInAs('u1');
+		start();
+		await flush();
+		badge = (show) => json(paid(NOW + 10 * DAY, { supporterBadge: show }));
+		expect(await showSupporterBadge(false)).toBe(true);
+		expect(get(premiumAnswer)?.supporterBadge).toBe(false);
+		badge = () => { throw new TypeError('offline'); };
+		expect(await showSupporterBadge(true)).toBe(false);
+		expect(get(premiumAnswer)?.supporterBadge).toBe(false);
 	});
 
 	it('a damaged kept answer is read as none', async () => {

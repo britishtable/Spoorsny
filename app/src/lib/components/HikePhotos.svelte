@@ -5,6 +5,7 @@
    * says so while it waits.
    */
   import { onDestroy, onMount, tick } from 'svelte';
+  import { base } from '$app/paths';
   import { NATIVE } from '$lib/native/flag';
   import type { Hike } from '$lib/data/types';
   import { viewer } from '$lib/journal/store';
@@ -13,6 +14,8 @@
   import type { Visit } from '$lib/visits/store';
   import { addPhotos, type AddResult } from '$lib/photos/add';
   import { mayUploadPhotos, photosWifiOnly } from '$lib/photos/settings';
+  import { photoOffer } from '$lib/premium/photo-limit';
+  import { photosFull, spaceFull } from '$lib/premium/words';
   import PhotoViewer from './PhotoViewer.svelte';
 
   let { hike = null, visit = null, track, editable, openId = null }: {
@@ -34,9 +37,15 @@
   let result = $state<AddResult | null>(null);
   let wifiHeld = $state(false);
 
-  let waiting = $derived($list.filter((p) => p.pending && !p.uploaded));
+  let waiting = $derived($list.filter((p) => p.pending && !p.uploaded && !p.held));
   let left = $derived(Math.max(0, $photoLimit - $list.length));
   let full = $derived($list.length >= $photoLimit);
+  /** When it is full: how many are on it, without those that wait for room there. */
+  let there = $derived(Math.max($photoLimit, $list.filter((p) => !p.held || p.held === 'ACCOUNT').length));
+  let allowed = $derived($photoOffer?.premium.photosPerHike ?? 0);
+  let morePhotos = $derived(full && allowed > there ? photosFull(there, allowed, visit !== null) : null);
+  let moreSpace = $derived($photoOffer && $list.some((p) => p.held === 'ACCOUNT')
+    ? spaceFull($photoOffer.now.photoBytes, $photoOffer.premium.photoBytes) : null);
 
   onMount(() => {
     void loadPhotos().catch(() => {});
@@ -93,6 +102,7 @@
 
   function status(p: Photo): string | null {
     if (p.syncError) return `Couldn't sync: ${p.syncError}`;
+    if (p.held) return 'Waiting for room';
     if (p.pending && !p.uploaded) return wifiHeld ? 'Waiting for Wi-Fi' : 'Waiting to upload';
     return null;
   }
@@ -121,6 +131,10 @@
 
   const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 </script>
+
+{#snippet more(text: string)}
+  <p class="note">{text} <a href="{base}/premium">See Premium</a></p>
+{/snippet}
 
 {#if editable || $list.length}
   <section class="photos" aria-labelledby="photos-{key}">
@@ -159,7 +173,9 @@
       </ul>
     {/if}
     {#if editable && $list.length}
-      <p class="note">{full ? new PhotoLimitError($photoLimit, visit !== null).message : `${left} more can be added.`}</p>
+      {#if morePhotos}{@render more(morePhotos)}
+      {:else}<p class="note">{full ? new PhotoLimitError($photoLimit, visit !== null).message : `${left} more can be added.`}</p>{/if}
+      {#if moreSpace}{@render more(moreSpace)}{/if}
     {/if}
     <!-- Signed out, nothing uploads: the photos wait for an account, not for this page. -->
     {#if !NATIVE && $viewer !== null && waiting.length}
@@ -191,6 +207,7 @@
   .status { font-size: var(--ks-text-xs); color: var(--ks-page-muted); line-height: 1.25; }
   .status.err { color: var(--ks-error); }
   .note { margin: 0.5rem 0; font-size: var(--ks-text-sm); line-height: 1.4; color: var(--ks-page-muted); }
+  .note a { color: inherit; text-underline-offset: 2px; }
   .failed { margin: 0.5rem 0; color: var(--ks-error); font-size: var(--ks-text-sm); }
   .failed p { margin: 0; }
   .failed ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }

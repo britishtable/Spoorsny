@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PremiumAnswer } from './entitlement';
-import { concerns, day, noticeFor, standing, terms } from './words';
+import { concerns, day, EXTRAS, noticeFor, photosFull, spaceFull, standing, terms } from './words';
 
 const NOW = Date.parse('2027-03-07T08:00:00Z');
 const a = (over: Partial<PremiumAnswer>): PremiumAnswer => ({
@@ -18,6 +18,19 @@ describe('the terms', () => {
 	it('say nothing of a free week to someone who gets none', () => {
 		expect(terms(yearly, false)).toBe('R 399,00 a year until you cancel. Renews each year. Cancel any time in Google Play.');
 		expect(terms({ id: 'monthly', price: 'R 49,00', perMonth: null, trialDays: null }, true)).toBe('R 49,00 a month until you cancel. Renews each month. Cancel any time in Google Play.');
+	});
+});
+
+describe('what Premium gives', () => {
+	it('is all built', () => {
+		expect(EXTRAS.filter((e) => e.ready).map((e) => e.text)).toEqual([
+			'Every offline region, with its updates', '100 photos on a hike, and 5 GB for them all', 'A supporter badge beside your name'
+		]);
+	});
+	it('the photo limits, in the spec\'s words', () => {
+		expect(photosFull(20, 100)).toBe('20 photos on this hike. Premium allows 100.');
+		expect(photosFull(20, 100, true)).toBe('20 photos on this place. Premium allows 100.');
+		expect(spaceFull(500_000_000, 5_000_000_000)).toBe('Your photos fill the 500 MB an account can keep. Premium allows 5 GB.');
 	});
 });
 

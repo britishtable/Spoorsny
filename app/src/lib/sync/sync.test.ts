@@ -27,6 +27,7 @@ import { walkedFigures, type HikeSummary, type MeasuredSummary } from '$lib/hike
 import { movePart } from '$lib/hike/move-part';
 import { NOTHING_IN_BOTH } from './hike-line';
 import { makeSummary, trackOf as lineOf } from '$lib/hike/summary-view';
+import { startPremium } from '$lib/premium/entitlement';
 import { keptSummary } from '$lib/library/figures';
 import HikeLog from '$lib/components/HikeLog.svelte';
 
@@ -631,6 +632,21 @@ describe('sync engine', () => {
 		await signInAs('a');
 		await vi.waitFor(() => expect(server.hikePuts).toHaveLength(1));
 		await syncNow();
+		stop();
+	});
+
+	it('Premium coming on starts a sync, for the photos a free limit held', async () => {
+		await signInAs('a');
+		const stop = startSync();
+		await syncNow();
+		const before = server.hikeGets.length;
+		const answer = { premium: true, until: null, asOf: new Date().toISOString(), limits: { photosPerHike: 100, photoBytes: 1 } };
+		localStorage.setItem('spoorsny.premium:user-a', JSON.stringify({ answer, heardAt: Date.now() }));
+		const stopPremium = startPremium();
+		await vi.waitFor(() => expect(server.hikeGets.length).toBe(before + 1));
+		await syncNow();
+		stopPremium();
+		localStorage.removeItem('spoorsny.premium:user-a');
 		stop();
 	});
 

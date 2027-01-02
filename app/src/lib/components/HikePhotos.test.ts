@@ -1,3 +1,4 @@
+import { get, type Writable } from 'svelte/store';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
@@ -12,6 +13,20 @@ vi.mock('$lib/photos/settings', async (original) => ({
   ...(await original<typeof import('$lib/photos/settings')>()),
   mayUploadPhotos: async () => flag.mayUpload,
 }));
+
+const h = vi.hoisted(() => ({
+  answer: null as unknown as Writable<unknown>, premium: null as unknown as Writable<boolean>, hike: null as unknown as Writable<unknown>,
+}));
+vi.mock('$lib/premium/entitlement', async () => {
+  const { writable } = await import('svelte/store');
+  h.answer = writable(null);
+  h.premium = writable(false);
+  return { premiumAnswer: h.answer, isPremium: h.premium };
+});
+vi.mock('$lib/hike/session.svelte', async () => {
+  h.hike = (await import('svelte/store')).writable(null);
+  return { hikeSession: h.hike };
+});
 
 import HikePhotos from './HikePhotos.svelte';
 import * as photos from '$lib/photos/store';
@@ -28,6 +43,9 @@ const prepared = (takenAt: string | null = null): PreparedPhoto => ({ full: jpeg
 beforeEach(async () => {
   flag.native = false;
   flag.mayUpload = true;
+  h.answer.set(null);
+  h.premium.set(false);
+  h.hike.set(null);
   globalThis.indexedDB = new IDBFactory();
   await photos.resetPhotosForTests();
   photos.photoLimit.set(20);
@@ -115,6 +133,89 @@ describe('HikePhotos', () => {
     await photos.addPhoto('h1', prepared(), null);
     expect(await screen.findByText("You've added 3 photos, the most for a hike.")).toBeTruthy();
     expect(screen.queryByLabelText('Add photos')).toBeNull();
+  });
+
+  describe('at the free limit', () => {
+    const offered = { premium: false, premiumLimits: { photosPerHike: 100, photoBytes: 5_000_000_000 }, limits: { photosPerHike: 3, photoBytes: 500_000_000 } };
+    const note = () => screen.queryByText(/Premium allows/)?.closest('p')?.textContent?.replace(/\s+/g, ' ').trim();
+    const add = async (n: number, to: photos.PhotoParent = { hikeId: 'h1' }) => {
+      for (let i = 0; i < n; i++) await photos.addPhoto(to, prepared(), null);
+    };
+
+    it('says what Premium allows, with a link, on the website as in the app', async () => {
+      photos.photoLimit.set(3);
+      await add(3);
+      h.answer.set(offered);
+      render(HikePhotos, { hike, track: null, editable: true });
+      const link = await screen.findByRole('link', { name: 'See Premium' });
+      expect(link.getAttribute('href')).toBe('/premium');
+      expect(note()).toBe('3 photos on this hike. Premium allows 100. See Premium');
+      expect(screen.queryByText(/the most for a hike/)).toBeNull();
+    });
+
+    it('counts what is there where Premium ended with more', async () => {
+      photos.photoLimit.set(20);
+      await add(5);
+      photos.photoLimit.set(3);
+      h.answer.set(offered);
+      render(HikePhotos, { hike, track: null, editable: true });
+      await screen.findByRole('link', { name: 'See Premium' });
+      expect(note()).toBe('5 photos on this hike. Premium allows 100. See Premium');
+      expect(screen.getAllByRole('button', { name: /^Photo \d of 5$/ })).toHaveLength(5);
+    });
+
+    it('has the same words for a place', async () => {
+      const visit = { id: 'v1', landmarkId: 'x', hikeId: null, visitedOn: null, description: '', visibility: 'FRIENDS', updatedAt: '2026-12-21T08:00:00.000Z', deleted: false, owner: null, pending: true } as Visit;
+      photos.photoLimit.set(2);
+      await add(2, { visitId: 'v1' });
+      h.answer.set(offered);
+      render(HikePhotos, { visit, track: null, editable: true });
+      await screen.findByRole('link', { name: 'See Premium' });
+      expect(note()).toBe('2 photos on this place. Premium allows 100. See Premium');
+    });
+
+    it.each([
+      ['Premium is off, or not to be had', () => h.answer.set({ premium: false, limits: offered.limits })],
+      ['the account was never heard from', () => h.answer.set(null)],
+      ['the hiker has Premium', () => { h.answer.set(offered); h.premium.set(true); }],
+      ['Premium allows no more', () => h.answer.set({ ...offered, premiumLimits: { photosPerHike: 3, photoBytes: 1 } })],
+      ['a hike is on', () => { h.answer.set(offered); h.hike.set({ hikeId: 'h1' }); }],
+    ])('says only the plain limit when %s', async (_, given) => {
+      photos.photoLimit.set(3);
+      await add(3);
+      given();
+      render(HikePhotos, { hike, track: null, editable: true });
+      expect(await screen.findByText("You've added 3 photos, the most for a hike.")).toBeTruthy();
+      expect(screen.queryByText(/Premium/)).toBeNull();
+    });
+
+    it('a photo the account has no room for waits, and the line says why', async () => {
+      viewer.set('me');
+      await add(1);
+      h.answer.set(offered);
+      const p = await photos.addPhoto('h1', prepared(), null);
+      await photos.applyServerPhoto(p.id, (c) => c && { ...c, held: 'ACCOUNT' });
+      render(HikePhotos, { hike, track: null, editable: true });
+      expect(await screen.findByText('Waiting for room')).toBeTruthy();
+      expect(note()).toBe('Your photos fill the 500 MB an account can keep. Premium allows 5 GB. See Premium');
+      // Only the other one needs the page kept open.
+      expect(screen.getByText('Still uploading 1 photo. Keep this page open.')).toBeTruthy();
+      // On a hike it only waits.
+      h.hike.set({ hikeId: 'h1' });
+      await waitFor(() => expect(screen.queryByText(/Premium/)).toBeNull());
+      expect(screen.getByText('Waiting for room')).toBeTruthy();
+    });
+
+    it('counts only what is on the hike, not what waits for room', async () => {
+      await add(5);
+      photos.photoLimit.set(3);
+      h.answer.set(offered);
+      for (const p of get(photos.photoRecords).slice(3)) await photos.applyServerPhoto(p.id, (c) => c && { ...c, held: 'HIKE' });
+      render(HikePhotos, { hike, track: null, editable: true });
+      await screen.findByRole('link', { name: 'See Premium' });
+      expect(note()).toBe('3 photos on this hike. Premium allows 100. See Premium');
+      expect(screen.getAllByText('Waiting for room')).toHaveLength(2);
+    });
   });
 
   it('adds picked files and reports the ones it could not', async () => {

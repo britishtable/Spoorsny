@@ -13,8 +13,8 @@ export const REMIND_MS = 2 * DAY_MS;
  */
 export const EXTRAS: { text: string; ready: boolean }[] = [
 	{ text: 'Every offline region, with its updates', ready: true },
-	{ text: '100 photos on a hike, and 5 GB for them all', ready: false },
-	{ text: 'A supporter badge beside your name', ready: false }
+	{ text: '100 photos on a hike, and 5 GB for them all', ready: true },
+	{ text: 'A supporter badge beside your name', ready: true }
 ];
 const REGION_LIMIT = EXTRAS[0].ready;
 
@@ -77,6 +77,14 @@ export function standing(a: PremiumAnswer, now: number): { plan: string; says: s
 	})();
 	return { plan, says };
 }
+
+/** In place of the plain limit, where Premium allows more. `n`: how many are there, more than the limit where Premium has ended. */
+export const photosFull = (n: number, allowed: number, onPlace = false): string =>
+	`${n} photos on this ${onPlace ? 'place' : 'hike'}. Premium allows ${allowed}.`;
+const size = (bytes: number) => (bytes >= 1e9 ? `${Math.round(bytes / 1e8) / 10} GB` : `${Math.round(bytes / 1e6)} MB`);
+/** The same for the space the account's photos take. */
+export const spaceFull = (now: number, allowed: number): string =>
+	`Your photos fill the ${size(now)} an account can keep. Premium allows ${size(allowed)}.`;
 
 /** The offline-region limit, as the spec words it. Names come from `groupName`. */
 export const MORE_MAPS = 'Offline maps beyond your free one are part of Premium.';

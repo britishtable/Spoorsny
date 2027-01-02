@@ -6,6 +6,12 @@ import type { Hike } from '$lib/data/types';
 import { api, configureSession, signIn, signOut, type StoredSession, type TokenStorage } from '$lib/account/session';
 import { replaceAll, setClockForTests, viewer } from '$lib/journal/store';
 import { resetDbForTests } from '$lib/journal/db';
+
+const premium = vi.hoisted(() => ({ on: false }));
+vi.mock('$lib/premium/entitlement', async () => {
+  const { readable } = await import('svelte/store');
+  return { isPremium: { subscribe: (fn: (v: boolean) => void) => readable(premium.on).subscribe(fn) } };
+});
 import * as photos from './store';
 import * as visits from '$lib/visits/store';
 import { fullPhoto, pullPhotos, pushPhotos, signedPhotoUrl } from './sync';
@@ -37,6 +43,13 @@ function fakeServer() {
   /** "upload:<id>", "r2put:<id>/<size>", "photo:<id>", "file:<id>/<size>", "r2get:<id>/<size>" */
   const log: string[] = [];
   const net = { down: false, r2Put: 200 };
+  /** The most photos on one hike, and what Premium allows there (null: nothing to offer), as the server's refusal says it. */
+  const plan: { most: number; premiumAllows: number | null; limit: string } = { most: Infinity, premiumAllows: null, limit: 'HIKE' };
+  const over = (id: string) => {
+    if (rows.has(id) || [...rows.values()].filter((r) => !r.photo.deleted).length < plan.most) return null;
+    const more = plan.premiumAllows === null ? {} : { limit: plan.limit, premiumAllows: plan.premiumAllows };
+    return json({ status: 409, detail: `You've added ${plan.most} photos, the most for a hike.`, ...more }, 409);
+  };
   const puts: PhotoWrite[] = [];
   const key = (owner: string, id: string, size: string) => `photos/${owner}/${id}/${size}`;
   /** The size each upload URL was signed for: storage refuses a body of any other length, as R2 does. */
@@ -95,6 +108,8 @@ function fakeServer() {
         return problem(400, 'Say which hike or place the photo is on and how big its two files are.');
       }
       uploads.push(body);
+      const full = over(m[1]);
+      if (full) return full;
       if (row && (row.owner !== user.id || row.photo.deleted)) return problem(409, 'This photo id is already in use.');
       if (row && objects.has(key(user.id, m[1], 'full')) && objects.has(key(user.id, m[1], 'thumb'))) {
         return problem(409, 'This photo is already uploaded.');
@@ -139,6 +154,8 @@ function fakeServer() {
         if (deletedHikes.has(w.hikeId!)) return problem(409, 'That hike has been deleted.');
         if (!liveHikes.has(w.hikeId!)) return problem(409, 'Add the hike first.');
       }
+      const full = over(id);
+      if (full) return full;
       if (!objects.has(key(user.id, id, 'full')) || !objects.has(key(user.id, id, 'thumb'))) {
         return problem(409, 'Upload the photo first.');
       }
@@ -156,7 +173,7 @@ function fakeServer() {
     return json({ detail: 'Not found' }, 404);
   }) as typeof fetch;
 
-  return { f, rows, objects, liveHikes, deletedHikes, liveVisits, deletedVisits, log, net, puts, uploads, key, store };
+  return { f, rows, objects, liveHikes, deletedHikes, liveVisits, deletedVisits, log, net, plan, puts, uploads, key, store };
 }
 
 function memoryStorage(): TokenStorage {
@@ -191,6 +208,7 @@ const read = async (b: Blob | undefined) => (b ? [...new Uint8Array(await b.arra
 const always = async () => true;
 
 beforeEach(async () => {
+  premium.on = false;
   tick = 0;
   offset = 0;
   const base = realNow();
@@ -255,6 +273,54 @@ describe('photos sync', () => {
     expect(record(p.id)).toMatchObject({ pending: false, uploaded: true });
     expect(record(p.id)!.syncError).toBeUndefined();
     expect(server.log.filter((l) => l.startsWith('r2put:'))).toHaveLength(2);
+  });
+
+  it('at the free limit a photo stays in the queue, and goes up once there is Premium', async () => {
+    server.plan.most = 1;
+    server.plan.premiumAllows = 100;
+    const first = await photos.addPhoto('h1', prepared(), null);
+    const second = await photos.addPhoto('h1', prepared(), null);
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(first.id)).toMatchObject({ pending: false, uploaded: true });
+    expect(record(second.id)).toMatchObject({ pending: true, uploaded: false, held: 'HIKE', attempts: 1 });
+    expect(record(second.id)!.syncError).toBeUndefined();
+    expect(await photos.photoBlob(second.id, 'full')).toBeTruthy();
+
+    // Not asked about again at once, unless Premium came on.
+    const asked = server.log.length;
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(server.log).toHaveLength(asked);
+    server.plan.most = 100;
+    premium.on = true;
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(second.id)).toMatchObject({ pending: false, uploaded: true });
+    expect(record(second.id)!.held).toBeUndefined();
+  });
+
+  it('a photo whose files are up when Premium ends waits too, and is not dropped', async () => {
+    const p = await photos.addPhoto('h1', prepared(), null);
+    server.liveHikes.delete('h1');
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(p.id)).toMatchObject({ pending: true, uploaded: true });
+    server.liveHikes.add('h1');
+    Object.assign(server.plan, { most: 0, premiumAllows: 5_000_000_000, limit: 'ACCOUNT' });
+    offset = 31_000;
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(p.id)).toMatchObject({ pending: true, uploaded: true, held: 'ACCOUNT' });
+    expect(await photos.photoBlob(p.id, 'full')).toBeTruthy();
+  });
+
+  it('at a limit with nothing more to be had it is refused as before', async () => {
+    Object.assign(server.plan, { most: 0, premiumAllows: 100 });
+    const p = await photos.addPhoto('h1', prepared(), null);
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(p.id)!.held).toBe('HIKE');
+    server.plan.premiumAllows = null;
+    offset = 31_000;
+    await pushPhotos(client(), 'user-a', { mayUpload: always });
+    expect(record(p.id)).toMatchObject({ pending: false, syncError: "You've added 0 photos, the most for a hike." });
+    expect(record(p.id)!.held).toBeUndefined();
+    expect(await photos.photoBlob(p.id, 'full')).toBeTruthy();
   });
 
   it('photoWaitsForItsHike', async () => {

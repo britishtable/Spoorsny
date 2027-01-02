@@ -11,9 +11,9 @@ import type { PreparedPhoto } from './prepare';
  */
 
 export const PHOTO_DESCRIPTION_MAX = 500;
-/** What every account may add to one hike until premium exists (owner, 2026-12-21). */
+/** What an account without Premium may add to one hike. */
 export const FREE_PHOTOS_PER_HIKE = 20;
-/** The account's own number, from /me (session.ts); the free one until it's known. */
+/** The account's own number, from /me (session.ts) and the Premium answer; the free one until it's known. */
 export const photoLimit: Writable<number> = writable(FREE_PHOTOS_PER_HIKE);
 
 export type PhotoSize = 'full' | 'thumb';
@@ -53,6 +53,8 @@ export interface Photo {
   nextTryAt?: number;
   /** Failed uploads in a row, for the backoff. */
   attempts?: number;
+  /** Still waiting, as the account is at a free limit that Premium raises: of photos on its hike or place, or of space. */
+  held?: 'HIKE' | 'PLACE' | 'ACCOUNT';
 }
 
 /** A file as kept: bytes, not a Blob, so every IndexedDB (and the tests' stand-in) can hold it. */
@@ -307,6 +309,7 @@ export async function movePhotosToVisit(fromVisitId: string, toVisitId: string):
       delete next.syncError;
       delete next.nextTryAt;
       delete next.attempts;
+      delete next.held;
       return next;
     });
   }

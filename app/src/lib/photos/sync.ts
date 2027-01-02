@@ -4,6 +4,7 @@ import type { api } from '$lib/account/session';
 import { hikes, mayBeJoined, notOnAccount } from '$lib/journal/store';
 import { getMeta, setMeta } from '$lib/journal/db';
 import { loadVisits, visitRecords } from '$lib/visits/store';
+import { isPremium } from '$lib/premium/entitlement';
 import { Offline, problemDetail, request, stillSignedInAs } from '$lib/sync/errors';
 import {
   applyServerPhoto,
@@ -60,6 +61,7 @@ function settled(p: Photo): Photo {
   delete out.syncError;
   delete out.nextTryAt;
   delete out.attempts;
+  delete out.held;
   return out;
 }
 
@@ -97,10 +99,35 @@ async function backOff(id: string): Promise<void> {
 }
 
 /** The server refused this version of the photo: keep it, say why, and stop sending it. */
-async function refuse(sent: Photo, detail: string): Promise<void> {
-  await applyServerPhoto(sent.id, (c) =>
-    c && c.updatedAt === sent.updatedAt && c.deleted === sent.deleted ? { ...c, pending: false, syncError: detail } : undefined,
-  );
+async function refuse(sent: Photo, error: unknown): Promise<void> {
+  const held = heldBy(error);
+  if (held) {
+    await applyServerPhoto(sent.id, (c) => {
+      if (!c) return undefined;
+      const next: Photo = { ...c, held };
+      delete next.syncError;
+      return next;
+    });
+    await backOff(sent.id);
+    return;
+  }
+  const syncError = problemDetail(error, "The server didn't accept this photo.");
+  await applyServerPhoto(sent.id, (c) => {
+    if (!c || c.updatedAt !== sent.updatedAt || c.deleted !== sent.deleted) return undefined;
+    const next: Photo = { ...c, pending: false, syncError };
+    delete next.held;
+    return next;
+  });
+}
+
+/**
+ * Which free limit stopped it, where Premium would let it on: then it stays in the queue, to go up once there is
+ * Premium or room. Null for every other refusal, one at the top limit among them. The contract lists no 409 body.
+ */
+function heldBy(error: unknown): Photo['held'] | null {
+  const p = error as { limit?: unknown; premiumAllows?: unknown } | undefined;
+  if (typeof p?.premiumAllows !== 'number') return null;
+  return p.limit === 'HIKE' || p.limit === 'PLACE' || p.limit === 'ACCOUNT' ? p.limit : null;
 }
 
 /** Puts both files in storage. False when they didn't get there (and the photo waits). */
@@ -124,7 +151,7 @@ async function upload(client: Client, me: string, sent: Photo): Promise<boolean>
     return true;
   }
   if (!res.data?.full?.url || !res.data.thumb?.url) {
-    if (status === 400 || status === 409) await refuse(sent, problemDetail(res.error, "The server didn't accept this photo."));
+    if (status === 400 || status === 409) await refuse(sent, res.error);
     else if (status === 401) throw new Error(`POST ${status}`);
     else await backOff(sent.id);
     return false;
@@ -166,8 +193,10 @@ export async function pushPhotos(
   await Promise.all([loadPhotos(), loadVisits()]);
   let allowed: Promise<boolean> | null = null;
   const mayUpload = () => (allowed ??= (opts.mayUpload ?? (async () => true))());
+  // What a free limit held goes up at once when Premium is on.
+  const premium = get(isPremium);
   const queue = get(photoRecords).filter(
-    (p) => p.pending && (p.owner === null || p.owner === me) && (p.deleted || (p.nextTryAt ?? 0) <= Date.now()),
+    (p) => p.pending && (p.owner === null || p.owner === me) && (p.deleted || (p.nextTryAt ?? 0) <= Date.now() || (p.held && premium)),
   );
   for (const queued of queue) {
     // Its hike was deleted on this phone: the server has already let the photo go, or never had it.
@@ -224,7 +253,7 @@ export async function pushPhotos(
     } else if (status === 409 && (detail === HIKE_DELETED || detail === VISIT_DELETED)) {
       await applyServerPhoto(sent.id, () => null);
     } else if (status === 400 || status === 409) {
-      await refuse(sent, detail);
+      await refuse(sent, res.error);
     } else if (status === 401) {
       throw new Error(`PUT ${status}`);
     } else {

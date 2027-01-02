@@ -23,6 +23,7 @@ import { backedOff, downloadLine, fetchLine, LINE_TAKEN, NOTHING_IN_BOTH, upload
 import { dropLoosePoints, knownLine, loosen } from './loose-points';
 import { pullNotes, pushNotes } from './notes';
 import { applyServerPhoto, loadPhotos, onPhotoWrite, photoRecords } from '$lib/photos/store';
+import { isPremium } from '$lib/premium/entitlement';
 import { pullPhotos, pushPhotos } from '$lib/photos/sync';
 import { mayUploadPhotos, photosWifiOnly } from '$lib/photos/settings';
 import { applyServerVisit, loadVisits, onVisitWrite, visitRecords } from '$lib/visits/store';
@@ -1063,6 +1064,12 @@ export function startSync(): () => void {
 		if (wifiOnly && !on) trigger();
 		wifiOnly = on;
 	});
+	// Premium came on: the photos a free limit held may go now.
+	let premium = get(isPremium);
+	const offPremium = isPremium.subscribe((on) => {
+		if (!premium && on) trigger();
+		premium = on;
+	});
 	// A report or answer is one deliberate act, not typing: send it at once.
 	const offOutbox = onOutboxWrite(trigger);
 	const onVisible = () => { if (document.visibilityState === 'visible') trigger(); };
@@ -1076,6 +1083,7 @@ export function startSync(): () => void {
 		offPhotoWrite();
 		offVisitWrite();
 		offWifiOnly();
+		offPremium();
 		offOutbox();
 		if (timer) clearTimeout(timer);
 		window.removeEventListener('online', trigger);
