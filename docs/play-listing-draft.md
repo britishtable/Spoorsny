@@ -9,12 +9,15 @@ that day; recheck the numbers before publishing.
 |---|---|
 | Listing: name, short and full description | Saved as a draft |
 | Icon, feature graphic, four phone screenshots (`docs/images/play/`) | In the draft |
-| The listing's last step: the AI asset declaration, then Save | Left for the owner |
+| The listing's last step: no AI label (owner's answer), saved | Ready to send for review |
 | Privacy policy URL | Saved |
 | Ads: none | Saved |
 | Category: Maps & Navigation | Saved |
 | Contact details, tags | Not entered: the owner's |
-| Data safety, content rating, target audience, sign-in details | Not entered: the owner confirms the answers below first |
+| Data safety | Entered as below and saved. Account and data deletion links both point at the privacy policy |
+| Sign-in details | The owner's: it takes a reviewer account's sign-in and password |
+| Target audience | Waits for sign-in details: the console will not open it before |
+| Content rating | The owner's: it takes a contact email and is sent to the rating body on submit |
 
 The screenshots are of the live site at a phone's size, signed out. Better ones, from the Play build on a
 phone (hiking mode, a recorded hike, downloaded maps), can replace them at any time.
