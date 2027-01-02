@@ -105,6 +105,13 @@ public final class ShareFixtures {
         return id;
     }
 
+    /** A photo taken at a moment of the walk, or at none that is known. */
+    public UUID photo(UUID owner, UUID hike, double[] pin, java.time.Instant takenAt) {
+        UUID id = photo(owner, hike, pin, 0);
+        jdbc.update("update photo set taken_at = ?::timestamptz where id = ?", takenAt == null ? null : takenAt.toString(), id);
+        return id;
+    }
+
     public void befriend(UUID a, UUID b) {
         jdbc.update("insert into friendship (user_a, user_b, created_at)"
                 + " select least(?::uuid, ?::uuid), greatest(?::uuid, ?::uuid), now() on conflict do nothing", a, b, a, b);

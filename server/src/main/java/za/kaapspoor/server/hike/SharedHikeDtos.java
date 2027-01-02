@@ -18,13 +18,16 @@ public final class SharedHikeDtos {
     private static final String OF_WHAT = " of the whole hike, as its owner reads it; with the ends hidden, for the part of the line that is sent";
     static final String DISTANCE = "Metres" + OF_WHAT;
     static final String CLIMB = "Metres climbed" + OF_WHAT;
-    static final String TIME = "Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden";
+    static final String TIME = "Seconds the hike took from its start to its finish, stops included, whether or not its ends are hidden: of the part of its"
+            + " recording that is the hike, where its start or end was moved";
 
     private SharedHikeDtos() {}
 
     /**
      * One photo of a shared hike. pin is [longitude, latitude], and null when the photo has none or it lies
-     * in a hidden end. takenAt is sent to the photo's owner only: for anyone else it would say when the
+     * in a hidden end. For anyone but the owner it is null too on a hike whose start or end was moved, when the photo was
+     * taken before that start or after that end, or at a time that is not known, or when the pin is more than 50 m from the
+     * line that is the hike. takenAt is sent to the photo's owner only: for anyone else it would say when the
      * hike set out, and not to the owner either when they ask for the hike as friends get it. thumbUrl is a signed link to the 400 px file, good for an hour.
      */
     public record SharedPhoto(

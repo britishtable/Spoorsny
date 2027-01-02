@@ -82,8 +82,7 @@ public final class HikeDtos {
             @Schema(requiredMode = REQUIRED) List<Double> bbox,
             @Schema(requiredMode = REQUIRED) List<List<List<Double>>> line,
             @Schema(requiredMode = REQUIRED) long fileBytes,
-            // Always sent, but not said to be required: the app's own stand-in for the server does not give it yet.
-            @Schema(description = PART + ". Always there; null when neither end was ever moved") LinePart part) {}
+            @Schema(requiredMode = REQUIRED, description = PART + ". Null when neither end was ever moved") LinePart part) {}
 
     /** Everything the client may set. Required fields are checked by the service (a missing one is a 400). */
     public record HikeWrite(
@@ -173,10 +172,9 @@ public final class HikeDtos {
             @Schema(description = "A map picture is kept of the line friends get now. False with no line to draw, too")
                     boolean mapPictureCurrent,
             @Schema(requiredMode = REQUIRED, description = "Null when the account has no line for the hike") HikeLine line,
-            // Always sent, but not said to be required, as the line's own.
-            @Schema(description = "The part of a recording that the hike is, as its line has it. It stays when the line goes, for the hike's start,"
+            @Schema(requiredMode = REQUIRED, description = "The part of a recording that the hike is, as its line has it. It stays when the line goes, for the hike's start,"
                     + " finish and figures are still of that part; a line is then taken only with a part, of the same movedAt and ends or a later"
-                    + " one. Always there; null when neither end was ever moved")
+                    + " one. Null when neither end was ever moved")
                     LinePart part,
             @Schema(requiredMode = REQUIRED, types = {"number", "null"}) Double distanceM,
             @Schema(requiredMode = REQUIRED, types = {"integer", "null"}) Integer ascentM,

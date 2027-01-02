@@ -142,7 +142,8 @@ public class HikeService {
         OptionalLong file = w.deleted() || w.line() == null || bundle == Bundle.STAYS ? OptionalLong.empty() : fileFor(hike, w.line(), now);
         boolean onlyPart = file.isEmpty() && takesOnlyPart(hike, w, bundle, now);
         if (bundle == Bundle.GIVEN && file.isEmpty() && !onlyPart) {
-            bundle = withoutItsLine(hike);
+            // A line refused because its file was trimmed is of more than that part, and so are the write's times and figures.
+            bundle = trimmedAway(hike, w.line(), now) ? Bundle.STAYS : withoutItsLine(hike);
         }
         boolean removed = removesLineOf(hike, w);
         hike.apply(w, effective, nextRevision(userId), now, bundle == Bundle.STAYS);
@@ -335,7 +336,8 @@ public class HikeService {
                 return answer(stored);
             }
             stored.removeLine();
-        } else if ((bundle == Bundle.GIVEN ? withoutItsLine(stored) : bundle) != Bundle.STAYS && hasFigures(w) && ofItsLine(w, stored) && mark(w.figuresMark()) > mark(stored.getFiguresMark())) {
+        } else if ((bundle == Bundle.GIVEN ? withoutItsLine(stored) : bundle) != Bundle.STAYS
+                && !(bundle == Bundle.GIVEN && trimmedAway(stored, w.line(), now)) && hasFigures(w) && ofItsLine(w, stored) && mark(w.figuresMark()) > mark(stored.getFiguresMark())) {
             stored.takeFigures(w);
         } else {
             return answer(stored);
@@ -405,7 +407,8 @@ public class HikeService {
 
     /**
      * The hike made for the recording has a part of it and has lost its line, and this line is not of that part nor of a later
-     * one. The part's own line is not here to be given in its place, so none is taken.
+     * one. The part's own line is not here to be given in its place, so none is taken; nor are the write's start, finish and
+     * figures, which are of that line: a hike new to the account has none until a line is taken.
      */
     private boolean wasTrimmed(UUID userId, HikeLineWrite line, Instant now) {
         Hike made = hikes.findById(line.fileId()).filter(h -> h.getUserId().equals(userId)).orElse(null);
@@ -414,6 +417,13 @@ public class HikeService {
         }
         Instant moved = movedAt(line, now);
         return moved == null || !moved.isAfter(made.getPartMovedAt()) && !(moved.equals(made.getPartMovedAt()) && sameEnds(made, line.part()));
+    }
+
+    /** The write's line is not taken for that reason, as {@link #fileFor} finds: the file is another's than the hike's own, and no hike has it. */
+    private boolean trimmedAway(Hike hike, HikeLineWrite line, Instant now) {
+        UUID fileId = line.fileId();
+        return !fileId.equals(hike.getFileId()) && !fileId.equals(hike.getId()) && !heldByAnother(hike.getUserId(), hike.getId(), fileId)
+                && wasTrimmed(hike.getUserId(), line, now);
     }
 
     /** Another live hike has the file, and is not the one the app made for it, which gives it up. */

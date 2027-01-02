@@ -559,6 +559,33 @@ class HikePartApiTest {
         friendsGetThePart(own);
     }
 
+    /** Only a part that is wider than the made hike's waits: a narrower one from a clock that is fast is taken at once, or no such phone could ever join. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aNarrowerPartFromAClockThatIsFastIsTakenAtOnce(boolean newer) throws Exception {
+        UUID own = ownBesideATrimmedOne(0);
+        Instant ahead = clock.instant().plusSeconds(120);
+        JsonNode h = read(p.putHike(a, own, between("With it", newer ? 1 : -30, null, "2026-12-01T07:00:00Z", ahead.toString())));
+        isBetween(h, null, "2026-12-01T07:00:00Z", clock.instant().toString());
+        keepsItsMarks(listed(hike, 0));
+        assertThat(durationForFriends(own)).isEqualTo(3600);
+    }
+
+    /** Nor does a made hike that was never trimmed make any part wait, however wide, whatever the phone's clock says. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aPartFromAClockThatIsFastIsTakenAtOnceFromAMadeHikeWithNoPart(boolean newer) throws Exception {
+        hike = file;
+        put(whole("Made", -120));
+        UUID own = UUID.randomUUID();
+        read(p.putHike(a, own, body("My walk", 0, NINE)));
+        Instant ahead = clock.instant().plusSeconds(120);
+        JsonNode h = read(p.putHike(a, own, wholeAgain("With it", newer ? 1 : -30, ahead.toString())));
+        isTheWhole(h);
+        assertThat(Instant.parse(h.get("line").get("part").get("movedAt").asText())).isEqualTo(clock.instant());
+        assertThat(listed(hike, 0).get("line").isNull()).isTrue();
+    }
+
     /** The hiker's own hike lost its line and kept its marks: a write they refuse brings no line of another hike's either. */
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
@@ -683,7 +710,8 @@ class HikePartApiTest {
         JsonNode h = listed(own, cursor);
         isThePart(h);
         assertThat(h.get("title").asText()).isEqualTo("My walk");
-        assertThat(Instant.parse(h.get("updatedAt").asText())).isAfter(Instant.parse(before.get("updatedAt").asText()));
+        // By a millisecond and no more: an edit of it still waiting on a phone must not be the older of the two.
+        assertThat(Instant.parse(h.get("updatedAt").asText())).isEqualTo(Instant.parse(before.get("updatedAt").asText()).plusMillis(1));
         friendsGetThePart(own);
         assertThat(durationForFriends(hike)).isEqualTo(7200);
 
@@ -701,6 +729,22 @@ class HikePartApiTest {
         assertThat(h.get("distanceM").asDouble()).isEqualTo(1000);
         assertThat(durationForFriends(own)).isEqualTo(3600);
         assertThat(durationForFriends(hike)).isEqualTo(3600);
+    }
+
+    /** The hike with the line was written this very moment: a millisecond later would be after now, so it keeps its own. */
+    @Test
+    void theHolderOfATrimIsNotStampedLaterThanNow() throws Exception {
+        hike = file;
+        put(whole("Made", -120));
+        UUID own = UUID.randomUUID();
+        JsonNode before = read(p.putHike(a, own, whole("My walk", 0)));
+        assertThat(Instant.parse(before.get("updatedAt").asText())).isEqualTo(clock.instant());
+
+        keepsItsMarks(put(part("Trimmed", 0, MOVED)));
+        JsonNode h = listed(own, 0);
+        isThePart(h);
+        assertThat(h.get("updatedAt")).isEqualTo(before.get("updatedAt"));
+        assertThat(h.get("revision").asLong()).isGreaterThan(before.get("revision").asLong());
     }
 
     @ParameterizedTest
@@ -879,7 +923,24 @@ class HikePartApiTest {
             JsonNode h = read(p.putHike(a, third, write));
             assertThat(h.get("title").asText()).isEqualTo("Third");
             assertThat(h.get("line").isNull()).isTrue();
+            // Nor its figures, which are the whole recording's.
+            assertThat(h.get("distanceM").isNull()).isTrue();
             assertThat(read(ask(b, "/api/v1/hikes/" + third + "/shared")).get("line").isNull()).isTrue();
+
+            // A hike new to the account has no times of it either: a friend is not told how long the whole recording took.
+            UUID fresh = UUID.randomUUID();
+            JsonNode n = read(p.putHike(a, fresh, write.deepCopy().put("title", "New")));
+            assertThat(n.get("title").asText()).isEqualTo("New");
+            for (String field : new String[] {"line", "part", "startedAt", "finishedAt", "distanceM", "ascentM", "movingS", "figuresMark"}) {
+                assertThat(n.get(field).isNull()).as(field).isTrue();
+            }
+            // With no finish it is not yet a hike that was walked, so a friend is shown none of it.
+            ask(b, "/api/v1/hikes/" + fresh + "/shared").andExpect(status().isNotFound());
+            for (JsonNode listed : read(ask(b, "/api/v1/friends/hikes")).get("hikes")) {
+                assertThat(listed.get("id").asText()).isNotEqualTo(fresh.toString());
+            }
+            // The hike that was there keeps the times it had, which were never a line's.
+            assertThat(durationForFriends(third)).isEqualTo(10800);
         }
         // The very part is taken, and so is a later one.
         isThePart(read(p.putHike(a, third, part("Third", second, MOVED))));
@@ -950,22 +1011,73 @@ class HikePartApiTest {
         figuresOfThePart(without);
     }
 
-    @Test
-    void aPhotoOutsideThePartHasNoPinForOthers() throws Exception {
+    /**
+     * Where a photo was taken is given to others only for one taken inside the part: the way home may run along the part
+     * itself, so how near the line a pin is says nothing of when it was dropped.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aPhotoOutsideThePartHasNoPinForOthers(boolean hideEnds) throws Exception {
+        this.hideEnds = hideEnds;
         put(whole("Walk", 0));
-        f.photo(owner, hike, at(1000, 0), 200);
-        f.photo(owner, hike, at(2040, 0), 90);
-        f.photo(owner, hike, at(2060, 0), 80);
-        f.photo(owner, hike, at(2500, 0), 70);
-        assertThat(pins(b)).isEqualTo(4);
+        String seven = "2026-12-01T07:00:00Z";
+        String after = "2026-12-01T08:30:00Z";
+        UUID inside = f.photo(owner, hike, at(1000, 0), Instant.parse(seven));
+        UUID nearTheEnd = f.photo(owner, hike, at(2040, 0), Instant.parse("2026-12-01T07:59:00Z"));
+        UUID offTheLine = f.photo(owner, hike, at(2060, 0), Instant.parse(EIGHT));
+        UUID wayHome = f.photo(owner, hike, at(2500, 0), Instant.parse(after));
+        // On the part itself, walked again on the way back.
+        UUID onTheWayBack = f.photo(owner, hike, at(1000, 0), Instant.parse(after));
+        UUID besideTheWayBack = f.photo(owner, hike, at(1500, 30), Instant.parse("2026-12-01T08:50:00Z"));
+        UUID noTime = f.photo(owner, hike, at(900, 0), null);
+        UUID atTheMark = f.photo(owner, hike, at(1100, 0), Instant.parse(EIGHT));
+        if (!hideEnds) {
+            assertThat(pins(b)).isEqualTo(8);
+        }
+
         put(part("Walk", 1, MOVED));
-        JsonNode photos = read(ask(b, "/api/v1/hikes/" + hike + "/shared")).get("photos");
-        assertThat(photos).hasSize(4);
-        assertThat(photos.get(0).get("pin").get(0).asDouble()).isCloseTo(at(1000, 0)[0], within(1e-6));
-        assertThat(photos.get(1).get("pin").get(0).asDouble()).isCloseTo(at(2040, 0)[0], within(1e-6));
-        assertThat(photos.get(2).get("pin").isNull()).isTrue();
-        assertThat(photos.get(3).get("pin").isNull()).isTrue();
-        assertThat(pins(a)).isEqualTo(4);
+        Map<UUID, Boolean> pinned = new java.util.HashMap<>();
+        for (JsonNode photo : read(ask(b, "/api/v1/hikes/" + hike + "/shared")).get("photos")) {
+            pinned.put(UUID.fromString(photo.get("id").asText()), !photo.get("pin").isNull());
+            assertThat(photo.get("takenAt").isNull()).isTrue();
+        }
+        assertThat(pinned).hasSize(8);
+        // A hidden end may take any of these too: its circle is as much as 1,100 m wide of the end.
+        if (!hideEnds) {
+            assertThat(pinned.get(inside)).isTrue();
+            assertThat(pinned.get(atTheMark)).isTrue();
+            assertThat(pinned.get(nearTheEnd)).isTrue();
+        }
+        assertThat(pinned.get(nearTheEnd) && hideEnds).isFalse();
+        for (UUID none : List.of(offTheLine, wayHome, onTheWayBack, besideTheWayBack, noTime)) {
+            assertThat(pinned.get(none)).isFalse();
+        }
+        // As a friend gets it, for the owner who asks so; and all of them for the owner.
+        assertThat(pinsOf(ask(a, "/api/v1/hikes/" + hike + "/shared?asFriends=true"))).isEqualTo((int) pinned.values().stream().filter(x -> x).count());
+        assertThat(pins(a)).isEqualTo(8);
+
+        // A start that was moved bounds it as the end does.
+        put(between("Walk", 2, "2026-12-01T07:30:00Z", EIGHT, "2026-12-01T10:10:00Z"));
+        assertThat(pins(b)).isEqualTo(hideEnds ? 0 : 1);
+        assertThat(pins(a)).isEqualTo(8);
+        // The whole again, by the hiker's own word: only a photo with no time has no place.
+        put(wholeAgain("Walk", 3, "2026-12-01T10:20:00Z"));
+        assertThat(pins(b)).isLessThanOrEqualTo(7);
+        if (!hideEnds) {
+            assertThat(pins(b)).isEqualTo(7);
+        }
+        for (JsonNode photo : read(ask(b, "/api/v1/hikes/" + hike + "/shared")).get("photos")) {
+            assertThat(photo.get("pin").isNull() || !photo.get("id").asText().equals(noTime.toString())).isTrue();
+        }
+        assertThat(pins(a)).isEqualTo(8);
+    }
+
+    private int pinsOf(ResultActions asked) throws Exception {
+        int n = 0;
+        for (JsonNode photo : read(asked).get("photos")) {
+            n += photo.get("pin").isNull() ? 0 : 1;
+        }
+        return n;
     }
 
     private int pins(String token) throws Exception {

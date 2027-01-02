@@ -31,7 +31,7 @@ import za.kaapspoor.server.TestcontainersConfig;
 
 /**
  * V34, which moves hikes and tracks to hikes that own their lines, on a database that stands at V33 with people's
- * hikes and tracks in it.
+ * hikes and tracks in it; and V35 after it, on what V34 leaves.
  */
 @SpringBootTest
 @Import(TestcontainersConfig.class)
@@ -71,9 +71,9 @@ class HikeLinesMigrationTest {
                 .username(postgres.getUsername()).password(postgres.getPassword()).type(DriverManagerDataSource.class).build();
     }
 
-    /** As the server will run it: by Flyway, in one transaction. */
+    /** As the server will run it: by Flyway, each in one transaction. V35 goes with V34 in one release, so every case here is one that V35 meets. */
     private void migrate() {
-        Flyway.configure().dataSource(source).target("34").load().migrate();
+        Flyway.configure().dataSource(source).target("35").load().migrate();
     }
 
     // ---- what is there before ----
@@ -228,6 +228,31 @@ class HikeLinesMigrationTest {
         assertThat(jdbc.queryForObject("select file_id from hike where id = ?", UUID.class, theirs)).isNull();
         assertThat(jdbc.queryForList("select id from hike where user_id = ?", UUID.class, owner)).containsExactly(recording);
         assertThat(jdbc.queryForList("select id from own_route where user_id = ?", UUID.class, owner)).containsExactly(sameId);
+    }
+
+    /** V35 on hikes that have lines and times by then: it only adds, every hike is the whole of its recording, and its checks hold on them. */
+    @Test
+    void everyMovedHikeIsTheWholeOfItsRecording() {
+        UUID owner = person();
+        UUID withLine = hike(owner, track(owner, "RECORDED", WALK, null), null);
+        UUID made = track(owner, "RECORDED", ELSEWHERE, null);
+        UUID byHand = hike(owner, null, null);
+        migrate();
+        assertThat(jdbc.queryForObject("select version from flyway_schema_history order by installed_rank desc limit 1", String.class)).isEqualTo("35");
+        assertThat(jdbc.queryForList("select id from hike where user_id = ? and file_id is not null", UUID.class, owner)).containsExactlyInAnyOrder(withLine, made);
+        assertThat(jdbc.queryForObject("select count(*) from hike where num_nonnulls(part_from, part_to, part_moved_at) > 0", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from hike where user_id = ?", Integer.class, owner)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("select line_started_at = '2026-12-01T08:00:00Z' and line_ended_at = '2026-12-01T10:00:00Z' from hike where id = ?",
+                Boolean.class, withLine)).isTrue();
+
+        // A part inside the line's times is taken on such a row, and one that the line runs out of is not.
+        String part = "update hike set part_from = ?::timestamptz, part_to = ?::timestamptz, part_moved_at = now() where id = ?";
+        jdbc.update(part, null, "2026-12-01T10:00:00Z", withLine);
+        jdbc.update(part, null, null, byHand);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(part, null, "2026-12-01T09:00:00Z", withLine))
+                .hasMessageContaining("hike_line_in_part");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("update hike set part_to = now(), part_moved_at = null where id = ?", made))
+                .hasMessageContaining("hike_part_whole");
     }
 
     @Test

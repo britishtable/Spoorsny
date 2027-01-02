@@ -150,8 +150,10 @@ public class SharedHikeService {
      * The live photos of some hikes, as :me gets them. Anyone but the owner is not given a photo an admin
      * has hidden or one they reported themselves, and gets a pin only when it is shown to lie outside the hidden
      * ends: with no line, or no zones for it, there is nothing to measure against, so no
-     * pin is sent. Nor is one that is off the line of a hike that is a part of its recording: it may be on what was cut
-     * away. With :whole false the owner is given what a friend would be.
+     * pin is sent. Nor, for a hike whose start or end was moved, is the pin of a photo taken outside the part that is the hike,
+     * or at a time that is not known: the way back may run along the part itself, so where a pin lies does not say that it
+     * was dropped inside it. An end that was not moved bounds nothing. Nor is one that is off the line of such a hike: it
+     * may be on what was cut away. With :whole false the owner is given what a friend would be.
      */
     private static final String PHOTOS = """
             select p.id, p.hike_id, p.description, p.taken_at, p.width, p.height,
@@ -159,6 +161,7 @@ public class SharedHikeService {
               case when p.pin is null then false
                    when %s then true
                    when h.line is null then false
+                   when h.part_moved_at is not null and (p.taken_at is null or p.taken_at < h.part_from or p.taken_at > h.part_to) then false
                    when h.part_moved_at is not null and not ST_DWithin(p.pin, h.line, 50) then false
                    when not h.hide_ends then true
                    when %s then true

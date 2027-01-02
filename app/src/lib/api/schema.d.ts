@@ -1521,7 +1521,7 @@ export interface components {
             distanceM: number | null;
             /**
              * Format: int32
-             * @description Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden
+             * @description Seconds the hike took from its start to its finish, stops included, whether or not its ends are hidden: of the part of its recording that is the hike, where its start or end was moved
              */
             durationS: number | null;
             /** @description At most three, with no pins */
@@ -1618,8 +1618,8 @@ export interface components {
              * @enum {string}
              */
             notesVisibility: "PRIVATE" | "FRIENDS" | "PUBLIC";
-            /** @description The part of a recording that the hike is, as its line has it. It stays when the line goes, for the hike's start, finish and figures are still of that part; a line is then taken only with a part, of the same movedAt and ends or a later one. Always there; null when neither end was ever moved */
-            part?: components["schemas"]["LinePart"] | null;
+            /** @description The part of a recording that the hike is, as its line has it. It stays when the line goes, for the hike's start, finish and figures are still of that part; a line is then taken only with a part, of the same movedAt and ends or a later one. Null when neither end was ever moved */
+            part: components["schemas"]["LinePart"] | null;
             plan: components["schemas"]["HikePlan"] | null;
             review: components["schemas"]["Review"] | null;
             /** Format: int64 */
@@ -1694,8 +1694,8 @@ export interface components {
             /** Format: uuid */
             fileId: string;
             line: number[][][] | null;
-            /** @description Where on its recording the hike starts and ends. The line, its times and box, the hike's figures and its start and finish are of this part alone, and the file has the whole recording. The line's times and the hike's must be inside it, or the write is a 400. Always there; null when neither end was ever moved */
-            part?: components["schemas"]["LinePart"] | null;
+            /** @description Where on its recording the hike starts and ends. The line, its times and box, the hike's figures and its start and finish are of this part alone, and the file has the whole recording. The line's times and the hike's must be inside it, or the write is a 400. Null when neither end was ever moved */
+            part: components["schemas"]["LinePart"] | null;
             /** @enum {string} */
             source: "IMPORTED" | "RECORDED";
             /** Format: date-time */
@@ -1746,7 +1746,7 @@ export interface components {
             distanceM: number | null;
             /**
              * Format: int32
-             * @description Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden
+             * @description Seconds the hike took from its start to its finish, stops included, whether or not its ends are hidden: of the part of its recording that is the hike, where its start or end was moved
              */
             durationS: number | null;
             line: number[][][];
@@ -2372,7 +2372,7 @@ export interface components {
             distanceM: number | null;
             /**
              * Format: int32
-             * @description Seconds the whole hike took from start to finish, stops included, whether or not its ends are hidden
+             * @description Seconds the hike took from its start to its finish, stops included, whether or not its ends are hidden: of the part of its recording that is the hike, where its start or end was moved
              */
             durationS: number | null;
             /** @description The line leaves off where the hike starts and ends, and the distance and climb are for the part sent; the time is the whole hike's */
